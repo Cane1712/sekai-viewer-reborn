@@ -270,14 +270,22 @@ Live2D player mode). Implementation lives under
   legacy catalog (826 entries / 668 modelBase directories) covers them. Model
   data is assembled from `{modelPath}/{modelFile}` with lowercase-fallback
   probes, and motion/expression metadata from
-  `live2d/motion/{modelDir}/{modelBase}_motion_base/BuildMotionData.json`
-  (`story-model-source.ts`). The associated catalog remains the source of truth
-  for the standalone model viewer routes.
-- **Direct bucket access instead of the Live2D relay**: story assets load
-  straight from the configured remote asset origin
-  (`PUBLIC_REMOTE_ASSET_BASE_URL`, default `https://storage.sekai.best`) with a
-  media-lab-local rate-limited fetch pipeline (4 in-flight / 12 starts-per-
-  second, bounded 429 retries). The `/live2d/assets` relay and its HEAD
+  `live2d/motion/{modelDir}/{modelBase}_motion_base/BuildMotionData.json`, by
+  the shared resolver `story-model-resolver.ts`. Since 2026-12 it runs on the
+  server behind `GET /story-reader/api/live2d-models/[costume]`
+  (`src/lib/server/story-live2d-models.ts`): the server probes over
+  `SEKAI_REMOTE_ASSET_BASE_URL` when set (else the public base), caches the
+  model list and per-costume results in process, and returns model3 data with
+  public asset URLs only; 404 for an unknown costume, 429 with `Retry-After`
+  when the bucket throttles, 502/504 for upstream failure/timeout. The browser
+  (`story-model-source.ts`) makes one `live2dFetch` request per costume. The
+  associated catalog remains the source of truth for the standalone model
+  viewer routes.
+- **Direct bucket access instead of the Live2D relay**: story assets (model
+  files, textures, motions, media) load straight from the configured remote
+  asset origin (`PUBLIC_REMOTE_ASSET_BASE_URL`, default
+  `https://storage.sekai.best`) with a media-lab-local rate-limited fetch
+  pipeline (4 in-flight / 12 starts-per-second, bounded 429 retries). The `/live2d/assets` relay and its HEAD
   verification exist for model-viewer traffic patterns and are not reused, so
   the story player never depends on relay availability. CORS on
   `storage.sekai.best` is fully open (verified 2026-09-14).

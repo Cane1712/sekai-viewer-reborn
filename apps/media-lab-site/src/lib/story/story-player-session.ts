@@ -193,10 +193,7 @@ export const createStoryPlayerSession = (
         type: PLAYER_ASSET_TYPES[asset.kind],
         url: asset.url
       }));
-      const modelSource = createStoryModelSource({
-        live2dUrl: assetUrls.model,
-        signal
-      });
+      const modelSource = createStoryModelSource({ signal });
       const uiAssets = getUIMediaUrls(storyDocument.scenarioData, assetUrls.image);
       throwIfAborted(signal);
 

@@ -30,6 +30,10 @@ export const LIVE2D_BUCKET = "sekai-live2d-assets";
 
 const SAFE_PATH_PATTERN = /^[A-Za-z0-9_\-./()[\] ]+$/;
 
+/** Whether `toSafeEncodedPath` accepts a hand-built object path. */
+export const isSafeStoryAssetPath = (path: string): boolean =>
+  path.length > 0 && path === path.trim() && SAFE_PATH_PATTERN.test(path) && !path.includes("..");
+
 /**
  * Guards hand-built object paths before they are combined with a base URL,
  * returning the URL-ready path. Interior spaces are legal: real game data
@@ -39,8 +43,7 @@ const SAFE_PATH_PATTERN = /^[A-Za-z0-9_\-./()[\] ]+$/;
  * trailing whitespace stays rejected, matching the relay-side validation.
  */
 const toSafeEncodedPath = (path: string): string => {
-  const trimmed = path.trim();
-  if (!path || path !== trimmed || !SAFE_PATH_PATTERN.test(path) || path.includes("..")) {
+  if (!isSafeStoryAssetPath(path)) {
     throw new Error(`Unsafe story asset path: ${path}`);
   }
   return path.replaceAll(" ", "%20");

@@ -115,8 +115,9 @@ Ko-fi URL.
 `{base}/{bucket}/{key}` layout, used only for server-side fetches; URLs sent to
 the browser keep the public origin. When it is unset or empty, content-site
 downloads from `PUBLIC_REMOTE_ASSET_BASE_URL`; media-lab-site fetches story
-scenarios from `PUBLIC_REMOTE_ASSET_BASE_URL` (or its `https://storage.sekai.best`
-fallback) and the Live2D catalog and asset relay from `https://storage.sekai.best`.
+scenarios and story Live2D model data from `PUBLIC_REMOTE_ASSET_BASE_URL` (or its
+`https://storage.sekai.best` fallback) and the Live2D catalog and asset relay from
+`https://storage.sekai.best`.
 
 ## Confirmed workflow
 

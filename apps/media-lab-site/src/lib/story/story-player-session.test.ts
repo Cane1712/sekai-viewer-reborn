@@ -201,12 +201,9 @@ describe("createStoryPlayerSession", () => {
     await session.load();
 
     expect(session.state).toBe("ready");
-    expect(sessionMocks.createStoryModelSource).toHaveBeenCalledWith(
-      expect.objectContaining({
-        live2dUrl: expect.any(Function),
-        signal: expect.any(AbortSignal)
-      })
-    );
+    expect(sessionMocks.createStoryModelSource).toHaveBeenCalledWith({
+      signal: expect.any(AbortSignal)
+    });
     expect(sessionMocks.getUIMediaUrls).toHaveBeenCalledWith(
       options.storyDocument.scenarioData,
       expect.any(Function)
