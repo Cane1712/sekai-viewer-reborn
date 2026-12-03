@@ -88,6 +88,11 @@ const taggedAudio = await TagLib.edit(audioBytes, async (file) => {
 - `TagLib.edit` のコールバック外で自分でファイルを開いた場合は `file.dispose()` を必ず呼んでリソースを解放する。
 - 非圧縮フォーマット（wav）でもタグは書き込めるが、ファイルサイズに注意。
 
+### Content-Disposition ヘッダー
+
+- ファイル名にマスターデータ由来の文字列（曲名・caption など）が入り得るダウンロード系ルートは、`content-disposition` を必ず `buildAttachmentContentDisposition`（`apps/content-site/src/lib/server/content-disposition.ts`）で組み立てる。ASCII のみの `filename` フォールバックと、RFC 5987 の `filename*=UTF-8''…`（読みやすい名前）を出力する。
+- 理由: Node の `Response` は Latin-1 以外の文字を含むヘッダー値を `TypeError: Cannot convert argument to a ByteString` で拒否する。vocal の `vocalType`（マスターデータの caption）は jp で日本語になるため、`filename="…"` に直接入れると jp の音楽ダウンロードがすべて 500 になる。イベント BGM ルートのファイル名は ID・リージョン・拡張子のみで ASCII に限られるため、対象外。
+
 ### コンテナイメージへの同梱
 
 - adapter-node のビルドでは taglib-wasm はバンドルされず external import のまま残る。taglib-wasm は wasm を自パッケージからの相対パス（`new URL("../taglib-web.wasm", import.meta.url)`）で探すため、バンドルもできない。

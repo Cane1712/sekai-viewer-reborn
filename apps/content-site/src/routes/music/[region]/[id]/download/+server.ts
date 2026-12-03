@@ -19,6 +19,7 @@ import {
   type DownloadTaskState,
   unregisterDownloadTaskAbort
 } from "#lib/server/download-progress.js";
+import { buildAttachmentContentDisposition } from "#lib/server/content-disposition.js";
 import { getInternalRemoteAssetBaseUrl, getMasterApiBaseUrl } from "#lib/server/config.js";
 import { parseMusicDetail } from "#lib/server/music-detail.js";
 import { TagLib, type Picture } from "taglib-wasm";
@@ -508,7 +509,10 @@ export const GET: RequestHandler = async ({ params, fetch, request, url }) => {
     return new Response(body, {
       headers: {
         "content-type": getAudioMimeType(format),
-        "content-disposition": `attachment; filename="${fileName}"`,
+        "content-disposition": buildAttachmentContentDisposition({
+          fallbackName: `${music.id}-${region}-${targetVocal.id}-${previewMode}.${format}`,
+          fileName
+        }),
         "cache-control": "no-store",
         "content-length": String(body.byteLength)
       }

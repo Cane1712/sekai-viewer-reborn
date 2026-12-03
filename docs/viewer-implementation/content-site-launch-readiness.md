@@ -109,6 +109,11 @@ region has no data and the page shows its availability state):
 - [ ] `/cards/:region`, `/musics/:region`, `/events/:region` list pages load.
 - [ ] One detail page each loads and renders images: `/card/:region/:id`,
       `/music/:region/:id`, `/event/:region/:id`.
+- [ ] On `/music/jp/:id`, download a song as MP3: use a `jp` song whose vocal
+      version name is not ASCII (Japanese caption). The download completes (the
+      request answers 200) and the file is saved as
+      `<id>-jp-<vocalId>-<mode>.mp3`. Opening the download URL directly saves it
+      under the readable vocal name.
 - [ ] `/updates` shows the entry whose version matches
       `apps/content-site/package.json` (see AGENTS.md release notes rules).
 

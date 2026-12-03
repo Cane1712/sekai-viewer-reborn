@@ -111,6 +111,7 @@ export default defineConfig({
         "src/lib/server/secure-random.ts",
         "src/lib/server/mysekai.ts",
         "src/lib/server/mysekai-soundtrack-download.ts",
+        "src/lib/server/content-disposition.ts",
         "src/lib/assets/index.ts",
         "src/lib/assets/music-video.ts",
         "src/lib/domain/mysekai.ts",

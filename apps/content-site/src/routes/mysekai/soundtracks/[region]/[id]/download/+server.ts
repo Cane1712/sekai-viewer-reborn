@@ -1,6 +1,7 @@
 import { error, type RequestHandler } from "@sveltejs/kit";
 import { normalizeRegion } from "#lib/i18n/region.js";
 import { getInternalRemoteAssetBaseUrl, getMasterApiBaseUrl } from "#lib/server/config.js";
+import { buildAttachmentContentDisposition } from "#lib/server/content-disposition.js";
 import { buildMysekaiSoundtrackDownload } from "#lib/server/mysekai-soundtrack-download.js";
 import { toDownloadFileName } from "#lib/soundtrack-player.svelte.js";
 
@@ -22,7 +23,10 @@ export const GET: RequestHandler = async ({ params, fetch }) => {
   return new Response(Uint8Array.from(download.body), {
     headers: {
       "content-type": "audio/mpeg",
-      "content-disposition": `attachment; filename="soundtrack-${recordId}.mp3"; filename*=UTF-8''${encodeURIComponent(fileName)}`,
+      "content-disposition": buildAttachmentContentDisposition({
+        fallbackName: `soundtrack-${recordId}.mp3`,
+        fileName
+      }),
       "cache-control": "no-store",
       "content-length": String(download.body.byteLength)
     }

@@ -145,3 +145,28 @@ describe("music download asset availability", () => {
     expectAssetRequests("en", "long");
   });
 });
+
+describe("music download content-disposition", () => {
+  it("answers 200 with an ASCII fallback and a UTF-8 name for a Japanese vocal caption", async () => {
+    sdk.getMusicsByRegionByIdDetail.mockResolvedValue({
+      data: {
+        music: { id: MUSIC_ID, title: "Test song", assetbundleName: JACKET_ASSET_BUNDLE },
+        vocals: [
+          {
+            id: "456",
+            musicId: MUSIC_ID,
+            caption: "セカイver.",
+            assetbundleName: VOCAL_ASSET_BUNDLE
+          }
+        ]
+      }
+    });
+
+    const response = await download({ data: { regions: ["en"] } });
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-disposition")).toBe(
+      `attachment; filename="123-en-456-long.mp3"; filename*=UTF-8''${encodeURIComponent("123-セカイver.-en.mp3")}`
+    );
+  });
+});
