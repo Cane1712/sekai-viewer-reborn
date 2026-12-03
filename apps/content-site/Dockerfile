@@ -22,6 +22,17 @@ RUN rm tsconfig.json \
 RUN pnpm rebuild esbuild
 RUN pnpm --filter @apps/content-site exec svelte-kit sync
 RUN pnpm --filter @apps/content-site build
+# adapter-node keeps taglib-wasm external, and taglib-wasm loads its wasm relative to its own
+# package files, so the locked package and its runtime dependency ship as a plain node_modules.
+RUN taglib="$(readlink -f apps/content-site/node_modules/taglib-wasm)" \
+  && msgpack="$(readlink -f "$taglib/../@msgpack/msgpack")" \
+  && test -f "$taglib/package.json" \
+  && test -f "$msgpack/package.json" \
+  && mkdir -p /runtime/node_modules/@msgpack \
+  && cp -RL "$taglib" /runtime/node_modules/taglib-wasm \
+  && cp -RL "$msgpack" /runtime/node_modules/@msgpack/msgpack \
+  && rm -rf /runtime/node_modules/taglib-wasm/node_modules \
+  && chmod -R a+rX,go-w /runtime/node_modules
 
 FROM node:26-alpine AS runner
 
@@ -29,6 +40,7 @@ WORKDIR /app
 RUN addgroup -S appgroup && adduser -S appuser -G appgroup
 
 COPY --from=build /repo/apps/content-site/build ./build
+COPY --from=build /runtime/node_modules ./node_modules
 
 USER appuser
 ENV NODE_ENV=production

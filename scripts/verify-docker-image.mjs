@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { spawnSync } from "node:child_process";
 import { createServer } from "node:http";
+import { isBuiltin } from "node:module";
 import { isIPv4 } from "node:net";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
@@ -208,6 +209,116 @@ export function findSvelteKitImmutableAssetUrl(html, baseUrl) {
   return null;
 }
 
+// The functions below are also serialized into the in-container import check, so they must not
+// reference module scope other than `isBuiltin`, which that script imports itself.
+
+// Rolldown emits top-level static imports and re-exports at the start of a line, so anchoring the
+// match there skips comments and string literals that only look like imports. The clause between
+// the keyword and `from` is limited to binding syntax so ordinary `export` declarations never match.
+export function extractStaticImportSpecifiers(source) {
+  const statementPattern =
+    /^(?:import\s*(["'])([^"'\n]+)\1|(?:import|export)\b[\w$\s{},*]*?\bfrom\s*(["'])([^"'\n]+)\3)/gm;
+  return [...source.matchAll(statementPattern)].map((match) => match[2] ?? match[4]);
+}
+
+export function isRuntimePackageSpecifier(specifier) {
+  // relative/absolute paths, `#` subpath imports, and `node:`/`data:`/`file:` URLs are not packages
+  return !/^(?:\.{0,2}\/|#|[a-z][a-z\d+.-]*:)/i.test(specifier) && !isBuiltin(specifier);
+}
+
+export function formatUnresolvedStaticImports(app, unresolved) {
+  return [
+    `${app} image cannot resolve ${unresolved.length} static server import(s):`,
+    ...unresolved.map(
+      ({ specifier, file, code }) =>
+        `  "${specifier}" imported by ${file} (${code ?? "unresolved"})`
+    )
+  ].join("\n");
+}
+
+export function getPackageName(specifier) {
+  return specifier
+    .split("/")
+    .slice(0, specifier.startsWith("@") ? 2 : 1)
+    .join("/");
+}
+
+// adapter-node leaves non-Svelte dependencies external, so each one must exist in the image.
+// The script runs inside the container as its runtime user, with the directory that holds
+// `build/` as the working directory. `import.meta.resolve` ignores a parent argument without an
+// experimental flag, so imports resolve from that directory: the same `node_modules` lookup the
+// build files end with, as long as no `node_modules` is nested under `build/`. Resolving a package
+// does not load it, so the `dependencies` of every resolved package are then looked up on disk.
+export const buildStaticImportCheckScript = (appName, buildDirectory = "/app/build") => `
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { isBuiltin } from "node:module";
+import path from "node:path";
+
+const extractStaticImportSpecifiers = ${extractStaticImportSpecifiers};
+const isRuntimePackageSpecifier = ${isRuntimePackageSpecifier};
+const formatUnresolvedStaticImports = ${formatUnresolvedStaticImports};
+const getPackageName = ${getPackageName};
+
+const findPackageDirectory = (name, fromDirectory) => {
+  for (let directory = fromDirectory; ; directory = path.dirname(directory)) {
+    const candidate = path.join(directory, "node_modules", name);
+    if (existsSync(path.join(candidate, "package.json"))) return candidate;
+    if (directory === path.dirname(directory)) return null;
+  }
+};
+
+const buildDirectory = ${JSON.stringify(buildDirectory)};
+const files = [
+  ...readdirSync(buildDirectory).map((name) => path.join(buildDirectory, name)),
+  ...readdirSync(path.join(buildDirectory, "server"), { recursive: true }).map((name) =>
+    path.join(buildDirectory, "server", name)
+  )
+].filter((file) => file.endsWith(".js"));
+
+const unresolved = [];
+const pendingPackages = [];
+let checked = 0;
+for (const file of files) {
+  for (const specifier of extractStaticImportSpecifiers(readFileSync(file, "utf8"))) {
+    if (!isRuntimePackageSpecifier(specifier)) continue;
+    checked += 1;
+    try {
+      import.meta.resolve(specifier);
+      pendingPackages.push({ name: getPackageName(specifier), from: path.dirname(file), file });
+    } catch (error) {
+      unresolved.push({ specifier, file, code: error.code });
+    }
+  }
+}
+
+const visitedPackages = new Set();
+while (pendingPackages.length > 0) {
+  const { name, from, file } = pendingPackages.pop();
+  const directory = findPackageDirectory(name, from);
+  if (!directory) {
+    unresolved.push({ specifier: name, file, code: "MISSING_DEPENDENCY" });
+    continue;
+  }
+  if (visitedPackages.has(directory)) continue;
+  visitedPackages.add(directory);
+  const manifestFile = path.join(directory, "package.json");
+  const { dependencies = {} } = JSON.parse(readFileSync(manifestFile, "utf8"));
+  for (const dependency of Object.keys(dependencies)) {
+    pendingPackages.push({ name: dependency, from: directory, file: manifestFile });
+  }
+}
+
+if (unresolved.length > 0) {
+  console.error(formatUnresolvedStaticImports(${JSON.stringify(appName)}, unresolved));
+  process.exitCode = 1;
+} else {
+  console.log(
+    \`\${checked} static package import(s) in \${files.length} server file(s) resolved, \` +
+      \`\${visitedPackages.size} package(s) present with their dependencies\`
+  );
+}
+`;
+
 const waitForRoot = async (baseUrl) => {
   const deadline = Date.now() + 90_000;
   let nextStateCheck = 0;
@@ -305,6 +416,21 @@ if (isDirectExecution) {
     const appBaseUrl = getSmokeContainerUrl(inspectContainer(), app, networkName);
     console.log(`${app}: probing HTTP on isolated container address ${appBaseUrl}`);
     const rootHtml = await waitForRoot(appBaseUrl);
+    console.log(
+      `${app}: ${runDocker(
+        [
+          "exec",
+          "--workdir",
+          "/app",
+          containerName,
+          "node",
+          "--input-type=module",
+          "-e",
+          buildStaticImportCheckScript(app)
+        ],
+        { captureOutput: true }
+      )}`
+    );
     const cookieByApp = {
       "content-site": "content_site_ui_locale=en; content_site_preferred_region=jp",
       "tools-site": "tools_site_ui_locale=en",

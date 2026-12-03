@@ -88,6 +88,12 @@ const taggedAudio = await TagLib.edit(audioBytes, async (file) => {
 - `TagLib.edit` のコールバック外で自分でファイルを開いた場合は `file.dispose()` を必ず呼んでリソースを解放する。
 - 非圧縮フォーマット（wav）でもタグは書き込めるが、ファイルサイズに注意。
 
+### コンテナイメージへの同梱
+
+- adapter-node のビルドでは taglib-wasm はバンドルされず external import のまま残る。taglib-wasm は wasm を自パッケージからの相対パス（`new URL("../taglib-web.wasm", import.meta.url)`）で探すため、バンドルもできない。
+- そのため `apps/content-site/Dockerfile` が lockfile 版の taglib-wasm とランタイム依存 `@msgpack/msgpack` をイメージの `/app/node_modules` にコピーする。欠けるとダウンロード系エンドポイントが `ERR_MODULE_NOT_FOUND` で 500 を返す（0.2.0 で発生）。
+- `scripts/verify-docker-image.mjs` の smoke check が、コンテナ内で `/app/build` のサーバーコードの静的 import がすべて解決でき、解決されたパッケージの `dependencies` もイメージ内に存在することを確認する。
+
 ## AudioPlayer コンポーネント連携
 
 `AudioPlayer`（`@platform/ui-shell`）の download 関連 props:
