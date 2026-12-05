@@ -51,7 +51,8 @@ const createPageData = (
   uiLocale: "en",
   i18nMessages: {},
   globalNotices: [],
-  siteVersion: "test"
+  siteVersion: "test",
+  sidebarCollapsed: false
 });
 
 const readyPlan = (): Plan => ({

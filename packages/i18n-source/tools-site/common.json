@@ -1,6 +1,8 @@
 {
   "aria.switchUiLanguage": "Switch interface language",
   "navigation.closeSidebar": "Close sidebar",
+  "navigation.collapseSidebar": "Collapse sidebar",
+  "navigation.expandSidebar": "Expand sidebar",
   "navigation.explore": "Explore",
   "navigation.eventTracker": "Event Tracker",
   "navigation.contentSite": "Sekai Viewer",

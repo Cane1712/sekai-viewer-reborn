@@ -58,7 +58,8 @@ const createPageData = (items = createResults(126)): PageData => ({
   uiLocale: "en",
   i18nMessages: {},
   globalNotices: [],
-  siteVersion: "test"
+  siteVersion: "test",
+  sidebarCollapsed: false
 });
 
 const getRows = (container: HTMLElement): HTMLTableRowElement[] =>

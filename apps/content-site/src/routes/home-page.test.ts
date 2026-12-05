@@ -54,7 +54,8 @@ const createPageData = (): PageData =>
     uiLocale: "en",
     preferredRegion: "jp",
     globalNotices: [],
-    siteVersion: "test"
+    siteVersion: "test",
+    sidebarCollapsed: false
   }) as PageData;
 
 const flushEffects = async (): Promise<void> => {

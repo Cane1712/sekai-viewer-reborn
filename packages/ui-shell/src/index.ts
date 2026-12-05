@@ -83,6 +83,12 @@ export type { SidebarItem } from "./viewer-shell.types";
 export type { RegionOption } from "./region-switcher.types";
 export { createPageTitle } from "./page-title";
 export {
+  buildSidebarCollapsedCookie,
+  readSidebarCollapsedCookie,
+  SIDEBAR_COLLAPSED_COOKIE_MAX_AGE_SECONDS
+} from "./sidebar-rail";
+export type { SidebarCollapsedCookieReader } from "./sidebar-rail";
+export {
   fetchGlobalNotices,
   normalizeGlobalNotice,
   parseGlobalNoticesPayload,

@@ -10,7 +10,12 @@ vi.mock("#lib/story/story-resolver.server.js", () => ({
 }));
 
 import { getLocalI18nMessages, mediaLabI18nNamespaces } from "#lib/i18n/runtime.js";
-import { DEFAULT_UI_LOCALE, UI_LOCALE_COOKIE_NAME, supportedUiLocales } from "#lib/i18n/region.js";
+import {
+  DEFAULT_UI_LOCALE,
+  SIDEBAR_COLLAPSED_COOKIE_NAME,
+  UI_LOCALE_COOKIE_NAME,
+  supportedUiLocales
+} from "#lib/i18n/region.js";
 import { load } from "../routes/+layout.server";
 
 describe("media-lab-site layout server load", () => {
@@ -24,10 +29,23 @@ describe("media-lab-site layout server load", () => {
       globalNotices: [],
       i18nMessages: getLocalI18nMessages(mediaLabI18nNamespaces),
       uiLocale: DEFAULT_UI_LOCALE,
+      sidebarCollapsed: false,
       siteVersion: packageJson.version,
       assetBase: "https://storage.example.test"
     });
     expect(loadEvent.cookies.get).toHaveBeenCalledWith(UI_LOCALE_COOKIE_NAME);
+  });
+
+  it("reads the saved collapsed sidebar rail from its cookie", async () => {
+    const loadEvent = {
+      cookies: {
+        get: vi.fn((name: string) => (name === SIDEBAR_COLLAPSED_COOKIE_NAME ? "1" : undefined))
+      },
+      fetch: vi.fn()
+    } as unknown as Parameters<typeof load>[0];
+
+    await expect(load(loadEvent)).resolves.toMatchObject({ sidebarCollapsed: true });
+    expect(SIDEBAR_COLLAPSED_COOKIE_NAME).toBe("media_lab_site_sidebar_collapsed");
   });
 
   it("normalizes the persisted UI locale cookie", async () => {

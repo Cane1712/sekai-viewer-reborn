@@ -109,8 +109,15 @@ Build mobile first:
 - Use the existing Tailwind breakpoints consistently: `sm` 640px, `md` 768px,
   `lg` 1024px, and `xl` 1280px.
 - `ViewerShell` keeps navigation as an overlay drawer below `xl`; with
-  `desktopRailOpen`, it becomes a fixed left rail at `xl` and above. Do not use
-  that rail threshold as a general typography or content breakpoint.
+  `desktopRailOpen`, it becomes a fixed rail on the inline-start side at `xl`
+  and above. A toggle at the top of the rail collapses it to a 64px icon rail:
+  give every link an icon (one without shows its first letter), labels stay as accessible names and appear in a
+  positioned label on hover and keyboard focus (the scrolling rail clips a
+  daisyUI `tooltip`), sections become dividers, and the main column takes the
+  freed width. Each site saves the choice in a cookie that the server reads, so
+  the first render has the final width; the drawer below `xl` always shows full
+  labels. Do not use that rail threshold as a general typography or content
+  breakpoint.
 - Keep the main content fluid and on a shared track. The shell currently uses a
   `max-w-384` track with responsive horizontal padding; page-level borders should
   align to the header and toolbar track rather than extending past it.

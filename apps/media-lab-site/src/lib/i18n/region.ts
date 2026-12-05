@@ -14,6 +14,7 @@ export {
 export type { SupportedUiLocale } from "@platform/i18n-runtime";
 
 export const UI_LOCALE_COOKIE_NAME = "media_lab_site_ui_locale";
+export const SIDEBAR_COLLAPSED_COOKIE_NAME = "media_lab_site_sidebar_collapsed";
 export const UI_LOCALE_COOKIE_MAX_AGE_SECONDS = 31_536_000;
 
 /**

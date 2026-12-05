@@ -27,6 +27,7 @@
   import {
     buildUiLocaleCookie,
     normalizeUiLocale,
+    SIDEBAR_COLLAPSED_COOKIE_NAME,
     type SupportedUiLocale
   } from "#lib/i18n/region.js";
   import type { LayoutData } from "./$types";
@@ -323,12 +324,16 @@
   skipToMainLabel={translate("navigation.skipToMain")}
   openSidebarLabel={translate("navigation.openSidebar")}
   closeSidebarLabel={translate("navigation.closeSidebar")}
+  collapseSidebarLabel={translate("navigation.collapseSidebar")}
+  expandSidebarLabel={translate("navigation.expandSidebar")}
   sidebarLabel={translate("navigation.sidebar")}
   navigationLoadingLabel={translate("navigation.loadingPage")}
   externalLinkLabel={translate("notification.opensInNewWindow")}
   navigating={navigating.to !== null || pageLeave.leaving}
   {sidebarItems}
   desktopRailOpen={true}
+  sidebarCollapsed={data.sidebarCollapsed}
+  sidebarCollapsedCookieName={SIDEBAR_COLLAPSED_COOKIE_NAME}
   showTitle={false}
 >
   {#snippet navActions()}

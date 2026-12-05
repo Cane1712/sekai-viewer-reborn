@@ -107,6 +107,7 @@ const data = (
   preferredRegion: region,
   globalNotices: [],
   siteVersion: "test",
+  sidebarCollapsed: false,
   i18nMessages: {
     "navigation.missions": "Missions",
     home: "Home",

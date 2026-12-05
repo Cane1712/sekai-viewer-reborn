@@ -10,6 +10,8 @@
   "errorPage.title": "Something went wrong",
   "navigation.assetViewer": "3D Asset Lab",
   "navigation.closeSidebar": "Close sidebar",
+  "navigation.collapseSidebar": "Collapse sidebar",
+  "navigation.expandSidebar": "Expand sidebar",
   "navigation.contentSite": "Sekai Viewer",
   "navigation.home": "Home",
   "navigation.chibi": "Chibi Studio",

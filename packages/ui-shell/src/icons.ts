@@ -9,6 +9,12 @@ export const openInNewIcon: IconifyIcon = {
   width: 24
 };
 
+export const chevronDoubleLeftIcon: IconifyIcon = {
+  body: '<path fill="currentColor" d="M18.41 7.41L17 6l-6 6l6 6l1.41-1.41L13.83 12zm-6 0L11 6l-6 6l6 6l1.41-1.41L7.83 12z"/>',
+  height: 24,
+  width: 24
+};
+
 export const downloadIcon: IconifyIcon = {
   body: '<path fill="currentColor" d="M5 20h14v-2H5m14-9h-4V3H9v6H5l7 7z"/>',
   height: 24,

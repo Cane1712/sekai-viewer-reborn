@@ -49,6 +49,7 @@
     PREFERRED_REGION_STORAGE_KEY,
     persistPreferredRegion,
     resolvePreferredRegion,
+    SIDEBAR_COLLAPSED_COOKIE_NAME,
     UI_LOCALE_COOKIE_NAME
   } from "#lib/i18n/region.js";
 
@@ -142,6 +143,8 @@
   let homeLabel = $state(getInitialI18nText("home"));
   let openSidebarLabel = $state(getInitialI18nText("aria.openSidebar"));
   let closeSidebarLabel = $state(getInitialI18nText("aria.closeSidebar"));
+  let collapseSidebarLabel = $state(getInitialI18nText("aria.collapseSidebar"));
+  let expandSidebarLabel = $state(getInitialI18nText("aria.expandSidebar"));
   let skipToMainLabel = $state(getInitialI18nText("aria.skipToMainContent"));
   let navigationLoadingLabel = $state(getInitialI18nText("aria.loadingPage"));
   const pageLeave = trackPageLeave(beforeNavigate);
@@ -758,6 +761,8 @@
     homeLabel = translate("home");
     openSidebarLabel = translate("aria.openSidebar");
     closeSidebarLabel = translate("aria.closeSidebar");
+    collapseSidebarLabel = translate("aria.collapseSidebar");
+    expandSidebarLabel = translate("aria.expandSidebar");
     skipToMainLabel = translate("aria.skipToMainContent");
     navigationLoadingLabel = translate("aria.loadingPage");
     sidebarLabel = translate("navigation.sidebarTitle");
@@ -1148,7 +1153,8 @@
     }
     await tick();
     // Measure the final drawer position, not its off-screen transition frame.
-    if (needsDrawer && !rail && panel) {
+    // On the desktop rail, the tour expands a collapsed rail; wait for its width change.
+    if (panel && (rail || needsDrawer) && typeof panel.getAnimations === "function") {
       await Promise.allSettled(panel.getAnimations().map((animation) => animation.finished));
     }
     if (!isOnboardingDialogOpen || preparation !== onboardingPreparation) return;
@@ -1628,8 +1634,13 @@
   navTitle="Sekai Viewer"
   siteVersion={data.siteVersion}
   desktopRailOpen={true}
+  sidebarCollapsed={data.sidebarCollapsed}
+  sidebarCollapsedCookieName={SIDEBAR_COLLAPSED_COOKIE_NAME}
+  forceSidebarExpanded={isOnboardingDialogOpen}
   {openSidebarLabel}
   {closeSidebarLabel}
+  {collapseSidebarLabel}
+  {expandSidebarLabel}
   {skipToMainLabel}
   {sidebarLabel}
   {navigationLoadingLabel}

@@ -88,7 +88,8 @@ const createPageData = (news: GameNewsLoadResult, region: "jp" | "en" = "jp"): P
     uiLocale: "en",
     preferredRegion: "jp",
     globalNotices: [],
-    siteVersion: "test"
+    siteVersion: "test",
+    sidebarCollapsed: false
   }) as PageData;
 
 const renderPage = (news: GameNewsLoadResult) =>

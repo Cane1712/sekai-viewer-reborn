@@ -4,6 +4,7 @@ import { getLocalI18nMessages, type I18nNamespace } from "#lib/i18n/runtime.js";
 import {
   DEFAULT_REGION,
   PREFERRED_REGION_COOKIE_NAME,
+  SIDEBAR_COLLAPSED_COOKIE_NAME,
   UI_LOCALE_COOKIE_NAME
 } from "#lib/i18n/region.js";
 import packageJson from "../../package.json";
@@ -62,6 +63,7 @@ describe("content-site layout server load", () => {
       i18nMessages: messages,
       uiLocale: "en",
       preferredRegion: DEFAULT_REGION,
+      sidebarCollapsed: false,
       globalNotices: [],
       siteVersion: packageJson.version
     });
@@ -87,6 +89,19 @@ describe("content-site layout server load", () => {
       ["common", "home", "event", "error"],
       expect.any(Function)
     );
+  });
+
+  it("reads the saved collapsed sidebar rail from its cookie", async () => {
+    loadI18nMessageBundle.mockResolvedValueOnce({});
+    const event = {
+      ...createLoadEvent("/"),
+      cookies: {
+        get: vi.fn((name: string) => (name === SIDEBAR_COLLAPSED_COOKIE_NAME ? "1" : undefined))
+      }
+    } as unknown as Parameters<typeof load>[0];
+
+    await expect(load(event)).resolves.toMatchObject({ sidebarCollapsed: true });
+    expect(SIDEBAR_COLLAPSED_COOKIE_NAME).toBe("content_site_sidebar_collapsed");
   });
 
   it("loads the mysekai namespace for MySekai routes", async () => {
@@ -144,6 +159,7 @@ describe("content-site layout server load", () => {
       i18nMessages: { unitRosterTitle: "Members" },
       uiLocale: "en",
       preferredRegion: DEFAULT_REGION,
+      sidebarCollapsed: false,
       globalNotices: [],
       siteVersion: packageJson.version
     });
@@ -161,6 +177,7 @@ describe("content-site layout server load", () => {
       i18nMessages: { gameNewsTitle: "Game News" },
       uiLocale: "en",
       preferredRegion: DEFAULT_REGION,
+      sidebarCollapsed: false,
       globalNotices: [],
       siteVersion: packageJson.version
     });
@@ -179,6 +196,7 @@ describe("content-site layout server load", () => {
       i18nMessages: messages,
       uiLocale: "en",
       preferredRegion: DEFAULT_REGION,
+      sidebarCollapsed: false,
       globalNotices: [],
       siteVersion: packageJson.version
     });
@@ -204,6 +222,7 @@ describe("content-site layout server load", () => {
       i18nMessages: getLocalI18nMessages(["common", "card", "event", "error"]),
       uiLocale: "en",
       preferredRegion: DEFAULT_REGION,
+      sidebarCollapsed: false,
       globalNotices: [],
       siteVersion: packageJson.version
     });
@@ -220,6 +239,7 @@ describe("content-site layout server load", () => {
       i18nMessages: getLocalI18nMessages(["common", "music", "error"]),
       uiLocale: "en",
       preferredRegion: DEFAULT_REGION,
+      sidebarCollapsed: false,
       globalNotices: [],
       siteVersion: packageJson.version
     });
@@ -237,6 +257,7 @@ describe("content-site layout server load", () => {
       i18nMessages: {},
       uiLocale: "en",
       preferredRegion: DEFAULT_REGION,
+      sidebarCollapsed: false,
       globalNotices: notices,
       siteVersion: packageJson.version
     });
@@ -252,6 +273,7 @@ describe("content-site layout server load", () => {
       i18nMessages: {},
       uiLocale: "en",
       preferredRegion: DEFAULT_REGION,
+      sidebarCollapsed: false,
       globalNotices: [],
       siteVersion: packageJson.version
     });

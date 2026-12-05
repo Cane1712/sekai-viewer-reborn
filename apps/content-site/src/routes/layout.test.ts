@@ -136,13 +136,18 @@ afterEach(() => {
   else Reflect.deleteProperty(HTMLDialogElement.prototype, "close");
 });
 
-const setup = async (width: number, uiLocale: LayoutData["uiLocale"] = "en") => {
+const setup = async (
+  width: number,
+  uiLocale: LayoutData["uiLocale"] = "en",
+  sidebarCollapsed = false
+) => {
   viewport = width;
   const result = render(Layout, {
     data: {
       uiLocale,
       preferredRegion: "jp",
       siteVersion: "0.0.2",
+      sidebarCollapsed,
       i18nMessages: {},
       globalNotices: []
     } satisfies LayoutData,
@@ -167,6 +172,61 @@ it("sets the document language and direction for an RTL locale", async () => {
     expect(document.documentElement.lang).toBe("ar");
     expect(document.documentElement.dir).toBe("rtl");
   });
+});
+
+it("renders the saved collapsed rail and shows the full rail during the tour", async () => {
+  const { props, container } = await setup(1440, "en", true);
+  const rail = container.querySelector<HTMLElement>("#content-site-drawer-panel")!;
+
+  // The tour opens on a first visit and points at sidebar groups, so it gets labels.
+  expect(rail.hasAttribute("data-collapsed")).toBe(false);
+  expect(screen.getByRole("button", { name: "aria.collapseSidebar" })).toBeTruthy();
+
+  props.onClose();
+  await tick();
+
+  expect(rail.hasAttribute("data-collapsed")).toBe(true);
+  const toggle = screen.getByRole("button", { name: "aria.expandSidebar" });
+  expect(toggle.getAttribute("aria-expanded")).toBe("false");
+  expect(within(rail).getByRole("link", { name: "navigation.cards" })).toBeTruthy();
+});
+
+it("measures a desktop tour step only after the expanding rail settles", async () => {
+  const { prepare, container } = await setup(1440, "en", true);
+  const panel = container.querySelector<HTMLElement>("#content-site-drawer-panel")!;
+  let finishWidth = () => {};
+  const finished = new Promise<void>((resolve) => {
+    finishWidth = resolve;
+  });
+  Object.defineProperty(panel, "getAnimations", { value: () => [{ finished }] });
+  let prepared = false;
+
+  const step = prepare("sidebar-library").then(() => {
+    prepared = true;
+  });
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  expect(prepared).toBe(false);
+
+  finishWidth();
+  await step;
+  expect(prepared).toBe(true);
+});
+
+it("saves the rail choice in the content-site cookie", async () => {
+  const cookieWrites: string[] = [];
+  vi.spyOn(document, "cookie", "set").mockImplementation((value: string) => {
+    cookieWrites.push(value);
+  });
+  const { props } = await setup(1440);
+  props.onClose();
+  await tick();
+
+  screen.getByRole("button", { name: "aria.collapseSidebar" }).click();
+  await tick();
+
+  expect(cookieWrites).toContain(
+    "content_site_sidebar_collapsed=1; Path=/; Max-Age=31536000; SameSite=Lax"
+  );
 });
 
 it("hosts the searchable language picker in a bounded desktop popover", async () => {
@@ -411,6 +471,7 @@ describe("deployment update prompt", () => {
         uiLocale: "en",
         preferredRegion: "jp",
         siteVersion: "0.0.2",
+        sidebarCollapsed: false,
         i18nMessages: {},
         globalNotices: []
       } satisfies LayoutData,

@@ -155,5 +155,20 @@ describe("tools-site server loaders", () => {
       expect.any(Function)
     );
     expect(result.siteVersion).toBe(packageJson.version);
+    expect(result.sidebarCollapsed).toBe(false);
+  });
+
+  it("reads the saved collapsed sidebar rail from its cookie", async () => {
+    mocks.loadI18nMessageBundle.mockResolvedValueOnce({});
+    const event = {
+      ...request("https://tools.test/"),
+      cookies: {
+        get: (name: string) => (name === "tools_site_sidebar_collapsed" ? "1" : undefined)
+      }
+    } as unknown as ReturnType<typeof request>;
+
+    const result = await runLayoutLoad(event);
+
+    expect(result.sidebarCollapsed).toBe(true);
   });
 });

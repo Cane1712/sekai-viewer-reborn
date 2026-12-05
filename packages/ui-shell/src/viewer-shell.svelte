@@ -1,9 +1,10 @@
 <script lang="ts">
   import Icon from "@iconify/svelte";
-  import type { Snippet } from "svelte";
+  import { tick, type Snippet } from "svelte";
   import BrandLockup from "./brand-lockup.svelte";
   import NavigationProgress from "./navigation-progress.svelte";
-  import { openInNewIcon } from "./icons";
+  import { chevronDoubleLeftIcon, openInNewIcon } from "./icons";
+  import { buildSidebarCollapsedCookie } from "./sidebar-rail";
   import type { SidebarItem } from "./viewer-shell.types";
 
   type Props = {
@@ -14,6 +15,17 @@
     bottomNavigation?: Snippet;
     siteVersion?: string;
     desktopRailOpen?: boolean;
+    /**
+     * Shows the desktop rail as icons only (`xl` and up, with `desktopRailOpen`).
+     * Pass the server-read cookie value so the first render has the final width.
+     */
+    sidebarCollapsed?: boolean;
+    /** Cookie the rail toggle writes; without it the choice lasts for this page only. */
+    sidebarCollapsedCookieName?: string;
+    /** Shows the full rail without changing the saved choice, e.g. while a tour points at it. */
+    forceSidebarExpanded?: boolean;
+    collapseSidebarLabel?: string;
+    expandSidebarLabel?: string;
     skipToMainLabel?: string;
     openSidebarLabel?: string;
     closeSidebarLabel?: string;
@@ -40,6 +52,11 @@
     bottomNavigation,
     siteVersion,
     desktopRailOpen = false,
+    sidebarCollapsed = $bindable(false),
+    sidebarCollapsedCookieName,
+    forceSidebarExpanded = false,
+    collapseSidebarLabel = "Collapse navigation",
+    expandSidebarLabel = "Expand navigation",
     skipToMainLabel = "Skip to main content",
     openSidebarLabel = "Open navigation",
     closeSidebarLabel = "Close navigation",
@@ -64,7 +81,108 @@
   const siteVersionDisplay = $derived(
     siteVersion ? (siteVersion.startsWith("v") ? siteVersion : `v${siteVersion}`) : ""
   );
+
+  // Collapsing only changes the `xl` rail; the overlay drawer always shows labels.
+  const DESKTOP_RAIL_QUERY = "(min-width: 1280px)";
+  const railCollapsed = $derived(desktopRailOpen && sidebarCollapsed && !forceSidebarExpanded);
+  // The rail scrolls, which clips CSS tooltips, so one fixed label floats beside it.
+  type RailTipSource = { target: HTMLElement; label: string };
+  const RAIL_TIP_HIDE_DELAY_MS = 120;
+  let railTip = $state<{ label: string; top: number; inlineStart: number } | null>(null);
+  // Hover and focus are tracked apart so ending one falls back to the other.
+  let hoverTipSource: RailTipSource | null = null;
+  let focusTipSource: RailTipSource | null = null;
+  let hoverTipTimer: ReturnType<typeof setTimeout> | undefined;
+
+  const railTipAllowed = (): boolean =>
+    railCollapsed &&
+    (typeof window.matchMedia !== "function" || window.matchMedia(DESKTOP_RAIL_QUERY).matches);
+
+  const updateRailTip = (): void => {
+    const source = [hoverTipSource, focusTipSource].find((item) => item?.target.isConnected);
+    if (!source || !railTipAllowed()) {
+      railTip = null;
+      return;
+    }
+    const rect = source.target.getBoundingClientRect();
+    const rtl = getComputedStyle(source.target).direction === "rtl";
+    railTip = {
+      label: source.label,
+      top: rect.top + rect.height / 2,
+      inlineStart: (rtl ? window.innerWidth - rect.left : rect.right) + 8
+    };
+  };
+
+  const cancelHoverTipHide = (): void => {
+    clearTimeout(hoverTipTimer);
+    hoverTipTimer = undefined;
+  };
+
+  const startRailTipHover = (event: Event, label: string): void => {
+    cancelHoverTipHide();
+    hoverTipSource = { target: event.currentTarget as HTMLElement, label };
+    updateRailTip();
+  };
+
+  const endRailTipHover = (): void => {
+    hoverTipSource = null;
+    updateRailTip();
+  };
+
+  // A short delay lets the pointer move onto the label without losing it.
+  const scheduleRailTipHoverEnd = (): void => {
+    cancelHoverTipHide();
+    hoverTipTimer = setTimeout(endRailTipHover, RAIL_TIP_HIDE_DELAY_MS);
+  };
+
+  const startRailTipFocus = (event: Event, label: string): void => {
+    focusTipSource = { target: event.currentTarget as HTMLElement, label };
+    updateRailTip();
+  };
+
+  const endRailTipFocus = (): void => {
+    focusTipSource = null;
+    updateRailTip();
+  };
+
+  const dismissRailTip = (): void => {
+    cancelHoverTipHide();
+    hoverTipSource = null;
+    focusTipSource = null;
+    railTip = null;
+  };
+
+  const toggleSidebarCollapsed = (): void => {
+    sidebarCollapsed = !railCollapsed;
+    if (sidebarCollapsedCookieName) {
+      document.cookie = buildSidebarCollapsedCookie(sidebarCollapsedCookieName, sidebarCollapsed);
+    }
+  };
+
+  // Re-place or hide the label once the rail state renders, e.g. show "Expand"
+  // on a still-focused toggle right after collapsing.
+  $effect(() => {
+    if (!railCollapsed) railTip = null;
+    void tick().then(updateRailTip);
+  });
+
+  $effect(() => cancelHoverTipHide);
+
+  // An item without an icon shows its first letter, so the collapsed slot is never empty.
+  const railInitial = (label: string): string => {
+    const [first] = new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(
+      label.trim()
+    );
+    return first?.segment.toLocaleUpperCase() ?? "";
+  };
 </script>
+
+<svelte:window
+  onkeydown={(event) => {
+    if (event.key === "Escape") dismissRailTip();
+  }}
+  onresize={updateRailTip}
+/>
 
 <a class="viewer-shell-skip" href={`#${mainId}`}>{skipToMainLabel}</a>
 
@@ -152,7 +270,7 @@
     </main>
   </div>
 
-  <div class={`drawer-side z-50 ${desktopRailOpen ? "xl:z-30" : ""}`}>
+  <div class={`drawer-side z-50 ${desktopRailOpen ? "xl:z-30" : ""}`} onscroll={updateRailTip}>
     <button
       type="button"
       aria-label={closeSidebarLabel}
@@ -164,10 +282,35 @@
     <nav
       id={sidebarPanelId}
       aria-label={sidebarLabel}
-      class={`viewer-shell-rail menu min-h-full w-72 bg-base-100 p-4 ${desktopRailOpen ? "xl:w-68 xl:border-r xl:border-base-content/10 xl:px-3 xl:py-5" : ""}`}
+      class={`viewer-shell-rail menu min-h-full w-72 bg-base-100 p-4 ${desktopRailOpen ? `xl:border-e xl:border-base-content/10 xl:py-5 ${railCollapsed ? "xl:w-16 xl:px-2" : "xl:w-68 xl:px-3"}` : ""}`}
+      data-collapsed={railCollapsed ? "" : undefined}
     >
-      <div class="mb-2 flex items-center justify-between px-2 py-1">
-        <span class="text-sm font-semibold">{sidebarLabel}</span>
+      <div
+        class={`mb-2 flex items-center justify-between px-2 py-1 ${railCollapsed ? "xl:justify-center xl:px-0" : ""}`}
+      >
+        <span class={`text-sm font-semibold ${railCollapsed ? "xl:hidden" : ""}`}
+          >{sidebarLabel}</span
+        >
+        {#if desktopRailOpen}
+          <button
+            type="button"
+            class="btn btn-ghost btn-sm btn-circle hidden size-11! min-h-11! xl:inline-flex"
+            aria-label={railCollapsed ? expandSidebarLabel : collapseSidebarLabel}
+            aria-controls={sidebarPanelId}
+            aria-expanded={!railCollapsed}
+            onclick={toggleSidebarCollapsed}
+            onpointerenter={(event) => startRailTipHover(event, expandSidebarLabel)}
+            onpointerleave={scheduleRailTipHoverEnd}
+            onfocus={(event) => startRailTipFocus(event, expandSidebarLabel)}
+            onblur={endRailTipFocus}
+          >
+            <Icon
+              icon={chevronDoubleLeftIcon}
+              class={`size-5 ${railCollapsed ? "ltr:-scale-x-100" : "rtl:-scale-x-100"}`}
+              aria-hidden="true"
+            />
+          </button>
+        {/if}
         <button
           type="button"
           class={`btn btn-ghost btn-sm btn-circle size-11! min-h-11! ${desktopRailOpen ? "xl:hidden" : ""}`}
@@ -183,13 +326,30 @@
       <ul>
         {#each sidebarItems as item (`${item.type ?? "link"}:${item.label}`)}
           {#if item.type === "section"}
-            <li class="px-2 pt-4 first:pt-0" data-sidebar-group={item.groupId}>
-              <div class="menu-title pointer-events-none px-0 py-1 select-none">
+            <li
+              class={`px-2 pt-4 first:pt-0 ${railCollapsed ? "xl:px-1 xl:pt-2 xl:pb-1" : ""}`}
+              data-sidebar-group={item.groupId}
+            >
+              <div
+                class={`menu-title pointer-events-none px-0 py-1 select-none ${railCollapsed ? "xl:sr-only" : ""}`}
+              >
                 <span>{item.label}</span>
               </div>
+              {#if railCollapsed}
+                <span
+                  class="viewer-shell-rail-divider hidden h-px! min-h-0! rounded-none! bg-base-content/10 p-0! xl:block"
+                  aria-hidden="true"
+                ></span>
+              {/if}
             </li>
           {:else if item.href && !item.disabled}
-            <li data-sidebar-group={item.groupId}>
+            <li
+              data-sidebar-group={item.groupId}
+              onpointerenter={(event) => startRailTipHover(event, item.label)}
+              onpointerleave={scheduleRailTipHoverEnd}
+              onfocusin={(event) => startRailTipFocus(event, item.label)}
+              onfocusout={endRailTipFocus}
+            >
               <a
                 href={item.href}
                 target={item.external ? "_blank" : undefined}
@@ -198,7 +358,7 @@
                   ? `${item.label} (${externalLinkLabel})`
                   : undefined}
                 aria-current={item.active ? "page" : undefined}
-                class={`grid ${item.external ? "grid-cols-[1.25rem_minmax(0,1fr)_auto]" : "grid-cols-[1.25rem_minmax(0,1fr)]"} items-center gap-3 ${item.active ? "active" : ""}`}
+                class={`grid ${item.external ? "grid-cols-[1.25rem_minmax(0,1fr)_auto]" : "grid-cols-[1.25rem_minmax(0,1fr)]"} items-center gap-3 ${item.active ? "active" : ""} ${railCollapsed ? "xl:flex xl:min-h-11 xl:justify-center xl:px-0" : ""}`}
                 onclick={() => {
                   sidebarOpen = false;
                 }}
@@ -207,30 +367,51 @@
                   <span class="grid size-5 shrink-0 place-items-center">
                     <Icon icon={item.icon} class="size-4 shrink-0" aria-hidden="true" />
                   </span>
+                {:else if railCollapsed}
+                  <span
+                    class="viewer-shell-rail-initial hidden size-5 shrink-0 place-items-center text-sm font-semibold xl:grid"
+                    aria-hidden="true">{railInitial(item.label)}</span
+                  >
                 {/if}
-                <span class={item.icon ? "" : "col-span-2"}>{item.label}</span>
+                <span
+                  class={`${item.icon ? "" : "col-span-2"} ${railCollapsed ? "xl:sr-only" : ""}`}
+                  >{item.label}</span
+                >
                 {#if item.external}
                   <Icon
                     icon={openInNewIcon}
-                    class="size-4 shrink-0 opacity-60"
+                    class={`size-4 shrink-0 opacity-60 ${railCollapsed ? "xl:hidden" : ""}`}
                     aria-hidden="true"
                   />
                 {/if}
               </a>
             </li>
           {:else}
-            <li data-sidebar-group={item.groupId}>
+            <!-- Disabled buttons get no pointer events, so the row shows the label. -->
+            <li
+              data-sidebar-group={item.groupId}
+              onpointerenter={(event) => startRailTipHover(event, item.label)}
+              onpointerleave={scheduleRailTipHoverEnd}
+            >
               <button
                 type="button"
                 disabled
-                class="grid min-h-11 w-full grid-cols-[1.25rem_minmax(0,1fr)] items-center gap-3 opacity-45"
+                class={`grid min-h-11 w-full grid-cols-[1.25rem_minmax(0,1fr)] items-center gap-3 opacity-45 ${railCollapsed ? "xl:flex xl:justify-center xl:px-0" : ""}`}
               >
                 {#if item.icon}
                   <span class="grid size-5 shrink-0 place-items-center">
                     <Icon icon={item.icon} class="size-4 shrink-0" aria-hidden="true" />
                   </span>
+                {:else if railCollapsed}
+                  <span
+                    class="viewer-shell-rail-initial hidden size-5 shrink-0 place-items-center text-sm font-semibold xl:grid"
+                    aria-hidden="true">{railInitial(item.label)}</span
+                  >
                 {/if}
-                <span class={item.icon ? "" : "col-span-2"}>{item.label}</span>
+                <span
+                  class={`${item.icon ? "" : "col-span-2"} ${railCollapsed ? "xl:sr-only" : ""}`}
+                  >{item.label}</span
+                >
               </button>
             </li>
           {/if}
@@ -239,6 +420,19 @@
     </nav>
   </div>
 </div>
+
+{#if railTip && railCollapsed}
+  <div
+    class="viewer-shell-rail-tip fixed z-50 max-w-64 -translate-y-1/2 rounded-field bg-neutral px-2 py-1 text-sm text-neutral-content shadow-sm"
+    style:top={`${railTip.top}px`}
+    style:inset-inline-start={`${railTip.inlineStart}px`}
+    aria-hidden="true"
+    onpointerenter={cancelHoverTipHide}
+    onpointerleave={scheduleRailTipHoverEnd}
+  >
+    {railTip.label}
+  </div>
+{/if}
 
 {#if bottomNavigation}
   {@render bottomNavigation()}
@@ -334,6 +528,11 @@
     .viewer-shell-main {
       transition: none;
     }
+  }
+
+  /* The drawer keeps its slide; low-motion only drops the rail width change. */
+  :global([data-low-motion]) .viewer-shell-rail {
+    transition-property: translate;
   }
 
   :global([data-low-motion]) .viewer-shell-skip,

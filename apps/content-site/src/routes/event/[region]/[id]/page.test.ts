@@ -66,7 +66,8 @@ const createPageData = (
     uiLocale: "en",
     preferredRegion: "jp",
     globalNotices: [],
-    siteVersion: "test"
+    siteVersion: "test",
+    sidebarCollapsed: false
   };
 };
 

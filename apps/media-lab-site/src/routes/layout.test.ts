@@ -27,11 +27,12 @@ const LANGUAGE_MENU_ID = "media-lab-site-desktop-language-menu";
 
 let cookieWrites: string[] = [];
 
-const renderLayout = (uiLocale: SupportedUiLocale = "en") =>
+const renderLayout = (uiLocale: SupportedUiLocale = "en", sidebarCollapsed = false) =>
   render(Layout, {
     data: {
       uiLocale,
       siteVersion: "0.0.0",
+      sidebarCollapsed,
       i18nMessages: {},
       globalNotices: [],
       assetBase: "/assets"
@@ -211,6 +212,26 @@ describe("media-lab-site language selector", () => {
     await waitFor(() => expect(document.activeElement).toBe(row));
     expect(container.querySelector("#media-lab-site-mobile-settings-menu")).not.toBeNull();
     expect(row.getAttribute("aria-expanded")).toBe("false");
+  });
+});
+
+describe("media-lab-site sidebar rail", () => {
+  it("renders the saved collapsed rail and stores the choice in the site cookie", async () => {
+    const { container } = renderLayout("en", true);
+    const rail = container.querySelector<HTMLElement>("#media-lab-site-drawer-panel")!;
+    expect(rail.hasAttribute("data-collapsed")).toBe(true);
+
+    const toggle = container.querySelector<HTMLButtonElement>(
+      'button[aria-label="Expand sidebar"]'
+    );
+    expect(toggle?.getAttribute("aria-expanded")).toBe("false");
+    await fireEvent.click(toggle!);
+
+    expect(rail.hasAttribute("data-collapsed")).toBe(false);
+    expect(toggle?.getAttribute("aria-label")).toBe("Collapse sidebar");
+    expect(cookieWrites).toContain(
+      "media_lab_site_sidebar_collapsed=0; Path=/; Max-Age=31536000; SameSite=Lax"
+    );
   });
 });
 

@@ -7,8 +7,10 @@ import {
 import {
   getRequestUiLocale,
   normalizeRegion,
-  PREFERRED_REGION_COOKIE_NAME
+  PREFERRED_REGION_COOKIE_NAME,
+  SIDEBAR_COLLAPSED_COOKIE_NAME
 } from "#lib/i18n/region.js";
+import { readSidebarCollapsedCookie } from "@platform/ui-shell/sidebar-rail";
 import { fetchGlobalNotices } from "#lib/server/notifications.js";
 import packageJson from "../../package.json";
 
@@ -89,6 +91,7 @@ export const load: LayoutServerLoad = async ({ cookies, fetch, request, url }) =
     i18nMessages,
     uiLocale,
     preferredRegion: normalizeRegion(cookies.get(PREFERRED_REGION_COOKIE_NAME)),
+    sidebarCollapsed: readSidebarCollapsedCookie(cookies, SIDEBAR_COLLAPSED_COOKIE_NAME),
     globalNotices,
     siteVersion: packageJson.version
   };

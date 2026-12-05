@@ -3,10 +3,11 @@ import {
   loadI18nMessageBundle,
   mediaLabI18nNamespaces
 } from "#lib/i18n/runtime.js";
-import { getRequestUiLocale } from "#lib/i18n/region.js";
+import { getRequestUiLocale, SIDEBAR_COLLAPSED_COOKIE_NAME } from "#lib/i18n/region.js";
 import { fetchGlobalNotices } from "#lib/server/notifications.js";
 import { getStoryAssetBase } from "#lib/story/story-resolver.server.js";
 import { resolveI18nMessageBundle } from "@platform/i18n-runtime";
+import { readSidebarCollapsedCookie } from "@platform/ui-shell/sidebar-rail";
 import packageJson from "../../package.json";
 import type { LayoutServerLoad } from "./$types";
 
@@ -21,6 +22,7 @@ export const load: LayoutServerLoad = async ({ cookies, fetch, request }) => {
   return {
     i18nMessages,
     uiLocale,
+    sidebarCollapsed: readSidebarCollapsedCookie(cookies, SIDEBAR_COLLAPSED_COOKIE_NAME),
     globalNotices: await fetchGlobalNotices(fetch),
     siteVersion: packageJson.version,
     // The same resolved base the story pages build asset URLs from; the

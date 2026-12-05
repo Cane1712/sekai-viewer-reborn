@@ -34,6 +34,7 @@
     getUiLocaleDirection,
     getUiLocaleDisplayNames,
     normalizeUiLocale,
+    SIDEBAR_COLLAPSED_COOKIE_NAME,
     suggestUiLocales,
     supportedUiLocales,
     uiLocaleNameByCode,
@@ -375,12 +376,16 @@
   skipToMainLabel={translate("navigation.skipToMain")}
   openSidebarLabel={translate("navigation.openSidebar")}
   closeSidebarLabel={translate("navigation.closeSidebar")}
+  collapseSidebarLabel={translate("navigation.collapseSidebar")}
+  expandSidebarLabel={translate("navigation.expandSidebar")}
   sidebarLabel={translate("navigation.sidebar")}
   navigationLoadingLabel={translate("navigation.loadingPage")}
   externalLinkLabel={translate("notification.opensInNewWindow")}
   navigating={navigating.to !== null || pageLeave.leaving}
   {sidebarItems}
   desktopRailOpen={true}
+  sidebarCollapsed={data.sidebarCollapsed}
+  sidebarCollapsedCookieName={SIDEBAR_COLLAPSED_COOKIE_NAME}
   showTitle={page.url.pathname === "/"}
   mainWidthClass="max-w-320"
 >
