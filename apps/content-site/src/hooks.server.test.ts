@@ -126,3 +126,63 @@ describe("content-site list URLs without a region", () => {
     expect(resolve).not.toHaveBeenCalled();
   });
 });
+
+describe("content-site first-visit locale detection", () => {
+  const respond = async ({
+    cookie,
+    acceptLanguage,
+    contentType = "text/html",
+    isDataRequest = false
+  }: {
+    cookie?: string;
+    acceptLanguage?: string;
+    contentType?: string;
+    isDataRequest?: boolean;
+  }) => {
+    const event = {
+      cookies: { get: () => cookie },
+      request: new Request("https://example.test/", {
+        headers: acceptLanguage ? { "accept-language": acceptLanguage } : {}
+      }),
+      url: new URL("https://example.test/"),
+      isDataRequest
+    } as unknown as HandleInput["event"];
+    const resolve: HandleInput["resolve"] = async (_event, options) =>
+      new Response(
+        (await options?.transformPageChunk?.({ html: '<html lang="zh-CN">', done: true })) ?? "",
+        { headers: { "content-type": contentType } }
+      );
+    const response = await handle({ event, resolve });
+    return { html: await response.text(), vary: response.headers.get("vary") };
+  };
+
+  it("renders the browser language and varies on Accept-Language without a cookie", async () => {
+    await expect(respond({ acceptLanguage: "he-IL,he;q=0.9,en;q=0.8" })).resolves.toEqual({
+      html: '<html lang="he-IL" dir="rtl">',
+      vary: "Accept-Language"
+    });
+    await expect(
+      respond({ acceptLanguage: "es-AR", contentType: "application/json", isDataRequest: true })
+    ).resolves.toMatchObject({ vary: "Accept-Language" });
+  });
+
+  it("keeps the default locale when no browser language is supported", async () => {
+    await expect(respond({ acceptLanguage: "sw, *;q=0.1" })).resolves.toEqual({
+      html: '<html lang="zh-CN" dir="ltr">',
+      vary: "Accept-Language"
+    });
+  });
+
+  it("lets a valid locale cookie win without varying on Accept-Language", async () => {
+    await expect(respond({ cookie: "ja-JP", acceptLanguage: "fr" })).resolves.toEqual({
+      html: '<html lang="ja-JP" dir="ltr">',
+      vary: null
+    });
+  });
+
+  it("does not vary other responses on Accept-Language", async () => {
+    await expect(
+      respond({ acceptLanguage: "fr", contentType: "application/json" })
+    ).resolves.toMatchObject({ vary: null });
+  });
+});

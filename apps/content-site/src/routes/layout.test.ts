@@ -1,6 +1,7 @@
-import { cleanup, render, screen, waitFor } from "@testing-library/svelte";
-import { createRawSnippet, tick } from "svelte";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/svelte";
+import { createRawSnippet, flushSync, tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { refreshAll } from "$app/navigation";
 import Layout from "./+layout.svelte";
 import type { LayoutData } from "./$types";
 
@@ -58,7 +59,9 @@ vi.mock("#lib/onboarding.js", () => ({
 vi.mock("#lib/i18n/runtime.js", async () => {
   const { readable } = await import("svelte/store");
   return {
-    createI18nTranslator: () => (key: string) => key,
+    // French marks its keys so a test can tell refreshed labels from stale ones.
+    createI18nTranslator: (locale: string) => (key: string) =>
+      locale === "fr" ? `fr:${key}` : key,
     resolveStreamingMessages: () => ({}),
     requestI18nLocale: () => 0,
     setI18nLocale: async (locale: string) => locale,
@@ -67,6 +70,8 @@ vi.mock("#lib/i18n/runtime.js", async () => {
 });
 
 let viewport = 1440;
+const originalShowModal = Object.getOwnPropertyDescriptor(HTMLDialogElement.prototype, "showModal");
+const originalClose = Object.getOwnPropertyDescriptor(HTMLDialogElement.prototype, "close");
 let originalRootLanguage: string | null = null;
 let originalRootDirection: string | null = null;
 beforeEach(() => {
@@ -79,6 +84,21 @@ beforeEach(() => {
   originalRootLanguage = document.documentElement.getAttribute("lang");
   originalRootDirection = document.documentElement.getAttribute("dir");
   localStorage.clear();
+  // jsdom has no modal dialogs; mirror the native open/close behavior.
+  Object.defineProperty(HTMLDialogElement.prototype, "showModal", {
+    configurable: true,
+    value(this: HTMLDialogElement) {
+      this.open = true;
+    }
+  });
+  Object.defineProperty(HTMLDialogElement.prototype, "close", {
+    configurable: true,
+    value(this: HTMLDialogElement) {
+      if (!this.open) return;
+      this.open = false;
+      this.dispatchEvent(new Event("close"));
+    }
+  });
   vi.stubGlobal("matchMedia", (query: string) => ({
     matches: query.includes("max-width: 639px")
       ? viewport < 640
@@ -109,6 +129,11 @@ afterEach(() => {
   }
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
+  if (originalShowModal)
+    Object.defineProperty(HTMLDialogElement.prototype, "showModal", originalShowModal);
+  else Reflect.deleteProperty(HTMLDialogElement.prototype, "showModal");
+  if (originalClose) Object.defineProperty(HTMLDialogElement.prototype, "close", originalClose);
+  else Reflect.deleteProperty(HTMLDialogElement.prototype, "close");
 });
 
 const setup = async (width: number, uiLocale: LayoutData["uiLocale"] = "en") => {
@@ -144,7 +169,7 @@ it("sets the document language and direction for an RTL locale", async () => {
   });
 });
 
-it("bounds the desktop language menu and keeps all alternative locales focusable", async () => {
+it("hosts the searchable language picker in a bounded desktop popover", async () => {
   const { props, button, container } = await setup(1440);
   props.onClose();
   await tick();
@@ -153,24 +178,142 @@ it("bounds the desktop language menu and keeps all alternative locales focusable
   await tick();
 
   const menu = container.querySelector<HTMLElement>("#content-site-locale-menu")!;
+  expect(menu.getAttribute("role")).toBe("dialog");
+  expect(menu.classList.contains("w-[min(40rem,calc(100vw-2rem))]")).toBe(true);
   expect(menu.classList.contains("max-h-[calc(100dvh-6rem)]")).toBe(true);
   expect(menu.classList.contains("overflow-y-auto")).toBe(true);
   expect(menu.classList.contains("overflow-x-hidden")).toBe(true);
-  expect(menu.classList.contains("overflow-hidden")).toBe(false);
-  const options = [...menu.querySelectorAll<HTMLButtonElement>("li button")];
-  expect(options).toHaveLength(28);
-  for (const option of options) {
-    expect(option.disabled).toBe(false);
-    expect(option.tabIndex).toBe(0);
-    option.focus();
-    expect(document.activeElement).toBe(option);
-  }
-  expect(options.at(-1)?.textContent).toContain("繁體中文(zh-TW)");
+  const search = within(menu).getByRole("combobox", { name: "settings.searchLanguages" });
+  expect(document.activeElement).toBe(search);
+  const allLanguages = within(menu).getByRole("group", { name: "settings.allLanguages" });
+  const options = within(allLanguages).getAllByRole("option");
+  expect(options).toHaveLength(29);
+  expect(options.at(-1)?.textContent).toContain("繁體中文");
+  expect(within(allLanguages).getByRole("option", { selected: true }).dataset.locale).toBe("en");
 
   document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
   await tick();
   expect(container.querySelector("#content-site-locale-menu")).toBeNull();
   expect(document.activeElement).toBe(trigger);
+});
+
+it("applies a language chosen in the desktop picker and closes it", async () => {
+  const { props, button, container } = await setup(1440);
+  props.onClose();
+  await tick();
+  button("content-site-locale-menu").click();
+  await tick();
+
+  const menu = container.querySelector<HTMLElement>("#content-site-locale-menu")!;
+  within(menu)
+    .getAllByRole("option", { name: /日本語/ })[0]!
+    .click();
+
+  await waitFor(() => expect(refreshAll).toHaveBeenCalledTimes(1));
+  expect(document.cookie).toContain("content_site_ui_locale=ja-JP");
+  await waitFor(() => expect(container.querySelector("#content-site-locale-menu")).toBeNull());
+  document.cookie = "content_site_ui_locale=; Max-Age=0; Path=/";
+});
+
+it("opens the mobile language dialog from one settings row and closes it on selection", async () => {
+  const { props, button, container } = await setup(390);
+  props.onClose();
+  await tick();
+  button("content-site-mobile-settings-menu").click();
+  await tick();
+
+  const panel = container.querySelector<HTMLElement>("#content-site-mobile-settings-menu")!;
+  expect(within(panel).queryAllByRole("option")).toHaveLength(0);
+  const row = panel.querySelector<HTMLButtonElement>('[data-onboarding-target="language"]')!;
+  expect(row.textContent).toContain("settings.interfaceLanguage");
+  expect(row.textContent).toContain("English");
+  row.click();
+  await tick();
+
+  const dialog = container.querySelector("dialog")!;
+  // Mounted outside the sm:hidden settings subtree.
+  expect(dialog.closest(".sm\\:hidden")).toBeNull();
+  expect(dialog.open).toBe(true);
+  expect(row.getAttribute("aria-expanded")).toBe("true");
+  within(dialog)
+    .getAllByRole("option", { name: /Deutsch/ })[0]!
+    .click();
+  await tick();
+
+  expect(dialog.open).toBe(false);
+  await waitFor(() => expect(refreshAll).toHaveBeenCalledTimes(1));
+  expect(container.querySelector("#content-site-mobile-settings-menu")).not.toBeNull();
+  document.cookie = "content_site_ui_locale=; Max-Age=0; Path=/";
+});
+
+it("keeps the mobile settings open and refocuses the row after a tapped language", async () => {
+  const { props, button, container } = await setup(390);
+  props.onClose();
+  await tick();
+  button("content-site-mobile-settings-menu").click();
+  await tick();
+  const row = container.querySelector<HTMLButtonElement>(
+    '#content-site-mobile-settings-menu [data-onboarding-target="language"]'
+  )!;
+  row.click();
+  await tick();
+  const option = within(container.querySelector("dialog")!).getAllByRole("option", {
+    name: /Deutsch/
+  })[0]!;
+
+  // A browser runs a microtask checkpoint between listeners, so Svelte has
+  // already unmounted the chosen option when its click reaches the document.
+  document.body.addEventListener("click", () => flushSync(), { once: true });
+  option.click();
+  expect(option.isConnected).toBe(false);
+
+  await waitFor(() => expect(document.activeElement).toBe(row));
+  expect(container.querySelector("#content-site-mobile-settings-menu")).not.toBeNull();
+  expect(row.textContent).toContain("Deutsch");
+  document.cookie = "content_site_ui_locale=; Max-Age=0; Path=/";
+});
+
+it("refreshes every settings label, including ongoing-first, after a language switch", async () => {
+  const { props, button, container } = await setup(1440);
+  props.onClose();
+  await tick();
+  button("content-site-locale-menu").click();
+  await tick();
+  within(container.querySelector<HTMLElement>("#content-site-locale-menu")!)
+    .getAllByRole("option", { name: /Français/ })[0]!
+    .click();
+  await waitFor(() => expect(container.querySelector("#content-site-locale-menu")).toBeNull());
+
+  button("content-site-desktop-settings-menu").click();
+  await tick();
+  const settings = container.querySelector<HTMLElement>("#content-site-desktop-settings-menu")!;
+  await waitFor(() =>
+    expect(
+      within(settings).getByRole("checkbox", { name: "fr:settings.ongoingFirst" })
+    ).toBeTruthy()
+  );
+  document.cookie = "content_site_ui_locale=; Max-Age=0; Path=/";
+});
+
+it("reports a failed language switch without leaving the desktop picker stuck", async () => {
+  vi.mocked(refreshAll).mockRejectedValueOnce(new Error("offline"));
+  const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+  const { props, button, container } = await setup(1440);
+  props.onClose();
+  await tick();
+  button("content-site-locale-menu").click();
+  await tick();
+
+  within(container.querySelector<HTMLElement>("#content-site-locale-menu")!)
+    .getAllByRole("option", { name: /Deutsch/ })[0]!
+    .click();
+
+  await waitFor(() => expect(container.querySelector("#content-site-locale-menu")).toBeNull());
+  expect(consoleError).toHaveBeenCalledWith(
+    "content-site: failed to switch the interface language",
+    expect.any(Error)
+  );
+  document.cookie = "content_site_ui_locale=; Max-Age=0; Path=/";
 });
 
 describe.each([1440, 390])("layout appearance/language tour at %spx", (width) => {
@@ -203,7 +346,16 @@ describe.each([1440, 390])("layout appearance/language tour at %spx", (width) =>
       const menu = container.querySelector(`[id="${menuId}"]`)!;
       const options = props.resolveTarget(kind) as HTMLElement;
       expect(menu === options || menu.contains(options)).toBe(true);
-      expect(options.querySelectorAll("button:not(:disabled)").length).toBeGreaterThan(1);
+      if (kind === "theme") {
+        expect(options.querySelectorAll("button:not(:disabled)").length).toBeGreaterThan(1);
+      } else if (mobile) {
+        // One settings row opens the language dialog.
+        expect(options.matches("button[aria-haspopup='dialog']:not(:disabled)")).toBe(true);
+      } else {
+        expect(options.querySelectorAll('[role="option"]').length).toBeGreaterThan(1);
+        // The tour highlights the open picker without moving focus into it.
+        expect(options.contains(document.activeElement)).toBe(false);
+      }
       await prepare(`${kind}-trigger`);
       expect(trigger.getAttribute("aria-expanded")).toBe("false");
       expect(container.querySelector(`[id="${menuId}"]`)).toBeNull();

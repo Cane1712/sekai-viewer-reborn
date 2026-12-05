@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { cleanup, fireEvent, render, waitFor } from "@testing-library/svelte";
-import { createRawSnippet, tick } from "svelte";
+import { createRawSnippet, flushSync, tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { uiLocaleNameByCode } from "#lib/i18n/config.js";
 import type { SupportedUiLocale } from "#lib/i18n/region.js";
@@ -49,17 +49,39 @@ const openLanguageMenu = async (container: HTMLElement): Promise<HTMLElement> =>
   return menu;
 };
 
-const optionFor = (menu: HTMLElement, locale: SupportedUiLocale): HTMLButtonElement => {
-  const label = menu.querySelector(`li button > span[lang="${locale}"]`);
-  const option = label?.closest("button");
-  if (!(option instanceof HTMLButtonElement)) throw new Error(`no option for ${locale}`);
+// Options of the picker's complete list (the current locale is also suggested above it).
+const optionFor = (menu: HTMLElement, locale: SupportedUiLocale): HTMLElement => {
+  const option = menu.querySelector<HTMLElement>(`[role="option"][id$="-all-${locale}"]`);
+  if (!option) throw new Error(`no option for ${locale}`);
   return option;
 };
+
+const allLanguageOptions = (menu: HTMLElement): HTMLElement[] => [
+  ...menu.querySelectorAll<HTMLElement>('[role="option"][id*="-all-"]')
+];
+
+const originalShowModal = Object.getOwnPropertyDescriptor(HTMLDialogElement.prototype, "showModal");
+const originalClose = Object.getOwnPropertyDescriptor(HTMLDialogElement.prototype, "close");
 
 beforeEach(() => {
   cookieWrites = [];
   vi.spyOn(document, "cookie", "set").mockImplementation((value: string) => {
     cookieWrites.push(value);
+  });
+  // jsdom has no modal dialogs; mirror the native open/close behavior.
+  Object.defineProperty(HTMLDialogElement.prototype, "showModal", {
+    configurable: true,
+    value(this: HTMLDialogElement) {
+      this.open = true;
+    }
+  });
+  Object.defineProperty(HTMLDialogElement.prototype, "close", {
+    configurable: true,
+    value(this: HTMLDialogElement) {
+      if (!this.open) return;
+      this.open = false;
+      this.dispatchEvent(new Event("close"));
+    }
   });
   vi.stubGlobal("matchMedia", (query: string) => ({
     matches: false,
@@ -75,6 +97,11 @@ afterEach(() => {
   document.documentElement.removeAttribute("dir");
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
+  if (originalShowModal)
+    Object.defineProperty(HTMLDialogElement.prototype, "showModal", originalShowModal);
+  else Reflect.deleteProperty(HTMLDialogElement.prototype, "showModal");
+  if (originalClose) Object.defineProperty(HTMLDialogElement.prototype, "close", originalClose);
+  else Reflect.deleteProperty(HTMLDialogElement.prototype, "close");
 });
 
 describe("tools-site language selector", () => {
@@ -82,7 +109,8 @@ describe("tools-site language selector", () => {
     const { container } = renderLayout("en");
     const menu = await openLanguageMenu(container);
 
-    const labels = [...menu.querySelectorAll<HTMLElement>("li button > span[lang]")];
+    expect(menu.querySelector('[role="combobox"]')).toBe(document.activeElement);
+    const labels = allLanguageOptions(menu).map((option) => option.querySelector("bdi[lang]")!);
     expect(labels).toHaveLength(Object.keys(uiLocaleNameByCode).length);
     const locales = labels.map((label) => label.getAttribute("lang"));
     expect(new Set(locales).size).toBe(29);
@@ -93,15 +121,15 @@ describe("tools-site language selector", () => {
     }
   });
 
-  it("marks only the current locale as current", async () => {
+  it("marks only the current locale as selected", async () => {
     const { container } = renderLayout("ja-JP");
     const menu = await openLanguageMenu(container);
 
-    const current = [...menu.querySelectorAll("li button[aria-current]")];
-    expect(current).toEqual([optionFor(menu, "ja-JP")]);
-    expect(current[0]?.getAttribute("aria-current")).toBe("true");
-    expect(current[0]?.classList.contains("menu-active")).toBe(true);
-    expect(optionFor(menu, "en").classList.contains("menu-active")).toBe(false);
+    const selected = allLanguageOptions(menu).filter(
+      (option) => option.getAttribute("aria-selected") === "true"
+    );
+    expect(selected).toEqual([optionFor(menu, "ja-JP")]);
+    expect(optionFor(menu, "en").getAttribute("aria-selected")).toBe("false");
   });
 
   it("stores the chosen locale in the site cookie, reloads data, and closes the menu", async () => {
@@ -128,7 +156,7 @@ describe("tools-site language selector", () => {
     await waitFor(() => expect(container.querySelector(`#${LANGUAGE_MENU_ID}`)).toBeNull());
   });
 
-  it("offers the same locales in the mobile settings menu", async () => {
+  it("opens the full language list from one mobile settings row", async () => {
     const { container } = renderLayout("en");
     const trigger = container.querySelector<HTMLButtonElement>(
       'button[aria-controls="tools-site-mobile-settings-menu"]'
@@ -137,9 +165,49 @@ describe("tools-site language selector", () => {
     await tick();
 
     const menu = container.querySelector<HTMLElement>("#tools-site-mobile-settings-menu")!;
-    expect(menu.querySelectorAll("li button > span[lang]")).toHaveLength(
-      Object.keys(uiLocaleNameByCode).length
-    );
+    expect(menu.querySelectorAll('[role="option"]')).toHaveLength(0);
+    const row = menu.querySelector<HTMLButtonElement>('button[aria-haspopup="dialog"]')!;
+    expect(row.textContent).toContain(uiLocaleNameByCode.en);
+    await fireEvent.click(row);
+
+    const dialog = container.querySelector("dialog")!;
+    // Mounted outside the sm:hidden settings subtree.
+    expect(dialog.closest(".sm\\:hidden")).toBeNull();
+    expect(dialog.open).toBe(true);
+    expect(allLanguageOptions(dialog)).toHaveLength(Object.keys(uiLocaleNameByCode).length);
+    await fireEvent.click(optionFor(dialog, "de"));
+
+    expect(dialog.open).toBe(false);
+    expect(cookieWrites).toEqual([
+      "tools_site_ui_locale=de; Path=/; Max-Age=31536000; SameSite=Lax"
+    ]);
+    expect(navigation.refreshAll).toHaveBeenCalledTimes(1);
+    expect(container.querySelector("#tools-site-mobile-settings-menu")).not.toBeNull();
+  });
+
+  it("keeps the settings open and refocuses the row after a tapped choice", async () => {
+    const { container } = renderLayout("en");
+    container
+      .querySelector<HTMLButtonElement>('button[aria-controls="tools-site-mobile-settings-menu"]')!
+      .click();
+    await tick();
+    const row = container.querySelector<HTMLButtonElement>(
+      '#tools-site-mobile-settings-menu button[aria-haspopup="dialog"]'
+    )!;
+    row.click();
+    await tick();
+    const dialog = container.querySelector("dialog")!;
+    const option = optionFor(dialog, "de");
+
+    // A browser runs a microtask checkpoint between listeners, so Svelte has
+    // already unmounted the chosen option when its click reaches the document.
+    document.body.addEventListener("click", () => flushSync(), { once: true });
+    option.click();
+    expect(option.isConnected).toBe(false);
+
+    await waitFor(() => expect(document.activeElement).toBe(row));
+    expect(container.querySelector("#tools-site-mobile-settings-menu")).not.toBeNull();
+    expect(row.getAttribute("aria-expanded")).toBe("false");
   });
 });
 

@@ -72,6 +72,23 @@ describe("content-site layout server load", () => {
     );
   });
 
+  it("loads the browser language on a first visit without a locale cookie", async () => {
+    loadI18nMessageBundle.mockResolvedValueOnce({});
+    const event = {
+      ...createLoadEvent("/", ""),
+      request: new Request("https://viewer.test/", {
+        headers: { "accept-language": "ko-KR,ko;q=0.9,en;q=0.8" }
+      })
+    } as unknown as Parameters<typeof load>[0];
+
+    await expect(load(event)).resolves.toMatchObject({ uiLocale: "ko-KR" });
+    expect(loadI18nMessageBundle).toHaveBeenCalledWith(
+      "ko-KR",
+      ["common", "home", "event", "error"],
+      expect.any(Function)
+    );
+  });
+
   it("loads the mysekai namespace for MySekai routes", async () => {
     loadI18nMessageBundle.mockResolvedValueOnce({});
 

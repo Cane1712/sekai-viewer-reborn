@@ -72,26 +72,246 @@ const legacyUiLocaleAliases = new Map<string, SupportedUiLocale>([
 
 const rtlUiLocales = new Set<SupportedUiLocale>(["ar", "he-IL"]);
 
-export const normalizeUiLocale = (
-  value: string | null | undefined,
-  fallback: SupportedUiLocale = DEFAULT_UI_LOCALE
-): SupportedUiLocale => {
+// The stored-preference reading of `normalizeUiLocale`, with `null` for a value
+// it does not recognize.
+const findStoredUiLocale = (value: string | null | undefined): SupportedUiLocale | null => {
   const normalizedValue = value?.trim().replaceAll("_", "-").toLowerCase();
-  if (!normalizedValue) return fallback;
+  if (!normalizedValue) return null;
 
   const exactLocale = supportedUiLocaleByCaseInsensitiveCode.get(normalizedValue);
   if (exactLocale) return exactLocale;
 
   const language = normalizedValue.split("-")[0];
-  if (!language) return fallback;
+  if (!language) return null;
 
   return (
     legacyUiLocaleAliases.get(normalizedValue) ??
     legacyUiLocaleAliases.get(language) ??
     supportedUiLocaleByCaseInsensitiveCode.get(language) ??
     supportedUiLocaleByLanguage.get(language) ??
-    fallback
+    null
   );
+};
+
+export const normalizeUiLocale = (
+  value: string | null | undefined,
+  fallback: SupportedUiLocale = DEFAULT_UI_LOCALE
+): SupportedUiLocale => findStoredUiLocale(value) ?? fallback;
+
+// Regions whose Spanish speakers get the Latin American translation (es-419).
+const latinAmericanSpanishRegions = new Set([
+  "419",
+  "ar",
+  "bo",
+  "cl",
+  "co",
+  "cr",
+  "cu",
+  "do",
+  "ec",
+  "sv",
+  "gt",
+  "hn",
+  "ni",
+  "pa",
+  "py",
+  "pe",
+  "pr",
+  "uy",
+  "ve",
+  "us"
+]);
+const traditionalChineseRegions = new Set(["tw", "hk", "mo"]);
+// Deprecated ISO 639 codes that browsers and operating systems still send.
+const deprecatedLanguageAliases = new Map([
+  ["iw", "he"],
+  ["in", "id"]
+]);
+
+/**
+ * Matches one BCP 47 language tag (for example a `navigator.languages` entry or
+ * an `Accept-Language` range) to the closest supported UI locale, or `null`
+ * when no supported locale speaks that language. Script and region decide the
+ * Chinese, Spanish, and Portuguese variants; other languages match by their
+ * primary language subtag.
+ */
+export const matchUiLocale = (tag: string | null | undefined): SupportedUiLocale | null => {
+  const normalizedTag = tag?.trim().replaceAll("_", "-").toLowerCase();
+  if (!normalizedTag) return null;
+
+  const exactLocale = supportedUiLocaleByCaseInsensitiveCode.get(normalizedTag);
+  if (exactLocale) return exactLocale;
+
+  const subtags = normalizedTag.split("-");
+  const primary = subtags[0] ?? "";
+  // Mandarin (cmn) reads like zh; the extlang form zh-yue is Cantonese.
+  const language = primary === "cmn" ? "zh" : (deprecatedLanguageAliases.get(primary) ?? primary);
+  if (!/^[a-z]{2,3}$/.test(language)) return null;
+  if (language === "zh" && subtags[1] === "yue") {
+    return supportedUiLocaleByCaseInsensitiveCode.get("yue") ?? null;
+  }
+
+  // language[-extlang][-script][-region]; later subtags do not affect the match.
+  let index = 1;
+  if (/^[a-z]{3}$/.test(subtags[index] ?? "")) index += 1;
+  const script = /^[a-z]{4}$/.test(subtags[index] ?? "") ? subtags[index++] : undefined;
+  const region = /^(?:[a-z]{2}|\d{3})$/.test(subtags[index] ?? "") ? subtags[index] : undefined;
+
+  switch (language) {
+    case "zh":
+      return script === "hant" ||
+        (script === undefined && region !== undefined && traditionalChineseRegions.has(region))
+        ? "zh-TW"
+        : "zh-CN";
+    case "es":
+      if (region === "mx") return "es-MX";
+      return region !== undefined && latinAmericanSpanishRegions.has(region) ? "es-419" : "es";
+    case "pt":
+      return region === "br" ? "pt-BR" : "pt";
+    default:
+      return (
+        supportedUiLocaleByCaseInsensitiveCode.get(language) ??
+        supportedUiLocaleByLanguage.get(language) ??
+        null
+      );
+  }
+};
+
+const ACCEPT_LANGUAGE_QUALITY = /^(?:0(?:\.\d{0,3})?|1(?:\.0{0,3})?)$/;
+
+/**
+ * Picks the UI locale for an `Accept-Language` header: the first supported
+ * match in preference order (by q-value, then header order). Ranges with
+ * `q=0`, malformed entries, and the `*` wildcard are ignored; with no match the
+ * result is `fallback`.
+ */
+export const resolveUiLocaleFromAcceptLanguage = (
+  header: string | null | undefined,
+  fallback: SupportedUiLocale = DEFAULT_UI_LOCALE
+): SupportedUiLocale => {
+  if (!header) return fallback;
+
+  const ranges: { tag: string; quality: number }[] = [];
+  for (const entry of header.split(",")) {
+    const [rawTag = "", ...parameters] = entry.split(";");
+    const tag = rawTag.trim();
+    if (!tag || tag === "*") continue;
+
+    let quality = 1;
+    let malformed = false;
+    for (const parameter of parameters) {
+      const [name = "", value = ""] = parameter.split("=").map((part) => part.trim());
+      if (name.toLowerCase() !== "q") continue;
+      if (!ACCEPT_LANGUAGE_QUALITY.test(value)) malformed = true;
+      else quality = Number(value);
+    }
+    if (!malformed && quality > 0) ranges.push({ tag, quality });
+  }
+
+  // Array#sort is stable, so equal q-values keep their header order.
+  ranges.sort((left, right) => right.quality - left.quality);
+  for (const { tag } of ranges) {
+    const locale = matchUiLocale(tag);
+    if (locale) return locale;
+  }
+  return fallback;
+};
+
+export type RequestUiLocale = {
+  readonly locale: SupportedUiLocale;
+  /** True when no saved preference decided, so the response depends on `Accept-Language`. */
+  readonly fromAcceptLanguage: boolean;
+};
+
+/**
+ * Resolves a request's UI locale: a recognized saved preference (the locale
+ * cookie, read exactly like `normalizeUiLocale`) always wins; otherwise the
+ * `Accept-Language` header decides, then `fallback`.
+ */
+export const resolveRequestUiLocale = (
+  savedLocale: string | null | undefined,
+  acceptLanguageHeader: string | null | undefined,
+  fallback: SupportedUiLocale = DEFAULT_UI_LOCALE
+): RequestUiLocale => {
+  const saved = findStoredUiLocale(savedLocale);
+  return saved
+    ? { locale: saved, fromAcceptLanguage: false }
+    : {
+        locale: resolveUiLocaleFromAcceptLanguage(acceptLanguageHeader, fallback),
+        fromAcceptLanguage: true
+      };
+};
+
+/** The parts of a server request the UI locale is read from. */
+export type UiLocaleRequest = {
+  cookies: { get: (name: string) => string | undefined };
+  request?: { headers: Pick<Headers, "get"> };
+};
+
+/**
+ * Builds a site's request-locale reader: the saved locale cookie wins; without a
+ * recognized cookie, the browser's `Accept-Language` decides (first visit), then
+ * the fallback. Detection never writes the cookie.
+ */
+export const createRequestUiLocaleReader =
+  (cookieName: string, fallback: SupportedUiLocale = DEFAULT_UI_LOCALE) =>
+  ({ cookies, request }: UiLocaleRequest): RequestUiLocale =>
+    resolveRequestUiLocale(
+      cookies.get(cookieName),
+      request?.headers.get("accept-language"),
+      fallback
+    );
+
+/**
+ * Marks a page (HTML), page-data, or other localized response as
+ * `Vary: Accept-Language` when its locale was detected from that header, so a
+ * cache never serves one visitor's detected language to another. Other
+ * responses are returned unchanged.
+ */
+export const varyOnDetectedUiLocale = (
+  response: Response,
+  {
+    fromAcceptLanguage,
+    isDataRequest = false,
+    localized = false
+  }: {
+    fromAcceptLanguage: boolean;
+    isDataRequest?: boolean;
+    /** The body depends on the locale whatever its type, such as a localized JSON endpoint. */
+    localized?: boolean;
+  }
+): Response => {
+  if (
+    fromAcceptLanguage &&
+    (localized || isDataRequest || response.headers.get("content-type")?.startsWith("text/html"))
+  ) {
+    response.headers.append("vary", "Accept-Language");
+  }
+  return response;
+};
+
+export type SuggestUiLocalesOptions = {
+  exclude?: readonly string[];
+  limit?: number;
+};
+
+/**
+ * Supported locales for a list of preferred language tags such as
+ * `navigator.languages`, in order and without duplicates.
+ */
+export const suggestUiLocales = (
+  preferredTags: readonly string[],
+  { exclude = [], limit = 3 }: SuggestUiLocalesOptions = {}
+): SupportedUiLocale[] => {
+  const suggestions: SupportedUiLocale[] = [];
+  for (const tag of preferredTags) {
+    if (suggestions.length >= limit) break;
+    const locale = matchUiLocale(tag);
+    if (locale && !exclude.includes(locale) && !suggestions.includes(locale)) {
+      suggestions.push(locale);
+    }
+  }
+  return suggestions;
 };
 
 export type UiLocaleDirection = "ltr" | "rtl";
@@ -130,6 +350,96 @@ export const uiLocaleNameByCode: Record<SupportedUiLocale, string> = {
   yue: "粵語",
   "zh-CN": "简体中文",
   "zh-TW": "繁體中文"
+};
+
+// English names in `supportedUiLocales` order.
+const uiLocaleEnglishNames = [
+  "Arabic",
+  "Catalan",
+  "Czech",
+  "German",
+  "English",
+  "Spanish",
+  "Spanish (Latin America)",
+  "Spanish (Mexico)",
+  "French",
+  "Hebrew",
+  "Indonesian",
+  "Italian",
+  "Japanese",
+  "Korean",
+  "Malay",
+  "Dutch",
+  "Polish",
+  "Portuguese (Brazil)",
+  "Portuguese",
+  "Romanian",
+  "Russian",
+  "Slovak",
+  "Thai",
+  "Turkish",
+  "Ukrainian",
+  "Vietnamese",
+  "Cantonese",
+  "Chinese (Simplified)",
+  "Chinese (Traditional)"
+] as const;
+
+/** English display name of every shared UI locale, so a language can be found by its English name. */
+export const uiLocaleEnglishNameByCode = Object.fromEntries(
+  supportedUiLocales.map((code, index) => [code, uiLocaleEnglishNames[index]])
+) as Record<SupportedUiLocale, string>;
+
+// Case- and diacritic-insensitive form for language search ("espanol" finds "Español").
+const foldLanguageSearchText = (value: string): string =>
+  value.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().replaceAll("_", "-");
+
+/**
+ * Names of every supported locale in `displayLocale` (for example the current UI
+ * language), so a language can also be found by its local name. Empty when the
+ * runtime cannot name languages in that locale.
+ */
+export const getUiLocaleDisplayNames = (
+  displayLocale: string
+): Partial<Record<SupportedUiLocale, string>> => {
+  try {
+    const displayNames = new Intl.DisplayNames([displayLocale], {
+      type: "language",
+      fallback: "none"
+    });
+    return Object.fromEntries(
+      supportedUiLocales.flatMap((locale) => {
+        const name = displayNames.of(locale);
+        return name ? [[locale, name]] : [];
+      })
+    );
+  } catch {
+    return {};
+  }
+};
+
+export type FilterUiLocalesOptions = {
+  /** Extra names per locale, for example the language names in the current UI language. */
+  displayNames?: Partial<Record<SupportedUiLocale, string>>;
+};
+
+/**
+ * Supported locales whose native name, English name, code, or extra display
+ * name contains `query`, ignoring case and diacritics. An empty query returns
+ * every locale. Results keep the registry order.
+ */
+export const filterUiLocales = (
+  query: string,
+  { displayNames = {} }: FilterUiLocalesOptions = {}
+): SupportedUiLocale[] => {
+  const needle = foldLanguageSearchText(query.trim());
+  if (!needle) return [...supportedUiLocales];
+
+  return supportedUiLocales.filter((locale) =>
+    [uiLocaleNameByCode[locale], uiLocaleEnglishNameByCode[locale], locale, displayNames[locale]]
+      .filter((name): name is string => typeof name === "string")
+      .some((name) => foldLanguageSearchText(name).includes(needle))
+  );
 };
 
 const ROOT_HTML_OPEN_TAG = /<html\b(?:[^>"']|"[^"]*"|'[^']*')*>/i;

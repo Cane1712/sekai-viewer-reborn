@@ -12,7 +12,7 @@ import {
 import { getMusicAssetServer } from "#lib/assets/index.js";
 import { getServerI18nText } from "#lib/i18n/runtime.js";
 import { regionLabels, supportedRegions, type SupportedRegion } from "#lib/domain/regions.js";
-import { normalizeRegion, normalizeUiLocale, UI_LOCALE_COOKIE_NAME } from "#lib/i18n/region.js";
+import { getRequestUiLocale, normalizeRegion } from "#lib/i18n/region.js";
 import { getMasterApiBaseUrl } from "#lib/server/config.js";
 import { parseRouteId } from "#lib/route-id.js";
 import {
@@ -471,10 +471,10 @@ const fetchVirtualLivePayload = async ({
   }
 };
 
-export const load: PageServerLoad = async ({ params, cookies, fetch }) => {
+export const load: PageServerLoad = async ({ params, cookies, fetch, request }) => {
   if (parseRouteId(params.id) === null) error(404, "Not found");
   const virtualLiveId = params.id;
-  const uiLocale = normalizeUiLocale(cookies.get(UI_LOCALE_COOKIE_NAME));
+  const uiLocale = getRequestUiLocale({ cookies, request }).locale;
   const [virtualLiveUnavailableInCurrentRegionMessage, failedToLoadVirtualLiveDataMessage] =
     await Promise.all([
       getServerI18nText(uiLocale, "virtualLiveUnavailableInCurrentRegion", fetch),

@@ -35,3 +35,39 @@ describe("media-lab-site SSR document locale", () => {
     );
   });
 });
+
+describe("media-lab-site first-visit locale detection", () => {
+  const respond = async (cookie: string | undefined, acceptLanguage: string) => {
+    const event = {
+      cookies: {
+        get: (name: string) => (name === "media_lab_site_ui_locale" ? cookie : undefined)
+      },
+      request: new Request("https://example.test/", {
+        headers: { "accept-language": acceptLanguage }
+      }),
+      url: new URL("https://example.test/"),
+      isDataRequest: false
+    } as unknown as HandleInput["event"];
+    const resolve: HandleInput["resolve"] = async (_event, options) =>
+      new Response(
+        (await options?.transformPageChunk?.({ html: '<html lang="en">', done: true })) ?? "",
+        { headers: { "content-type": "text/html" } }
+      );
+    const response = await handle({ event, resolve });
+    return { html: await response.text(), vary: response.headers.get("vary") };
+  };
+
+  it("renders the browser language and varies on Accept-Language without a cookie", async () => {
+    await expect(respond(undefined, "zh-HK,zh;q=0.9")).resolves.toEqual({
+      html: '<html lang="zh-TW" dir="ltr">',
+      vary: "Accept-Language"
+    });
+  });
+
+  it("lets a valid locale cookie win", async () => {
+    await expect(respond("ko-KR", "zh-HK")).resolves.toEqual({
+      html: '<html lang="ko-KR" dir="ltr">',
+      vary: null
+    });
+  });
+});

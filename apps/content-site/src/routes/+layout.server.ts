@@ -5,10 +5,9 @@ import {
   type I18nNamespace
 } from "#lib/i18n/runtime.js";
 import {
+  getRequestUiLocale,
   normalizeRegion,
-  normalizeUiLocale,
-  PREFERRED_REGION_COOKIE_NAME,
-  UI_LOCALE_COOKIE_NAME
+  PREFERRED_REGION_COOKIE_NAME
 } from "#lib/i18n/region.js";
 import { fetchGlobalNotices } from "#lib/server/notifications.js";
 import packageJson from "../../package.json";
@@ -78,8 +77,8 @@ const getRouteI18nNamespaces = (pathname: string): readonly I18nNamespace[] => {
   return pathname === "/" ? ["common", "home", "event", "error"] : ["common", "error"];
 };
 
-export const load: LayoutServerLoad = async ({ cookies, fetch, url }) => {
-  const uiLocale = normalizeUiLocale(cookies.get(UI_LOCALE_COOKIE_NAME));
+export const load: LayoutServerLoad = async ({ cookies, fetch, request, url }) => {
+  const uiLocale = getRequestUiLocale({ cookies, request }).locale;
   const namespaces = getRouteI18nNamespaces(url.pathname);
   const [i18nMessages, globalNotices] = await Promise.all([
     resolveI18nMessageBundle(() => loadI18nMessageBundle(uiLocale, namespaces, fetch), namespaces),

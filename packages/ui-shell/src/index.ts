@@ -10,6 +10,13 @@ export { default as AudioPlayer } from "./audio-player.svelte";
 export { default as CirclePlayButton } from "./circle-play-button.svelte";
 export { default as VoicePlayButton } from "./voice-play-button.svelte";
 export { default as ThemeControls } from "./theme-controls.svelte";
+export { default as LanguagePicker } from "./language-picker.svelte";
+export { default as LanguagePickerDialog } from "./language-picker-dialog.svelte";
+export type {
+  LanguagePickerLabels,
+  LanguagePickerOption,
+  LanguagePickerProps
+} from "./language-picker.types";
 export { default as UnitIconBadge } from "./unit-icon-badge.svelte";
 export { default as CardThumbnail } from "./card-thumbnail.svelte";
 export { default as HonorDegree } from "./honor-degree.svelte";

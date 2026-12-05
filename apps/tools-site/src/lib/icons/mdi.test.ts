@@ -10,7 +10,8 @@ describe("tools-site support icon registration", () => {
     expect(registeredIconNames).toContain("mdi:hand-heart");
   });
 
-  it("registers the language selector icon synchronously", () => {
+  it("registers the language selector icons synchronously", () => {
     expect(registeredIconNames).toContain("mdi:translate");
+    expect(registeredIconNames).toContain("mdi:chevron-right");
   });
 });

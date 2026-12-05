@@ -1,5 +1,8 @@
 import { type SupportedUiLocale } from "#lib/i18n/config.js";
-import { normalizeUiLocale as normalizeSharedUiLocale } from "@platform/i18n-runtime";
+import {
+  normalizeUiLocale as normalizeSharedUiLocale,
+  createRequestUiLocaleReader
+} from "@platform/i18n-runtime";
 import { supportedRegions, type SupportedRegion } from "#lib/domain/regions.js";
 
 export const UI_LOCALE_COOKIE_NAME = "content_site_ui_locale";
@@ -30,6 +33,14 @@ export const normalizeUiLocale = (
   value: string | null | undefined,
   fallback: SupportedUiLocale = DEFAULT_UI_LOCALE
 ): SupportedUiLocale => normalizeSharedUiLocale(value, fallback);
+
+export type { UiLocaleRequest } from "@platform/i18n-runtime";
+
+/** The UI locale for a server request; see `createRequestUiLocaleReader`. */
+export const getRequestUiLocale = createRequestUiLocaleReader(
+  UI_LOCALE_COOKIE_NAME,
+  DEFAULT_UI_LOCALE
+);
 
 const parseStoredRegion = (value: string | null): SupportedRegion | null => {
   if (value === null || !supportedRegions.includes(value as SupportedRegion)) {

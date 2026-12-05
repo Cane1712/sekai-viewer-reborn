@@ -122,6 +122,37 @@ describe("homepage region data endpoint", () => {
     expect(loadGameNews).toHaveBeenCalledWith("en");
   });
 
+  it("varies on Accept-Language only when the locale was detected from it", async () => {
+    const request = (headers: Record<string, string>) =>
+      GET({
+        params: { region: "jp" },
+        cookies: {
+          get: (name: string) =>
+            headers.cookie && name === "content_site_ui_locale" ? headers.cookie : undefined
+        },
+        request: new Request("http://localhost/api/home/jp", {
+          headers: { "accept-language": headers.acceptLanguage ?? "" }
+        }),
+        fetch: vi.fn()
+      } as unknown as Parameters<typeof GET>[0]);
+
+    const detected = await request({ acceptLanguage: "ja-JP,ja;q=0.9" });
+    expect(detected.headers.get("vary")).toBe("Accept-Language");
+    expect(getServerI18nText).toHaveBeenCalledWith(
+      "ja-JP",
+      "homeEventDataUnavailable",
+      expect.any(Function)
+    );
+
+    const saved = await request({ acceptLanguage: "ja-JP", cookie: "de" });
+    expect(saved.headers.get("vary")).toBeNull();
+    expect(getServerI18nText).toHaveBeenLastCalledWith(
+      "de",
+      "homeEventDataRequestFailed",
+      expect.any(Function)
+    );
+  });
+
   it("uses the ongoing homepage gacha request and display limits", async () => {
     await GET({
       params: { region: "tw" },

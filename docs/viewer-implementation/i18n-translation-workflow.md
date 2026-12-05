@@ -25,10 +25,69 @@ The `content-site` UI locale registry includes `ar`, `ca-ES`, `cs`, `de`, `en`,
 dictionary directories `ja` and `ko`; the other codes map to matching directory
 names. Locale matching ignores case and accepts `_` in place of `-`; bare `ja`,
 `ko`, and `zh` remain compatibility aliases for `ja-JP`, `ko-KR`, and `zh-CN`.
-`tools-site` and `media-lab-site` share this registry: their selectors list all
-29 locales by native name, and they load dictionaries from
+`tools-site` and `media-lab-site` share this registry and load dictionaries from
 `<repoLocale>/<site>/<namespace>.json`, falling back to the local English source
 when a dictionary is missing. Each site keeps its own locale cookie.
+
+### Request locale detection
+
+Every server-side locale read goes through the site's `getRequestUiLocale`
+(`src/lib/i18n/region.ts`), which wraps `resolveRequestUiLocale` from
+`@platform/i18n-runtime`:
+
+1. A locale cookie that names a supported locale wins.
+2. Without a recognized cookie (first visit, or an unknown value), the first
+   supported language of the `Accept-Language` header decides, in q-value order.
+   `matchUiLocale` maps tags to the registry: `zh-Hant`, `zh-TW`, `zh-HK`, and
+   `zh-MO` → `zh-TW`, other `zh` → `zh-CN`, and `cmn` reads like `zh`
+   (`cmn-Hant-TW` → `zh-TW`); `yue` and the extlang form `zh-yue` → `yue`;
+   `es-MX` → `es-MX`, Latin American
+   and US Spanish → `es-419`; `pt-BR` → `pt-BR`; `iw` → `he-IL`, `in` → `id`;
+   otherwise a match by language subtag.
+3. Otherwise the site default applies: `zh-CN` for `content-site`, `en` for
+   `tools-site` and `media-lab-site`.
+
+Detection never writes the cookie; only an explicit choice in the language
+picker saves one. When the locale came from the header, the `handle` hook adds
+`Vary: Accept-Language` to HTML and `__data.json` responses
+(`varyOnDetectedUiLocale`), so a shared cache does not serve one visitor's
+detected language to another. Endpoints whose JSON is localized opt in with
+`varyOnDetectedUiLocale(response, { fromAcceptLanguage, localized: true })`;
+in `content-site` that is `/api/home/[region]`, whose error texts follow the
+locale.
+
+### Language picker
+
+All three sites use `LanguagePicker` and `LanguagePickerDialog` from
+`@platform/ui-shell`. The picker is an ARIA combobox: focus stays in the search
+field, and arrow keys move `aria-activedescendant` through a listbox with a
+"Suggested" group (current locale, then up to three locales from
+`navigator.languages`) and an "All languages" group. The current locale shows a
+check mark in both groups, but only its "All languages" copy is
+`aria-selected="true"`. Both groups lay options out by the picker's container
+width: one column when narrow (phones), two from the `@md` container size, and
+up to three from `@xl`. Search matches native names, English names
+(`uiLocaleEnglishNameByCode`), codes, and names in the current interface
+language (`getUiLocaleDisplayNames`) through `filterUiLocales`. Escape in a
+non-empty search field only clears the query and keeps the popover or dialog
+open; with an empty query, Escape closes it. Keys that belong to an IME
+composition (`isComposing`, or Safari's `keyCode` 229) are ignored.
+
+Desktop opens the picker in a header popover. Mobile shows one settings row that
+opens the picker in a modal dialog; choosing a language closes only the dialog,
+so the settings panel stays open with the new language in the row. The dialog
+reports its native `close` event through `onclose`, and the host then focuses
+the row explicitly (Safari does not focus a tapped button, so native focus
+restoration is not enough). Each layout renders the dialog outside the
+`sm:hidden` settings subtree, so an open dialog stays visible and usable when
+the viewport grows past the `sm` breakpoint (for example on rotation); focus
+then falls back to a visible settings trigger. The picker focuses its search
+field only when `autofocus` is set; the `content-site` onboarding tour leaves it
+off so the tour keeps focus.
+Picker labels are the `settings.*` keys `searchLanguages`,
+`searchLanguagesPlaceholder`, `suggestedLanguages`, `allLanguages`, and
+`noMatchingLanguage` (plus `closeLanguageDialog` in `tools-site` and
+`media-lab-site`; `content-site` reuses `closeLabel`).
 
 Expanding the registry does not add or copy legacy translation text. Current
 English source dictionaries remain the local fallback; add translations through

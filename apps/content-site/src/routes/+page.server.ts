@@ -1,10 +1,9 @@
 import { getServerI18nText } from "#lib/i18n/runtime.js";
 import {
   DEFAULT_REGION,
+  getRequestUiLocale,
   normalizeRegion,
-  normalizeUiLocale,
-  PREFERRED_REGION_COOKIE_NAME,
-  UI_LOCALE_COOKIE_NAME
+  PREFERRED_REGION_COOKIE_NAME
 } from "#lib/i18n/region.js";
 import { getVersions } from "@platform/sekai-master-api-sdk";
 import {
@@ -30,8 +29,8 @@ const loadVersionsByRegion = async (baseUrl: string): Promise<VersionsByRegion> 
   }
 };
 
-export const load: PageServerLoad = async ({ cookies, fetch }) => {
-  const uiLocale = normalizeUiLocale(cookies.get(UI_LOCALE_COOKIE_NAME));
+export const load: PageServerLoad = async ({ cookies, fetch, request }) => {
+  const uiLocale = getRequestUiLocale({ cookies, request }).locale;
   const baseUrl = getMasterApiBaseUrl();
   const [[homeEventDataUnavailable, homeEventDataRequestFailed], versionsByRegion] =
     await Promise.all([

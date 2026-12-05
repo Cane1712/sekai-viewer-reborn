@@ -1,11 +1,6 @@
 import type { Handle } from "@sveltejs/kit/hooks";
-import { createRootHtmlLocaleTransform } from "@platform/i18n-runtime";
-import {
-  DEFAULT_UI_LOCALE,
-  normalizeUiLocale,
-  PREFERRED_REGION_COOKIE_NAME,
-  UI_LOCALE_COOKIE_NAME
-} from "#lib/i18n/region.js";
+import { createRootHtmlLocaleTransform, varyOnDetectedUiLocale } from "@platform/i18n-runtime";
+import { getRequestUiLocale, PREFERRED_REGION_COOKIE_NAME } from "#lib/i18n/region.js";
 import { getRegionListRedirect } from "#lib/server/region-list-redirect.js";
 
 export const handle: Handle = async ({ event, resolve }) => {
@@ -16,9 +11,13 @@ export const handle: Handle = async ({ event, resolve }) => {
   );
   if (regionListRedirect) return regionListRedirect;
 
-  const locale = normalizeUiLocale(event.cookies.get(UI_LOCALE_COOKIE_NAME), DEFAULT_UI_LOCALE);
+  const { locale, fromAcceptLanguage } = getRequestUiLocale(event);
 
-  return resolve(event, {
+  const response = await resolve(event, {
     transformPageChunk: createRootHtmlLocaleTransform(locale)
+  });
+  return varyOnDetectedUiLocale(response, {
+    fromAcceptLanguage,
+    isDataRequest: event.isDataRequest
   });
 };

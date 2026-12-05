@@ -8,11 +8,13 @@
   import Icon from "@iconify/svelte";
   import {
     GlobalNotificationBanner,
+    LanguagePicker,
+    LanguagePickerDialog,
     trackPageLeave,
     ViewerShell,
     type SidebarItem
   } from "@platform/ui-shell";
-  import { onMount, type Snippet } from "svelte";
+  import { onMount, tick, type Snippet } from "svelte";
   import {
     createI18nTranslator,
     getLocalI18nMessages,
@@ -28,8 +30,11 @@
   import {
     DEFAULT_UI_LOCALE,
     buildUiLocaleCookie,
+    filterUiLocales,
     getUiLocaleDirection,
+    getUiLocaleDisplayNames,
     normalizeUiLocale,
+    suggestUiLocales,
     supportedUiLocales,
     uiLocaleNameByCode,
     type SupportedUiLocale
@@ -69,6 +74,11 @@
   let isDesktopSettingsMenuOpen = $state(false);
   let isDesktopThemeMenuOpen = $state(false);
   let isDesktopLanguageMenuOpen = $state(false);
+  let isLanguageDialogOpen = $state(false);
+  // True from opening the language dialog until its native `close` event, which
+  // arrives only after the click that chose a language has finished propagating.
+  let isLanguageDialogModal = false;
+  let isApplyingUiLocale = $state(false);
   let isMobileSettingsMenuOpen = $state(false);
 
   const translate = $derived(createI18nTranslator(data.uiLocale, messages));
@@ -87,6 +97,7 @@
   let desktopThemeButton: HTMLButtonElement | null = null;
   let desktopLanguageButton: HTMLButtonElement | null = null;
   let mobileSettingsButton: HTMLButtonElement | null = null;
+  let languageRowButton: HTMLButtonElement | null = $state(null);
 
   const getThemeModeIcon = (mode: ThemeMode): string =>
     mode === "auto"
@@ -206,6 +217,60 @@
     await refreshAll();
   };
 
+  // Reports a failed switch instead of rejecting into the event handler.
+  const switchUiLocale = async (locale: string): Promise<void> => {
+    isApplyingUiLocale = true;
+    try {
+      await applyUiLocale(normalizeUiLocale(locale, DEFAULT_UI_LOCALE));
+    } catch (error: unknown) {
+      console.error("media-lab-site: failed to switch the interface language", error);
+    } finally {
+      isApplyingUiLocale = false;
+    }
+  };
+
+  const openLanguageDialog = (): void => {
+    isLanguageDialogModal = true;
+    isLanguageDialogOpen = true;
+  };
+
+  // Safari does not focus a tapped button, so the dialog cannot restore focus by
+  // itself. Prefer the settings row; fall back to a visible settings trigger when
+  // the row is gone or hidden (for example after rotating past the sm breakpoint).
+  const handleLanguageDialogClose = async (): Promise<void> => {
+    isLanguageDialogModal = false;
+    await tick();
+    for (const trigger of [languageRowButton, mobileSettingsButton, desktopLanguageButton]) {
+      if (!trigger?.isConnected) continue;
+      trigger.focus();
+      if (document.activeElement === trigger) return;
+    }
+  };
+
+  const languagePickerOptions = supportedUiLocales.map((code) => ({
+    code,
+    name: uiLocaleNameByCode[code]
+  }));
+  // Language names in the current UI language, so a local name also finds a language.
+  const uiLocaleDisplayNames = $derived(getUiLocaleDisplayNames(data.uiLocale));
+  const languagePickerProps = $derived({
+    options: languagePickerOptions,
+    currentLocale: data.uiLocale,
+    labels: {
+      list: translate("settings.interfaceLanguage"),
+      search: translate("settings.searchLanguages"),
+      searchPlaceholder: translate("settings.searchLanguagesPlaceholder"),
+      suggested: translate("settings.suggestedLanguages"),
+      allLanguages: translate("settings.allLanguages"),
+      noMatch: translate("settings.noMatchingLanguage")
+    },
+    filterLocales: (query: string): string[] =>
+      filterUiLocales(query, { displayNames: uiLocaleDisplayNames }),
+    suggestLocales: (tags: readonly string[]): string[] =>
+      suggestUiLocales(tags, { exclude: [data.uiLocale] }),
+    disabled: isApplyingUiLocale
+  });
+
   const applyPrimaryRegion = async (region: SupportedRegion): Promise<void> => {
     await goto(buildPrimaryRegionUrl(new URL(page.url.href), region), {
       refreshAll: true,
@@ -241,6 +306,11 @@
     };
     colorScheme.addEventListener("change", handleSystemThemeChange);
     const handleDocumentClick = (event: MouseEvent): void => {
+      // The language dialog is modal; its clicks and Escape belong to it.
+      if (isLanguageDialogModal) return;
+      // A click that removed its own target (a language option closing the
+      // dialog) says nothing about being outside a menu.
+      if (!(event.target instanceof Node) || !event.target.isConnected) return;
       if (isMobileSettingsMenuOpen)
         closeIfClickedOutside(mobileSettingsMenu, event.target, () => {
           isMobileSettingsMenuOpen = false;
@@ -259,7 +329,7 @@
         });
     };
     const handleDocumentKeydown = (event: KeyboardEvent): void => {
-      if (event.key === "Escape" && closeOpenMenus(true)) {
+      if (!isLanguageDialogModal && event.key === "Escape" && closeOpenMenus(true)) {
         event.preventDefault();
         event.stopPropagation();
       }
@@ -405,12 +475,18 @@
             id={DESKTOP_LANGUAGE_MENU_ID}
             role="dialog"
             aria-label={translate("settings.interfaceLanguage")}
-            class="dropdown-content z-120 mt-3 w-max max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-6rem)] overflow-x-hidden overflow-y-auto rounded-box border border-base-content/15 bg-(--archive-surface-overlay) p-2 shadow-md"
+            class="dropdown-content z-120 mt-3 w-[min(40rem,calc(100vw-2rem))] max-h-[calc(100dvh-6rem)] overflow-x-hidden overflow-y-auto rounded-box border border-base-content/15 bg-(--archive-surface-overlay) p-2 shadow-md"
           >
-            {@render languageSelector(() => {
-              isDesktopLanguageMenuOpen = false;
-              desktopLanguageButton?.focus();
-            })}
+            <LanguagePicker
+              {...languagePickerProps}
+              autofocus={true}
+              onselect={(locale) => {
+                void switchUiLocale(locale).finally(() => {
+                  isDesktopLanguageMenuOpen = false;
+                  desktopLanguageButton?.focus();
+                });
+              }}
+            />
           </div>
         {/if}
       </div>
@@ -447,11 +523,47 @@
             <div class="my-3 h-px bg-base-content/12"></div>
             {@render themeSelector(() => {})}
             <div class="my-3 h-px bg-base-content/12"></div>
-            {@render languageSelector(() => {})}
+            <div class="flex flex-col gap-1">
+              <button
+                bind:this={languageRowButton}
+                type="button"
+                class="btn btn-ghost h-auto min-h-11 justify-between gap-2 p-1 text-start font-normal"
+                aria-haspopup="dialog"
+                aria-expanded={isLanguageDialogOpen}
+                onclick={openLanguageDialog}
+              >
+                <span class="flex min-w-0 flex-col items-start gap-0.5">
+                  <span class="text-xs font-semibold opacity-70"
+                    >{translate("settings.interfaceLanguage")}</span
+                  >
+                  <span class="wrap-break-word text-sm" lang={data.uiLocale} dir="auto"
+                    >{uiLocaleNameByCode[data.uiLocale]}</span
+                  >
+                </span>
+                <Icon
+                  icon="mdi:chevron-right"
+                  class="size-5 shrink-0 opacity-70 rtl:-scale-x-100"
+                  aria-hidden="true"
+                />
+              </button>
+            </div>
           </div>
         {/if}
       </div>
     </div>
+    <!-- Outside the sm:hidden subtree, so the open modal stays visible past the breakpoint. -->
+    <LanguagePickerDialog
+      bind:open={isLanguageDialogOpen}
+      title={translate("settings.interfaceLanguage")}
+      closeLabel={translate("settings.closeLanguageDialog")}
+      {...languagePickerProps}
+      onselect={(locale) => {
+        void switchUiLocale(locale);
+      }}
+      onclose={() => {
+        void handleLanguageDialogClose();
+      }}
+    />
   {/snippet}
   {@render children()}
 </ViewerShell>
@@ -490,37 +602,6 @@
         </button>
       {/each}
     </div>
-  </div>
-{/snippet}
-
-{#snippet languageSelector(close: () => void)}
-  <div class="flex flex-col gap-1">
-    <span class="px-1 text-xs font-semibold opacity-70"
-      >{translate("settings.interfaceLanguage")}</span
-    >
-    <ul class="menu w-full p-0">
-      {#each supportedUiLocales as locale (locale)}
-        <li>
-          <button
-            type="button"
-            class={data.uiLocale === locale ? "menu-active font-semibold" : ""}
-            aria-current={data.uiLocale === locale ? "true" : undefined}
-            onclick={() => {
-              void applyUiLocale(locale)
-                .catch((error: unknown) => {
-                  console.error("media-lab-site: failed to switch the interface language", error);
-                })
-                .finally(close);
-            }}
-          >
-            <span lang={locale}>{uiLocaleNameByCode[locale]}</span>
-            {#if data.uiLocale === locale}
-              <Icon icon="mdi:check" class="size-4 opacity-80" aria-hidden="true" />
-            {/if}
-          </button>
-        </li>
-      {/each}
-    </ul>
   </div>
 {/snippet}
 

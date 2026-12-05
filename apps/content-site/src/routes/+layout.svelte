@@ -12,7 +12,10 @@
   } from "#lib/settings/content-display.js";
 
   import {
+    filterUiLocales,
     getUiLocaleDirection,
+    getUiLocaleDisplayNames,
+    suggestUiLocales,
     supportedUiLocales,
     uiLocaleNameByCode,
     type SupportedUiLocale
@@ -22,7 +25,13 @@
   import MobileQuickNavigation from "#lib/components/MobileQuickNavigation.svelte";
   import OnboardingDialog from "#lib/components/OnboardingDialog.svelte";
   import SiteUpdateNotice from "#lib/components/SiteUpdateNotice.svelte";
-  import { GlobalNotificationBanner, trackPageLeave, ViewerShell } from "@platform/ui-shell";
+  import {
+    GlobalNotificationBanner,
+    LanguagePicker,
+    LanguagePickerDialog,
+    trackPageLeave,
+    ViewerShell
+  } from "@platform/ui-shell";
   import { onMount, tick, type Snippet } from "svelte";
   import {
     createI18nTranslator,
@@ -63,9 +72,6 @@
   type ThemeMode = "light" | "dark" | "auto";
   type ThemeName = "default" | "sakura" | "mint";
   type ResolvedTheme = "light" | "dark";
-  type UiLocaleOption = {
-    code: SupportedUiLocale;
-  };
   type SidebarGroupId =
     "library" | "activities" | "progression" | "mysekai" | "project" | "moreSites";
   type ContentSiteSidebarItem =
@@ -93,7 +99,10 @@
   const LOCALE_MENU_ID = "content-site-locale-menu";
   const MOBILE_SETTINGS_MENU_ID = "content-site-mobile-settings-menu";
   const CONTENT_SITE_DRAWER_ID = "content-site-drawer";
-  const uiLocaleOptions: UiLocaleOption[] = supportedUiLocales.map((code) => ({ code }));
+  const languagePickerOptions = supportedUiLocales.map((code) => ({
+    code,
+    name: uiLocaleNameByCode[code]
+  }));
   const themeNameOptions: ThemeName[] = ["default", "sakura", "mint"];
   let { data, children }: { data: LayoutData; children: Snippet } = $props();
   const getInitialMessages = (): Record<string, string> =>
@@ -112,6 +121,10 @@
   let isDesktopThemeMenuOpen = $state(false);
   let isMobileSettingsMenuOpen = $state(false);
   let isLocaleMenuOpen = $state(false);
+  let isLanguageDialogOpen = $state(false);
+  // True from opening the language dialog until its native `close` event, which
+  // arrives only after the click that chose a language has finished propagating.
+  let isLanguageDialogModal = false;
   let systemThemeMediaQuery: MediaQueryList | null = null;
   let mobileSettingsMenu: HTMLDivElement | null = null;
   let desktopSettingsMenu: HTMLDivElement | null = null;
@@ -121,6 +134,7 @@
   let desktopSettingsButton: HTMLButtonElement | null = null;
   let desktopThemeButton: HTMLButtonElement | null = null;
   let localeButton: HTMLButtonElement | null = null;
+  let languageRowButton: HTMLButtonElement | null = $state(null);
   let localeLoadingProgress = $state(0);
   let localeLoadingInterval: ReturnType<typeof setInterval> | null = null;
   let localeProgressResetTimeout: ReturnType<typeof setTimeout> | null = null;
@@ -188,7 +202,14 @@
   let themePaletteLabel = $state(getInitialI18nText("settings.theme"));
   let gameContentRegionLabel = $state(getInitialI18nText("settings.gameContentRegion"));
   let interfaceLanguageLabel = $state(getInitialI18nText("settings.interfaceLanguage"));
-  let currentLanguageLabel = $state(getInitialI18nText("settings.currentLanguage"));
+  let searchLanguagesLabel = $state(getInitialI18nText("settings.searchLanguages"));
+  let searchLanguagesPlaceholder = $state(
+    getInitialI18nText("settings.searchLanguagesPlaceholder")
+  );
+  let suggestedLanguagesLabel = $state(getInitialI18nText("settings.suggestedLanguages"));
+  let allLanguagesLabel = $state(getInitialI18nText("settings.allLanguages"));
+  let noMatchingLanguageLabel = $state(getInitialI18nText("settings.noMatchingLanguage"));
+  let dialogCloseLabel = $state(getInitialI18nText("closeLabel"));
   let contentDisplayLabel = $state(getInitialI18nText("settings.contentDisplay"));
   let showSpoilerContentLabel = $state(getInitialI18nText("settings.showSpoilerContent"));
   let mosaickedSpoilerContentLabel = $state(getInitialI18nText("settings.mosaickedSpoilerContent"));
@@ -515,6 +536,20 @@
   const themeModeLabel = $derived(layoutTranslate(`themeMode.${themeMode}`, themeMode));
   const resolvedThemeLabel = $derived(layoutTranslate(`themeMode.${resolvedTheme}`, resolvedTheme));
   const uiLocaleDisplayLabel = $derived(`${uiLocaleNameByCode[uiLocale]}(${uiLocale})`);
+  const languagePickerLabels = $derived({
+    list: interfaceLanguageLabel,
+    search: searchLanguagesLabel,
+    searchPlaceholder: searchLanguagesPlaceholder,
+    suggested: suggestedLanguagesLabel,
+    allLanguages: allLanguagesLabel,
+    noMatch: noMatchingLanguageLabel
+  });
+  // Language names in the current UI language, so "日语" or "German" both find a language.
+  const uiLocaleDisplayNames = $derived(getUiLocaleDisplayNames(uiLocale));
+  const filterLanguagePickerLocales = (query: string): SupportedUiLocale[] =>
+    filterUiLocales(query, { displayNames: uiLocaleDisplayNames });
+  const suggestLanguagePickerLocales = (tags: readonly string[]): SupportedUiLocale[] =>
+    suggestUiLocales(tags, { exclude: [uiLocale] });
   const onboardingSteps = $derived([
     ...(isHomeRoute
       ? [
@@ -762,11 +797,17 @@
     themePaletteLabel = translate("settings.theme");
     gameContentRegionLabel = translate("settings.gameContentRegion");
     interfaceLanguageLabel = translate("settings.interfaceLanguage");
-    currentLanguageLabel = translate("settings.currentLanguage");
+    searchLanguagesLabel = translate("settings.searchLanguages");
+    searchLanguagesPlaceholder = translate("settings.searchLanguagesPlaceholder");
+    suggestedLanguagesLabel = translate("settings.suggestedLanguages");
+    allLanguagesLabel = translate("settings.allLanguages");
+    noMatchingLanguageLabel = translate("settings.noMatchingLanguage");
+    dialogCloseLabel = translate("closeLabel");
     contentDisplayLabel = translate("settings.contentDisplay");
     showSpoilerContentLabel = translate("settings.showSpoilerContent");
     mosaickedSpoilerContentLabel = translate("settings.mosaickedSpoilerContent");
     lowMotionModeLabel = translate("settings.lowMotionMode");
+    ongoingFirstLabel = translate("settings.ongoingFirst");
     backToTopLabel = translate("backToTopLabel");
     loadingLanguagePackLabel = translate("loadingLanguagePack");
     switchThemeAriaLabel = translate("aria.switchTheme");
@@ -1253,6 +1294,33 @@
     await refreshAll();
   };
 
+  // Reports a failed switch instead of rejecting into the event handler.
+  const switchUiLocale = async (localeValue: string): Promise<void> => {
+    try {
+      await setUiLocale(localeValue);
+    } catch (error: unknown) {
+      console.error("content-site: failed to switch the interface language", error);
+    }
+  };
+
+  const openLanguageDialog = (): void => {
+    isLanguageDialogModal = true;
+    isLanguageDialogOpen = true;
+  };
+
+  // Safari does not focus a tapped button, so the dialog cannot restore focus by
+  // itself. Prefer the settings row; fall back to a visible settings trigger when
+  // the row is gone or hidden (for example after rotating past the sm breakpoint).
+  const handleLanguageDialogClose = async (): Promise<void> => {
+    isLanguageDialogModal = false;
+    await tick();
+    for (const trigger of [languageRowButton, mobileSettingsButton, localeButton]) {
+      if (!trigger?.isConnected) continue;
+      trigger.focus();
+      if (document.activeElement === trigger) return;
+    }
+  };
+
   const updateBackToTopVisibility = (): void => {
     showBackToTop = window.scrollY > 240;
   };
@@ -1347,8 +1415,12 @@
     window.addEventListener("storage", handlePreferredRegionStorageChange);
 
     const handleDocumentClick = (event: MouseEvent): void => {
-      if (isOnboardingDialogOpen) return;
+      // The language dialog is modal; its clicks and Escape belong to it.
+      if (isOnboardingDialogOpen || isLanguageDialogModal) return;
       const target = event.target;
+      // A click that removed its own target (a language option closing the
+      // dialog) says nothing about being outside a menu.
+      if (!(target instanceof Node) || !target.isConnected) return;
       if (isMobileSettingsMenuOpen) {
         closeDropdownIfClickedOutside(mobileSettingsMenu, target, () => {
           isMobileSettingsMenuOpen = false;
@@ -1372,7 +1444,7 @@
     };
 
     const handleDocumentKeydown = (event: KeyboardEvent): void => {
-      if (isOnboardingDialogOpen) return;
+      if (isOnboardingDialogOpen || isLanguageDialogModal) return;
       if (event.key !== "Escape") {
         return;
       }
@@ -1711,7 +1783,7 @@
           type="button"
           class="btn btn-circle btn-sm touch-target btn-outline border-base-content/20 bg-base-100/65 hover:bg-base-100 disabled:opacity-75"
           aria-label={`${switchUiLanguageCurrentLabel}: ${uiLocale}`}
-          aria-haspopup="true"
+          aria-haspopup="dialog"
           aria-expanded={isLocaleMenuOpen}
           aria-controls={LOCALE_MENU_ID}
           title={`${interfaceLanguageLabel}: ${uiLocaleDisplayLabel}`}
@@ -1729,40 +1801,25 @@
         {#if isLocaleMenuOpen}
           <div
             id={LOCALE_MENU_ID}
+            role="dialog"
+            aria-label={interfaceLanguageLabel}
             data-onboarding-target="language"
-            class="dropdown-content z-120 mt-3 w-max min-w-44 max-w-[min(14rem,calc(100vw-2rem))] max-h-[calc(100dvh-6rem)] overflow-x-hidden overflow-y-auto rounded-box border border-base-content/15 bg-(--archive-surface-overlay) p-2 shadow-md"
+            class="dropdown-content z-120 mt-3 w-[min(40rem,calc(100vw-2rem))] max-h-[calc(100dvh-6rem)] overflow-x-hidden overflow-y-auto rounded-box border border-base-content/15 bg-(--archive-surface-overlay) p-2 shadow-md"
           >
-            <div class="rounded-xl border border-base-content/12 bg-base-100/65 p-2">
-              <p class="px-1 text-xs font-semibold opacity-60">
-                {currentLanguageLabel}
-              </p>
-              <p class="wrap-break-word px-1 pt-1 text-sm/snug font-semibold">
-                {uiLocaleDisplayLabel}
-              </p>
-            </div>
-
-            <div class="my-2 h-px bg-base-content/12"></div>
-
-            <ul class="menu p-0">
-              {#each uiLocaleOptions as localeOption (localeOption.code)}
-                {#if localeOption.code !== uiLocale}
-                  <li>
-                    <button
-                      type="button"
-                      disabled={$isLocaleLoading}
-                      onclick={async () => {
-                        await setUiLocale(localeOption.code);
-                        isLocaleMenuOpen = false;
-                      }}
-                    >
-                      <span class="min-w-0 wrap-break-word"
-                        >{uiLocaleNameByCode[localeOption.code]}({localeOption.code})</span
-                      >
-                    </button>
-                  </li>
-                {/if}
-              {/each}
-            </ul>
+            <LanguagePicker
+              options={languagePickerOptions}
+              currentLocale={uiLocale}
+              labels={languagePickerLabels}
+              filterLocales={filterLanguagePickerLocales}
+              suggestLocales={suggestLanguagePickerLocales}
+              disabled={$isLocaleLoading}
+              autofocus={!isOnboardingDialogOpen}
+              onselect={async (code) => {
+                await switchUiLocale(code);
+                isLocaleMenuOpen = false;
+                localeButton?.focus();
+              }}
+            />
           </div>
         {/if}
       </div>
@@ -1858,42 +1915,28 @@
 
             <div class="my-2 h-px bg-base-content/12"></div>
 
-            <div class="flex flex-col gap-1" data-onboarding-target="language">
-              <span class="px-1 text-xs font-semibold opacity-70">
-                {interfaceLanguageLabel}
-              </span>
-              <div class="grid gap-1">
-                {#each uiLocaleOptions as localeOption (localeOption.code)}
-                  {#if localeOption.code === uiLocale}
-                    <button
-                      type="button"
-                      class="btn btn-sm min-h-12! justify-start rounded-lg border-base-content/15 btn-primary"
-                      disabled={true}
-                    >
-                      <span class="min-w-0 wrap-break-word"
-                        >{uiLocaleNameByCode[localeOption.code]}({localeOption.code})</span
-                      >
-                    </button>
-                  {/if}
-                {/each}
-                {#each uiLocaleOptions as localeOption (localeOption.code)}
-                  {#if localeOption.code !== uiLocale}
-                    <button
-                      type="button"
-                      class="btn btn-sm min-h-12! justify-start rounded-lg border-base-content/15 bg-base-100"
-                      disabled={$isLocaleLoading}
-                      onclick={async () => {
-                        await setUiLocale(localeOption.code);
-                        isMobileSettingsMenuOpen = true;
-                      }}
-                    >
-                      <span class="min-w-0 wrap-break-word"
-                        >{uiLocaleNameByCode[localeOption.code]}({localeOption.code})</span
-                      >
-                    </button>
-                  {/if}
-                {/each}
-              </div>
+            <div class="flex flex-col gap-1">
+              <button
+                bind:this={languageRowButton}
+                type="button"
+                data-onboarding-target="language"
+                class="btn btn-ghost h-auto min-h-11 justify-between gap-2 p-1 text-start font-normal"
+                aria-haspopup="dialog"
+                aria-expanded={isLanguageDialogOpen}
+                onclick={openLanguageDialog}
+              >
+                <span class="flex min-w-0 flex-col items-start gap-0.5">
+                  <span class="text-xs font-semibold opacity-70">{interfaceLanguageLabel}</span>
+                  <span class="wrap-break-word text-sm" lang={uiLocale} dir="auto"
+                    >{uiLocaleNameByCode[uiLocale]}</span
+                  >
+                </span>
+                <Icon
+                  icon="mdi:chevron-right"
+                  class="size-5 shrink-0 opacity-70 rtl:-scale-x-100"
+                  aria-hidden="true"
+                />
+              </button>
               {#if $isLocaleLoading}
                 <span class="px-1 text-xs opacity-70">{loadingLanguagePackLabel}</span>
               {/if}
@@ -1915,6 +1958,24 @@
         {/if}
       </div>
     </div>
+    <!-- Outside the sm:hidden subtree, so the open modal stays visible past the breakpoint. -->
+    <LanguagePickerDialog
+      bind:open={isLanguageDialogOpen}
+      title={interfaceLanguageLabel}
+      closeLabel={dialogCloseLabel}
+      options={languagePickerOptions}
+      currentLocale={uiLocale}
+      labels={languagePickerLabels}
+      filterLocales={filterLanguagePickerLocales}
+      suggestLocales={suggestLanguagePickerLocales}
+      disabled={$isLocaleLoading}
+      onselect={(code) => {
+        void switchUiLocale(code);
+      }}
+      onclose={() => {
+        void handleLanguageDialogClose();
+      }}
+    />
   {/snippet}
 
   <div class="page-switch-shell">

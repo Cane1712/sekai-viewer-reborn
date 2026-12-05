@@ -5,7 +5,7 @@ import {
   getCardsRegionsByIdAvailability
 } from "@platform/sekai-master-api-sdk";
 import { getServerI18nText } from "#lib/i18n/runtime.js";
-import { normalizeRegion, normalizeUiLocale, UI_LOCALE_COOKIE_NAME } from "#lib/i18n/region.js";
+import { getRequestUiLocale, normalizeRegion } from "#lib/i18n/region.js";
 import { regionLabels, supportedRegions, type SupportedRegion } from "#lib/domain/regions.js";
 import type {
   CardDetail,
@@ -211,7 +211,7 @@ const fetchCardPayload = async ({
 export const load: PageServerLoad = async ({ params, url, request, cookies, fetch }) => {
   if (parseRouteId(params.id) === null) error(404, "Not found");
   const cardId = params.id;
-  const uiLocale = normalizeUiLocale(cookies.get(UI_LOCALE_COOKIE_NAME));
+  const uiLocale = getRequestUiLocale({ cookies, request }).locale;
   const [cardUnavailableInCurrentRegionMessage, failedToLoadCardDataMessage] = await Promise.all([
     getServerI18nText(uiLocale, "cardUnavailableInCurrentRegion", fetch),
     getServerI18nText(uiLocale, "failedToLoadCardData", fetch)
