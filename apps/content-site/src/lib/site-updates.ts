@@ -100,8 +100,20 @@ const RELEASE_0_4_0: SiteUpdate = {
   ]
 };
 
+const RELEASE_0_5_0: SiteUpdate = {
+  version: "0.5.0",
+  titleKey: "updates.release.0.5.0.title",
+  summaryKey: "updates.release.0.5.0.summary",
+  changeKeys: [
+    "updates.release.0.5.0.change.event",
+    "updates.release.0.5.0.change.latest",
+    "updates.release.0.5.0.change.layout"
+  ]
+};
+
 // Keep new releases at the beginning of this array.
 export const siteUpdates: readonly SiteUpdate[] = [
+  RELEASE_0_5_0,
   RELEASE_0_4_0,
   RELEASE_0_3_0,
   RELEASE_0_2_2,

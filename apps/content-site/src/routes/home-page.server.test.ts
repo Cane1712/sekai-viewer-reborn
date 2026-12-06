@@ -3,6 +3,8 @@ import { DEFAULT_REGION, PREFERRED_REGION_COOKIE_NAME } from "#lib/i18n/region.j
 
 const {
   getCardsByRegionList,
+  getEventsByRegionById,
+  getEventsByRegionByIdBonuses,
   getEventsByRegionCurrent,
   getGachasByRegionList,
   getMusicsByRegionList,
@@ -10,6 +12,8 @@ const {
   loadGameNews
 } = vi.hoisted(() => ({
   getCardsByRegionList: vi.fn(),
+  getEventsByRegionById: vi.fn(),
+  getEventsByRegionByIdBonuses: vi.fn(),
   getEventsByRegionCurrent: vi.fn(),
   getGachasByRegionList: vi.fn(),
   getMusicsByRegionList: vi.fn(),
@@ -19,6 +23,8 @@ const {
 
 vi.mock("@platform/sekai-master-api-sdk", () => ({
   getCardsByRegionList,
+  getEventsByRegionById,
+  getEventsByRegionByIdBonuses,
   getEventsByRegionCurrent,
   getGachasByRegionList,
   getMusicsByRegionList,
@@ -106,6 +112,8 @@ describe("homepage latest gacha loading", () => {
   beforeEach(() => {
     getCardsByRegionList.mockReset();
     getEventsByRegionCurrent.mockReset();
+    getEventsByRegionById.mockReset();
+    getEventsByRegionByIdBonuses.mockReset();
     getMusicsByRegionList.mockReset();
     getVersions.mockReset();
     getServerI18nText.mockReset();
@@ -114,6 +122,8 @@ describe("homepage latest gacha loading", () => {
     toUnitProfileMap.mockReset();
     getCardsByRegionList.mockResolvedValue({ data: { items: [] } });
     getEventsByRegionCurrent.mockResolvedValue({ data: null });
+    getEventsByRegionById.mockResolvedValue({ data: {} });
+    getEventsByRegionByIdBonuses.mockResolvedValue({ data: {} });
     getMusicsByRegionList.mockResolvedValue({ data: { items: [] } });
     getVersions.mockResolvedValue({ data: {} });
     getServerI18nText.mockResolvedValue("translated");
@@ -408,6 +418,36 @@ describe("homepage latest gacha loading", () => {
 
     expect(regionData.news).toEqual({ status: "error" });
     expect(loadGameNews.mock.calls.map(([region]) => region)).toEqual([DEFAULT_REGION]);
+  });
+
+  it("adds the bonus attribute and cover character to the streamed initial event card", async () => {
+    getEventsByRegionCurrent.mockResolvedValueOnce({ data: { id: 9, name: "Event" } });
+    getEventsByRegionById.mockResolvedValueOnce({
+      data: {
+        id: 9,
+        name: "Event",
+        bannerGameCharacter: { gameCharacterId: 1, firstName: "Hoshino", givenName: "Ichika" }
+      }
+    });
+    getEventsByRegionByIdBonuses.mockResolvedValueOnce({
+      data: { eventDeckBonuses: [{ cardAttr: "cool" }, { cardAttr: "cool" }] }
+    });
+
+    const regionData = await loadHomepageRegionData("en");
+
+    expect(regionData.card).toMatchObject({
+      region: "en",
+      event: {
+        id: "9",
+        bonusAttr: "cool",
+        bannerGameCharacter: { id: 1, firstName: "Hoshino", givenName: "Ichika" }
+      }
+    });
+    expect(getEventsByRegionById).toHaveBeenCalledWith({
+      baseUrl: "https://master-api.test",
+      path: { region: "en", id: "9" },
+      signal: expect.any(AbortSignal)
+    });
   });
 
   it("keeps versions empty when the versions request fails", async () => {

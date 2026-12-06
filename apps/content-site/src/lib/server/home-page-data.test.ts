@@ -2,11 +2,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const {
   getCardsByRegionList,
+  getEventsByRegionById,
+  getEventsByRegionByIdBonuses,
   getEventsByRegionCurrent,
   getGachasByRegionList,
   getMusicsByRegionList
 } = vi.hoisted(() => ({
   getCardsByRegionList: vi.fn(),
+  getEventsByRegionById: vi.fn(),
+  getEventsByRegionByIdBonuses: vi.fn(),
   getEventsByRegionCurrent: vi.fn(),
   getGachasByRegionList: vi.fn(),
   getMusicsByRegionList: vi.fn()
@@ -14,6 +18,8 @@ const {
 
 vi.mock("@platform/sekai-master-api-sdk", () => ({
   getCardsByRegionList,
+  getEventsByRegionById,
+  getEventsByRegionByIdBonuses,
   getEventsByRegionCurrent,
   getGachasByRegionList,
   getMusicsByRegionList
@@ -32,6 +38,8 @@ vi.mock("#lib/server/game-news.js", () => ({ loadGameNews }));
 import {
   fetchLatestGachas,
   fetchRegionLatestData,
+  getEventBonusAttr,
+  STAGE_EXTRA_TIMEOUT_MS,
   loadHomeLatestData,
   loadHomeNews,
   loadHomeRegionData,
@@ -58,6 +66,8 @@ describe("home page data", () => {
 
     getCardsByRegionList.mockReset();
     getEventsByRegionCurrent.mockReset();
+    getEventsByRegionById.mockReset();
+    getEventsByRegionByIdBonuses.mockReset();
     getGachasByRegionList.mockReset();
     getMusicsByRegionList.mockReset();
     fetchUnitProfiles.mockReset();
@@ -66,6 +76,8 @@ describe("home page data", () => {
 
     getCardsByRegionList.mockResolvedValue({ data: { items: [] } });
     getEventsByRegionCurrent.mockResolvedValue({ data: null });
+    getEventsByRegionById.mockResolvedValue({ data: {} });
+    getEventsByRegionByIdBonuses.mockResolvedValue({ data: {} });
     getGachasByRegionList.mockResolvedValue({ data: { items: [] } });
     getMusicsByRegionList.mockResolvedValue({ data: { items: [] } });
     fetchUnitProfiles.mockResolvedValue([]);
@@ -209,6 +221,7 @@ describe("home page data", () => {
             {
               id: 1,
               prefix: "Card one",
+              character: { firstName: "Hoshino", givenName: "Ichika" },
               assetBundleName: "card_one",
               attr: "cute",
               cardRarity: { cardRarityType: "rarity_4" },
@@ -250,6 +263,7 @@ describe("home page data", () => {
           {
             id: "1",
             prefix: "Card one",
+            characterName: "Hoshino Ichika",
             assetBundleName: "card_one",
             attr: "cute",
             rarityType: "rarity_4",
@@ -260,6 +274,7 @@ describe("home page data", () => {
           {
             id: "card-two",
             prefix: null,
+            characterName: null,
             assetBundleName: null,
             attr: null,
             rarityType: "unknown",
@@ -270,6 +285,7 @@ describe("home page data", () => {
           {
             id: "card-no-rarity",
             prefix: null,
+            characterName: null,
             assetBundleName: null,
             attr: null,
             rarityType: null,
@@ -346,7 +362,9 @@ describe("home page data", () => {
           unit: "leo/need",
           startAt: NOW - 10_000,
           endAt: NOW + 10_000,
-          assetBundleName: "event_asset"
+          assetBundleName: "event_asset",
+          bonusAttr: null,
+          bannerGameCharacter: null
         },
         unitProfiles,
         error: null
@@ -373,7 +391,9 @@ describe("home page data", () => {
         unit: "mixed",
         startAt: NOW - 1_000,
         endAt: NOW + 1_000,
-        assetBundleName: null
+        assetBundleName: null,
+        bonusAttr: null,
+        bannerGameCharacter: null
       });
 
       getEventsByRegionCurrent.mockResolvedValueOnce({ data: { id: "missing-title" } });
@@ -382,6 +402,109 @@ describe("home page data", () => {
         event: null,
         error: null
       });
+    });
+
+    it("adds the bonus attribute and cover character from the event and bonus endpoints", async () => {
+      getEventsByRegionCurrent.mockResolvedValueOnce({ data: { id: 7, name: "Event" } });
+      getEventsByRegionById.mockResolvedValueOnce({
+        data: {
+          id: 7,
+          name: "Event",
+          bannerGameCharacter: {
+            gameCharacterId: 17,
+            firstName: "Akiyama",
+            givenName: "Mizuki",
+            unit: "school_refusal",
+            colorCode: "#DDAACC"
+          }
+        }
+      });
+      getEventsByRegionByIdBonuses.mockResolvedValueOnce({
+        data: {
+          eventDeckBonuses: [
+            { gameCharacterId: 17, cardAttr: "cute", bonusRate: 50 },
+            { gameCharacterId: 18, bonusRate: 25 },
+            { cardAttr: "cute", bonusRate: 25 }
+          ]
+        }
+      });
+
+      const result = await loadHomeRegionEventCard(homeRegionOptions);
+
+      expect(result.event).toMatchObject({
+        id: "7",
+        bonusAttr: "cute",
+        bannerGameCharacter: {
+          id: 17,
+          firstName: "Akiyama",
+          givenName: "Mizuki",
+          unit: "school_refusal",
+          colorCode: "#DDAACC"
+        }
+      });
+      const request = {
+        baseUrl: BASE_URL,
+        path: { region: REGION, id: "7" },
+        signal: expect.any(AbortSignal)
+      };
+      expect(getEventsByRegionById).toHaveBeenCalledWith(request);
+      expect(getEventsByRegionByIdBonuses).toHaveBeenCalledWith(request);
+    });
+
+    it("omits only the stage extras when their requests fail", async () => {
+      const event = { id: "7", title: "Event" };
+      getEventsByRegionCurrent.mockResolvedValue({ data: { id: 7, name: "Event" } });
+
+      getEventsByRegionById.mockRejectedValueOnce(new Error("event unavailable"));
+      getEventsByRegionByIdBonuses.mockResolvedValueOnce({ error: { status: 503 } });
+      await expect(loadHomeRegionEventCard(homeRegionOptions)).resolves.toMatchObject({
+        event: { ...event, bonusAttr: null, bannerGameCharacter: null },
+        error: null
+      });
+
+      getEventsByRegionById.mockResolvedValueOnce({ error: { status: 404 } });
+      getEventsByRegionByIdBonuses.mockImplementationOnce(() => {
+        throw new Error("bonuses unavailable");
+      });
+      await expect(loadHomeRegionEventCard(homeRegionOptions)).resolves.toMatchObject({
+        event: { ...event, bonusAttr: null, bannerGameCharacter: null },
+        error: null
+      });
+    });
+
+    it("drops a stage extra that does not answer within its budget", async () => {
+      getEventsByRegionCurrent.mockResolvedValueOnce({ data: { id: 7, name: "Event" } });
+      getEventsByRegionById.mockReturnValueOnce(new Promise(() => {}));
+      getEventsByRegionByIdBonuses.mockResolvedValueOnce({
+        data: { eventDeckBonuses: [{ cardAttr: "happy" }] }
+      });
+      let settled = false;
+      const card = loadHomeRegionEventCard(homeRegionOptions).then((result) => {
+        settled = true;
+        return result;
+      });
+
+      await vi.advanceTimersByTimeAsync(STAGE_EXTRA_TIMEOUT_MS - 1);
+      expect(settled).toBe(false);
+      await vi.advanceTimersByTimeAsync(1);
+
+      await expect(card).resolves.toMatchObject({
+        event: { id: "7", bonusAttr: "happy", bannerGameCharacter: null },
+        error: null
+      });
+      const [{ signal }] = getEventsByRegionById.mock.calls[0] as [{ signal: AbortSignal }];
+      expect(signal.aborted).toBe(true);
+      expect(vi.getTimerCount()).toBe(0);
+    });
+
+    it("does not request stage extras without a current event", async () => {
+      getEventsByRegionCurrent.mockResolvedValueOnce({ data: { id: "missing-title" } });
+
+      await expect(loadHomeRegionEventCard(homeRegionOptions)).resolves.toMatchObject({
+        event: null
+      });
+      expect(getEventsByRegionById).not.toHaveBeenCalled();
+      expect(getEventsByRegionByIdBonuses).not.toHaveBeenCalled();
     });
 
     it("uses the unavailable message for an API error and the failed message for a rejected request", async () => {
@@ -404,6 +527,25 @@ describe("home page data", () => {
         unitProfiles: {},
         error: "request failed"
       });
+    });
+  });
+
+  describe("event bonus attribute", () => {
+    it("is the single distinct deck-bonus attribute", () => {
+      expect(
+        getEventBonusAttr({
+          eventDeckBonuses: [{ cardAttr: "pure" }, { cardAttr: "pure" }, { cardAttr: "" }, {}]
+        })
+      ).toBe("pure");
+    });
+
+    it("is null for several distinct attributes, none, or a malformed payload", () => {
+      expect(
+        getEventBonusAttr({ eventDeckBonuses: [{ cardAttr: "cool" }, { cardAttr: "happy" }] })
+      ).toBeNull();
+      expect(getEventBonusAttr({ eventDeckBonuses: [{ gameCharacterId: 1 }] })).toBeNull();
+      expect(getEventBonusAttr({ eventDeckBonuses: [] })).toBeNull();
+      expect(getEventBonusAttr(null)).toBeNull();
     });
   });
 

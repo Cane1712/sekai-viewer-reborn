@@ -115,6 +115,8 @@ export default defineConfig({
         "src/lib/assets/index.ts",
         "src/lib/assets/music-video.ts",
         "src/lib/domain/mysekai.ts",
+        "src/lib/domain/current-event-stage.ts",
+        "src/lib/domain/home-latest.ts",
         "src/lib/domain/stamp.ts",
         "src/lib/domain/comic.ts",
         "src/lib/domain/costume.ts",

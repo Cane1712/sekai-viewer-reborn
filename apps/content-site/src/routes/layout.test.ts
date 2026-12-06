@@ -3,6 +3,7 @@ import { createRawSnippet, flushSync, tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { refreshAll } from "$app/navigation";
 import Layout from "./+layout.svelte";
+import LayoutWithHomeSiteUpdateNotice from "#lib/test/LayoutWithHomeSiteUpdateNotice.svelte";
 import type { LayoutData } from "./$types";
 
 type TourProps = {
@@ -13,7 +14,10 @@ type TourProps = {
   onClose: () => void;
 };
 const tour = vi.hoisted(() => ({ props: null as TourProps | null }));
-const appState = vi.hoisted(() => ({ updated: { current: false } }));
+const appState = vi.hoisted(() => ({
+  updated: { current: false },
+  page: { url: new URL("http://localhost/cards/jp"), error: null as Error | null }
+}));
 const onboardingState = vi.hoisted(() => ({ seen: false, seenVersion: null as string | null }));
 const publicEnv = vi.hoisted(() => ({
   PUBLIC_MEDIA_LAB_SITE_BASE_URL: "",
@@ -41,7 +45,7 @@ vi.mock("#lib/components/OnboardingDialog.svelte", () => ({
 }));
 vi.mock("$app/state", () => ({
   navigating: { to: null },
-  page: { url: new URL("http://localhost/cards/jp") },
+  page: appState.page,
   updated: appState.updated
 }));
 vi.mock("$app/navigation", () => ({
@@ -77,6 +81,8 @@ let originalRootDirection: string | null = null;
 beforeEach(() => {
   tour.props = null;
   appState.updated.current = false;
+  appState.page.url = new URL("http://localhost/cards/jp");
+  appState.page.error = null;
   onboardingState.seen = false;
   onboardingState.seenVersion = null;
   publicEnv.PUBLIC_MEDIA_LAB_SITE_BASE_URL = "";
@@ -530,6 +536,71 @@ describe("deployment update prompt", () => {
     const curatedTitle = await screen.findByText("updates.notice.title");
     expect(curatedTitle.closest("section")?.getAttribute("role")).toBe("alert");
     expect(screen.queryByText("updates.deployment.title")).toBeNull();
+  });
+});
+
+describe("curated site update notice placement", () => {
+  const layoutData = {
+    uiLocale: "en",
+    preferredRegion: "jp",
+    siteVersion: "0.0.2",
+    sidebarCollapsed: false,
+    i18nMessages: {},
+    globalNotices: []
+  } satisfies LayoutData;
+  const prepareReturningVisitor = () => {
+    onboardingState.seen = true;
+    onboardingState.seenVersion = "0.0.1";
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("{}", { status: 404 }))
+    );
+  };
+  const renderReturningVisitor = () => {
+    prepareReturningVisitor();
+    return render(Layout, {
+      data: layoutData,
+      children: createRawSnippet(() => ({ render: () => "<div data-test-page></div>" }))
+    });
+  };
+
+  it("draws the notice above the page content on other routes", async () => {
+    renderReturningVisitor();
+
+    const title = await screen.findByText("updates.notice.title");
+    const page = document.querySelector("[data-test-page]")!;
+    expect(title.compareDocumentPosition(page) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("leaves the notice to the home page on the home route", async () => {
+    appState.page.url = new URL("http://localhost/");
+    renderReturningVisitor();
+
+    await waitFor(() => expect(document.querySelector("[data-test-page]")).toBeTruthy());
+    // Let onMount read the seen version, which shows the notice on other routes.
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    await tick();
+    expect(screen.queryByText("updates.notice.title")).toBeNull();
+  });
+
+  it("shows the notice once, inside the home page, through the real context", async () => {
+    appState.page.url = new URL("http://localhost/");
+    prepareReturningVisitor();
+    render(LayoutWithHomeSiteUpdateNotice, { data: layoutData });
+
+    const title = await screen.findByText("updates.notice.title");
+    expect(document.querySelector("[data-test-page]")?.contains(title)).toBe(true);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    await tick();
+    expect(screen.getAllByText("updates.notice.title")).toHaveLength(1);
+  });
+
+  it("draws the notice itself when the home route shows an error page", async () => {
+    appState.page.url = new URL("http://localhost/");
+    appState.page.error = new Error("Not found");
+    renderReturningVisitor();
+
+    expect(await screen.findByText("updates.notice.title")).toBeTruthy();
   });
 });
 

@@ -65,6 +65,7 @@
     writeSeenSiteVersion
   } from "#lib/onboarding.js";
   import { getSiteUpdateForVersion, resolveSiteVersion } from "#lib/site-updates.js";
+  import { setHomeSiteUpdateNotice } from "#lib/home-site-update-notice.js";
   import { DeploymentUpdateMonitor } from "#lib/deployment-update.svelte.js";
   import { getChibiHref, getLive2dHref, getStoryReaderHref } from "#lib/media-lab-site.js";
   import { getEventTrackerSiteHref, getMusicRecommenderHref } from "#lib/tools-site.js";
@@ -517,7 +518,6 @@
     navigationLinks[5],
     navigationLinks[6]
   ]);
-  const showPageTitle = $derived(page.url.pathname === "/");
   const isHomeRoute = $derived(page.url.pathname === resolve("/"));
   const siteVersion = $derived(resolveSiteVersion(data.siteVersion));
   const activeSiteUpdate = $derived(getSiteUpdateForVersion(siteVersion));
@@ -536,6 +536,9 @@
       seenSiteVersion !== siteVersion &&
       deploymentUpdate.deployedVersion === null
   );
+  // The home page draws the curated notice under its own top row; only one place renders it.
+  const homeRendersSiteUpdateNotice = $derived(isHomeRoute && !page.error);
+  setHomeSiteUpdateNotice(() => (showSiteUpdateNotice ? siteUpdateNotice : null));
   const themeModeLabel = $derived(layoutTranslate(`themeMode.${themeMode}`, themeMode));
   const resolvedThemeLabel = $derived(layoutTranslate(`themeMode.${resolvedTheme}`, resolvedTheme));
   const uiLocaleDisplayLabel = $derived(`${uiLocaleNameByCode[uiLocale]}(${uiLocale})`);
@@ -563,6 +566,12 @@
             description: layoutTranslate("onboarding.steps.home.currentEvents.description")
           },
           {
+            icon: "mdi:view-grid-outline",
+            target: "home-catalogue-directory",
+            title: layoutTranslate("onboarding.steps.home.catalogueDirectory.title"),
+            description: layoutTranslate("onboarding.steps.home.catalogueDirectory.description")
+          },
+          {
             icon: "mdi:clock-outline",
             target: "home-latest-data",
             title: layoutTranslate("onboarding.steps.home.latestData.title"),
@@ -573,12 +582,6 @@
             target: "home-game-news",
             title: layoutTranslate("onboarding.steps.home.gameNews.title"),
             description: layoutTranslate("onboarding.steps.home.gameNews.description")
-          },
-          {
-            icon: "mdi:view-grid-outline",
-            target: "home-catalogue-directory",
-            title: layoutTranslate("onboarding.steps.home.catalogueDirectory.title"),
-            description: layoutTranslate("onboarding.steps.home.catalogueDirectory.description")
           }
         ]
       : [
@@ -1606,6 +1609,18 @@
   </div>
 {/snippet}
 
+{#snippet siteUpdateNotice()}
+  <SiteUpdateNotice
+    version={siteVersion}
+    title={layoutTranslate("updates.notice.title")}
+    message={layoutTranslate(activeSiteUpdate.summaryKey)}
+    actionLabel={layoutTranslate("updates.notice.readLabel")}
+    dismissLabel={layoutTranslate("updates.notice.dismissLabel")}
+    onRead={navigateToUpdates}
+    onDismiss={markCurrentSiteVersionSeen}
+  />
+{/snippet}
+
 {#snippet themePalettePreview(themeNameOption: ThemeName)}
   <span
     class="theme-palette-preview size-4 shrink-0 rounded-full border border-base-content/15 bg-primary"
@@ -1647,7 +1662,7 @@
   navigating={navigating.to !== null || pageLeave.leaving}
   {sidebarItems}
   externalLinkLabel={layoutTranslate("notification.opensInNewWindow")}
-  showTitle={showPageTitle}
+  showTitle={false}
 >
   {#snippet bottomNavigation()}
     <MobileQuickNavigation items={quickNavigationItems} navigationLabel={quickNavigationLabel} />
@@ -1999,6 +2014,7 @@
             title={layoutTranslate("updates.deployment.title")}
             message={layoutTranslate("updates.deployment.message")}
             actionLabel={layoutTranslate("updates.deployment.reloadLabel")}
+            actionIcon="mdi:reload"
             dismissLabel={layoutTranslate("updates.deployment.dismissLabel")}
             onRead={() => deploymentUpdate.reload()}
             onDismiss={() => deploymentUpdate.dismiss()}
@@ -2006,17 +2022,9 @@
         </div>
       {/if}
     </div>
-    {#if showSiteUpdateNotice}
+    {#if showSiteUpdateNotice && !homeRendersSiteUpdateNotice}
       <div class="content-page-shell gap-4 px-2 pb-4 sm:px-4">
-        <SiteUpdateNotice
-          version={siteVersion}
-          title={layoutTranslate("updates.notice.title")}
-          message={layoutTranslate(activeSiteUpdate.summaryKey)}
-          actionLabel={layoutTranslate("updates.notice.readLabel")}
-          dismissLabel={layoutTranslate("updates.notice.dismissLabel")}
-          onRead={navigateToUpdates}
-          onDismiss={markCurrentSiteVersionSeen}
-        />
+        {@render siteUpdateNotice()}
       </div>
     {/if}
     {@render children()}

@@ -8,6 +8,7 @@
     alert = true,
     message,
     actionLabel,
+    actionIcon = "mdi:arrow-right",
     dismissLabel,
     onRead,
     onDismiss
@@ -18,45 +19,55 @@
     alert?: boolean;
     message: string;
     actionLabel: string;
+    actionIcon?: string;
     dismissLabel: string;
     onRead: () => void;
     onDismiss: () => void;
   } = $props();
 </script>
 
+<!--
+  A slim strip. Release notes: the version chip stands in for the visible title, and the
+  summary takes one line (two on phones). New deployment: the title and the warning in
+  the message stay readable, so the text wraps to two lines (more on phones).
+-->
 <section
-  class="alert alert-info flex flex-col items-stretch gap-3 border border-(--archive-border-default) bg-(--archive-surface-default) p-3 text-(--archive-text-default) sm:flex-row sm:items-start sm:gap-4 sm:p-4"
+  class="flex min-h-11 min-w-0 items-center gap-2 rounded-xl border border-(--archive-border-subtle) bg-(--archive-surface-default) py-1 ps-4 pe-1 text-sm text-(--archive-text-muted) sm:gap-3"
   role={alert ? "alert" : undefined}
 >
-  <Icon
-    icon="mdi:information-outline"
-    class="mt-0.5 size-6 shrink-0 text-info"
-    aria-hidden="true"
-  />
-  <div class="min-w-0 flex-1">
-    <div class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-      <h2 class="wrap-break-word font-semibold">{title}</h2>
-      {#if version}
-        <span
-          class="content-card-inset max-w-full break-all rounded-md border border-(--archive-border-subtle) px-2 py-0.5 font-mono text-xs text-(--archive-text-muted)"
-        >
-          {version}
-        </span>
-      {/if}
-    </div>
-    <p class="mt-1 wrap-break-word text-sm/6 text-(--archive-text-muted)">{message}</p>
-  </div>
-  <div class="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:shrink-0">
-    <button type="button" class="btn btn-link min-h-11 min-w-11 px-2" onclick={onRead}>
-      {actionLabel}
-    </button>
-    <button
-      type="button"
-      class="btn btn-ghost btn-square min-h-11 min-w-11"
-      aria-label={dismissLabel}
-      onclick={onDismiss}
+  {#if version}
+    <span class="badge badge-sm badge-soft badge-primary max-w-32 shrink-0 truncate font-extrabold"
+      >{version}</span
     >
-      <Icon icon="mdi:close" class="size-5" aria-hidden="true" />
-    </button>
+  {/if}
+  <div
+    class={`min-w-0 flex-1 py-1 ${version ? "line-clamp-2 sm:block sm:truncate" : "sm:line-clamp-2"}`}
+    title={version ? message : `${title} ${message}`}
+  >
+    <h2 class={version ? "sr-only" : "inline font-semibold text-(--archive-text-strong)"}>
+      {title}
+    </h2>
+    <span>{message}</span>
   </div>
+  <button
+    type="button"
+    class="btn btn-ghost btn-sm min-h-11 min-w-11 shrink-0 gap-1 px-2 font-bold text-(--archive-text-strong)"
+    aria-label={actionLabel}
+    onclick={onRead}
+  >
+    <span class={version ? "hidden sm:inline" : ""}>{actionLabel}</span>
+    <Icon
+      icon={actionIcon}
+      class={`size-4 ${actionIcon === "mdi:arrow-right" ? "rtl:-scale-x-100" : ""}`}
+      aria-hidden="true"
+    />
+  </button>
+  <button
+    type="button"
+    class="btn btn-ghost btn-square btn-sm min-h-11 min-w-11 shrink-0 text-(--archive-text-muted)"
+    aria-label={dismissLabel}
+    onclick={onDismiss}
+  >
+    <Icon icon="mdi:close" class="size-4" aria-hidden="true" />
+  </button>
 </section>

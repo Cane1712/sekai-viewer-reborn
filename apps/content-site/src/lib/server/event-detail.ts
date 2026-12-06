@@ -567,4 +567,9 @@ const parseEventDetail = (payload: unknown): EventDetail | null => {
 };
 
 export type { EventDetail };
-export { parseEventAggregateRelatedData, parseEventDetail, parseEventRelatedData };
+export {
+  parseEventAggregateRelatedData,
+  parseEventBonuses,
+  parseEventDetail,
+  parseEventRelatedData
+};

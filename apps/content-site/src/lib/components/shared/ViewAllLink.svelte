@@ -3,6 +3,7 @@
     href = null,
     label,
     ariaLabel = null,
+    class: className = "",
     onclick
   }: {
     /** A link when set; otherwise a button that calls `onclick`. */
@@ -11,6 +12,8 @@
     label: string;
     /** Names what is viewed when several such controls share a page. */
     ariaLabel?: string | null;
+    /** Extra classes for one placement, such as an absolutely positioned corner link. */
+    class?: string;
     onclick?: () => void;
   } = $props();
 </script>
@@ -19,14 +22,14 @@
 {#if href}
   <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
   <a
-    class="btn btn-ghost btn-sm touch-target shrink-0 text-primary"
+    class={`btn btn-ghost btn-sm touch-target shrink-0 text-primary ${className}`}
     {href}
     aria-label={ariaLabel ?? undefined}>{label}</a
   >
 {:else}
   <button
     type="button"
-    class="btn btn-ghost btn-sm touch-target shrink-0 text-primary"
+    class={`btn btn-ghost btn-sm touch-target shrink-0 text-primary ${className}`}
     aria-label={ariaLabel ?? undefined}
     {onclick}>{label}</button
   >

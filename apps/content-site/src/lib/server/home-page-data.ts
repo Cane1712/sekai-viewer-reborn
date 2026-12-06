@@ -1,5 +1,7 @@
 import {
   getCardsByRegionList,
+  getEventsByRegionById,
+  getEventsByRegionByIdBonuses,
   getEventsByRegionCurrent,
   getGachasByRegionList,
   getMusicsByRegionList
@@ -11,6 +13,9 @@ import {
   type UnitProfileMap
 } from "#lib/server/unit-profiles.js";
 import { loadGameNews, type GameNewsLoadResult } from "#lib/server/game-news.js";
+import { parseCharacterName } from "#lib/server/card-list.js";
+import { parseEventBonuses, parseEventDetail } from "#lib/server/event-detail.js";
+import type { BannerGameCharacter } from "#lib/domain/event-detail.js";
 import {
   LATEST_GACHA_LIMIT,
   isOngoingGacha,
@@ -33,6 +38,9 @@ export type EventSummary = {
   startAt: string | number | null;
   endAt: string | number | null;
   assetBundleName: string | null;
+  /** The one card attribute every deck bonus shares; null when there are none or several. */
+  bonusAttr: string | null;
+  bannerGameCharacter: BannerGameCharacter | null;
 };
 
 export type RegionVersions = {
@@ -55,6 +63,7 @@ export type VersionsByRegion = Partial<Record<SupportedRegion, RegionVersions | 
 export type LatestCardItem = {
   id: string;
   prefix: string | null;
+  characterName: string | null;
   assetBundleName: string | null;
   attr: string | null;
   rarityType: string | null;
@@ -118,7 +127,9 @@ export const parseVersionsByRegion = (payload: unknown): VersionsByRegion => {
   }, {});
 };
 
-const parseEventSummary = (payload: unknown): EventSummary | null => {
+const parseEventSummary = (
+  payload: unknown
+): Omit<EventSummary, "bonusAttr" | "bannerGameCharacter"> | null => {
   const root = getObject(payload);
 
   if (!root) {
@@ -177,6 +188,7 @@ const parseLatestCard = (raw: unknown): LatestCardItem | null => {
   return {
     id,
     prefix: pickFirstString(root, ["prefix"]),
+    characterName: parseCharacterName(pickFirstObject(root, ["character", "gameCharacter"])),
     assetBundleName: pickFirstString(root, ["assetbundleName", "assetBundleName"]),
     attr: pickFirstString(root, ["attr"]),
     rarityType,
@@ -312,6 +324,59 @@ export const fetchRegionLatestData = async (
   };
 };
 
+/** The single distinct deck-bonus attribute, or null when there is none or more than one. */
+export const getEventBonusAttr = (payload: unknown): string | null => {
+  const attrs = new Set(
+    (parseEventBonuses(payload)?.deckBonuses ?? []).flatMap((bonus) =>
+      bonus.cardAttr ? [bonus.cardAttr] : []
+    )
+  );
+  return attrs.size === 1 ? [...attrs][0]! : null;
+};
+
+/** Stage extras are optional, so each request gets a short budget before it is dropped. */
+export const STAGE_EXTRA_TIMEOUT_MS = 800;
+
+/** Runs one stage-extra request; a failure or a request over budget yields null. */
+const loadStageExtra = async <T>(
+  load: (signal: AbortSignal) => Promise<T | null>
+): Promise<T | null> => {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), STAGE_EXTRA_TIMEOUT_MS);
+  // The SDK forwards the signal to fetch; the race also covers a request that ignores it.
+  const timedOut = new Promise<null>((resolve) =>
+    controller.signal.addEventListener("abort", () => resolve(null), { once: true })
+  );
+  try {
+    return await Promise.race([load(controller.signal), timedOut]);
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+};
+
+/** Stage extras from the event and bonus endpoints; a failure only omits that item. */
+const fetchEventStageExtras = async (
+  baseUrl: string,
+  region: SupportedRegion,
+  eventId: string
+): Promise<Pick<EventSummary, "bonusAttr" | "bannerGameCharacter">> => {
+  const path = { region, id: eventId };
+  const [bannerGameCharacter, bonusAttr] = await Promise.all([
+    loadStageExtra(async (signal) => {
+      const response = await getEventsByRegionById({ baseUrl, path, signal });
+      return response.error ? null : (parseEventDetail(response.data)?.bannerGameCharacter ?? null);
+    }),
+    loadStageExtra(async (signal) => {
+      const response = await getEventsByRegionByIdBonuses({ baseUrl, path, signal });
+      return response.error ? null : getEventBonusAttr(response.data);
+    })
+  ]);
+
+  return { bonusAttr, bannerGameCharacter };
+};
+
 const toRegionEventCard = async (
   baseUrl: string,
   region: SupportedRegion,
@@ -335,10 +400,15 @@ const toRegionEventCard = async (
     };
   }
 
+  const summary = parseEventSummary(eventResponse.data);
+  const event = summary
+    ? { ...summary, ...(await fetchEventStageExtras(baseUrl, region, summary.id)) }
+    : null;
+
   return {
     region,
     label: regionLabels[region],
-    event: parseEventSummary(eventResponse.data),
+    event,
     unitProfiles,
     error: null
   };

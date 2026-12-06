@@ -1,20 +1,10 @@
 const EVENT_CARD_BASE_SHADOW_CLASS = "shadow-sm";
 
-export const CURRENT_EVENT_CARD_FRAME_CLASS = "card-hover-lift relative isolate block w-full";
-
 export const EVENT_LIST_CARD_FRAME_CLASS = "card-hover-lift relative isolate block h-full w-full";
 
 export const EVENT_CARD_SURFACE_CLASS = `card content-card-shell relative h-full overflow-hidden ${EVENT_CARD_BASE_SHADOW_CLASS}`;
 
 export const EVENT_CARD_BODY_CLASS = "card-body relative z-10 p-3 md:p-4";
-
-export const EVENT_CARD_BANNER_BODY_CLASS = `${EVENT_CARD_BODY_CLASS} archive-event-banner-body`;
-
-export const EVENT_CARD_EMPTY_BODY_CLASS = `${EVENT_CARD_BODY_CLASS} archive-event-banner-empty-body`;
-
-export const EVENT_CARD_MEDIA_CLASS = `relative mb-2 flex aspect-5/2 items-center justify-center overflow-hidden px-[4%] py-[4%] md:mb-3`;
-
-export const EVENT_CARD_IMAGE_CLASS = `mx-auto h-full max-h-full w-full max-w-full object-contain drop-shadow-md md:w-3/4 md:min-w-[min(200px,100%)]`;
 
 export const EVENT_CARD_META_BADGE_CLASS =
   "badge badge-sm border-base-content/25 bg-transparent font-semibold text-base-content";

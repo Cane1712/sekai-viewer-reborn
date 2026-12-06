@@ -199,7 +199,6 @@
   "settings.appearance": "Appearance",
   "settings.contentDisplay": "Content Display",
   "settings.gameContentRegion": "Preferred Content Region",
-  "settings.gameContentRegionDescription": "Sets the default region for home and database links.",
   "settings.interfaceLanguage": "Interface Language",
   "settings.lowMotionMode": "Low Motion Mode",
   "settings.lowMotionModeDescription": "Reduce animations and motion effects across the site.",
@@ -283,6 +282,11 @@
   "updates.release.0.4.0.change.remember": "The site remembers your choice the next time you visit.",
   "updates.release.0.4.0.summary": "Shrink the sidebar to icons on wide screens to give pages more room.",
   "updates.release.0.4.0.title": "Compact sidebar",
+  "updates.release.0.5.0.change.event": "The current event now leads the home page in a large card with its artwork, a live countdown, how much of the event has passed, and buttons to open the event or its tracker.",
+  "updates.release.0.5.0.change.latest": "Shortcuts into the database sit right under the event, followed by new cards with their artwork, new songs, and new gachas.",
+  "updates.release.0.5.0.change.layout": "The latest five news items sit beside the game versions, the region switch sits at the top of the page, and the update notice is a slim strip.",
+  "updates.release.0.5.0.summary": "A redesigned home page that puts the current event first and shows more at a glance.",
+  "updates.release.0.5.0.title": "New home page",
   "updates.title": "Update log",
   "updates.versionLabel": "Version"
 }

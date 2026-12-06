@@ -24,29 +24,33 @@
     getGachaLogoAssetURL
   } from "#lib/assets/index.js";
   import { trackPromise } from "#lib/promise-cache.js";
-  import { getCardThumbnailPresentation } from "#lib/components/card/card-presentation.js";
+  import {
+    formatShortDate,
+    formatShortDateRange,
+    getLatestCardArt,
+    getLatestCardAttrIconPath,
+    getLatestCardRarity,
+    HOME_LATEST_CARD_COUNT,
+    HOME_NEWS_COUNT
+  } from "#lib/domain/home-latest.js";
+  import { getDynamicStaticAssetURL } from "#lib/assets/static.js";
   import { openGameNewsTarget } from "#lib/game-news-navigation.js";
   import CurrentEventCard from "#lib/components/event/CurrentEventCard.svelte";
   import RegionBadgeSwitch from "#lib/components/shared/RegionBadgeSwitch.svelte";
   import AssetImage from "#lib/components/shared/AssetImage.svelte";
   import ViewAllLink from "#lib/components/shared/ViewAllLink.svelte";
   import { swipeRegion } from "#lib/actions/swipe-region.js";
-  import { CardThumbnail } from "@platform/ui-shell";
-  import { toTimestampMs } from "#lib/time/date-time.js";
   import type { GameNewsItem, GameNewsLoadResult } from "#lib/server/game-news.js";
   import { getContentDisplaySettings } from "#lib/settings/content-display.js";
+  import { getHomeSiteUpdateNotice } from "#lib/home-site-update-notice.js";
   import type { HomeRegionData } from "#lib/server/home-page-data.js";
-  import {
-    EVENT_CARD_BANNER_BODY_CLASS,
-    EVENT_CARD_EMPTY_BODY_CLASS,
-    EVENT_CARD_MEDIA_CLASS,
-    EVENT_CARD_SURFACE_CLASS
-  } from "#lib/styles/event-card.js";
   import type { PageData } from "./$types";
 
   const HOME_I18N_NAMESPACES = ["common", "home", "event", "error"] as const;
 
   let { data }: { data: PageData } = $props();
+  const getSiteUpdateNotice = getHomeSiteUpdateNotice();
+  const siteUpdateNotice = $derived(getSiteUpdateNotice());
   const supportPageUrl = PUBLIC_SUPPORT_PAGE_URL?.trim() || resolve("support");
   const mergeHomeMessages = (messages: Record<string, string>): Record<string, string> => ({
     ...getLocalI18nMessages(HOME_I18N_NAMESPACES),
@@ -71,6 +75,7 @@
   let versionDataLabel = $state(getInitialI18nText("versionInfo.dataLabel"));
   let versionAssetLabel = $state(getInitialI18nText("versionInfo.assetLabel"));
   let latestDataTitle = $state(getInitialI18nText("latestData.title"));
+  let latestDataCaption = $state(getInitialI18nText("latestData.caption"));
   let latestDataCardsLabel = $state(getInitialI18nText("navigation.cards"));
   let latestDataMusicsLabel = $state(getInitialI18nText("navigation.songs"));
   let latestDataGachasLabel = $state(getInitialI18nText("navigation.gachas"));
@@ -78,6 +83,7 @@
   let latestDataNoData = $state(getInitialI18nText("latestData.noData"));
   let latestDataViewAll = $state(getInitialI18nText("latestData.viewAll"));
   let latestDataLoadFailed = $state(getInitialI18nText("latestData.loadFailed"));
+  let latestDataPermanent = $state(getInitialI18nText("latestData.permanent"));
   let homeNewsTitle = $state(getInitialI18nText("homeNews.title"));
   let latestDataViewAllSection = $state(getInitialI18nText("latestData.viewAllSection"));
   let homeNewsLoading = $state(getInitialI18nText("homeNews.loading"));
@@ -86,11 +92,13 @@
   let homeNewsError = $state(getInitialI18nText("homeNews.error"));
   let homeNewsDateUnavailable = $state(getInitialI18nText("homeNews.dateUnavailable"));
   let directoryTitle = $state(getInitialI18nText("directory.title"));
-  let directoryDescription = $state(getInitialI18nText("directory.description"));
   let gameContentRegionLabel = $state(getInitialI18nText("settings.gameContentRegion"));
-  let gameContentRegionDescription = $state(
-    getInitialI18nText("settings.gameContentRegionDescription")
-  );
+  let homeTitle = $state(getInitialI18nText("home"));
+  let currentEventOngoing = $state(getInitialI18nText("currentEvent.status.ongoing"));
+  let currentEventUpcoming = $state(getInitialI18nText("currentEvent.status.upcoming"));
+  let currentEventEnded = $state(getInitialI18nText("currentEvent.status.ended"));
+  let currentEventElapsed = $state(getInitialI18nText("currentEvent.elapsed"));
+  let currentEventViewEvent = $state(getInitialI18nText("currentEvent.viewEvent"));
   let translationRequestId = 0;
   let currentMessages = $state<Record<string, string>>(getInitialMessages());
   let currentTranslate = $derived(createI18nTranslator(data.uiLocale, currentMessages));
@@ -252,6 +260,7 @@
     versionDataLabel = translate("versionInfo.dataLabel");
     versionAssetLabel = translate("versionInfo.assetLabel");
     latestDataTitle = translate("latestData.title");
+    latestDataCaption = translate("latestData.caption");
     latestDataCardsLabel = translate("navigation.cards");
     latestDataMusicsLabel = translate("navigation.songs");
     latestDataGachasLabel = translate("navigation.gachas");
@@ -259,6 +268,7 @@
     latestDataNoData = translate("latestData.noData");
     latestDataViewAll = translate("latestData.viewAll");
     latestDataLoadFailed = translate("latestData.loadFailed");
+    latestDataPermanent = translate("latestData.permanent");
     homeNewsTitle = translate("homeNews.title");
     latestDataViewAllSection = translate("latestData.viewAllSection");
     homeNewsLoading = translate("homeNews.loading");
@@ -267,9 +277,13 @@
     homeNewsError = translate("homeNews.error");
     homeNewsDateUnavailable = translate("homeNews.dateUnavailable");
     directoryTitle = translate("directory.title");
-    directoryDescription = translate("directory.description");
     gameContentRegionLabel = translate("settings.gameContentRegion");
-    gameContentRegionDescription = translate("settings.gameContentRegionDescription");
+    homeTitle = translate("home");
+    currentEventOngoing = translate("currentEvent.status.ongoing");
+    currentEventUpcoming = translate("currentEvent.status.upcoming");
+    currentEventEnded = translate("currentEvent.status.ended");
+    currentEventElapsed = translate("currentEvent.elapsed");
+    currentEventViewEvent = translate("currentEvent.viewEvent");
   };
 
   const refreshPageTranslations = async (
@@ -396,12 +410,8 @@
       icon: "mdi:account-voice"
     }
   ]);
-  const formatNewsDate = (value: number | null): string => {
-    const timestamp = toTimestampMs(value);
-    return timestamp === null
-      ? homeNewsDateUnavailable
-      : new Intl.DateTimeFormat(data.uiLocale, { dateStyle: "medium" }).format(timestamp);
-  };
+  const formatNewsDate = (value: number | null): string =>
+    formatShortDate(value, data.uiLocale) ?? homeNewsDateUnavailable;
   const visibleNews = (result: GameNewsLoadResult): GameNewsItem[] =>
     result.status === "ready"
       ? result.items
@@ -409,28 +419,68 @@
             (item) => getContentDisplaySettings().showSpoilerContent || item.startAt <= Date.now()
           )
           .sort((a, b) => b.startAt - a.startAt)
-          .slice(0, 3)
+          .slice(0, HOME_NEWS_COUNT)
       : [];
+  const currentEventLabels = $derived({
+    id: idLabel,
+    mixedUnit: mixedUnitLabel,
+    bannerAltSuffix,
+    eventTracker: eventTrackerLabel,
+    viewEvent: currentEventViewEvent,
+    elapsed: currentEventElapsed,
+    status: {
+      ongoing: currentEventOngoing,
+      upcoming: currentEventUpcoming,
+      ended: currentEventEnded
+    }
+  });
+  const STATE_MESSAGE_CLASS = "py-6 text-center text-sm";
+  // Clear of the stage's corner "View all" link: below it on phones, beside it from `sm` up.
+  const STAGE_MESSAGE_CLASS =
+    "content-card-shell rounded-3xl px-6 pt-14 pb-6 text-center text-sm sm:px-28 sm:pt-6";
+  const LATEST_DUO_CLASS =
+    "grid grid-cols-1 gap-7 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:gap-8";
 </script>
+
+{#snippet sectionHeader(id: string, title: string, caption: string | null, href: string | null)}
+  <div class="mb-4 flex items-center justify-between gap-3">
+    <div class="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
+      <h2 {id} class="text-lg font-bold tracking-tight text-(--archive-text-strong) md:text-xl">
+        {title}
+      </h2>
+      {#if caption}
+        <p class="text-sm text-(--archive-text-muted)">{caption}</p>
+      {/if}
+    </div>
+    {#if href}
+      <ViewAllLink {href} label={latestDataViewAll} ariaLabel={viewAllSectionLabel(title)} />
+    {/if}
+  </div>
+{/snippet}
+
+{#snippet subHeader(title: string, href: string)}
+  <div class="mb-2 flex min-h-8 items-center justify-between gap-2">
+    <h3 class="text-base font-bold text-(--archive-text-strong)">{title}</h3>
+    <ViewAllLink {href} label={latestDataViewAll} ariaLabel={viewAllSectionLabel(title)} />
+  </div>
+{/snippet}
 
 <!-- ──── Region-switchable data area ────────────────────────────────── -->
 <section role="group" use:swipeRegion>
-  <section
-    class="mx-auto mb-6 rounded-2xl border border-(--archive-border-subtle) bg-(--archive-surface-default) px-4 py-3 sm:flex sm:items-center sm:justify-between sm:gap-5"
-    aria-labelledby="content-region-title"
-  >
-    <div class="min-w-0">
-      <h2
-        id="content-region-title"
-        class="flex items-center gap-2 text-sm font-semibold text-(--archive-text-strong)"
+  <div class="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+    <h1 class="text-sm font-semibold text-(--archive-text-muted)">{homeTitle}</h1>
+    <div
+      class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2"
+      role="group"
+      aria-labelledby="content-region-label"
+    >
+      <span
+        id="content-region-label"
+        class="sr-only text-xs text-(--archive-text-muted) sm:not-sr-only"
+        >{gameContentRegionLabel}</span
       >
-        <Icon icon="mdi:earth" class="size-4 text-primary" aria-hidden="true" />
-        {gameContentRegionLabel}
-      </h2>
-      <p class="mt-1 text-xs/snug text-(--archive-text-muted)">{gameContentRegionDescription}</p>
-    </div>
-    <div class="mt-3 shrink-0 sm:mt-0">
       <RegionBadgeSwitch
+        variant="segmented"
         options={supportedRegions.map((r) =>
           r === selectedRegion
             ? { key: r, label: r.toUpperCase(), active: true }
@@ -438,390 +488,377 @@
         )}
       />
     </div>
-  </section>
+  </div>
+
+  {#if siteUpdateNotice}
+    <div class="mb-4">
+      {@render siteUpdateNotice()}
+    </div>
+  {/if}
 
   <section
-    class="mx-auto mb-12 [&_.archive-event-banner-details]:border-t-0 [&_.archive-event-banner-details]:pt-2!"
+    class="relative mb-10"
     data-onboarding-target="home-current-events"
     aria-labelledby="current-event-title"
   >
-    <div
-      class="mb-4 flex items-center justify-between gap-3 border-b border-(--archive-border-subtle) pb-4 sm:items-end sm:gap-4"
-    >
-      <div class="flex min-w-0 items-center gap-2">
-        <Icon icon="mdi:calendar-star" class="size-4 text-primary" aria-hidden="true" />
-        <h2
-          id="current-event-title"
-          class="text-sm font-semibold tracking-wide text-(--archive-text-muted)"
-        >
-          {latestDataEventsLabel}
-        </h2>
-      </div>
-      <div class="flex shrink-0 items-center justify-end">
-        <ViewAllLink
-          href="/events/{selectedRegion}"
-          label={latestDataViewAll}
-          ariaLabel={viewAllSectionLabel(latestDataEventsLabel)}
-        />
-      </div>
-    </div>
+    <h2 id="current-event-title" class="sr-only">{latestDataEventsLabel}</h2>
+    <!-- The stage's own corner link replaces a visible section header. -->
+    <ViewAllLink
+      href={resolve("/events/[region]", { region: selectedRegion })}
+      label={latestDataViewAll}
+      ariaLabel={viewAllSectionLabel(latestDataEventsLabel)}
+      class="absolute inset-e-2 top-2 z-10 rounded-full bg-(--archive-surface-default)/80"
+    />
     {#await currentEventPromise}
-      <article class={`${EVENT_CARD_SURFACE_CLASS} archive-event-banner w-full`} aria-busy="true">
+      <div
+        class="relative isolate overflow-hidden rounded-3xl border border-(--archive-border-subtle) bg-(--archive-surface-default)"
+        aria-busy="true"
+      >
         <span class="sr-only" role="status" aria-live="polite">{latestDataLoadingEvents}</span>
-        <div class={EVENT_CARD_BANNER_BODY_CLASS}>
-          <div
-            class={`${EVENT_CARD_MEDIA_CLASS} archive-event-banner-media mb-0 animate-pulse bg-base-300/70 p-[5%] lg:mb-0 lg:p-4`}
-          ></div>
-          <div class="archive-event-banner-details space-y-4 pt-2">
-            <div class="h-5 w-28 animate-pulse rounded bg-base-300"></div>
-            <div class="h-7 w-4/5 animate-pulse rounded bg-base-300"></div>
-            <div class="h-22 animate-pulse rounded-xl bg-base-300"></div>
-          </div>
+        <div
+          class="absolute inset-x-0 top-0 -z-10 h-56 bg-(--archive-surface-sunken) md:inset-y-0 md:inset-e-auto md:h-auto md:w-140"
+          aria-hidden="true"
+        ></div>
+        <div
+          class="flex flex-col gap-3 p-4 pt-44 md:min-h-100 md:max-w-140 md:gap-4 md:px-8 md:pt-7 md:pb-6"
+          aria-hidden="true"
+        >
+          <div class="h-5 w-40 animate-pulse rounded bg-base-300"></div>
+          <div class="h-26 w-52 animate-pulse rounded bg-base-300 md:h-36 md:w-75"></div>
+          <div class="h-8 w-4/5 animate-pulse rounded bg-base-300"></div>
+          <div class="h-10 w-64 max-w-full animate-pulse rounded bg-base-300 md:mt-auto"></div>
+          <div class="h-1 w-full animate-pulse rounded bg-base-300"></div>
+          <div class="h-11 w-40 animate-pulse rounded-field bg-base-300"></div>
         </div>
-      </article>
+      </div>
     {:then card}
       {#if card.event}
         <CurrentEventCard
-          {eventTrackerLabel}
-          messages={currentMessages}
-          translate={currentTranslate}
           region={card.region}
-          regionLabel={card.label}
           event={card.event}
           uiLocale={data.uiLocale}
-          {idLabel}
-          {mixedUnitLabel}
+          translate={currentTranslate}
           unitProfiles={card.unitProfiles}
-          {bannerAltSuffix}
+          labels={currentEventLabels}
         />
       {:else}
-        <article class={`${EVENT_CARD_SURFACE_CLASS} w-full`}>
-          <div class={EVENT_CARD_EMPTY_BODY_CLASS}>
-            <div class="flex items-center justify-center text-center">
-              {#if card.error}
-                <p class="text-sm text-error">{card.error}</p>
-              {:else}
-                <p class="text-sm opacity-70">{noEventLabel}</p>
-              {/if}
-            </div>
-          </div>
-        </article>
+        <p
+          class={`${STAGE_MESSAGE_CLASS} ${card.error ? "text-error" : "text-(--archive-text-muted)"}`}
+        >
+          {card.error || noEventLabel}
+        </p>
       {/if}
     {:catch _}
-      <article class={`${EVENT_CARD_SURFACE_CLASS} w-full`}>
-        <div class={EVENT_CARD_EMPTY_BODY_CLASS}>
-          <div class="flex items-center justify-center text-center">
-            <p class="text-sm text-error">{data.currentEventLoadFailedMessage}</p>
-          </div>
-        </div>
-      </article>
+      <p class={`${STAGE_MESSAGE_CLASS} text-error`}>
+        {data.currentEventLoadFailedMessage}
+      </p>
     {/await}
   </section>
 
+  <nav class="mb-10" aria-label={directoryTitle} data-onboarding-target="home-catalogue-directory">
+    <ul class="grid grid-cols-3 gap-2 xl:grid-cols-6 xl:gap-3">
+      {#each directoryItems as item (item.key)}
+        <li class="min-w-0">
+          <a
+            href={item.href}
+            class="card-hover-lift content-card-shell flex h-full min-w-0 flex-col items-center gap-2 rounded-xl px-1 py-3 text-center text-sm font-bold text-(--archive-text-strong) sm:flex-row sm:gap-3 sm:p-3 sm:text-start sm:text-sm"
+          >
+            <span
+              class="grid size-9 shrink-0 place-items-center rounded-lg bg-primary/15 text-primary"
+            >
+              <Icon icon={item.icon} class="size-5" aria-hidden="true" />
+            </span>
+            <span class="max-w-full min-w-0 truncate">{currentTranslate(item.navigationKey)}</span>
+            <Icon
+              icon="mdi:arrow-right"
+              class="ms-auto hidden size-4 shrink-0 text-(--archive-text-muted) sm:block rtl:-scale-x-100"
+              aria-hidden="true"
+            />
+          </a>
+        </li>
+      {/each}
+    </ul>
+  </nav>
+
   <section
-    class="mx-auto mb-12"
+    class="mb-10"
     data-onboarding-target="home-latest-data"
     aria-labelledby="latest-data-title"
   >
-    <div class="mb-4 border-b border-(--archive-border-subtle) pb-4">
-      <div class="flex items-center gap-2">
-        <Icon icon="mdi:clock-outline" class="size-4 text-primary" aria-hidden="true" />
-        <h2
-          id="latest-data-title"
-          class="text-sm font-semibold tracking-wide text-(--archive-text-muted)"
-        >
-          {latestDataTitle}
-        </h2>
-      </div>
-    </div>
+    {@render sectionHeader(
+      "latest-data-title",
+      latestDataTitle,
+      latestDataCaption.replace("{region}", selectedRegion.toUpperCase()),
+      null
+    )}
     {#if latestDataPromise}
       {#await latestDataPromise}
-        <div
-          class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3"
-          role="status"
-          aria-busy="true"
-          aria-label={latestDataLoading}
-        >
-          <div class="space-y-3">
-            <div class="h-5 w-24 animate-pulse rounded bg-base-300"></div>
-            <div class="grid grid-cols-3 gap-2 sm:gap-3">
-              {#each [1, 2, 3, 4, 5, 6, 7, 8, 9] as skeleton (skeleton)}
-                <div
-                  class="mx-auto aspect-square w-full animate-pulse rounded-xl bg-base-300 sm:w-[94%]"
-                ></div>
-              {/each}
-            </div>
-          </div>
-          <div class="space-y-3">
-            <div class="h-5 w-24 animate-pulse rounded bg-base-300"></div>
-            <div class="space-y-3">
-              {#each [1, 2, 3] as skeleton (skeleton)}
-                <div class="h-20 animate-pulse rounded-xl bg-base-300"></div>
-              {/each}
-            </div>
-          </div>
-          <div class="content-card-inset p-3 sm:p-4" aria-hidden="true">
-            <div class="mb-3 flex h-6 items-center">
-              <div
-                class="h-5 w-24 animate-pulse rounded bg-base-300 motion-reduce:animate-none"
-              ></div>
-            </div>
-            <div class="space-y-3">
-              {#each [1, 2] as skeleton (skeleton)}
-                <div
-                  class="overflow-hidden rounded-lg border border-(--archive-border-subtle) bg-(--archive-surface-default) shadow-sm"
-                >
-                  <div
-                    class="aspect-3/1 w-full animate-pulse bg-base-300 pt-2 motion-reduce:animate-none"
-                  ></div>
-                  <div class="px-3 py-2">
-                    <div
-                      class="h-5 w-3/4 animate-pulse rounded bg-base-300 motion-reduce:animate-none"
-                    ></div>
+        <div role="status" aria-busy="true" aria-label={latestDataLoading}>
+          <div class="flex flex-col gap-7" aria-hidden="true">
+            <div>
+              <div class="mb-2 h-8 w-20 animate-pulse rounded bg-base-300"></div>
+              <div class="flex gap-3 overflow-hidden md:grid md:grid-cols-4 md:gap-4">
+                {#each [1, 2, 3, 4] as skeleton (skeleton)}
+                  <div class="w-[68%] shrink-0 md:w-auto">
+                    <div class="aspect-16/10 animate-pulse rounded-xl bg-base-300"></div>
+                    <div class="mt-2 h-4 w-3/4 animate-pulse rounded bg-base-300"></div>
+                    <div class="mt-1 h-3 w-1/2 animate-pulse rounded bg-base-300"></div>
                   </div>
+                {/each}
+              </div>
+            </div>
+            <div class={LATEST_DUO_CLASS}>
+              <div class="min-w-0">
+                <div class="mb-2 h-8 w-20 animate-pulse rounded bg-base-300"></div>
+                {#each [1, 2, 3] as skeleton (skeleton)}
+                  <div class="flex items-center gap-3 py-3">
+                    <div class="size-14 shrink-0 animate-pulse rounded-lg bg-base-300"></div>
+                    <div class="h-4 w-3/4 animate-pulse rounded bg-base-300"></div>
+                  </div>
+                {/each}
+              </div>
+              <div class="min-w-0">
+                <div class="mb-2 h-8 w-20 animate-pulse rounded bg-base-300"></div>
+                <div class="grid grid-cols-2 gap-3 md:gap-4">
+                  {#each [1, 2] as skeleton (skeleton)}
+                    <div class="aspect-488/208 animate-pulse rounded-xl bg-base-300"></div>
+                  {/each}
                 </div>
-              {/each}
+              </div>
             </div>
           </div>
         </div>
       {:then regionData}
         {#if regionData.cards.length === 0 && regionData.musics.length === 0 && regionData.gachas.length === 0}
-          <p class="text-center text-sm text-base-content/60">{latestDataNoData}</p>
+          <p class={`${STATE_MESSAGE_CLASS} text-(--archive-text-muted)`}>{latestDataNoData}</p>
         {:else}
-          <div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-            <!-- Compact visual release records. -->
-            <div class="space-y-4 lg:col-span-2 lg:grid lg:grid-cols-2 lg:gap-4 lg:space-y-0">
-              <div class="content-card-inset p-3 sm:p-4">
-                <h3
-                  class="mb-3 flex items-center justify-between text-sm font-semibold text-base-content/70"
+          <div class="flex flex-col gap-7">
+            <div class="min-w-0">
+              {@render subHeader(latestDataCardsLabel, `/cards/${regionData.region}`)}
+              {#if regionData.cards.length > 0}
+                <ul
+                  class="-mx-3 flex snap-x snap-mandatory gap-3 overflow-x-auto px-3 scrollbar-none md:mx-0 md:grid md:grid-cols-4 md:gap-4 md:overflow-visible md:px-0"
                 >
-                  <span class="flex items-center gap-2">
-                    <Icon icon="mdi:cards-outline" class="size-4" aria-hidden="true" />
-                    {latestDataCardsLabel}
-                  </span>
-                  <ViewAllLink
-                    href="/cards/{regionData.region}"
-                    label={latestDataViewAll}
-                    ariaLabel={viewAllSectionLabel(latestDataCardsLabel)}
-                  />
-                </h3>
-                {#if regionData.cards.length > 0}
-                  <div class="grid grid-cols-3 gap-2 sm:gap-3">
-                    {#each regionData.cards as card (card.id)}
+                  {#each regionData.cards.slice(0, HOME_LATEST_CARD_COUNT) as card (card.id)}
+                    {@const art = getLatestCardArt(card, regionData.region)}
+                    {@const rarity = getLatestCardRarity(card)}
+                    {@const attrIconPath = getLatestCardAttrIconPath(card.attr)}
+                    <li class="w-[68%] shrink-0 snap-start md:w-auto md:min-w-0">
                       <a
                         href="/card/{regionData.region}/{card.id}"
-                        class="group block"
+                        class="group block min-w-0"
                         data-home-card-thumbnail
                       >
-                        <CardThumbnail
-                          {...getCardThumbnailPresentation(card, regionData.region)}
-                          alt={card.prefix ?? card.id}
-                          fallbackLabel={card.id}
-                          attr={card.attr}
-                          rarityType={card.rarityType}
-                          rarityCount={card.rarityCount}
-                          showFrame={true}
-                          showIcons={true}
-                          maxSize={null}
-                          containerClass="card-hover-lift relative mx-auto aspect-square w-full overflow-hidden rounded-xl bg-(--archive-surface-default) sm:w-[94%]"
-                          imageClass="size-full object-cover"
-                        />
-                      </a>
-                    {/each}
-                  </div>
-                {:else}
-                  <p class="text-xs text-base-content/50">{latestDataNoData}</p>
-                {/if}
-              </div>
-
-              <div class="content-card-inset p-3 sm:p-4">
-                <h3
-                  class="mb-3 flex items-center justify-between text-sm font-semibold text-base-content/70"
-                >
-                  <span class="flex items-center gap-2">
-                    <Icon icon="mdi:music-note-eighth" class="size-4" aria-hidden="true" />
-                    {latestDataMusicsLabel}
-                  </span>
-                  <ViewAllLink
-                    href="/musics/{regionData.region}"
-                    label={latestDataViewAll}
-                    ariaLabel={viewAllSectionLabel(latestDataMusicsLabel)}
-                  />
-                </h3>
-                {#if regionData.musics.length > 0}
-                  <div class="grid gap-2">
-                    {#each regionData.musics as music (music.id)}
-                      <a
-                        href="/music/{regionData.region}/{music.id}"
-                        class="group card-hover-lift flex min-w-0 items-center gap-3 rounded-xl border border-(--archive-border-subtle) bg-(--archive-surface-default) p-2 shadow-sm"
-                        data-home-music-row
-                      >
                         <div
-                          class="relative size-20 shrink-0 overflow-hidden rounded-lg bg-base-200/60 sm:size-24"
+                          class="card-hover-lift relative aspect-16/10 overflow-hidden rounded-xl bg-(--archive-surface-sunken)"
                         >
-                          {#if music.assetBundleName}
+                          {#if art.src}
                             <AssetImage
-                              src={getMusicJacketAssetURL(music.assetBundleName, regionData.region)}
-                              alt={music.title ?? music.id}
+                              src={art.src}
+                              fallbackSrc={art.fallbackSrc ?? undefined}
+                              alt=""
+                              fallbackLabel={card.id}
                               loadMode="visible"
                               imageClass="size-full object-cover"
                               buttonClass="block size-full"
                             />
-                          {:else}
-                            <div
-                              class="flex size-full items-center justify-center bg-base-300/40 text-xs text-base-content/50"
+                          {/if}
+                          {#if attrIconPath}
+                            <img
+                              src={getDynamicStaticAssetURL(attrIconPath)}
+                              alt=""
+                              class="absolute inset-s-2 top-2 size-6 drop-shadow"
+                            />
+                          {/if}
+                          {#if rarity}
+                            <span
+                              class="absolute inset-s-2 bottom-2 flex gap-px rounded-full bg-(--archive-surface-default)/80 px-2 py-0.5"
                             >
-                              {music.id}
-                            </div>
+                              {#each Array.from({ length: rarity.count }, (_, index) => index) as index (index)}
+                                <img
+                                  src={getDynamicStaticAssetURL(rarity.iconPath)}
+                                  alt=""
+                                  class="size-3"
+                                />
+                              {/each}
+                            </span>
                           {/if}
                         </div>
-                        <div class="min-w-0">
-                          <p class="line-clamp-2 text-sm/snug font-medium">
-                            {music.title ?? music.id}
+                        <p class="mt-2 truncate text-sm font-semibold text-(--archive-text-strong)">
+                          {card.prefix ?? card.id}
+                        </p>
+                        {#if card.characterName}
+                          <p class="truncate text-xs text-(--archive-text-muted)">
+                            {card.characterName}
                           </p>
-                          <p class="mt-1 truncate text-[10px] text-base-content/50">
-                            {music.composer ?? music.id}
-                          </p>
-                        </div>
-                      </a>
-                    {/each}
-                  </div>
-                {:else}
-                  <p class="text-xs text-base-content/50">{latestDataNoData}</p>
-                {/if}
-              </div>
-            </div>
-
-            <div class="content-card-inset p-3 sm:p-4">
-              <h3
-                class="mb-3 flex items-center justify-between text-sm font-semibold text-base-content/70"
-              >
-                <span class="flex items-center gap-2">
-                  <Icon icon="mdi:gift-outline" class="size-4" aria-hidden="true" />
-                  {latestDataGachasLabel}
-                </span>
-                <ViewAllLink
-                  href="/gachas/{regionData.region}"
-                  label={latestDataViewAll}
-                  ariaLabel={viewAllSectionLabel(latestDataGachasLabel)}
-                />
-              </h3>
-              {#if regionData.gachas.length > 0}
-                <ul class="space-y-3">
-                  {#each regionData.gachas as gacha (gacha.id)}
-                    <li>
-                      <a
-                        href="/gacha/{regionData.region}/{gacha.id}"
-                        class="card-hover-lift block overflow-hidden rounded-lg border border-(--archive-border-subtle) bg-(--archive-surface-default) shadow-sm"
-                      >
-                        <div class="aspect-3/1 w-full bg-base-100 pt-2">
-                          <AssetImage
-                            src={getGachaBannerAssetURL(gacha.id, regionData.region)}
-                            fallbackSrc={gacha.assetBundleName
-                              ? getGachaLogoAssetURL(gacha.assetBundleName, regionData.region)
-                              : undefined}
-                            alt={gacha.name ?? gacha.id}
-                            loadMode="visible"
-                            imageClass="size-full object-contain"
-                            buttonClass="block size-full"
-                          />
-                        </div>
-                        <div class="px-3 py-2">
-                          <p class="truncate text-sm font-medium">{gacha.name ?? gacha.id}</p>
-                        </div>
+                        {/if}
                       </a>
                     </li>
                   {/each}
                 </ul>
               {:else}
-                <p class="text-xs text-base-content/50">{latestDataNoData}</p>
+                <p class="text-xs text-(--archive-text-muted)">{latestDataNoData}</p>
               {/if}
+            </div>
+
+            <div class={LATEST_DUO_CLASS}>
+              <div class="min-w-0">
+                {@render subHeader(latestDataMusicsLabel, `/musics/${regionData.region}`)}
+                {#if regionData.musics.length > 0}
+                  <ul class="divide-y divide-(--archive-border-subtle)">
+                    {#each regionData.musics as music (music.id)}
+                      {@const publishedDate = formatShortDate(music.publishedAt, data.uiLocale)}
+                      <li>
+                        <a
+                          href="/music/{regionData.region}/{music.id}"
+                          class="group flex min-w-0 items-center gap-3 py-3"
+                          data-home-music-row
+                        >
+                          <div
+                            class="size-14 shrink-0 overflow-hidden rounded-lg bg-(--archive-surface-sunken)"
+                          >
+                            {#if music.assetBundleName}
+                              <AssetImage
+                                src={getMusicJacketAssetURL(
+                                  music.assetBundleName,
+                                  regionData.region
+                                )}
+                                alt=""
+                                loadMode="visible"
+                                imageClass="size-full object-cover"
+                                buttonClass="block size-full"
+                              />
+                            {/if}
+                          </div>
+                          <div class="min-w-0 flex-1">
+                            <p
+                              class="truncate text-sm/snug font-semibold text-(--archive-text-strong) group-hover:text-primary"
+                            >
+                              {music.title ?? music.id}
+                            </p>
+                            <p class="truncate text-xs text-(--archive-text-muted)">
+                              {music.composer ?? music.id}
+                            </p>
+                          </div>
+                          {#if publishedDate}
+                            <span class="shrink-0 text-xs text-(--archive-text-muted) tabular-nums"
+                              >{publishedDate}</span
+                            >
+                          {/if}
+                        </a>
+                      </li>
+                    {/each}
+                  </ul>
+                {:else}
+                  <p class="text-xs text-(--archive-text-muted)">{latestDataNoData}</p>
+                {/if}
+              </div>
+
+              <div class="min-w-0">
+                {@render subHeader(latestDataGachasLabel, `/gachas/${regionData.region}`)}
+                {#if regionData.gachas.length > 0}
+                  <ul class="grid grid-cols-2 gap-3 md:gap-4">
+                    {#each regionData.gachas as gacha (gacha.id)}
+                      {@const period = formatShortDateRange(
+                        gacha.startAt,
+                        gacha.endAt,
+                        data.uiLocale,
+                        latestDataPermanent
+                      )}
+                      <li class="min-w-0">
+                        <a href="/gacha/{regionData.region}/{gacha.id}" class="group block min-w-0">
+                          <div
+                            class="card-hover-lift aspect-488/208 overflow-hidden rounded-xl bg-(--archive-surface-sunken)"
+                          >
+                            <AssetImage
+                              src={getGachaBannerAssetURL(gacha.id, regionData.region)}
+                              fallbackSrc={gacha.assetBundleName
+                                ? getGachaLogoAssetURL(gacha.assetBundleName, regionData.region)
+                                : undefined}
+                              alt=""
+                              loadMode="visible"
+                              imageClass="size-full object-cover"
+                              buttonClass="block size-full"
+                            />
+                          </div>
+                          <p
+                            class="mt-2 line-clamp-2 text-sm/snug font-semibold text-(--archive-text-strong) group-hover:text-primary"
+                          >
+                            {gacha.name ?? gacha.id}
+                          </p>
+                          {#if period}
+                            <p class="text-xs text-(--archive-text-muted) tabular-nums">{period}</p>
+                          {/if}
+                        </a>
+                      </li>
+                    {/each}
+                  </ul>
+                {:else}
+                  <p class="text-xs text-(--archive-text-muted)">{latestDataNoData}</p>
+                {/if}
+              </div>
             </div>
           </div>
         {/if}
       {:catch _}
-        <p class="text-center text-sm text-error">{latestDataLoadFailed}</p>
+        <p class={`${STATE_MESSAGE_CLASS} text-error`}>{latestDataLoadFailed}</p>
       {/await}
     {/if}
   </section>
 
-  {#snippet newsCardContent(item: GameNewsItem)}
-    <div class="flex items-center justify-between gap-2 text-xs text-(--archive-text-muted)">
-      <span class="badge badge-primary badge-outline"
-        >{currentTranslate(`gameNews.tags.${item.informationTag}`)}</span
-      >
-      <time datetime={new Date(item.startAt).toISOString()}>{formatNewsDate(item.startAt)}</time>
-    </div>
-    <h3 class="mt-3 line-clamp-2 text-base font-semibold text-(--archive-text-strong)">
-      {item.title}
-    </h3>
-  {/snippet}
-
-  <section
-    class="mx-auto mb-12 w-full"
-    data-onboarding-target="home-game-news"
-    aria-labelledby="home-news-title"
-  >
-    <div
-      class="mb-4 flex items-center justify-between gap-3 border-b border-(--archive-border-subtle) pb-4"
+  <div class="grid grid-cols-1 items-start gap-10 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+    <section
+      class="min-w-0"
+      data-onboarding-target="home-game-news"
+      aria-labelledby="home-news-title"
     >
-      <div class="flex items-center gap-2">
-        <Icon icon="mdi:information-outline" class="size-4 text-primary" aria-hidden="true" />
-        <h2
-          id="home-news-title"
-          class="text-sm font-semibold tracking-wide text-(--archive-text-muted)"
-        >
-          {homeNewsTitle}
-        </h2>
-      </div>
-      <ViewAllLink
-        href="/news/{selectedRegion}"
-        label={latestDataViewAll}
-        ariaLabel={viewAllSectionLabel(homeNewsTitle)}
-      />
-    </div>
-    {#if newsPromise}
-      {#await newsPromise}
-        <div class="grid grid-cols-1 gap-4 md:grid-cols-3" aria-busy="true">
-          {#each [1, 2, 3] as skeleton (skeleton)}
-            <div class="h-36 animate-pulse rounded-xl bg-base-300" aria-hidden="true"></div>
-          {/each}
-        </div>
-        <span class="sr-only" role="status" aria-live="polite">{homeNewsLoading}</span>
-      {:then result}
-        {#if result.status === "unavailable"}
-          <p
-            class="content-card-shell rounded-xl border p-6 text-center text-sm text-base-content/60"
-          >
-            {homeNewsUnavailable}
-          </p>
-        {:else if result.status === "error"}
-          <p class="content-card-shell rounded-xl border p-6 text-center text-sm text-error">
-            {homeNewsError}
-          </p>
-        {:else if visibleNews(result).length === 0}
-          <p
-            class="content-card-shell rounded-xl border p-6 text-center text-sm text-base-content/60"
-          >
-            {homeNewsEmpty}
-          </p>
-        {:else}
-          <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
-            {#each visibleNews(result) as item (item.id)}
-              {#if item.target.kind === "none"}
-                <article
-                  class="content-card-shell card-hover-lift flex min-h-36 flex-col rounded-xl border p-4"
+      {@render sectionHeader("home-news-title", homeNewsTitle, null, `/news/${selectedRegion}`)}
+      {#if newsPromise}
+        {#await newsPromise}
+          <div class="divide-y divide-(--archive-border-subtle)" aria-busy="true">
+            {#each [1, 2, 3, 4, 5] as skeleton (skeleton)}
+              <div class="flex items-center gap-3 py-4" aria-hidden="true">
+                <div class="h-4 w-12 shrink-0 animate-pulse rounded bg-base-300"></div>
+                <div class="h-4 w-16 shrink-0 animate-pulse rounded bg-base-300"></div>
+                <div class="h-4 flex-1 animate-pulse rounded bg-base-300"></div>
+              </div>
+            {/each}
+            <span class="sr-only" role="status" aria-live="polite">{homeNewsLoading}</span>
+          </div>
+        {:then result}
+          {#if result.status === "unavailable"}
+            <p class={`${STATE_MESSAGE_CLASS} text-(--archive-text-muted)`}>
+              {homeNewsUnavailable}
+            </p>
+          {:else if result.status === "error"}
+            <p class={`${STATE_MESSAGE_CLASS} text-error`}>{homeNewsError}</p>
+          {:else if visibleNews(result).length === 0}
+            <p class={`${STATE_MESSAGE_CLASS} text-(--archive-text-muted)`}>{homeNewsEmpty}</p>
+          {:else}
+            <ul class="divide-y divide-(--archive-border-subtle)">
+              {#each visibleNews(result) as item (item.id)}
+                <li
+                  class="grid grid-cols-[auto_minmax(0,auto)_minmax(0,1fr)] items-center gap-x-2 gap-y-1 py-2 sm:grid-cols-[4.5rem_5rem_minmax(0,1fr)_auto] sm:gap-x-3"
                 >
-                  {@render newsCardContent(item)}
-                </article>
-              {:else}
-                <article
-                  class="content-card-shell card-hover-lift flex min-h-36 flex-col rounded-xl border p-4"
-                >
-                  <div class="flex min-h-0 flex-1 items-start gap-2">
+                  <time
+                    class="text-xs text-(--archive-text-muted) tabular-nums"
+                    datetime={new Date(item.startAt).toISOString()}
+                    >{formatNewsDate(item.startAt)}</time
+                  >
+                  <span
+                    class={`badge badge-xs badge-soft max-w-full justify-self-start truncate font-bold ${item.informationTag === "bug" ? "badge-warning" : "badge-primary"}`}
+                    >{currentTranslate(`gameNews.tags.${item.informationTag}`)}</span
+                  >
+                  {#if item.target.kind === "none"}
+                    <p
+                      class="col-span-full line-clamp-2 py-1 text-sm font-semibold text-(--archive-text-strong) sm:col-span-1 sm:block sm:truncate"
+                    >
+                      {item.title}
+                    </p>
+                  {:else}
                     <button
                       type="button"
-                      class="group flex min-w-0 flex-1 flex-col text-left"
+                      class="col-span-full flex min-h-11 min-w-0 cursor-pointer items-center text-start text-sm font-semibold text-(--archive-text-strong) hover:text-primary sm:col-span-1"
                       aria-label={`${currentTranslate(
                         item.target.kind === "internal"
                           ? "gameNews.openInternal"
@@ -834,10 +871,10 @@
                       )}
                       onclick={() => openNewsTarget(item.target)}
                     >
-                      {@render newsCardContent(item)}
+                      <span class="line-clamp-2 sm:block sm:truncate">{item.title}</span>
                     </button>
                     <a
-                      class="btn btn-square btn-sm btn-ghost min-h-11 min-w-11 shrink-0"
+                      class="btn btn-square btn-sm btn-ghost touch-target col-start-3 row-start-1 justify-self-end sm:col-start-4"
                       href={item.target.url}
                       target="_blank"
                       rel="noreferrer"
@@ -846,112 +883,66 @@
                     >
                       <Icon icon="mdi:open-in-new" class="size-4" aria-hidden="true" />
                     </a>
-                  </div>
-                </article>
-              {/if}
+                  {/if}
+                </li>
+              {/each}
+            </ul>
+          {/if}
+        {:catch _}
+          <p class={`${STATE_MESSAGE_CLASS} text-error`}>{homeNewsError}</p>
+        {/await}
+      {:else}
+        <p class={`${STATE_MESSAGE_CLASS} text-(--archive-text-muted)`}>{homeNewsUnavailable}</p>
+      {/if}
+    </section>
+
+    <section class="min-w-0" aria-labelledby="version-information-title">
+      {@render sectionHeader("version-information-title", versionInfoTitle, null, null)}
+      <div class="content-card-shell overflow-x-auto rounded-2xl p-2">
+        <table class="w-full text-sm tabular-nums">
+          <thead>
+            <tr>
+              <th class="px-3 pt-2 pb-1 text-start text-xs"></th>
+              <th class="px-3 pt-2 pb-1 text-start text-xs" scope="col">{versionAppLabel}</th>
+              <th class="px-3 pt-2 pb-1 text-start text-xs" scope="col">{versionDataLabel}</th>
+              <th class="px-3 pt-2 pb-1 text-start text-xs" scope="col">{versionAssetLabel}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {#each supportedRegions as region (region)}
+              {@const versions = data.versionsByRegion[region] ?? null}
+              <tr
+                class={region === selectedRegion
+                  ? "text-(--archive-text-strong) *:bg-primary/15 *:first:rounded-s-lg *:last:rounded-e-lg"
+                  : "text-(--archive-text-muted)"}
+                aria-current={region === selectedRegion ? "true" : undefined}
+              >
+                <th
+                  scope="row"
+                  class="px-3 py-2 text-start text-sm font-bold tracking-normal text-(--archive-text-strong)"
+                  >{region.toUpperCase()}</th
+                >
+                <td class="px-3 py-2">{versions?.appVersion ?? "—"}</td>
+                <td class="px-3 py-2">{getDisplayDataVersion(versions) ?? "—"}</td>
+                <td class="px-3 py-2">{getDisplayAssetVersion(region, versions) ?? "—"}</td>
+              </tr>
             {/each}
-          </div>
-        {/if}
-      {:catch _}
-        <p class="content-card-shell rounded-xl border p-6 text-center text-sm text-error">
-          {homeNewsError}
-        </p>
-      {/await}
-    {:else}
-      <p class="content-card-shell rounded-xl border p-6 text-center text-sm text-base-content/60">
-        {homeNewsUnavailable}
-      </p>
-    {/if}
-  </section>
-
-  <section
-    class="mx-auto mb-12"
-    data-onboarding-target="home-catalogue-directory"
-    aria-labelledby="content-directory-title"
-  >
-    <div class="mb-4 border-b border-(--archive-border-subtle) pb-4">
-      <div class="flex items-center gap-2">
-        <Icon icon="mdi:account-group" class="size-4 text-primary" aria-hidden="true" />
-        <h2
-          id="content-directory-title"
-          class="text-sm font-semibold tracking-wide text-(--archive-text-muted)"
-        >
-          {directoryTitle}
-        </h2>
+          </tbody>
+        </table>
       </div>
-      <p class="mt-2 max-w-2xl text-sm/6 text-(--archive-text-muted)">{directoryDescription}</p>
-    </div>
-    <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-      {#each directoryItems as item (item.key)}
-        <a
-          href={item.href}
-          class="group card-hover-lift content-card-shell flex min-h-28 items-start gap-4 rounded-xl p-4 transition-[border-color] duration-200 hover:border-primary/35 sm:p-5"
-        >
-          <span
-            class="grid size-11 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary transition-colors duration-200 group-hover:bg-primary group-hover:text-primary-content"
-            ><Icon icon={item.icon} class="size-6" aria-hidden="true" /></span
-          >
-          <span class="min-w-0 flex-1"
-            ><span class="flex items-center justify-between gap-3 text-base font-semibold"
-              ><span>{currentTranslate(item.navigationKey)}</span><Icon
-                icon="mdi:arrow-right"
-                class="size-4 shrink-0 text-base-content/35 transition-transform duration-200 group-hover:translate-x-1 group-hover:text-primary"
-                aria-hidden="true"
-              /></span
-            ><span class="mt-1.5 block text-sm/5 text-base-content/60"
-              >{currentTranslate(`directory.${item.key}.description`)}</span
-            ></span
-          >
-        </a>
-      {/each}
-    </div>
-  </section>
-</section>
-<div class="mx-auto mb-12 flex w-full justify-end">
-  <a class="btn btn-ghost btn-sm min-h-11" href={supportPageUrl}>
-    {currentTranslate("support.cta")}
-  </a>
-</div>
-
-<!-- ──── Version Info (standalone, below data area) ─────────────────── -->
-<section class="mx-auto mt-12" aria-labelledby="version-information-title">
-  <div class="mb-4 border-b border-(--archive-border-subtle) pb-4">
-    <div class="flex items-center gap-2">
-      <Icon icon="mdi:earth" class="size-4 text-primary" aria-hidden="true" />
-      <h2
-        id="version-information-title"
-        class="text-sm font-semibold tracking-wide text-(--archive-text-muted)"
+      <a
+        class="card-hover-lift mt-3 flex min-h-11 items-center gap-3 rounded-xl border border-(--archive-border-subtle) px-4 py-3 text-sm font-bold text-(--archive-text-strong)"
+        href={supportPageUrl}
       >
-        {versionInfoTitle}
-      </h2>
-    </div>
-  </div>
-  <div class="content-card-shell overflow-x-auto rounded-xl">
-    <table class="table table-sm w-full">
-      <thead>
-        <tr class="text-xs uppercase tracking-wider text-base-content/50">
-          <th></th>
-          <th>{versionAppLabel}</th>
-          <th>{versionDataLabel}</th>
-          <th>{versionAssetLabel}</th>
-        </tr>
-      </thead>
-      <tbody>
-        {#each supportedRegions as region (region)}
-          {@const versions = data.versionsByRegion[region] ?? null}
-          <tr>
-            <td
-              ><span class="badge badge-sm homepage-region-badge version-region-badge font-semibold"
-                >{region.toUpperCase()}</span
-              ></td
-            >
-            <td class="font-mono text-xs">{versions?.appVersion ?? "—"}</td>
-            <td class="font-mono text-xs">{getDisplayDataVersion(versions) ?? "—"}</td>
-            <td class="font-mono text-xs">{getDisplayAssetVersion(region, versions) ?? "—"}</td>
-          </tr>
-        {/each}
-      </tbody>
-    </table>
+        <Icon icon="mdi:hand-heart" class="size-4 shrink-0 text-primary" aria-hidden="true" />
+        {currentTranslate("support.cta")}
+        <Icon
+          icon="mdi:arrow-right"
+          class="ms-auto size-4 shrink-0 text-(--archive-text-muted) rtl:-scale-x-100"
+          aria-hidden="true"
+        />
+      </a>
+    </section>
   </div>
 </section>
 
@@ -959,12 +950,11 @@
   <title>Sekai Viewer</title>
 </svelte:head>
 
-<footer class="mx-auto mt-12 border-t border-(--archive-border-subtle) px-4 py-7 text-center">
-  <p class="text-xs font-semibold tracking-wide text-base-content/55">{footerBrandLabel}</p>
-  <p class="mt-1 text-xs text-base-content/45">{footerDescription}</p>
-  <p class="mx-auto mt-3 max-w-3xl text-[0.68rem] leading-relaxed text-base-content/35">
-    {disclaimerText}
-  </p>
+<footer
+  class="mt-12 max-w-190 border-t border-(--archive-border-subtle) pt-5 text-xs/relaxed text-(--archive-text-muted)"
+>
+  <p class="text-sm font-semibold">{footerBrandLabel} · {footerDescription}</p>
+  <p class="mt-1">{disclaimerText}</p>
 </footer>
 
 {#if iframeUrl}

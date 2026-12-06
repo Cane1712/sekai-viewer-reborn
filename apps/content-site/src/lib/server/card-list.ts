@@ -319,7 +319,9 @@ const normalizeUnitCode = (unit: string | null): string | null => {
   return normalizedUnit === "-" ? "none" : normalizedUnit;
 };
 
-const parseCharacterName = (characterNode: Record<string, unknown> | null): string | null => {
+export const parseCharacterName = (
+  characterNode: Record<string, unknown> | null
+): string | null => {
   if (!characterNode) {
     return null;
   }
