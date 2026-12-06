@@ -39,7 +39,7 @@ const messages: Record<string, string> = {
   home: "Home",
   imageUnavailable: "Image unavailable",
   "navigation.comics": "Comics",
-  "comic.count": "{count} comics",
+  "comic.count": "{count, plural, one {# comic} other {# comics}}",
   "comic.empty": "No comics match.",
   "comic.error": "Comics could not be loaded.",
   "comic.loading": "Loading comics...",
@@ -96,7 +96,7 @@ describe("Comics page", () => {
   it("counts only the comics that match the search", async () => {
     renderPage("?name=lunch");
 
-    expect(await screen.findByText("1 comics")).toBeTruthy();
+    expect(await screen.findByText("1 comic")).toBeTruthy();
     expect(tileTitles()).toEqual(["Lunch Together"]);
   });
 

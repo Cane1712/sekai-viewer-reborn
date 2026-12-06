@@ -3,6 +3,8 @@
 "@apps/content-site": minor
 "@apps/media-lab-site": minor
 "@apps/tools-site": minor
+"@platform/i18n-runtime": patch
+"@platform/i18n-source": patch
 "@platform/ui-shell": patch
 ---
 
@@ -63,3 +65,5 @@ Refresh the design across the site, Media Lab, and the tools site: the home page
 **Media Lab.** The large wordmark is gone from the Media Lab home page, which now opens with its title and a one-line description. The Story Reader panel lists every story type (unit, event, character, card, area talk, and special) as a link, the Live2D and Chibi studios sit beside it with an "Open" link each, and the upcoming 3D Asset Lab is a slim "In preparation" strip. The Live2D studio shows how many models there are and adds a search by model name, which announces the number of matches while it is in use. Character categories are tabs that the arrow keys move between, characters are a scrolling row of chips with their name and model count (the 26 main characters also show their avatar; others show an icon), and the selected character's models are a list with each model's name and internal ID: three columns on wide screens, two on tablets, and one on phones.
 
 **Tools site.** The tools home page opens with its title and a one-line description, then one card per region for the event running there (banner, region, unit, event name, period, and time left), each opening that region's Event Tracker, and two larger cards for the Event Tracker and the Music Recommender with a short description, their main features, and an **Open** button. The Music Recommender shows its modes as tabs (modes that are not ready yet are shown greyed out as "Not available yet"), then the team and data inputs in a panel beside the results on wide screens and above them on phones. Results are a ranked table with each song's jacket, title, difficulty, level, and length, its estimated score and event points, a thin bar under the sorted value comparing each song with the top result, and a count of the songs shown; the sort order is chosen above the table. The Event Tracker opens with a header card for the selected event (banner, status, name, event number, type, and region, with a live countdown), then one row of controls: key ranks or all ranks, the region, the event, when the rankings were last loaded with the time to the next refresh and a refresh button, and the past rankings, goal calculator, and share buttons. The ranking table now also shows each rank's gap to the rank above it; on phones the speed and gap move under the score, and the separate phone card list is gone. Past rankings, World Link chapter tabs, the goal calculator, player details, and links to an event work as before.
+
+**Plural forms.** Counts now use the right singular or plural, so lists read "1 comic", "1 mission", or "1 model" instead of "1 comics", and languages with several plural forms can translate them correctly.

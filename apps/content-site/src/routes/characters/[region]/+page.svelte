@@ -14,6 +14,7 @@
   import { resolveCanonicalUnitSlug, resolveUnitLogoUrl } from "#lib/domain/unit-icon.js";
   import { getUnitIconBorderColor } from "@platform/ui-shell";
   import { regionLabels, supportedRegions } from "#lib/domain/regions.js";
+  import { createI18nFormatter } from "#lib/i18n/formatter.js";
   import { createI18nTranslator, resolveStreamingMessages } from "#lib/i18n/runtime.js";
   import { createPageTitle } from "#lib/page-title.js";
   import type { PageData } from "./$types";
@@ -29,12 +30,11 @@
   let requestId = 0;
   const translate = $derived(createI18nTranslator(data.uiLocale, messages));
   const t = (key: string, fallback: string): string => translate(key, fallback);
+  const tf = $derived(createI18nFormatter(data.uiLocale, translate));
   const groups = $derived(groupCharactersByUnit(catalogue, unitProfiles));
   const unitCount = $derived(groups.filter((group) => group.unit !== null).length);
   const memberCountLabel = (count: number): string =>
-    count === 1
-      ? t("characterUnitMemberCountOne", "1 member")
-      : t("characterUnitMemberCount", "{count} members").replace("{count}", String(count));
+    tf("characterUnitMemberCount", { count }, "{count, plural, one {# member} other {# members}}");
   const regionOptions = (): RegionBadgeOption[] =>
     supportedRegions.map((region) =>
       region === data.region
@@ -93,9 +93,11 @@
     </h1>
     {#if !loading && !loadFailed && catalogue.length > 0}
       <p class="text-sm text-(--archive-text-muted)">
-        {t("characterListSummary", "{units} units · {count} characters")
-          .replace("{units}", String(unitCount))
-          .replace("{count}", String(catalogue.length))}
+        {tf(
+          "characterListSummary",
+          { units: unitCount, count: catalogue.length },
+          "{units, plural, one {# unit} other {# units}} · {count, plural, one {# character} other {# characters}}"
+        )}
       </p>
     {/if}
   </div>

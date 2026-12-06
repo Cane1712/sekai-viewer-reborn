@@ -19,6 +19,7 @@
   import { formatCharacterMissionSentence } from "#lib/domain/character-growth.js";
   import { getMissionOverviewTotal } from "#lib/domain/mission-overview.js";
   import { regionLabels, supportedRegions } from "#lib/domain/regions.js";
+  import { createI18nFormatter } from "#lib/i18n/formatter.js";
   import { createI18nTranslator, resolveStreamingMessages } from "#lib/i18n/runtime.js";
   import { createPageTitle } from "#lib/page-title.js";
   import sourceMessages from "@platform/i18n-source/content-site/mission.json";
@@ -68,6 +69,7 @@
     ...resolvedMessages
   });
   const t = $derived(createI18nTranslator(data.uiLocale, messages));
+  const tf = $derived(createI18nFormatter(data.uiLocale, t));
   const labels = $derived({
     title: t("navigation.missions"),
     home: t("home"),
@@ -132,7 +134,7 @@
   const storyMissionText = (item: Mission): string =>
     item.requirement === null
       ? t("mission.storyUnnamed").replace("{id}", formatNumber(item.id))
-      : t("mission.storyEpisodeGoal").replace("{count}", formatNumber(item.requirement));
+      : tf("mission.storyEpisodeGoal", { count: item.requirement });
   const toItem = (item: Mission) => {
     const rewards = rewardsOf(item);
     const fallbackSentence =
@@ -161,9 +163,7 @@
   const familyCountLabel = (summary: FamilySummaryState): string => {
     if (summary.status === "loading") return "";
     if (summary.total === null) return t("mission.totalUnavailable");
-    return summary.total === 1
-      ? t("mission.totalCountOne")
-      : t("mission.totalCount").replace("{count}", formatNumber(summary.total));
+    return tf("mission.totalCount", { count: summary.total });
   };
   const overviewGroups = $derived(
     missionFamilies.map((family) => {
@@ -414,8 +414,7 @@
       extra: t("mission.characterExtra"),
       unnamed: t("mission.unnamed"),
       close: t("mission.close"),
-      goalCount: t("mission.levelCount"),
-      goalCountOne: t("mission.levelCountOne"),
+      goalCount: (count) => tf("mission.levelCount", { count }),
       loading: t("mission.levelsLoading"),
       error: t("mission.levelsError"),
       unavailable: t("mission.targetUnavailable"),
@@ -429,11 +428,7 @@
 
 <MissionCatalogue
   {labels}
-  countLabel={overviewTotal === null
-    ? null
-    : overviewTotal === 1
-      ? t("mission.totalCountOne")
-      : t("mission.totalCount").replace("{count}", formatNumber(overviewTotal))}
+  countLabel={overviewTotal === null ? null : tf("mission.totalCount", { count: overviewTotal })}
   groupBody={isCharacterFamily ? characterMissionGroup : undefined}
   content={data.storyMissions
     ? storyMissionsContent
@@ -452,7 +447,7 @@
       : groupMissionsByFamily(items).map((group) => ({
           family: group.family,
           label: t(`mission.family.${group.family}`),
-          countLabel: t("mission.shownCount").replace("{count}", formatNumber(group.items.length)),
+          countLabel: tf("mission.shownCount", { count: group.items.length }),
           items: group.items.map(toItem)
         }))}
   overview={!data.query.family}

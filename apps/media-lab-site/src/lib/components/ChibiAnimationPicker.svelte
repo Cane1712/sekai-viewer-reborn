@@ -4,8 +4,8 @@
     filterLabel: string;
     filterPlaceholder: string;
     noMatches: string;
-    /** Contains a `{count}` token. */
-    count: string;
+    /** Labels the number of listed animations. */
+    count: (count: number) => string;
   }
 
   interface Props {
@@ -37,7 +37,7 @@
   <div class="flex items-center justify-between gap-3">
     <h2 id="chibi-animation-title" class="text-lg font-semibold">{labels.title}</h2>
     <span class="text-sm text-base-content/65 tabular-nums">
-      {labels.count.replace("{count}", String(visibleAnimations.length))}
+      {labels.count(visibleAnimations.length)}
     </span>
   </div>
   <input

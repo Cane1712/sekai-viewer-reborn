@@ -1,6 +1,7 @@
 <script lang="ts">
   import { navigating } from "$app/state";
   import Icon from "@iconify/svelte";
+  import { createI18nFormatter } from "#lib/i18n/formatter.js";
   import { createI18nTranslator } from "#lib/i18n/runtime.js";
   import type { Live2dCatalogSummary } from "#lib/live2d/catalog-route-data.js";
   import {
@@ -36,6 +37,7 @@
   const translate = $derived(createI18nTranslator(data.uiLocale, data.i18nMessages));
   const format = (key: string, token: string, value: string | number) =>
     translate(key).replace(`{${token}}`, String(value));
+  const tf = $derived(createI18nFormatter(data.uiLocale, translate));
 
   let catalog = $state<Live2dCatalogSummary | null>(null);
   let characterOptions = $state<readonly CharacterOption[]>([]);
@@ -239,7 +241,7 @@
       </h1>
       {#if catalog?.status === "ready"}
         <p class="mt-1 text-sm text-(--archive-text-muted) tabular-nums">
-          {format("live2d.modelSelector.summary", "count", catalog.models.length)}
+          {tf("live2d.modelSelector.summary", { count: catalog.models.length })}
         </p>
         <p aria-live="polite" class="text-sm text-(--archive-text-muted) tabular-nums">
           {normalizedSearchQuery
@@ -339,7 +341,7 @@
                   >{group.models.length}</span
                 >
                 <span class="sr-only"
-                  >{format("live2d.modelSelector.modelCount", "count", group.models.length)}</span
+                  >{tf("live2d.modelSelector.modelCount", { count: group.models.length })}</span
                 >
               </button>
             </li>
@@ -354,7 +356,7 @@
             >
               {getGroupLabel(selectedGroup)}
               <small class="text-sm font-normal text-(--archive-text-muted) tabular-nums">
-                {format("live2d.modelSelector.modelCount", "count", selectedGroup.models.length)}
+                {tf("live2d.modelSelector.modelCount", { count: selectedGroup.models.length })}
               </small>
             </h2>
             <ul class="grid gap-2 md:grid-cols-2 lg:grid-cols-3" role="list">

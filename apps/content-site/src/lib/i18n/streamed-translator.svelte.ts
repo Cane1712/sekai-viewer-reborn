@@ -1,4 +1,5 @@
 import type { I18nMessages } from "@platform/i18n-runtime";
+import { createI18nFormatter, type ContentSiteFormatter } from "./formatter";
 import {
   createI18nTranslator,
   resolveStreamingMessages,
@@ -18,7 +19,7 @@ type StreamedI18nSource = {
 export const createStreamedTranslator = (
   source: () => StreamedI18nSource,
   namespaces: readonly I18nNamespace[]
-): { readonly t: ContentSiteTranslator } => {
+): { readonly t: ContentSiteTranslator; readonly tf: ContentSiteFormatter } => {
   let resolved = $state<I18nMessages | null>(null);
 
   $effect(() => {
@@ -42,10 +43,14 @@ export const createStreamedTranslator = (
       ...resolved
     });
   });
+  const tf = $derived(createI18nFormatter(source().uiLocale, t));
 
   return {
     get t() {
       return t;
+    },
+    get tf() {
+      return tf;
     }
   };
 };

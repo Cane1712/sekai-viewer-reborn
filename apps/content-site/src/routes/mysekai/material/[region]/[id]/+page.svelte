@@ -27,6 +27,7 @@
   let { data }: PageProps = $props();
   const i18n = createStreamedTranslator(() => data, ["common", "mysekai"]);
   const t = $derived(i18n.t);
+  const tf = $derived(i18n.tf);
 
   let payload = $state<MysekaiDetailPayload<MysekaiMaterialDetail> | null>(null);
   $effect(() => {
@@ -145,7 +146,7 @@
     <MysekaiDetailSection
       title={t("mysekai.usedBy")}
       count={material.usedBy.length > 0
-        ? t("mysekai.fixture.count").replace("{count}", formatNumber(material.usedBy.length))
+        ? tf("mysekai.fixture.count", { count: material.usedBy.length })
         : null}
     >
       {#if material.usedBy.length === 0}

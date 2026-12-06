@@ -4,6 +4,7 @@
   import RewardLadder from "#lib/components/shared/RewardLadder.svelte";
   import type { Mission, MissionResourceBoxDetail } from "#lib/domain/mission.js";
   import { summarizeRewardLadder } from "#lib/domain/reward-ladder.js";
+  import { createI18nFormatter } from "#lib/i18n/formatter.js";
 
   let {
     missions,
@@ -22,17 +23,18 @@
   } = $props();
 
   const formatNumber = (value: number): string => new Intl.NumberFormat(locale).format(value);
+  const tf = $derived(createI18nFormatter(locale, t));
   const rewardDetails = (mission: Mission): MissionResourceBoxDetail[] =>
     mission.rewards.flatMap((reward) => reward.resourceBox?.details ?? []);
   const targetLabel = (mission: Mission): string =>
     mission.requirement === null
       ? t("mission.storyUnnamed").replace("{id}", formatNumber(mission.id))
-      : t("mission.storyEpisodeGoal").replace("{count}", formatNumber(mission.requirement));
+      : tf("mission.storyEpisodeGoal", { count: mission.requirement });
   const summaryLabel = (items: Mission[]): string => {
     const targets = items.flatMap((mission) =>
       mission.requirement === null ? [] : [mission.requirement]
     );
-    const count = t("mission.storyGoalCount").replace("{count}", formatNumber(items.length));
+    const count = tf("mission.storyGoalCount", { count: items.length });
     if (targets.length === 0) return count;
     const range = t("mission.storyEpisodeRange")
       .replace("{from}", formatNumber(Math.min(...targets)))
@@ -111,10 +113,7 @@
             totals: t("mission.storyRewardTotals"),
             milestones: t("mission.storyMilestonesTitle"),
             all: t("mission.storyAllTitle"),
-            showAll: t("mission.storyShowAll").replace(
-              "{count}",
-              formatNumber(result.items.length)
-            ),
+            showAll: tf("mission.storyShowAll", { count: result.items.length }),
             showMilestones: t("mission.storyShowMilestones"),
             noRewards: t("mission.noRewards")
           }}

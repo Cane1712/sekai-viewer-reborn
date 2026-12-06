@@ -6,6 +6,7 @@ import {
   listContentSiteNamespaces,
   namespaceForFile
 } from "./content-site-source.mjs";
+import { findInvalidPluralMessages } from "./icu-plural.mjs";
 
 const sourceDir = resolve(process.cwd(), "../../packages/i18n-source/content-site");
 const routeNamespaces = [
@@ -58,5 +59,65 @@ describe("content-site i18n source namespaces", () => {
     expect([...usedKeys.stamp]).toEqual(
       expect.arrayContaining(["stamp.previewDownload", "stamp.previewOpenInNewWindow"])
     );
+  });
+
+  it("collects keys passed to the formatted translator", async () => {
+    const usedKeys = await collectKeys(await listContentSiteNamespaces());
+
+    expect([...usedKeys.comic]).toContain("comic.count");
+    expect([...usedKeys.honor]).toContain("honor.groupTotal");
+    expect([...usedKeys["virtual-live"]]).toContain("virtualLiveSetlistItemCount");
+  });
+
+  it("accepts every ICU plural in the source dictionaries", async () => {
+    for (const namespace of await listContentSiteNamespaces()) {
+      const sourceMessages = JSON.parse(
+        await readFile(resolve(sourceDir, `${namespace}.json`), "utf8")
+      );
+      expect(findInvalidPluralMessages(sourceMessages), namespace).toEqual([]);
+    }
+  });
+});
+
+describe("findInvalidPluralMessages", () => {
+  it("accepts plain placeholders and well-formed plurals", () => {
+    expect(
+      findInvalidPluralMessages({
+        plain: "{count} comics",
+        page: "Page {page} of {total}",
+        plural: "{count, plural, one {# comic} other {# comics}}",
+        nested: "{count, plural, one {# goal} other {{name}: # goals}}"
+      })
+    ).toEqual([]);
+  });
+
+  it("reports a plural without an other branch or one that does not parse", () => {
+    expect(
+      findInvalidPluralMessages({
+        noOther: "{count, plural, one {# comic}}",
+        unclosed: "{count, plural, one {# comic} other {# comics}",
+        fine: "{count, plural, other {# comics}}"
+      }).map(({ key }) => key)
+    ).toEqual(["noOther", "unclosed"]);
+  });
+
+  it("reports a select without an other branch", () => {
+    expect(
+      findInvalidPluralMessages({ select: "{kind, select, card {Card} music {Song}}" }).map(
+        ({ key }) => key
+      )
+    ).toEqual(["select"]);
+  });
+
+  it("reports a plural branch that writes its own argument instead of #", () => {
+    expect(
+      findInvalidPluralMessages({
+        placeholder: "{count, plural, one {# comic} other {{count} comics}}",
+        nested: "{count, plural, one {# goal} other {{goals, plural, other {{count} of #}}}}"
+      })
+    ).toEqual([
+      { key: "placeholder", reason: "plural branch uses {count} instead of #" },
+      { key: "nested", reason: "plural branch uses {count} instead of #" }
+    ]);
   });
 });

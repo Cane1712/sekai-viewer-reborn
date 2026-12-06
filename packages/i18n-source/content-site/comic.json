@@ -1,5 +1,5 @@
 {
-  "comic.count": "{count} comics",
+  "comic.count": "{count, plural, one {# comic} other {# comics}}",
   "comic.empty": "No comics match this search. Try other words or another region.",
   "comic.error": "The comics could not be loaded. Please try again.",
   "comic.loading": "Loading comics...",

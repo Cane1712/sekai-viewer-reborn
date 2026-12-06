@@ -7,11 +7,7 @@ import {
   type I18nMessages,
   type I18nTranslator
 } from "@platform/i18n-runtime";
-import chibiSourceMessages from "@platform/i18n-source/media-lab-site/chibi.json";
-import commonSourceMessages from "@platform/i18n-source/media-lab-site/common.json";
-import homeSourceMessages from "@platform/i18n-source/media-lab-site/home.json";
-import live2dSourceMessages from "@platform/i18n-source/media-lab-site/live2d.json";
-import storyReaderSourceMessages from "@platform/i18n-source/media-lab-site/story-reader.json";
+import { localSourceMessagesByNamespace } from "./source-messages";
 import { normalizeUiLocale, repoLocaleByUiLocale } from "#lib/i18n/region.js";
 
 // Route-aware namespaces: `common` powers the shared shell, while `home`,
@@ -31,13 +27,6 @@ const DEFAULT_SEKAI_I18N_BASE_URL = "https://sekai-world.github.io/sekai-i18n-re
 
 // The externalized source bundles under `@platform/i18n-source/media-lab-site`
 // are the English fallback beneath every remote dictionary.
-const localSourceMessagesByNamespace: Record<I18nNamespace, I18nMessages> = {
-  common: commonSourceMessages,
-  home: homeSourceMessages,
-  live2d: live2dSourceMessages,
-  chibi: chibiSourceMessages,
-  "story-reader": storyReaderSourceMessages
-};
 
 const toRepoLocale = (locale: string): string =>
   repoLocaleByUiLocale[normalizeUiLocale(locale)] ?? "en";

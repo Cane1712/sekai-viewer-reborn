@@ -5,7 +5,7 @@
   "costume.charactersError": "The character list could not be loaded.",
   "costume.charactersLoading": "Loading characters...",
   "costume.colors": "Colors",
-  "costume.count": "{count} costumes",
+  "costume.count": "{count, plural, one {# costume} other {# costumes}}",
   "costume.designer": "Designer",
   "costume.detailError": "This costume could not be loaded. Please try again.",
   "costume.empty": "No costumes match these filters. Try other filters or another region.",

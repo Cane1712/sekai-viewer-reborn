@@ -70,6 +70,7 @@ export default defineConfig({
     include: [
       "src/**/*.test.ts",
       "../../scripts/i18n/content-site-source.test.ts",
+      "../../scripts/i18n/migrate-plural-one-keys.test.ts",
       "../../scripts/i18n/sync.test.ts"
     ],
     setupFiles: ["../../test/setup.js"],
@@ -82,7 +83,9 @@ export default defineConfig({
         "src/lib/server/region-list-redirect.ts",
         "src/lib/a11y/tablist.ts",
         "src/lib/i18n/region.ts",
+        "src/lib/i18n/formatter.ts",
         "src/lib/i18n/runtime.ts",
+        "src/lib/i18n/source-messages.ts",
         "src/lib/icons/mdi.ts",
         "src/lib/promise-cache.ts",
         "src/lib/page-title.ts",

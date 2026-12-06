@@ -7,6 +7,7 @@
     type ChibiCatalog,
     type ChibiCatalogModel
   } from "#lib/chibi/chibi-catalog.js";
+  import { createI18nFormatter } from "#lib/i18n/formatter.js";
   import { createI18nTranslator } from "#lib/i18n/runtime.js";
   import { createPageTitle } from "#lib/page-title.js";
   import { getRovingTabIndex } from "#lib/roving-tabs.js";
@@ -19,8 +20,8 @@
   let { data }: { data: PageData } = $props();
 
   const translate = $derived(createI18nTranslator(data.uiLocale, data.i18nMessages));
-  const formatCount = (count: number) =>
-    translate("chibi.catalog.modelCount").replace("{count}", String(count));
+  const tf = $derived(createI18nFormatter(data.uiLocale, translate));
+  const formatCount = (count: number) => tf("chibi.catalog.modelCount", { count });
 
   let catalog = $state<ChibiCatalog | null>(null);
   $effect(() => {

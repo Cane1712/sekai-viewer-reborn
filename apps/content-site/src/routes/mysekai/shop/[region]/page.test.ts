@@ -45,7 +45,7 @@ const messages: Record<string, string> = {
   "mysekai.results": "Results",
   "mysekai.retry": "Try again",
   "mysekai.searchAction": "Search",
-  "mysekai.shop.count": "{count} items",
+  "mysekai.shop.count": "{count, plural, one {# item} other {# items}}",
   "mysekai.shop.limitPerPass": "{count} per World Pass",
   "mysekai.shop.noLimit": "No purchase limit",
   "mysekai.shop.price": "Price",
@@ -170,7 +170,7 @@ describe("MySekai secret shop page", () => {
     expect(panel.getAttribute("aria-labelledby")).toBe(tools.id);
     expect(await within(panel).findByText("Axe")).toBeTruthy();
     expect(within(panel).queryByText("Diamond")).toBeNull();
-    expect(screen.getByText("1 items")).toBeTruthy();
+    expect(screen.getByText("1 item")).toBeTruthy();
 
     await fireEvent.keyDown(tools, { key: "Home" });
     expect(kit.goto).toHaveBeenLastCalledWith("/mysekai/shop/jp", { reset: false });

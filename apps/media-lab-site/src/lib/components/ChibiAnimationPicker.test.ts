@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from "@testing-library/svelte";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { formatMessage } from "@platform/i18n-runtime";
+import chibiMessages from "@platform/i18n-source/media-lab-site/chibi.json";
 import ChibiAnimationPicker from "./ChibiAnimationPicker.svelte";
 
 const labels = {
@@ -8,7 +10,8 @@ const labels = {
   filterLabel: "Filter animations",
   filterPlaceholder: "Filter animations",
   noMatches: "No animations match this filter.",
-  count: "{count} animations"
+  count: (count: number) =>
+    formatMessage(chibiMessages["chibi.viewer.animation.count"], { count }, "en")
 };
 const animations = ["m_pose_default", "m_walk", "w_walk"];
 
@@ -55,6 +58,16 @@ describe("ChibiAnimationPicker", () => {
     expect(screen.getByText("2 animations")).toBeTruthy();
   });
 
+  it("uses the singular count when one animation is listed", async () => {
+    renderPicker();
+
+    await fireEvent.input(screen.getByRole("searchbox", { name: "Filter animations" }), {
+      target: { value: "m_walk" }
+    });
+
+    expect(screen.getByText("1 animation")).toBeTruthy();
+  });
+
   it("says so when nothing matches", async () => {
     renderPicker();
 
@@ -63,6 +76,7 @@ describe("ChibiAnimationPicker", () => {
     });
 
     expect(screen.getByRole("status").textContent).toBe("No animations match this filter.");
+    expect(screen.getByText("0 animations")).toBeTruthy();
   });
 
   it("disables the filter and the list while the model is not ready", () => {

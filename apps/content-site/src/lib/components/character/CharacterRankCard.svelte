@@ -8,6 +8,7 @@
     type CharacterRankSummary
   } from "#lib/domain/character-growth.js";
   import type { CharacterRankReference } from "#lib/domain/mission.js";
+  import { createI18nFormatter } from "#lib/i18n/formatter.js";
 
   let {
     ranks,
@@ -26,6 +27,7 @@
 
   const formatNumber = (value: number): string =>
     new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(value);
+  const tf = $derived(createI18nFormatter(locale, (key, fallback) => t(key, fallback ?? key)));
   const resourceLabel = (resourceType: string | null): string => {
     switch (resourceType) {
       case "coin":
@@ -52,9 +54,10 @@
     t("characterRankLabel", "Rank {rank}").replace("{rank}", formatNumber(rank ?? 0));
   const headerLabel = (summary: CharacterRankSummary): string =>
     [
-      t("characterRankSummary", "{count} ranks").replace(
-        "{count}",
-        formatNumber(summary.rankCount)
+      tf(
+        "characterRankSummary",
+        { count: summary.rankCount },
+        "{count, plural, one {# rank} other {# ranks}}"
       ),
       summary.maxPowerBonusRate === null
         ? null
@@ -148,9 +151,10 @@
             totals: t("characterRankTotalsLabel", "Rewards across all ranks"),
             milestones: t("characterRankMilestonesTitle", "Milestone ranks"),
             all: t("characterRankAllTitle", "All ranks"),
-            showAll: t("characterRankShowAll", "Show all {count} ranks").replace(
-              "{count}",
-              formatNumber(summary.rankCount)
+            showAll: tf(
+              "characterRankShowAll",
+              { count: summary.rankCount },
+              "{count, plural, one {Show all # rank} other {Show all # ranks}}"
             ),
             showMilestones: t("characterRankShowMilestones", "Show milestone ranks only"),
             noRewards: t("characterRankNoRewards", "No rewards are listed.")

@@ -22,6 +22,7 @@
   let { data }: PageProps = $props();
   const i18n = createStreamedTranslator(() => data, ["common", "mysekai"]);
   const t = $derived(i18n.t);
+  const tf = $derived(i18n.tf);
 
   let items = $state<MysekaiShopItem[] | null>(null);
   let status = $state<"loading" | "error" | "ready">("loading");
@@ -131,12 +132,7 @@
     document.getElementById(typeTabId(next.key))?.focus();
   };
   const countLabel = $derived(
-    status === "ready"
-      ? t("mysekai.shop.count", "{count} items").replace(
-          "{count}",
-          formatNumber(visibleItems.length)
-        )
-      : null
+    status === "ready" ? tf("mysekai.shop.count", { count: visibleItems.length }) : null
   );
   const limitLabel = (item: MysekaiShopItem): string | null => {
     const limit = getMysekaiShopLimit(item);

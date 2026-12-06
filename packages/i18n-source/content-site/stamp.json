@@ -7,7 +7,7 @@
   "stamp.category.text": "Text",
   "stamp.characterAll": "All characters",
   "stamp.characterTitle": "Character",
-  "stamp.count": "{count} stamps",
+  "stamp.count": "{count, plural, one {# stamp} other {# stamps}}",
   "stamp.empty": "No stamps match these filters. Try other filters or another region.",
   "stamp.error": "The stamps could not be loaded. Please try again.",
   "stamp.loadMore": "Load more",

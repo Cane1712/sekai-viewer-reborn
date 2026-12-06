@@ -119,6 +119,8 @@ describe("Live2D studio page", () => {
     expect(ichika.getAttribute("aria-pressed")).toBe("true");
     expect(miku.getAttribute("aria-pressed")).toBe("false");
     expect(screen.getByRole("heading", { level: 2 }).textContent).toContain("Ichika Hoshino");
+    expect(screen.getByRole("heading", { level: 2 }).textContent).toContain("1 model");
+    expect(screen.getByRole("heading", { level: 2 }).textContent).not.toContain("1 models");
     expect(modelLinks()).toEqual(["/live2d/01ichika_school"]);
   });
 

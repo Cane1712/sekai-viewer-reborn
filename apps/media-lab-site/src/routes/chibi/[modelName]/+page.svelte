@@ -9,6 +9,7 @@
     type ChibiPlayer
   } from "#lib/chibi/chibi-player.js";
   import { createChibiRuntimeFacade } from "#lib/chibi/chibi-spine-runtime.js";
+  import { createI18nFormatter } from "#lib/i18n/formatter.js";
   import { createI18nTranslator } from "#lib/i18n/runtime.js";
   import { createPageTitle } from "#lib/page-title.js";
   import type { PageData } from "./$types";
@@ -18,6 +19,7 @@
   let { data }: { data: PageData } = $props();
 
   const translate = $derived(createI18nTranslator(data.uiLocale, data.i18nMessages));
+  const tf = $derived(createI18nFormatter(data.uiLocale, translate));
   const title = $derived(getChibiModelTitle(data.descriptor.modelName));
 
   let stageHost = $state<HTMLDivElement>();
@@ -111,7 +113,7 @@
     filterLabel: translate("chibi.viewer.animation.filterLabel"),
     filterPlaceholder: translate("chibi.viewer.animation.filterPlaceholder"),
     noMatches: translate("chibi.viewer.animation.noMatches"),
-    count: translate("chibi.viewer.animation.count")
+    count: (count: number) => tf("chibi.viewer.animation.count", { count })
   });
   const focusRing =
     "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";

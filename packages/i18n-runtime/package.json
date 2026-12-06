@@ -19,6 +19,7 @@
     "test:coverage": "vitest run --config ./vitest.config.ts --coverage && node ../../scripts/lcov/normalize-lcov.mjs coverage/lcov.info packages/i18n-runtime"
   },
   "dependencies": {
+    "intl-messageformat": "^10.7.18",
     "svelte-i18n": "^4.0.1"
   },
   "devDependencies": {

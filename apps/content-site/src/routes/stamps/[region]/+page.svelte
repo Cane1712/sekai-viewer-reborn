@@ -26,6 +26,7 @@
   let { data }: PageProps = $props();
   const i18n = createStreamedTranslator(() => data, ["common", "stamp"]);
   const t = $derived(i18n.t);
+  const tf = $derived(i18n.tf);
 
   const list = new PagedList<StampItem>((stamp) => stamp.id);
   $effect(() => {
@@ -130,14 +131,7 @@
     selectCategory(next.key);
     document.getElementById(categoryTabId(next.key))?.focus();
   };
-  const countLabel = $derived(
-    total === null
-      ? null
-      : t("stamp.count", "{count} stamps").replace(
-          "{count}",
-          new Intl.NumberFormat(data.uiLocale).format(total)
-        )
-  );
+  const countLabel = $derived(total === null ? null : tf("stamp.count", { count: total }));
   const toChips = (characters: MissionCharacterOption[]) =>
     characters.map((character) => ({
       id: character.id,

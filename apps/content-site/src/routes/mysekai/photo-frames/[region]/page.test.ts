@@ -40,7 +40,7 @@ const messages: Record<string, string> = {
   "mysekai.empty": "Nothing matches.",
   "mysekai.error": "This list could not be loaded.",
   "mysekai.loading": "Loading...",
-  "mysekai.photoFrame.count": "{count} photo frames",
+  "mysekai.photoFrame.count": "{count, plural, one {# photo frame} other {# photo frames}}",
   "mysekai.photoFrame.search": "Search photo frames",
   "mysekai.results": "Results",
   "mysekai.retry": "Try again",
@@ -107,7 +107,7 @@ describe("MySekai photo frames page", () => {
   it("filters by the search and counts the matches", async () => {
     renderPage("?name=star");
 
-    expect(await screen.findByText("1 photo frames")).toBeTruthy();
+    expect(await screen.findByText("1 photo frame")).toBeTruthy();
     expect(screen.getAllByRole("figure")).toHaveLength(1);
     expect(screen.getByText("Star Blue Frame")).toBeTruthy();
   });

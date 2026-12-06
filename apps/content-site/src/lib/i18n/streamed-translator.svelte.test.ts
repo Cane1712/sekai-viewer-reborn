@@ -46,4 +46,37 @@ describe("createStreamedTranslator", () => {
     expect(i18n!.t("mysekai.all")).toBe("Everything");
     cleanup();
   });
+
+  it("formats English plural sources and legacy plain translations", async () => {
+    let resolveBundle: (messages: Record<string, string>) => void = () => {};
+    const source = $state({
+      uiLocale: "en",
+      i18nMessages: new Promise<Record<string, string>>((resolve) => (resolveBundle = resolve)) as
+        Record<string, string> | Promise<Record<string, string>>
+    });
+    let i18n: ReturnType<typeof createStreamedTranslator> | null = null;
+    const cleanup = $effect.root(() => {
+      i18n = createStreamedTranslator(() => source, ["common", "comic"]);
+    });
+    flushSync();
+
+    expect(i18n!.tf("comic.count", { count: 0 })).toBe("0 comics");
+    expect(i18n!.tf("comic.count", { count: 1 })).toBe("1 comic");
+    expect(i18n!.tf("comic.count", { count: 1200 })).toBe("1,200 comics");
+
+    // A translation made before the source became a plural still renders.
+    source.uiLocale = "ja-JP";
+    resolveBundle({ "comic.count": "{count}件" });
+    await flush();
+    expect(i18n!.tf("comic.count", { count: 1 })).toBe("1件");
+    expect(i18n!.tf("comic.count", { count: 1200 })).toBe("1,200件");
+
+    // A translation that does not parse falls back to the bundled English source.
+    source.uiLocale = "fr";
+    source.i18nMessages = { "comic.count": "{count, plural, one {# BD} other {jusqu'# BD}}" };
+    await flush();
+    expect(i18n!.tf("comic.count", { count: 2 })).toBe("2 comics");
+
+    cleanup();
+  });
 });

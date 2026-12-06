@@ -7,7 +7,10 @@ export default defineConfig({
     exclude: ["**/node_modules/**", "**/dist/**", "**/build/**"],
     include: ["packages/i18n-runtime/src/**/*.test.ts"],
     coverage: {
-      include: ["packages/i18n-runtime/src/index.ts"],
+      include: [
+        "packages/i18n-runtime/src/index.ts",
+        "packages/i18n-runtime/src/format-message.ts"
+      ],
       reportsDirectory: "packages/i18n-runtime/coverage",
       reporter: ["lcov"]
     }

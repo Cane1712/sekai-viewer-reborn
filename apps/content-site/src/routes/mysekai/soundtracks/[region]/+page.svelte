@@ -30,6 +30,7 @@
   let { data }: PageProps = $props();
   const i18n = createStreamedTranslator(() => data, ["common", "mysekai"]);
   const t = $derived(i18n.t);
+  const tf = $derived(i18n.tf);
 
   const list = new PagedList<MysekaiMusicRecord>((record) => record.id);
   let categories = $state<MusicSoundTrackCategory[]>([]);
@@ -131,12 +132,7 @@
       : null;
   const catalogueKey = $derived(`${data.region}:${toMysekaiSoundtrackSearchParams(data.query)}`);
   const countLabel = $derived(
-    total === null
-      ? null
-      : t("mysekai.soundtrack.count", "{count} soundtracks").replace(
-          "{count}",
-          new Intl.NumberFormat(data.uiLocale).format(total)
-        )
+    total === null ? null : tf("mysekai.soundtrack.count", { count: total })
   );
 </script>
 

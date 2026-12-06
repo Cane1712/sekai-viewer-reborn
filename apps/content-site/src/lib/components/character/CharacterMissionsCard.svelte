@@ -3,6 +3,7 @@
   import CharacterMissionGrid from "#lib/components/mission/CharacterMissionGrid.svelte";
   import ViewAllLink from "#lib/components/shared/ViewAllLink.svelte";
   import { countCharacterMissionGoals } from "#lib/domain/character-growth.js";
+  import { createI18nFormatter } from "#lib/i18n/formatter.js";
   import type { Mission } from "#lib/domain/mission.js";
   import type { SupportedRegion } from "#lib/domain/regions.js";
 
@@ -26,10 +27,13 @@
   // The profile previews a few missions; the Missions page lists the rest.
   const PREVIEW_COUNT = 6;
   const formatNumber = (value: number): string => new Intl.NumberFormat(locale).format(value);
+  const tf = $derived(createI18nFormatter(locale, (key, fallback) => t(key, fallback ?? key)));
   const summaryLabel = (items: Mission[]): string =>
-    t("characterMissionsSummary", "{count} missions · {goals} level goals")
-      .replace("{count}", formatNumber(items.length))
-      .replace("{goals}", formatNumber(countCharacterMissionGoals(items)));
+    tf(
+      "characterMissionsSummary",
+      { count: items.length, goals: countCharacterMissionGoals(items) },
+      "{count, plural, one {# mission} other {# missions}} · {goals, plural, one {# level goal} other {# level goals}}"
+    );
   const resourceLabel = (resourceType: string | null): string =>
     resourceType === "material"
       ? t("characterMissionMaterial", "Material")
@@ -97,8 +101,12 @@
             extra: t("characterMissionExtra", "EX"),
             unnamed: t("characterMissionUnnamed", "Mission"),
             close: t("characterMissionClose", "Close"),
-            goalCount: t("characterMissionGoalCount", "{count} goals"),
-            goalCountOne: t("characterMissionGoalCountOne", "1 goal"),
+            goalCount: (count) =>
+              tf(
+                "characterMissionGoalCount",
+                { count },
+                "{count, plural, one {# goal} other {# goals}}"
+              ),
             loading: t("characterMissionLevelsLoading", "Loading level goals..."),
             error: t("characterMissionLevelsError", "Level goals could not be loaded."),
             unavailable: t(

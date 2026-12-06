@@ -13,6 +13,7 @@
   let { data }: PageProps = $props();
   const i18n = createStreamedTranslator(() => data, ["common", "mysekai"]);
   const t = $derived(i18n.t);
+  const tf = $derived(i18n.tf);
 
   let frames = $state<MysekaiPhotoFrame[] | null>(null);
   let status = $state<"loading" | "error" | "ready">("loading");
@@ -66,12 +67,7 @@
     next: ""
   });
   const countLabel = $derived(
-    status === "ready"
-      ? t("mysekai.photoFrame.count", "{count} photo frames").replace(
-          "{count}",
-          new Intl.NumberFormat(data.uiLocale).format(visibleFrames.length)
-        )
-      : null
+    status === "ready" ? tf("mysekai.photoFrame.count", { count: visibleFrames.length }) : null
   );
 </script>
 

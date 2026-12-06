@@ -4,6 +4,7 @@
   import type { SupportedRegion } from "#lib/domain/regions.js";
   import type { VirtualLiveSetlist } from "#lib/domain/virtual-live.js";
   import type { VirtualLiveTimelineDocument } from "#lib/domain/virtual-live-timeline.js";
+  import { createI18nFormatter } from "#lib/i18n/formatter.js";
   import VirtualLiveSetlistMusicPlayer from "#lib/components/virtual-live/VirtualLiveSetlistMusicPlayer.svelte";
   import VirtualLiveTimelinePanel from "#lib/components/virtual-live/VirtualLiveTimelinePanel.svelte";
 
@@ -18,6 +19,7 @@
     virtualLiveId,
     title,
     closeLabel,
+    locale,
     t,
     formatType
   }: {
@@ -26,6 +28,7 @@
     virtualLiveId: string;
     title: string;
     closeLabel: string;
+    locale: string;
     t: (key: string, fallback?: string) => string;
     formatType: (value: string | null) => string;
   } = $props();
@@ -43,7 +46,7 @@
     )
   );
   const countText = $derived(
-    t("virtualLiveSetlistItemCount").replace("{count}", String(setlists.length))
+    createI18nFormatter(locale, t)("virtualLiveSetlistItemCount", { count: setlists.length })
   );
   const getRowId = (setlist: VirtualLiveSetlist, index: number): number =>
     setlist.id ?? -(index + 1);

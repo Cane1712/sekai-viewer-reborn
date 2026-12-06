@@ -24,6 +24,7 @@
   let { data }: PageProps = $props();
   const i18n = createStreamedTranslator(() => data, ["common", "costume"]);
   const t = $derived(i18n.t);
+  const tf = $derived(i18n.tf);
 
   const list = new PagedList<CostumeOutfit>((outfit) => outfit.id ?? 0);
   $effect(() => {
@@ -98,14 +99,7 @@
     );
   };
 
-  const countLabel = $derived(
-    total === null
-      ? null
-      : t("costume.count", "{count} costumes").replace(
-          "{count}",
-          new Intl.NumberFormat(data.uiLocale).format(total)
-        )
-  );
+  const countLabel = $derived(total === null ? null : tf("costume.count", { count: total }));
   const characterNames = $derived(
     new Map(characterOptions.items.map((character) => [character.id, character.name]))
   );

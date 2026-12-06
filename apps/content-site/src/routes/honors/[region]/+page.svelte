@@ -20,6 +20,7 @@
     toCatalogueBondsHonorDegree,
     toCatalogueHonorDegree
   } from "#lib/honor-degree.js";
+  import { createI18nFormatter } from "#lib/i18n/formatter.js";
   import { createI18nTranslator, resolveStreamingMessages } from "#lib/i18n/runtime.js";
   import { createPageTitle } from "#lib/page-title.js";
   import sourceMessages from "@platform/i18n-source/content-site/honor.json";
@@ -41,6 +42,7 @@
     ...resolvedMessages
   });
   const t = $derived(createI18nTranslator(data.uiLocale, messages));
+  const tf = $derived(createI18nFormatter(data.uiLocale, t));
 
   let items = $state<HonorGroup[]>([]);
   let bondsItems = $state<BondsHonorGroup[]>([]);
@@ -101,10 +103,7 @@
     }
   };
   const resolveAsset = $derived(createHonorDegreeAssetResolver(data.region));
-  const titleCountLabel = (count: number): string =>
-    count === 1
-      ? t("honor.titleCountOne")
-      : t("honor.titleCount").replace("{count}", formatNumber(count));
+  const titleCountLabel = (count: number): string => tf("honor.titleCount", { count });
   const maxLevelLabel = (honors: Parameters<typeof getHonorGroupMaxLevel>[0]): string | null => {
     const level = getHonorGroupMaxLevel(honors);
     return level === null ? null : t("honor.maxLevel").replace("{level}", formatNumber(level));
@@ -115,9 +114,7 @@
       ? null
       : data.query.honorType === "bonds"
         ? titleCountLabel(total)
-        : total === 1
-          ? t("honor.groupTotalOne")
-          : t("honor.groupTotal").replace("{count}", formatNumber(total))
+        : tf("honor.groupTotal", { count: total })
   );
   const toItem = (item: HonorGroup) => ({
     key: String(item.id),

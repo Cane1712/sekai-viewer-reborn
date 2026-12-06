@@ -1,6 +1,14 @@
 import { _, addMessages, init, isLoading, locale as svelteLocale } from "svelte-i18n";
 import { derived, get, writable } from "svelte/store";
 
+export {
+  createI18nFormatter,
+  formatMessage,
+  resolveFormatLocale,
+  type I18nFormatter,
+  type I18nMessageValues
+} from "./format-message.js";
+
 export type I18nMessages = Record<string, string>;
 export type I18nFetcher = (input: string, init?: RequestInit) => Promise<Response>;
 export type I18nLocaleResolver = (localeValue: string) => string;

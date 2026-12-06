@@ -131,9 +131,8 @@ const data = (
     "mission.unnamed": "Mission",
     "mission.requirement": "Target: {count}",
     "mission.targetLevel": "Level {level} · {count}",
-    "mission.shownCount": "{count} missions shown",
-    "mission.totalCount": "{count} missions",
-    "mission.totalCountOne": "1 mission",
+    "mission.shownCount": "{count, plural, one {# mission shown} other {# missions shown}}",
+    "mission.totalCount": "{count, plural, one {# mission} other {# missions}}",
     "mission.totalUnavailable": "Total unavailable",
     "mission.resource.coin": "Coins",
     "mission.resource.jewel": "Crystals",
@@ -579,6 +578,27 @@ describe("Missions page", () => {
     expect(
       within(row).getByRole("list", { name: "Rewards" }).textContent?.replace(/\s+/g, " ").trim()
     ).toBe("Gacha tickets ×1");
+  });
+
+  it("uses the singular for a family with one mission", async () => {
+    vi.stubGlobal("fetch", vi.fn());
+
+    renderPage([
+      {
+        family: "storyMissions",
+        summary: Promise.resolve({
+          items: [makeMission("storyMissions", 1, "Story 1")],
+          total: 1,
+          loadFailed: false
+        })
+      },
+      { family: "characterMissionV2s", summary: new Promise(() => {}) },
+      { family: "normalMissions", summary: new Promise(() => {}) }
+    ]);
+
+    expect(
+      await screen.findByRole("heading", { level: 2, name: "Story missions 1 mission" })
+    ).toBeTruthy();
   });
 
   it("shows the number of missions across every family under the title", async () => {

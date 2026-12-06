@@ -23,6 +23,7 @@
   let { data }: PageProps = $props();
   const i18n = createStreamedTranslator(() => data, ["common", "comic"]);
   const t = $derived(i18n.t);
+  const tf = $derived(i18n.tf);
 
   let comics = $state<ComicItem[]>([]);
   let status = $state<"loading" | "error" | "ready">("loading");
@@ -56,12 +57,7 @@
     }))
   );
   const countLabel = $derived(
-    status === "ready"
-      ? t("comic.count", "{count} comics").replace(
-          "{count}",
-          new Intl.NumberFormat(data.uiLocale).format(visibleComics.length)
-        )
-      : null
+    status === "ready" ? tf("comic.count", { count: visibleComics.length }) : null
   );
   const sortLabel = $derived(
     `${t("comic.sortOrder", "Episode order")}: ${

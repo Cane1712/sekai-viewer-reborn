@@ -23,6 +23,7 @@
   let { data }: PageProps = $props();
   const i18n = createStreamedTranslator(() => data, ["common", "mysekai"]);
   const t = $derived(i18n.t);
+  const tf = $derived(i18n.tf);
 
   const list = new PagedList<MysekaiFixture>((fixture) => fixture.id);
   let filters = $state<MysekaiFixtureFilters | null>(null);
@@ -123,12 +124,7 @@
     }))
   );
   const countLabel = $derived(
-    total === null
-      ? null
-      : t("mysekai.fixture.count", "{count} furniture items").replace(
-          "{count}",
-          new Intl.NumberFormat(data.uiLocale).format(total)
-        )
+    total === null ? null : tf("mysekai.fixture.count", { count: total })
   );
   const genreNames = $derived(
     new Map(

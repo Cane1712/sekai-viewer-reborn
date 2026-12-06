@@ -42,7 +42,7 @@ const messages: Record<string, string> = {
   "mysekai.empty": "Nothing matches.",
   "mysekai.error": "This list could not be loaded.",
   "mysekai.loading": "Loading...",
-  "mysekai.material.count": "{count} materials",
+  "mysekai.material.count": "{count, plural, one {# material} other {# materials}}",
   "mysekai.material.search": "Search materials",
   "mysekai.materialType": "Material type",
   "mysekai.materialType.mineral": "Minerals",
@@ -159,7 +159,7 @@ describe("MySekai materials page", () => {
     expect(panel.getAttribute("aria-labelledby")).toBe(other.id);
     expect(await within(panel).findByText("Nail")).toBeTruthy();
     expect(within(panel).queryByText("Diamond")).toBeNull();
-    expect(screen.getByText("1 materials")).toBeTruthy();
+    expect(screen.getByText("1 material")).toBeTruthy();
 
     await fireEvent.keyDown(other, { key: "Home" });
     expect(kit.goto).toHaveBeenLastCalledWith("/mysekai/materials/jp", { reset: false });

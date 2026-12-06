@@ -29,6 +29,7 @@
     type VirtualLiveReward,
     type VirtualLiveRewardResourceBoxDetail
   } from "#lib/domain/virtual-live.js";
+  import { createI18nFormatter } from "#lib/i18n/formatter.js";
   import { createI18nTranslator, resolveStreamingMessages } from "#lib/i18n/runtime.js";
   import { formatDisplayDateTime, toTimestampMs } from "#lib/time/date-time.js";
   import { ImagePreviewDialog } from "@platform/ui-shell";
@@ -67,6 +68,7 @@
   });
 
   const t = (key: string, fallback?: string): string => translate(key, fallback);
+  const tf = $derived(createI18nFormatter(data.uiLocale, translate));
   const listHref = (): string => resolve("/virtual-lives/[region]", { region: data.region });
   const breadcrumbs = (label: string) => [
     { label: t("home"), href: resolve("/") },
@@ -555,6 +557,7 @@
                     virtualLiveId={data.virtualLiveId}
                     title={t("virtualLiveSetlistDialogTitle")}
                     closeLabel={t("closeLabel")}
+                    locale={data.uiLocale}
                     {t}
                     formatType={typeLabel}
                   />
@@ -629,10 +632,7 @@
                         class="content-card-inset flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl p-3"
                       >
                         <span class="text-sm font-semibold">
-                          {t("virtualLiveCheerRewardsSurplus").replace(
-                            "{count}",
-                            formatNumber(surplus.basePoint) ?? ""
-                          )}
+                          {tf("virtualLiveCheerRewardsSurplus", { count: surplus.basePoint })}
                         </span>
                         <div class="flex flex-wrap gap-2">
                           {#each surplus.resourceBox?.details ?? [] as detail, detailIndex (getRewardDetailKey(detail, detailIndex))}

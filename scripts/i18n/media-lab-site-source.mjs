@@ -1,6 +1,7 @@
 import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { findInvalidPluralMessages, formatInvalidPluralMessages } from "./icu-plural.mjs";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const appRoot = path.join(repoRoot, "apps/media-lab-site");
@@ -8,7 +9,8 @@ const sourceDir = path.join(repoRoot, "packages/i18n-source/media-lab-site");
 const namespaces = ["common", "home", "live2d", "chibi", "story-reader"];
 const translatorKeyPatterns = [
   /createI18nTranslator\([^)]*\)\(\s*(?:[^,\n]+,\s*)?["']([^"'`]+)["']/g,
-  /\btranslate\(\s*["']([^"'`]+)["']/g
+  /\btranslate\(\s*["']([^"'`]+)["']/g,
+  /\btf\(\s*["']([^"'`]+)["']/g
 ];
 const dynamicRegionKeyPattern = /\btranslate\(\s*`region\.\$\{[^}]+\}`\s*\)/g;
 const dynamicRegionKeys = ["region.jp", "region.en", "region.tw", "region.kr", "region.cn"];
@@ -94,6 +96,14 @@ const missingKeysByNamespace = Object.fromEntries(
     .filter(([, keys]) => keys.length > 0)
 );
 
+const invalidPluralsByNamespace = namespaces
+  .map((namespace) => [namespace, findInvalidPluralMessages(sourceMessages[namespace])])
+  .filter(([, invalid]) => invalid.length > 0);
+for (const [namespace, invalid] of invalidPluralsByNamespace) {
+  console.error(formatInvalidPluralMessages(`media-lab-site/${namespace}.json`, invalid));
+}
+if (invalidPluralsByNamespace.length > 0) process.exitCode = 1;
+
 if (Object.keys(missingKeysByNamespace).length > 0) {
   for (const [namespace, missingKeys] of Object.entries(missingKeysByNamespace)) {
     console.error(
@@ -101,6 +111,6 @@ if (Object.keys(missingKeysByNamespace).length > 0) {
     );
   }
   process.exitCode = 1;
-} else if (isMainModule) {
+} else if (isMainModule && invalidPluralsByNamespace.length === 0) {
   console.log("media-lab-site i18n source keys are complete.");
 }

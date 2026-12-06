@@ -1,6 +1,7 @@
 import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { findInvalidPluralMessages, formatInvalidPluralMessages } from "./icu-plural.mjs";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const contentSiteRoot = path.join(repoRoot, "apps/content-site");
@@ -23,7 +24,9 @@ const companionNamespaces = {
 const commonKeyPatterns = [
   /(?:tCommon|getInitialI18nText|getInitialLabel|translate)\(\s*(?:[^,\n]+,\s*)?["']([^"'`]+)["']/g,
   /\bt\(\s*["']([^"'`]+)["']/g,
-  /createI18nTranslator\([^)]*\)\(\s*(?:[^,]+,\s*)?["']([^"'`]+)["']/g
+  /\btf\(\s*["']([^"'`]+)["']/g,
+  /createI18nTranslator\([^)]*\)\(\s*(?:[^,]+,\s*)?["']([^"'`]+)["']/g,
+  /createI18nFormatter\([^)]*\)\(\s*["']([^"'`]+)["']/g
 ];
 const serverKeyPatterns = [/getServerI18nText\(\s*[^,]+,\s*["']([^"'`]+)["']/g];
 const sharedCommonKeys = new Set([
@@ -236,12 +239,26 @@ const check = async (contentSiteNamespaces) => {
       .filter(([, keys]) => keys.length > 0)
   );
 
+  const invalidPluralsByNamespace = contentSiteNamespaces
+    .map((namespace) => [
+      namespace,
+      findInvalidPluralMessages(sourceMessagesByNamespace[namespace])
+    ])
+    .filter(([, invalid]) => invalid.length > 0);
+  for (const [namespace, invalid] of invalidPluralsByNamespace) {
+    console.error(formatInvalidPluralMessages(`content-site/${namespace}.json`, invalid));
+  }
+
   if (Object.keys(missingKeysByNamespace).length > 0) {
     for (const [namespace, missingKeys] of Object.entries(missingKeysByNamespace)) {
       console.error(
         `Missing ${namespace} i18n keys:\n${missingKeys.map((key) => `  - ${key}`).join("\n")}`
       );
     }
+    process.exitCode = 1;
+    return;
+  }
+  if (invalidPluralsByNamespace.length > 0) {
     process.exitCode = 1;
     return;
   }

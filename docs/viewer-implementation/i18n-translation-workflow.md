@@ -101,6 +101,62 @@ direction on every site.
 3. Translation PRs add translations for those English keys in the supported locale directories.
 4. Merge order does not matter — each locale PR is independent.
 
+## Plural Forms
+
+Use a plural when a number counts a noun ("3 comics", "Show all 12 ranks"). Leave
+plain placeholders where the number is not counting a noun, such as
+`View all ({count})`, `Target: {count}`, `×{quantity}`, `EXP +{count}`, or
+`Page {page} of {total}`.
+
+- Write the plural as one ICU message in the existing key, with `#` for the
+  number inside each branch, for example
+  `"comic.count": "{count, plural, one {# comic} other {# comics}}"`. A message
+  can hold several plurals and plain `{name}` placeholders.
+- Never split forms into suffix keys such as `.one` / `.other` or `…One`: the
+  translation repository requires every locale to carry exactly the English key
+  set, and translators add the categories their language needs (`few`, `many`,
+  and so on) inside the one message.
+- Inside a plural, write the count as `#`, never `{count}`: a `{count}` written
+  inside an ICU message is not grouped for the locale ("1234" instead of
+  "1,234").
+- Inside a plural, an apostrophe directly before `#`, `{`, `}`, `<`, or `>`
+  starts an ICU quote and breaks the message. Translators write `’`
+  (typographic apostrophe) or `''` there instead, for example
+  `jusqu’# missions` or `jusqu''# missions`.
+- Keep the key name when a string becomes a plural; only the value changes.
+  Existing plain translations such as `"{count}件"` stay valid and still render.
+- Render these keys with the formatted translator `tf(key, values)`, from
+  `createStreamedTranslator(...).tf` or `createI18nFormatter(locale, t)` in each
+  app's `src/lib/i18n/formatter.ts`. Pass the raw number, not a preformatted
+  string: `#` and plain number values are formatted for the locale. A component
+  that takes a count label takes a function such as `(count) => tf(key, { count })`.
+- A translation that does not parse or format falls back to the app's bundled
+  English source for that key; if that fails too, the plural is reduced to plain
+  text, so ICU syntax never reaches the page.
+- `pnpm i18n:check` fails when a source plural or select does not parse, has no
+  `other` branch, or writes its own argument as `{count}` inside a branch, and it
+  checks the keys passed to `tf(...)`.
+
+### Migrating legacy `…One` keys
+
+`characterMissionGoalCount`, `characterUnitMemberCount`, `honor.titleCount`,
+`honor.groupTotal`, `mission.totalCount`, and `mission.levelCount` used to keep
+their singular in a separate `…One` key. Before a release that ships the plural
+source strings, apply the migration to the source-sync PR branch in
+`sekai-i18n-reborn`; otherwise those locales show "1 missions" and the
+translation repository rejects the leftover keys:
+
+```bash
+node scripts/i18n/migrate-plural-one-keys.mjs --target ../sekai-i18n-reborn --dry-run
+node scripts/i18n/migrate-plural-one-keys.mjs --target ../sekai-i18n-reborn
+```
+
+For each locale it merges the `…One` text into the main key as
+`{count, plural, one {…} other {…}}` (`=1` when the singular has no number to
+substitute) and deletes the `…One` key. Locales with only an `other` form
+(Japanese, Korean, Chinese, and others) and pairs whose texts match keep the
+plain main text. The script is idempotent and validates its output.
+
 ## Lessons Learned
 
 ### Server-localized terminology is critical

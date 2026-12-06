@@ -12,6 +12,14 @@ describe("media-lab-site i18n source collection", () => {
     expect(keys).toEqual(new Set(["home.title", "live2d.title"]));
   });
 
+  it("collects literal keys from formatted translate calls", () => {
+    const keys = new Set<string>();
+
+    collectTranslatorKeys(`tf("chibi.catalog.modelCount", { count });`, keys);
+
+    expect(keys).toEqual(new Set(["chibi.catalog.modelCount"]));
+  });
+
   it("collects every region key used by dynamic region translations", () => {
     const keys = new Set<string>();
 

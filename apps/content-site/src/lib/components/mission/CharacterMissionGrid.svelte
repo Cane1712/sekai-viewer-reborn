@@ -32,9 +32,8 @@
       extra: string;
       unnamed: string;
       close: string;
-      /** `{count}` is replaced with the number of level goals. */
-      goalCount: string;
-      goalCountOne: string;
+      /** Labels the number of level goals. */
+      goalCount: (count: number) => string;
       loading: string;
       error: string;
       /** Shown when the region has no level data for a mission. */
@@ -65,8 +64,6 @@
     formatCharacterMissionSentence(mission.sentence ?? labels.unnamed);
   const groupIdOf = (mission: Mission): number | null =>
     mission.parameterGroup?.id ?? mission.parameterGroupId;
-  const goalCountLabel = (count: number): string =>
-    count === 1 ? labels.goalCountOne : labels.goalCount.replace("{count}", formatNumber(count));
 
   const loadLevels = async (groupId: number): Promise<void> => {
     levelsByGroup = { ...levelsByGroup, [groupId]: { status: "loading", items: [] } };
@@ -179,7 +176,7 @@
           </h2>
           {#if totalLevels !== null}
             <p class="mt-1 text-sm text-(--archive-text-muted) tabular-nums">
-              {goalCountLabel(totalLevels)}
+              {labels.goalCount(totalLevels)}
             </p>
           {/if}
         </div>

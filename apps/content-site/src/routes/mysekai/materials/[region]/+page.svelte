@@ -20,6 +20,7 @@
   let { data }: PageProps = $props();
   const i18n = createStreamedTranslator(() => data, ["common", "mysekai"]);
   const t = $derived(i18n.t);
+  const tf = $derived(i18n.tf);
 
   let materials = $state<MysekaiMaterial[] | null>(null);
   let status = $state<"loading" | "error" | "ready">("loading");
@@ -104,12 +105,7 @@
   const formatNumber = (value: number): string =>
     new Intl.NumberFormat(data.uiLocale).format(value);
   const countLabel = $derived(
-    status === "ready"
-      ? t("mysekai.material.count", "{count} materials").replace(
-          "{count}",
-          formatNumber(visibleMaterials.length)
-        )
-      : null
+    status === "ready" ? tf("mysekai.material.count", { count: visibleMaterials.length }) : null
   );
   const siteNames = (material: MysekaiMaterial): string =>
     material.sites.map((site) => site.name).join(" · ");
