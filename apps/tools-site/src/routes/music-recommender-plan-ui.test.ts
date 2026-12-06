@@ -38,7 +38,17 @@ const createPageData = (
     noSkill: false
   },
   items: [
-    { rank: 1, musicId: 11, difficulty: "master", musicTime: 120, score: 5, eventPoints: 4_100 }
+    {
+      rank: 1,
+      musicId: 11,
+      difficulty: "master",
+      musicTime: 120,
+      score: 5,
+      eventPoints: 4_100,
+      title: null,
+      jacketAssetBundleName: null,
+      level: null
+    }
   ],
   formulaVersion: JP_SOLO_FORMULA_VERSION,
   provenance: null,

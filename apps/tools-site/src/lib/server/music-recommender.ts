@@ -13,8 +13,11 @@ import {
 } from "#lib/server/region-boosts.js";
 import {
   loadRegionCharts,
+  loadRegionSongs,
   type RegionChartLoader,
-  type RegionCharts
+  type RegionCharts,
+  type RegionSongLoader,
+  type RegionSongs
 } from "#lib/server/region-charts.js";
 import {
   parseTargetPlanQuery,
@@ -71,6 +74,10 @@ export type MusicRecommenderResultItem = {
   musicTime: number;
   score: number;
   eventPoints: number;
+  /** Display details from the region's song list; null when the list or the detail is missing. */
+  title: string | null;
+  jacketAssetBundleName: string | null;
+  level: number | null;
 };
 
 /**
@@ -868,13 +875,22 @@ const defaultRegionChartLoader: RegionChartLoader = async (region): Promise<Regi
   }
 };
 
+const defaultRegionSongLoader: RegionSongLoader = async (region): Promise<RegionSongs> => {
+  try {
+    return await loadRegionSongs(getMasterApiBaseUrl(), region);
+  } catch {
+    return { status: "unavailable" };
+  }
+};
+
 /** Builds the serializable page contract; only ranked results leave the server. */
 export const loadMusicRecommenderPageData = async (
   searchParams: URLSearchParams,
   fetcher: MusicMetaFetcher,
   now: () => Date = () => new Date(),
   loadCharts: RegionChartLoader = defaultRegionChartLoader,
-  loadBoosts: RegionBoostLoader = defaultRegionBoostLoader
+  loadBoosts: RegionBoostLoader = defaultRegionBoostLoader,
+  loadSongs: RegionSongLoader = defaultRegionSongLoader
 ): Promise<MusicRecommenderPageData> => {
   const planQuery = parseTargetPlanQuery(searchParams);
   const parsedQuery = parseMusicRecommenderQuery(searchParams);
@@ -888,6 +904,14 @@ export const loadMusicRecommenderPageData = async (
     );
   }
 
+  // Titles, jackets, and levels only label the results, so a failed list means "no labels".
+  const loadSongLabels = (songRegion: YieldRegion): Promise<RegionSongs> =>
+    loadSongs(songRegion).catch((): RegionSongs => ({ status: "unavailable" }));
+  const { region } = parsedQuery.inputs;
+  const isJpRegion = region === null || region === DEFAULT_YIELD_REGION;
+  // JP ranks without region charts, so its song list loads alongside the catalog instead of after.
+  const jpSongList = isJpRegion ? loadSongLabels(DEFAULT_YIELD_REGION) : null;
+
   const dataset = await loadMusicMetaCatalog(parsedQuery.source.id, fetcher, now);
   if (dataset.status === "unavailable") {
     return makeUnavailablePageData(
@@ -899,9 +923,7 @@ export const loadMusicRecommenderPageData = async (
     );
   }
 
-  const { region } = parsedQuery.inputs;
-  const charts =
-    region === null || region === DEFAULT_YIELD_REGION ? null : await loadCharts(region);
+  const charts = isJpRegion ? null : await loadCharts(region);
   const ranking = rankJpSoloRecommendations(
     dataset,
     parsedQuery.domainInputs,
@@ -934,19 +956,34 @@ export const loadMusicRecommenderPageData = async (
         )
       : planWithoutYields(planQuery);
 
+  // Other regions share the charts' cached list: only read it when the charts loaded, so a
+  // failed list is never requested twice.
+  const songList = isJpRegion
+    ? await jpSongList
+    : charts?.status === "available"
+      ? await loadSongLabels(planRegion)
+      : null;
+  const songs = songList?.status === "available" ? songList.songs : null;
+
   return {
     status: "available",
     source: dataset.source,
     metric: parsedQuery.metric,
     inputs: parsedQuery.inputs,
-    items: ranking.items.map(({ rank, music, score, eventPoints }) => ({
-      rank,
-      musicId: music.musicId,
-      difficulty: music.difficulty,
-      musicTime: music.musicTime,
-      score,
-      eventPoints
-    })),
+    items: ranking.items.map(({ rank, music, score, eventPoints }) => {
+      const song = songs?.get(music.musicId);
+      return {
+        rank,
+        musicId: music.musicId,
+        difficulty: music.difficulty,
+        musicTime: music.musicTime,
+        score,
+        eventPoints,
+        title: song?.title ?? null,
+        jacketAssetBundleName: song?.assetBundleName ?? null,
+        level: song?.levels[music.difficulty] ?? null
+      };
+    }),
     formulaVersion: ranking.formulaVersion,
     provenance: ranking.provenance,
     sourceHash: ranking.provenance.contentHash,

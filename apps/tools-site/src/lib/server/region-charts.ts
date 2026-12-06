@@ -12,6 +12,22 @@ export type RegionCharts =
 
 export type RegionChartLoader = (region: YieldRegion) => Promise<RegionCharts>;
 
+/** What the result list shows for a song: its title, jacket, and the level of each chart. */
+export type RegionSong = {
+  title: string | null;
+  assetBundleName: string | null;
+  levels: Readonly<Record<string, number>>;
+};
+
+export type RegionSongs =
+  { status: "available"; songs: ReadonlyMap<number, RegionSong> } | { status: "unavailable" };
+
+export type RegionSongLoader = (region: YieldRegion) => Promise<RegionSongs>;
+
+type RegionMusicList =
+  | { status: "available"; charts: ReadonlySet<string>; songs: ReadonlyMap<number, RegionSong> }
+  | { status: "unavailable" };
+
 const REGION_CHARTS_TTL_MS = 5 * 60 * 1000;
 const PAGE_SIZE = 1000;
 // A region lists a few hundred songs; the cap only stops a malformed pagination loop.
@@ -37,17 +53,34 @@ const readDifficultyName = (value: unknown): string | null =>
     ? value.trim().toLowerCase()
     : null;
 
-/** Adds the charts of one list item, or returns false when the item is malformed. */
-const addItemCharts = (item: unknown, charts: Set<string>): boolean => {
+const readText = (value: unknown): string | null =>
+  typeof value === "string" && value.trim() !== "" ? value.trim() : null;
+
+const readLevel = (value: unknown): number | null =>
+  typeof value === "number" && Number.isSafeInteger(value) && value > 0 ? value : null;
+
+/**
+ * Adds the charts and display details of one list item, or returns false when the item is
+ * malformed. A missing title, jacket, or level only leaves that detail out.
+ */
+const addItem = (item: unknown, charts: Set<string>, songs: Map<number, RegionSong>): boolean => {
   const source = record(item);
   const musicId = readMusicId(source?.id);
   const difficulties = source?.difficulties;
   if (musicId === null || !Array.isArray(difficulties)) return false;
+  const levels: Record<string, number> = {};
   for (const entry of difficulties) {
     const difficulty = readDifficultyName(record(entry)?.musicDifficulty);
     if (difficulty === null) return false;
     charts.add(makeRegionChartKey(musicId, difficulty));
+    const level = readLevel(record(entry)?.playLevel);
+    if (level !== null) levels[difficulty] = level;
   }
+  songs.set(musicId, {
+    title: readText(source?.title),
+    assetBundleName: readText(source?.assetbundleName),
+    levels
+  });
   return true;
 };
 
@@ -62,8 +95,12 @@ const readListPage = (result: unknown): ListPage | null => {
   return { items, hasNext: record(payload?.pagination)?.has_next === true };
 };
 
-const fetchRegionCharts = async (baseUrl: string, region: YieldRegion): Promise<RegionCharts> => {
+const fetchRegionMusicList = async (
+  baseUrl: string,
+  region: YieldRegion
+): Promise<RegionMusicList> => {
   const charts = new Set<string>();
+  const songs = new Map<number, RegionSong>();
   try {
     for (let page = 1; page <= MAX_PAGES; page += 1) {
       const result = await withRequestTimeout((signal) =>
@@ -75,11 +112,11 @@ const fetchRegionCharts = async (baseUrl: string, region: YieldRegion): Promise<
         })
       );
       const parsed = readListPage(result);
-      if (!parsed?.items.every((item) => addItemCharts(item, charts))) {
+      if (!parsed?.items.every((item) => addItem(item, charts, songs))) {
         return { status: "unavailable" };
       }
       if (!parsed.hasNext)
-        return charts.size > 0 ? { status: "available", charts } : { status: "unavailable" };
+        return charts.size > 0 ? { status: "available", charts, songs } : { status: "unavailable" };
     }
   } catch {
     return { status: "unavailable" };
@@ -87,14 +124,38 @@ const fetchRegionCharts = async (baseUrl: string, region: YieldRegion): Promise<
   return { status: "unavailable" };
 };
 
+const loadRegionMusicList = (baseUrl: string, region: YieldRegion): Promise<RegionMusicList> =>
+  getCachedMetadata(
+    `region-charts|${baseUrl}|${region}`,
+    () => fetchRegionMusicList(baseUrl, region),
+    REGION_CHARTS_TTL_MS,
+    (value) => value.status === "available"
+  );
+
 /**
  * The charts a region's master data lists, read from the master API. Any failed, malformed, or
  * empty answer is "unavailable": a partial list would silently drop songs from the ranking.
  */
-export const loadRegionCharts = (baseUrl: string, region: YieldRegion): Promise<RegionCharts> =>
-  getCachedMetadata(
-    `region-charts|${baseUrl}|${region}`,
-    () => fetchRegionCharts(baseUrl, region),
-    REGION_CHARTS_TTL_MS,
-    (value) => value.status === "available"
-  );
+export const loadRegionCharts = async (
+  baseUrl: string,
+  region: YieldRegion
+): Promise<RegionCharts> => {
+  const list = await loadRegionMusicList(baseUrl, region);
+  return list.status === "available"
+    ? { status: "available", charts: list.charts }
+    : { status: "unavailable" };
+};
+
+/**
+ * Song titles, jackets, and chart levels from the same cached list as `loadRegionCharts`, for
+ * display only: the ranking never depends on them.
+ */
+export const loadRegionSongs = async (
+  baseUrl: string,
+  region: YieldRegion
+): Promise<RegionSongs> => {
+  const list = await loadRegionMusicList(baseUrl, region);
+  return list.status === "available"
+    ? { status: "available", songs: list.songs }
+    : { status: "unavailable" };
+};

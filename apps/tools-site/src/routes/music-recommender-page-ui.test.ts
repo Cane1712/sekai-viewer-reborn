@@ -28,7 +28,10 @@ const createResults = (count: number): PageData["items"] =>
     difficulty: "expert",
     musicTime: 180,
     score: 100_000 - index,
-    eventPoints: 200_000 - index
+    eventPoints: 200_000 - index,
+    title: null,
+    jacketAssetBundleName: null,
+    level: null
   }));
 
 const createPageData = (items = createResults(126)): PageData => ({
@@ -123,22 +126,65 @@ describe("music recommender UI contract", () => {
     expect(source).toContain("enabled: false");
   });
 
-  it("shows Solo and Auto as selectable and the other modes as unavailable", () => {
+  it("shows the modes as tabs, with Solo and Auto selectable and the rest not available yet", () => {
     renderPage(createPageData());
 
-    expect(screen.getByRole("button", { name: "Solo" }).getAttribute("aria-pressed")).toBe("true");
-    const auto = screen.getByRole("button", { name: "Auto" });
-    expect(auto.getAttribute("aria-pressed")).toBe("false");
+    expect(screen.getByRole("tablist", { name: "Mode" })).toBeTruthy();
+    const solo = screen.getByRole("tab", { name: "Solo" });
+    expect(solo.getAttribute("aria-selected")).toBe("true");
+    expect(solo.getAttribute("tabindex")).toBe("0");
+    const auto = screen.getByRole("tab", { name: "Auto" });
+    expect(auto.getAttribute("aria-selected")).toBe("false");
+    expect(auto.getAttribute("tabindex")).toBe("-1");
     expect(auto).toHaveProperty("disabled", false);
     for (const name of [/^Multi/, /^Challenge/, /^Cheerful Carnival/]) {
-      expect(screen.getByRole("button", { name })).toHaveProperty("disabled", true);
+      const tab = screen.getByRole("tab", { name });
+      expect(tab).toHaveProperty("disabled", true);
+      expect(tab.textContent).toContain("Not available yet");
     }
+    const panel = screen.getByRole("tabpanel");
+    expect(panel.getAttribute("aria-labelledby")).toBe(solo.id);
+    expect(solo.getAttribute("aria-controls")).toBe(panel.id);
+  });
+
+  it("moves focus between enabled modes with the arrow keys and selects only on activation", async () => {
+    renderPage(createMissingInputPageData());
+    const solo = screen.getByRole("tab", { name: "Solo" });
+    const auto = screen.getByRole("tab", { name: "Auto" });
+
+    solo.focus();
+    await fireEvent.keyDown(solo, { key: "ArrowRight" });
+    expect(document.activeElement).toBe(auto);
+    // Manual activation: moving focus does not change the mode.
+    expect(solo.getAttribute("aria-selected")).toBe("true");
+    expect(auto.getAttribute("aria-selected")).toBe("false");
+
+    // Past Auto come only disabled modes, so the next enabled tab is Solo again.
+    await fireEvent.keyDown(auto, { key: "ArrowRight" });
+    expect(document.activeElement).toBe(solo);
+
+    await fireEvent.keyDown(solo, { key: "End" });
+    expect(document.activeElement).toBe(auto);
+    await fireEvent.keyDown(auto, { key: "Home" });
+    expect(document.activeElement).toBe(solo);
+    expect(solo.getAttribute("aria-selected")).toBe("true");
+
+    // Enter and Space on a native button arrive as a click.
+    await fireEvent.click(auto);
+    expect(auto.getAttribute("aria-selected")).toBe("true");
+    expect(goto).not.toHaveBeenCalled();
+  });
+
+  it("does not make the mode panel itself a tab stop, since it holds the inputs", () => {
+    renderPage(createPageData());
+
+    expect(screen.getByRole("tabpanel").hasAttribute("tabindex")).toBe(false);
   });
 
   it("treats World Bloom as an event, not a mode: the deck bonus takes the support deck bonus", () => {
     renderPage(createPageData());
 
-    expect(screen.queryByRole("button", { name: /World Bloom/ })).toBeNull();
+    expect(screen.queryByRole("tab", { name: /World Bloom/ })).toBeNull();
     const deckBonus = screen.getByLabelText(/^Deck bonus/);
     const hint = document.getElementById(deckBonus.getAttribute("aria-describedby") ?? "");
     expect(hint?.textContent).toBe(
@@ -149,22 +195,22 @@ describe("music recommender UI contract", () => {
   it("recalculates in the chosen mode and keeps it in the next calculation", async () => {
     renderPage(createPageData());
 
-    await fireEvent.click(screen.getByRole("button", { name: "Auto" }));
+    await fireEvent.click(screen.getByRole("tab", { name: "Auto" }));
 
     expect(goto).toHaveBeenCalledTimes(1);
     const params = new URL(goto.mock.calls[0][0], "http://localhost").searchParams;
     expect(params.get("mode")).toBe("auto");
     expect(params.get("deckPower")).toBe("200000");
-    expect(screen.getByRole("button", { name: "Auto" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("tab", { name: "Auto" }).getAttribute("aria-selected")).toBe("true");
   });
 
   it("only remembers the mode while there is nothing to calculate", async () => {
     renderPage(createMissingInputPageData());
 
-    await fireEvent.click(screen.getByRole("button", { name: "Auto" }));
+    await fireEvent.click(screen.getByRole("tab", { name: "Auto" }));
 
     expect(goto).not.toHaveBeenCalled();
-    expect(screen.getByRole("button", { name: "Auto" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("tab", { name: "Auto" }).getAttribute("aria-selected")).toBe("true");
   });
 
   it("starts on the mode of the page data", () => {
@@ -172,7 +218,7 @@ describe("music recommender UI contract", () => {
     data.inputs.mode = "auto";
     renderPage(data);
 
-    expect(screen.getByRole("button", { name: "Auto" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("tab", { name: "Auto" }).getAttribute("aria-selected")).toBe("true");
   });
 
   it("registers the dedicated namespace and navigation entry", async () => {
@@ -384,5 +430,47 @@ describe("music recommender UI contract", () => {
     expect(messages["musicRecommender.paginationSummary"]).toBeUndefined();
     expect(messages["musicRecommender.previousPage"]).toBeUndefined();
     expect(messages["musicRecommender.nextPage"]).toBeUndefined();
+  });
+
+  it("shows each song's title, chart, duration, and ID, and both values with a bar under the metric", () => {
+    const items = createResults(3);
+    items[0] = {
+      ...items[0],
+      title: "Tell Your World",
+      jacketAssetBundleName: "jacket_s_001",
+      level: 26
+    };
+    const { container } = renderPage(createPageData(items));
+    const rows = getRows(container);
+
+    expect(screen.getByText("Top 3 of 3")).toBeTruthy();
+    const titled = rows[0];
+    expect(titled.querySelector("th[scope=row]")?.textContent).toContain("Tell Your World");
+    expect(titled.textContent).toContain("EXPERT 26 · 3:00 · Music 1000");
+    expect(titled.textContent).toContain("100,000");
+    expect(titled.textContent).toContain("200,000");
+    expect(rows[1].querySelector("th[scope=row]")?.textContent).toContain("Music 1001");
+    expect(rows[1].textContent).toContain("EXPERT · 3:00");
+    expect(rows[1].textContent).not.toContain("· Music 1001");
+
+    // The bar only marks the ranking metric and is not announced.
+    for (const row of rows) {
+      const bars = row.querySelectorAll(".metric-bar");
+      expect(bars).toHaveLength(1);
+      expect(bars[0].getAttribute("aria-hidden")).toBe("true");
+    }
+    expect(rows[0].querySelector<HTMLElement>(".metric-bar > span")?.style.inlineSize).toBe("100%");
+    const header = container.querySelector('th[aria-sort="descending"]');
+    expect(header?.textContent).toBe("Estimated live score");
+  });
+
+  it("groups the inputs under Team and Data and keeps the submit button full width", () => {
+    renderPage(createPageData());
+
+    expect(screen.getByRole("heading", { level: 3, name: "Team" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 3, name: "Data" })).toBeTruthy();
+    const submit = screen.getByRole("button", { name: "Recalculate recommendations" });
+    expect(submit.className).toContain("w-full");
+    expect(submit.className).toContain("min-h-11");
   });
 });

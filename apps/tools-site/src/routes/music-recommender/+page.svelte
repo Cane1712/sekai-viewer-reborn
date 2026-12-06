@@ -2,6 +2,9 @@
   import { browser } from "$app/env";
   import { goto } from "$app/navigation";
   import Icon from "@iconify/svelte";
+  import AssetImage from "@platform/ui-shell/asset-image";
+  import { getTablistTargetIndex } from "#lib/a11y/tablist.js";
+  import { getMusicJacketAssetURL } from "#lib/event-assets.js";
   import { createI18nTranslator, getLocalI18nMessages } from "#lib/i18n/runtime.js";
   import type { PageProps } from "./$types";
   import TargetPlanPanel from "./TargetPlanPanel.svelte";
@@ -33,6 +36,7 @@
     { id: "kr", labelKey: "region.kr" }
   ] as const;
   const RECOMMENDATION_LIMIT = 10;
+  const METRIC_COLUMNS = ["score", "eventPoints"] as const;
 
   let { data }: PageProps = $props();
   const fallbackMessages = getLocalI18nMessages(["common", "music-recommender"]);
@@ -214,9 +218,6 @@
     void reloadWithQuery({ source: next });
   }
 
-  const modeLabelKey = $derived(
-    MODES.find((entry) => entry.id === mode)?.labelKey ?? "musicRecommender.jpSolo"
-  );
   const hasValidDeckInputs = $derived(
     !inputErrors.deckPower &&
       !inputErrors.deckBonus &&
@@ -226,10 +227,25 @@
 
   /** Recalculates at once when there is something to calculate; otherwise only remembers the mode. */
   function modeChanged(next: string): void {
-    if ((next !== "jp-solo" && next !== "auto") || next === mode) return;
+    if ((next !== "jp-solo" && next !== "auto") || next === mode || isSubmitting) return;
     mode = next;
     if (hasValidDeckInputs) void reloadWithQuery(deckQuery());
     else if (data.status === "available") void reloadWithQuery({ mode: next });
+  }
+
+  /**
+   * WAI-ARIA tabs with manual activation: arrow keys, Home, and End only move focus between the
+   * enabled modes, because selecting one reloads the results. Enter, Space, and click select.
+   */
+  function modeKeydown(event: KeyboardEvent, index: number): void {
+    const target = getTablistTargetIndex(
+      event.key,
+      index,
+      MODES.map((entry) => entry.enabled)
+    );
+    if (target === null) return;
+    event.preventDefault();
+    document.getElementById(`music-mode-tab-${MODES[target].id}`)?.focus();
   }
 
   function regionChanged(event: Event): void {
@@ -315,95 +331,90 @@
   function metricValue(result: MusicRecommendation): number {
     return metric === "score" ? result.score : result.eventPoints;
   }
+
+  /** The bar under the ranking metric, relative to the best shown result. */
+  function metricShare(result: MusicRecommendation): number {
+    const best = recommendedResults.reduce((max, entry) => Math.max(max, metricValue(entry)), 0);
+    return best > 0 ? Math.min(100, Math.max(0, (metricValue(result) / best) * 100)) : 0;
+  }
+
+  function songTitle(result: MusicRecommendation): string {
+    return result.title ?? translateInterpolated("musicRecommender.songId", { id: result.musicId });
+  }
+
+  function songMeta(result: MusicRecommendation): string {
+    const chart =
+      result.level === null ? result.difficulty : `${result.difficulty} ${result.level}`;
+    return [
+      chart.toLocaleUpperCase(data.uiLocale),
+      formatDuration(result.musicTime * 1_000),
+      result.title === null
+        ? null
+        : translateInterpolated("musicRecommender.songId", { id: result.musicId })
+    ]
+      .filter((part) => part !== null)
+      .join(" · ");
+  }
+
+  function jacketUrl(result: MusicRecommendation): string | null {
+    return getMusicJacketAssetURL(result.jacketAssetBundleName, data.inputs.region ?? "jp");
+  }
 </script>
 
 <svelte:head><title>{translate("musicRecommender.title")} | Sekai Tools</title></svelte:head>
 
 <div class="music-recommender-page">
-  <header class="music-recommender-header">
-    <div>
-      <p class="eyebrow">{translate(modeLabelKey)}</p>
-      <h1 id="music-recommender-title">{translate("musicRecommender.title")}</h1>
-      <p>{translate("musicRecommender.description")}</p>
-    </div>
-    <div class="mode-strip" aria-label={translate("musicRecommender.mode")} role="group">
-      {#each MODES as entry (entry.id)}
-        <button
-          type="button"
-          class="mode-option"
-          class:mode-option-active={entry.id === mode}
-          disabled={!entry.enabled || isSubmitting}
-          aria-pressed={entry.id === mode}
-          onclick={() => modeChanged(entry.id)}
-        >
-          {translate(entry.labelKey)}
-          {#if !entry.enabled}<span class="mode-unavailable"
-              >{translate("musicRecommender.unsupported")}</span
-            >{/if}
-        </button>
-      {/each}
-    </div>
+  <header>
+    <h1 id="music-recommender-title" class="text-3xl font-extrabold tracking-tight">
+      {translate("musicRecommender.title")}
+    </h1>
+    <p class="mt-1 max-w-prose text-(--archive-text-muted)">
+      {translate("musicRecommender.description")}
+    </p>
   </header>
 
-  <section class="source-bar" aria-labelledby="source-heading">
-    <div>
-      <p class="section-kicker" id="source-heading">{translate("musicRecommender.source")}</p>
-      <p class="source-summary">
-        {translate("musicRecommender.sourceSelected")}: <strong>{sourceLabel}</strong>
-      </p>
-    </div>
-    <div class="source-controls">
-      <div class="source-control">
-        <label for="music-source">{translate("musicRecommender.source")}</label>
-        <select
-          id="music-source"
-          class="select select-bordered min-h-11"
-          value={source}
-          onchange={sourceChanged}
-          disabled={isSubmitting}
-        >
-          <option value="sekai-best">{translate("musicRecommender.sourceSelfHosted")}</option>
-          <option value="moesekai">{translate("musicRecommender.sourceMoesekai")}</option>
-        </select>
-        <p class="source-hint">{translate("musicRecommender.sourceSwitchHint")}</p>
-      </div>
-      <div class="source-control">
-        <label for="music-region">{translate("musicRecommender.region")}</label>
-        <select
-          id="music-region"
-          class="select select-bordered min-h-11"
-          value={region}
-          onchange={regionChanged}
-          disabled={isSubmitting}
-        >
-          {#each REGIONS as entry (entry.id)}
-            <option value={entry.id}>{translate(entry.labelKey)}</option>
-          {/each}
-        </select>
-        {#if region !== "jp"}
-          <p class="source-hint">{translate("musicRecommender.regionNote")}</p>
-        {/if}
-      </div>
-    </div>
-  </section>
+  <div class="mode-tabs" role="tablist" aria-label={translate("musicRecommender.mode")}>
+    {#each MODES as entry, index (entry.id)}
+      <button
+        id={`music-mode-tab-${entry.id}`}
+        type="button"
+        role="tab"
+        class="mode-tab"
+        class:mode-tab-active={entry.id === mode}
+        aria-selected={entry.id === mode}
+        aria-controls="music-recommender-panel"
+        tabindex={entry.id === mode ? 0 : -1}
+        disabled={!entry.enabled}
+        onclick={() => modeChanged(entry.id)}
+        onkeydown={(event) => modeKeydown(event, index)}
+      >
+        {translate(entry.labelKey)}
+        {#if !entry.enabled}<span class="mode-unavailable"
+            >· {translate("musicRecommender.unsupported")}</span
+          >{/if}
+      </button>
+    {/each}
+  </div>
 
-  <div class="workbench-grid">
-    <section class="control-panel" aria-labelledby="controls-heading">
-      <div class="section-heading">
-        <div>
-          <p class="section-kicker">{translate(modeLabelKey)}</p>
-          <h2 id="controls-heading">{translate("musicRecommender.controls")}</h2>
-        </div>
-        <Icon icon="mdi:tune-variant" class="size-5 text-primary" aria-hidden="true" />
-      </div>
-      <p class="panel-description">{translate("musicRecommender.controlsDescription")}</p>
+  <div
+    id="music-recommender-panel"
+    class="workbench-grid"
+    role="tabpanel"
+    aria-labelledby={`music-mode-tab-${mode}`}
+  >
+    <section class="control-panel tools-panel rounded-box" aria-labelledby="controls-heading">
+      <h2 id="controls-heading" class="sr-only">{translate("musicRecommender.controls")}</h2>
+      <p class="text-sm text-(--archive-text-muted)">
+        {translate("musicRecommender.controlsDescription")}
+      </p>
 
       <form class="controls-form" onsubmit={submitControls} novalidate>
+        <h3 class="group-heading">{translate("musicRecommender.teamHeading")}</h3>
         <div class="input-grid">
           <label class="field">
             <span>{translate("musicRecommender.deckPower")}</span>
             <input
-              class="input input-bordered min-h-11"
+              class="input input-bordered min-h-11 w-full"
               class:input-error={Boolean(deckPowerError)}
               type="text"
               inputmode="numeric"
@@ -424,7 +435,7 @@
           <label class="field">
             <span>{translate("musicRecommender.deckBonus")}</span>
             <input
-              class="input input-bordered min-h-11"
+              class="input input-bordered min-h-11 w-full"
               class:input-error={Boolean(inputErrors.deckBonus)}
               type="text"
               inputmode="decimal"
@@ -445,7 +456,7 @@
           <label class="field">
             <span>{translate("musicRecommender.boostMultiplier")}</span>
             <input
-              class="input input-bordered min-h-11"
+              class="input input-bordered min-h-11 w-full"
               class:input-error={Boolean(inputErrors.boostMultiplier)}
               type="text"
               inputmode="decimal"
@@ -460,7 +471,7 @@
         </div>
 
         <fieldset class="skill-fieldset">
-          <legend>{translate("musicRecommender.skillRates")}</legend>
+          <legend class="group-heading">{translate("musicRecommender.skillRates")}</legend>
           <label class="no-skill-toggle">
             <input class="toggle toggle-primary" type="checkbox" bind:checked={noSkill} />
             <span
@@ -469,7 +480,7 @@
               ></span
             >
           </label>
-          <div class="skill-grid">
+          <div class="input-grid">
             {#each skillRates as rate, index (index)}
               <label class="field">
                 <span
@@ -478,7 +489,7 @@
                   })}</span
                 >
                 <input
-                  class="input input-bordered min-h-11"
+                  class="input input-bordered min-h-11 w-full"
                   class:input-error={Boolean(inputErrors.skillRates[index])}
                   type="text"
                   inputmode="decimal"
@@ -495,13 +506,48 @@
           </div>
         </fieldset>
 
-        <div class="form-actions">
-          <button class="btn btn-primary min-h-11 flex-1" type="submit" disabled={isSubmitting}>
+        <h3 class="group-heading">{translate("musicRecommender.dataHeading")}</h3>
+        <div class="input-grid">
+          <div class="field">
+            <label for="music-region">{translate("musicRecommender.region")}</label>
+            <select
+              id="music-region"
+              class="select select-bordered min-h-11 w-full"
+              value={region}
+              onchange={regionChanged}
+              disabled={isSubmitting}
+            >
+              {#each REGIONS as entry (entry.id)}
+                <option value={entry.id}>{translate(entry.labelKey)}</option>
+              {/each}
+            </select>
+          </div>
+          <div class="field">
+            <label for="music-source">{translate("musicRecommender.source")}</label>
+            <select
+              id="music-source"
+              class="select select-bordered min-h-11 w-full"
+              value={source}
+              onchange={sourceChanged}
+              disabled={isSubmitting}
+            >
+              <option value="sekai-best">{translate("musicRecommender.sourceSelfHosted")}</option>
+              <option value="moesekai">{translate("musicRecommender.sourceMoesekai")}</option>
+            </select>
+          </div>
+        </div>
+        {#if region !== "jp"}
+          <p class="field-hint">{translate("musicRecommender.regionNote")}</p>
+        {/if}
+        <p class="field-hint">{translate("musicRecommender.sourceSwitchHint")}</p>
+
+        <div class="grid gap-2">
+          <button class="btn btn-primary min-h-11 w-full" type="submit" disabled={isSubmitting}>
             <Icon icon="mdi:refresh" class="size-4" aria-hidden="true" />
             {translate("musicRecommender.recalculate")}
           </button>
           <button
-            class="btn btn-ghost min-h-11"
+            class="btn btn-ghost min-h-11 w-full"
             type="button"
             onclick={resetInputs}
             disabled={isSubmitting}
@@ -515,14 +561,23 @@
 
     <section class="results-panel" aria-labelledby="results-heading" aria-busy={isSubmitting}>
       <div class="results-heading">
-        <div>
-          <p class="section-kicker">{translate(modeLabelKey)}</p>
-          <h2 id="results-heading">{translate("musicRecommender.results")}</h2>
+        <div class="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
+          <h2 id="results-heading" class="text-xl font-bold">
+            {translate("musicRecommender.results")}
+          </h2>
+          {#if !isSubmitting && data.status === "available" && results.length > 0}
+            <p class="text-sm text-(--archive-text-muted) tabular-nums">
+              {translateInterpolated("musicRecommender.resultCount", {
+                shown: formatNumber(recommendedResults.length),
+                total: formatNumber(results.length)
+              })}
+            </p>
+          {/if}
         </div>
         <label class="metric-control">
           <span>{translate("musicRecommender.metric")}</span>
           <select
-            class="select select-bordered min-h-11"
+            class="select select-bordered min-h-11 w-full"
             bind:value={metric}
             onchange={() => void reloadWithQuery({ metric })}
             disabled={isSubmitting}
@@ -534,21 +589,20 @@
       </div>
 
       {#if isSubmitting}
-        <div class="results-state" role="status">
-          <div class="result-skeleton" aria-hidden="true">
-            <span class="skeleton h-5 w-12"></span><span class="skeleton h-5 w-2/3"></span><span
-              class="skeleton h-5 w-24"
-            ></span>
-          </div>
-          <div class="result-skeleton" aria-hidden="true">
-            <span class="skeleton h-5 w-12"></span><span class="skeleton h-5 w-1/2"></span><span
-              class="skeleton h-5 w-24"
-            ></span>
-          </div>
+        <div class="results-state tools-panel rounded-box" role="status">
+          {#each [0, 1, 2] as row (row)}
+            <div class="result-skeleton" aria-hidden="true">
+              <span class="skeleton h-5 w-6"></span><span class="skeleton size-11"></span><span
+                class="grid gap-2"
+                ><span class="skeleton h-4 w-2/3"></span><span class="skeleton h-3 w-1/3"
+                ></span></span
+              ><span class="skeleton h-5 w-20"></span>
+            </div>
+          {/each}
           <span class="sr-only">{translate("musicRecommender.loading")}</span>
         </div>
       {:else if data.status === "unavailable"}
-        <div class="results-state" role="alert">
+        <div class="results-state results-message tools-panel rounded-box" role="alert">
           <Icon icon="mdi:file-alert-outline" class="size-7 text-error" aria-hidden="true" />
           <p>{translate(getUnavailableMessageKey(data.reasonCode))}</p>
           {#if data.reasonCode === "fetch-failed" || data.reasonCode === "http-error"}
@@ -572,49 +626,85 @@
           {/if}
         </div>
       {:else if hasInvalidInputs || hasSubmittedInvalidForm}
-        <div class="results-state" role="status">
+        <div class="results-state results-message tools-panel rounded-box" role="status">
           <Icon icon="mdi:alert-circle-outline" class="size-7 text-warning" aria-hidden="true" />
           <p>{translate("musicRecommender.incomplete")}</p>
         </div>
       {:else if results.length === 0}
-        <div class="results-state" role="status">
+        <div class="results-state results-message tools-panel rounded-box" role="status">
           <Icon icon="mdi:music-note-off-outline" class="size-7 text-primary" aria-hidden="true" />
           <p>{translate("musicRecommender.empty")}</p>
           <small>{translate("musicRecommender.emptyDescription")}</small>
         </div>
       {:else}
-        <div class="results-table-wrap">
+        <div class="results-table-wrap tools-panel rounded-box">
           <table class="results-table">
             <caption class="sr-only">{translate("musicRecommender.results")}</caption>
-            <thead
-              ><tr
-                ><th scope="col">{translate("musicRecommender.rank")}</th><th scope="col"
-                  >{translate("musicRecommender.song")}</th
-                ><th scope="col">{translate("musicRecommender.difficulty")}</th><th
+            <thead>
+              <tr>
+                <th scope="col" class="rank-heading"
+                  ><span class="sr-only">{translate("musicRecommender.rank")}</span><span
+                    aria-hidden="true">#</span
+                  ></th
+                >
+                <th scope="col">{translate("musicRecommender.song")}</th>
+                <th
                   scope="col"
-                  class="numeric"
-                  >{metric === "score"
-                    ? translate("musicRecommender.score")
-                    : translate("musicRecommender.eventPoints")}</th
-                ><th scope="col" class="numeric"
-                  >{translate("musicRecommender.durationMetadata")}</th
-                ></tr
-              ></thead
-            >
+                  class="numeric metric-heading"
+                  class:secondary-metric={metric !== "score"}
+                  aria-sort={metric === "score" ? "descending" : undefined}
+                  >{translate("musicRecommender.score")}</th
+                >
+                <th
+                  scope="col"
+                  class="numeric metric-heading"
+                  class:secondary-metric={metric !== "eventPoints"}
+                  aria-sort={metric === "eventPoints" ? "descending" : undefined}
+                  >{translate("musicRecommender.eventPoints")}</th
+                >
+              </tr>
+            </thead>
             <tbody>
               {#each recommendedResults as result (`${result.musicId}-${result.difficulty}-${result.rank}`)}
+                {@const jacket = jacketUrl(result)}
                 <tr>
-                  <td class="rank-cell">{result.rank}</td>
+                  <td class="rank-cell" class:rank-cell-top={result.rank <= 3}>{result.rank}</td>
                   <th scope="row">
-                    <span class="song-id"
-                      >{translateInterpolated("musicRecommender.songId", {
-                        id: result.musicId
-                      })}</span
-                    >
+                    <span class="song-cell">
+                      <span class="song-jacket tools-inset" aria-hidden="true">
+                        {#if jacket}
+                          <AssetImage
+                            src={jacket}
+                            alt=""
+                            loadMode="visible"
+                            imageClass="size-full object-cover"
+                            buttonClass="block size-full overflow-hidden"
+                          />
+                        {:else}
+                          <Icon icon="mdi:playlist-music-outline" class="size-5 opacity-60" />
+                        {/if}
+                      </span>
+                      <span class="min-w-0">
+                        <span class="song-title" title={songTitle(result)}>{songTitle(result)}</span
+                        >
+                        <span class="song-meta" title={songMeta(result)}>{songMeta(result)}</span>
+                      </span>
+                    </span>
                   </th>
-                  <td><span class="difficulty-badge">{result.difficulty}</span></td>
-                  <td class="numeric result-value">{formatNumber(metricValue(result))}</td>
-                  <td class="numeric duration-cell">{formatDuration(result.musicTime * 1_000)}</td>
+                  {#each METRIC_COLUMNS as column (column)}
+                    <td
+                      class="numeric metric-cell"
+                      class:secondary-metric={metric !== column}
+                      class:result-value={metric === column}
+                    >
+                      {formatNumber(column === "score" ? result.score : result.eventPoints)}
+                      {#if metric === column}
+                        <span class="metric-bar" aria-hidden="true"
+                          ><span style:inline-size={`${metricShare(result)}%`}></span></span
+                        >
+                      {/if}
+                    </td>
+                  {/each}
                 </tr>
               {/each}
             </tbody>
@@ -640,7 +730,7 @@
     onSubmit={submitPlan}
   />
 
-  <section class="provenance-panel" aria-labelledby="provenance-heading">
+  <section class="provenance-panel tools-inset rounded-box" aria-labelledby="provenance-heading">
     <div class="provenance-heading">
       <Icon icon="mdi:shield-check-outline" class="size-5 text-primary" aria-hidden="true" />
       <h2 id="provenance-heading">{translate("musicRecommender.provenance")}</h2>
@@ -680,331 +770,362 @@
 <style>
   .music-recommender-page {
     display: grid;
-    gap: 1.25rem;
+    gap: 1.5rem;
     min-width: 0;
     min-height: 100%;
-    padding-block: 1rem 2rem;
+    padding-block: 0.5rem 2rem;
     overflow-x: clip;
   }
-  .music-recommender-header,
-  .source-bar,
-  .control-panel,
-  .results-panel,
-  .provenance-panel {
-    border: 1px solid var(--archive-border-subtle);
-    background: var(--archive-surface-default);
-    border-radius: var(--radius-box);
-  }
-  .music-recommender-header {
-    display: grid;
-    gap: 1.5rem;
-    padding: clamp(1.25rem, 3vw, 2rem);
-    background: var(--archive-surface-raised);
-  }
-  .eyebrow,
-  .section-kicker {
-    margin: 0 0 0.4rem;
-    color: var(--color-primary);
-    font-size: 0.72rem;
-    font-weight: 800;
-    text-transform: uppercase;
-  }
-  h1,
-  h2 {
-    font-weight: 800;
-    letter-spacing: 0;
-  }
-  h1 {
-    max-width: 18ch;
-    font-size: 2.25rem;
-    line-height: 1;
-  }
-  h2 {
-    font-size: 1.35rem;
-    line-height: 1.1;
-  }
-  .music-recommender-header p:not(.eyebrow),
-  .panel-description {
-    max-width: 48rem;
-    margin-top: 0.75rem;
-    color: var(--archive-text-muted);
-    line-height: 1.55;
-  }
-  .mode-strip {
+
+  /* daisyUI `tabs-border` look, as content-site's tablists, with 44px tabs that may wrap. */
+  .mode-tabs {
     display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-    align-items: stretch;
+    gap: 0.25rem;
+    overflow-x: auto;
+    border-bottom: 1px solid var(--archive-border-subtle);
+    scrollbar-width: none;
   }
-  .mode-option {
+
+  .mode-tab {
     display: inline-flex;
+    flex: none;
     min-height: 2.75rem;
     align-items: center;
-    gap: 0.4rem;
-    border: 1px solid var(--archive-border-subtle);
-    border-radius: 9999px;
-    padding: 0.55rem 0.8rem;
-    background: var(--archive-surface-sunken);
+    gap: 0.35rem;
+    margin-bottom: -1px;
+    border-bottom: 2px solid transparent;
+    padding-inline: 0.875rem;
     color: var(--archive-text-muted);
-    font-size: 0.78rem;
-    font-weight: 700;
+    font-size: 0.875rem;
+    font-weight: 600;
+    white-space: nowrap;
   }
-  .mode-option-active {
-    border-color: color-mix(in oklab, var(--color-primary) 42%, var(--archive-border-subtle));
-    background: color-mix(in oklab, var(--color-primary) 12%, var(--archive-surface-default));
-    color: var(--color-primary);
+
+  .mode-tab-active {
+    border-color: var(--color-primary);
+    color: var(--archive-text-strong);
   }
-  .mode-option:disabled {
+
+  .mode-tab:disabled {
     cursor: not-allowed;
     opacity: 0.62;
   }
+
   .mode-unavailable {
-    font-size: 0.66rem;
-    font-weight: 600;
-  }
-  .source-bar {
-    display: grid;
-    gap: 1rem;
-    padding: 1rem 1.25rem;
-    background: var(--archive-surface-raised);
-  }
-  .source-controls {
-    display: grid;
-    gap: 1rem;
-  }
-  .source-summary {
-    color: var(--archive-text-muted);
-    font-size: 0.88rem;
-  }
-  .source-summary strong {
-    color: var(--archive-text-default);
-  }
-  .source-control {
-    display: grid;
-    gap: 0.4rem;
-  }
-  .source-control label,
-  .metric-control span,
-  .field > span {
-    font-size: 0.78rem;
-    font-weight: 750;
-  }
-  .source-hint {
-    color: var(--archive-text-muted);
     font-size: 0.75rem;
-    line-height: 1.45;
+    font-weight: 500;
   }
+
   .workbench-grid {
     display: grid;
-    gap: 1.25rem;
+    gap: 1.5rem;
     min-width: 0;
     align-items: start;
   }
-  .control-panel,
-  .results-panel {
+
+  .control-panel {
+    display: grid;
+    gap: 1rem;
     min-width: 0;
     padding: 1.25rem;
   }
-  .section-heading,
-  .results-heading,
-  .provenance-heading {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 1rem;
-  }
+
   .controls-form {
     display: grid;
-    gap: 1.25rem;
-    margin-top: 1.25rem;
+    gap: 1rem;
   }
-  .input-grid,
-  .skill-grid {
+
+  .group-heading {
+    color: var(--archive-text-muted);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .input-grid {
     display: grid;
     gap: 0.75rem;
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+
   .field {
     display: grid;
-    gap: 0.4rem;
+    align-content: start;
+    gap: 0.35rem;
     min-width: 0;
   }
+
+  .field > span,
+  .field > label,
+  .metric-control > span {
+    font-size: 0.8rem;
+    font-weight: 600;
+  }
+
   .field-hint {
     color: var(--archive-text-muted);
-    font-size: 0.72rem;
-    line-height: 1.35;
+    font-size: 0.75rem;
+    line-height: 1.4;
   }
+
   .field-error {
     color: var(--color-error);
-    font-size: 0.72rem;
-    line-height: 1.35;
+    font-size: 0.75rem;
+    line-height: 1.4;
   }
+
   .skill-fieldset {
     display: grid;
-    gap: 0.8rem;
-    border-top: 1px solid var(--archive-border-subtle);
-    padding-top: 1rem;
+    gap: 0.75rem;
+    min-width: 0;
   }
+
   .skill-fieldset legend {
-    margin-bottom: 0.1rem;
-    font-size: 0.78rem;
-    font-weight: 800;
+    margin-bottom: 0.75rem;
   }
+
   .no-skill-toggle {
     display: flex;
     min-height: 2.75rem;
     align-items: center;
     gap: 0.75rem;
   }
+
   .no-skill-toggle span {
     display: grid;
-    gap: 0.18rem;
+    gap: 0.125rem;
+    font-size: 0.875rem;
   }
+
   .no-skill-toggle small {
     color: var(--archive-text-muted);
-    font-size: 0.73rem;
-    line-height: 1.35;
+    font-size: 0.75rem;
+    line-height: 1.4;
   }
-  .form-actions {
+
+  .results-panel {
+    display: grid;
+    gap: 0.75rem;
+    min-width: 0;
+  }
+
+  .results-heading {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.75rem;
-  }
-  .results-heading {
     align-items: end;
-    margin-bottom: 1rem;
+    justify-content: space-between;
+    gap: 0.75rem 1rem;
   }
+
   .metric-control {
     display: grid;
-    gap: 0.4rem;
-    min-width: min(100%, 14rem);
+    gap: 0.35rem;
+    min-width: min(100%, 15rem);
   }
+
   .results-state {
     display: grid;
     min-height: 19rem;
+    align-content: start;
+    gap: 0.25rem;
+    padding: 0.5rem 1rem;
+  }
+
+  .results-message {
     place-content: center;
     justify-items: center;
     gap: 0.65rem;
     padding: 2rem;
-    text-align: center;
     color: var(--archive-text-muted);
+    text-align: center;
   }
-  .results-state p {
+
+  .results-message p {
     max-width: 32rem;
     color: var(--archive-text-default);
-    font-weight: 750;
+    font-weight: 700;
   }
-  .results-state small {
+
+  .results-message small {
     max-width: 34rem;
     line-height: 1.5;
   }
+
   .result-skeleton {
     display: grid;
-    width: min(100%, 38rem);
-    grid-template-columns: 3rem 1fr 6rem;
-    gap: 1rem;
-    padding: 1rem 0;
+    grid-template-columns: 1.5rem 2.75rem minmax(0, 1fr) 5rem;
+    gap: 0.875rem;
+    align-items: center;
+    padding-block: 0.75rem;
     border-bottom: 1px solid var(--archive-border-subtle);
   }
+
   .results-table-wrap {
     min-width: 0;
-    overflow-x: auto;
+    overflow: hidden;
   }
+
+  /* Fixed layout: the header widths hold, so a long title truncates instead of pushing the
+     metric columns out of the clipped panel. */
   .results-table {
     width: 100%;
-    min-width: 38rem;
+    table-layout: fixed;
     border-collapse: collapse;
-    font-size: 0.86rem;
+    font-size: 0.875rem;
   }
+
   .results-table th,
   .results-table td {
-    border-bottom: 1px solid var(--archive-border-subtle);
-    padding: 0.9rem 0.65rem;
+    padding: 0.625rem 0.75rem;
     text-align: start;
     vertical-align: middle;
   }
-  .results-table thead th {
-    color: var(--archive-text-muted);
-    font-size: 0.7rem;
-    font-weight: 800;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
+
+  .results-table tbody tr + tr > * {
+    border-top: 1px solid var(--archive-border-subtle);
   }
+
+  .results-table thead th {
+    background: var(--archive-surface-sunken);
+    color: var(--archive-text-muted);
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+
   .results-table .numeric {
     text-align: end;
     font-variant-numeric: tabular-nums;
+    white-space: nowrap;
   }
+
+  .rank-heading,
   .rank-cell {
-    width: 3.5rem;
+    width: 2.5rem;
+    text-align: center !important;
+  }
+
+  .rank-cell {
     color: var(--archive-text-muted);
+    font-weight: 800;
     font-variant-numeric: tabular-nums;
   }
-  .song-id {
+
+  .rank-cell-top {
+    color: var(--color-primary);
+  }
+
+  .song-cell {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .song-jacket {
+    display: grid;
+    flex: none;
+    width: 2.75rem;
+    height: 2.75rem;
+    place-items: center;
+    overflow: hidden;
+    border-radius: var(--radius-field);
+  }
+
+  .song-title {
     display: block;
+    overflow: hidden;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
-  .song-id {
-    margin-top: 0.2rem;
+
+  .song-meta {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     color: var(--archive-text-muted);
-    font-size: 0.72rem;
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.75rem;
+    font-weight: 400;
   }
-  .difficulty-badge {
-    display: inline-flex;
-    border: 1px solid var(--archive-border-subtle);
-    border-radius: 0.45rem;
-    padding: 0.25rem 0.45rem;
-    background: var(--archive-surface-sunken);
-    color: var(--archive-text-muted);
-    font-size: 0.72rem;
+
+  .metric-heading {
+    width: 9rem;
+  }
+
+  .result-value {
     font-weight: 700;
   }
-  .result-value {
-    color: var(--color-primary);
-    font-weight: 800;
+
+  .metric-bar {
+    display: block;
+    height: 0.25rem;
+    margin-top: 0.3rem;
+    overflow: hidden;
+    border-radius: 9999px;
+    background: color-mix(in oklab, var(--color-base-content) 12%, transparent);
   }
-  .duration-cell {
-    color: var(--archive-text-muted);
+
+  .metric-bar > span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--color-primary);
   }
+
   .metadata-note {
     display: flex;
     align-items: center;
     gap: 0.4rem;
-    margin-top: 0.75rem;
     color: var(--archive-text-muted);
     font-size: 0.75rem;
   }
+
   .provenance-panel {
     display: grid;
     gap: 1rem;
     padding: 1rem 1.25rem;
-    background: var(--archive-surface-sunken);
   }
+
   .provenance-heading {
+    display: flex;
     align-items: center;
-    justify-content: flex-start;
+    gap: 0.75rem;
   }
+
+  .provenance-heading h2 {
+    font-size: 1.125rem;
+    font-weight: 700;
+  }
+
   .provenance-grid {
     display: grid;
     gap: 0.85rem;
     margin: 0;
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+
   .provenance-grid div {
     min-width: 0;
   }
+
   .provenance-grid dt {
     color: var(--archive-text-muted);
-    font-size: 0.7rem;
-    font-weight: 750;
+    font-size: 0.75rem;
+    font-weight: 600;
   }
+
   .provenance-grid dd {
     margin-top: 0.25rem;
     overflow-wrap: anywhere;
     font-size: 0.8rem;
   }
+
   .provenance-code {
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   }
+
   .source-link {
     display: inline-flex;
     min-height: 2.75rem;
@@ -1013,58 +1134,39 @@
     justify-self: start;
     color: var(--color-primary);
     font-size: 0.8rem;
-    font-weight: 750;
+    font-weight: 700;
     text-decoration: none;
   }
-  @media (min-width: 48rem) {
-    .source-bar {
-      grid-template-columns: 1fr minmax(18rem, 28rem);
-      align-items: center;
-    }
-    .workbench-grid {
-      grid-template-columns: minmax(18rem, 0.72fr) minmax(0, 1.28fr);
-    }
-    .music-recommender-header {
-      grid-template-columns: minmax(0, 1fr) auto;
-      align-items: end;
-    }
-    .mode-strip {
-      justify-content: flex-end;
-      max-width: 34rem;
-    }
-    h1 {
-      font-size: 2.75rem;
-    }
-  }
+
+  /* From lg the form and the results sit side by side. */
   @media (min-width: 64rem) {
-    .input-grid {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+    .workbench-grid {
+      grid-template-columns: minmax(18rem, 22rem) minmax(0, 1fr);
     }
   }
+
+  /* Phones: one input per row, and only the ranking metric beside the song. */
   @media (max-width: 39.999rem) {
-    .music-recommender-page,
-    .workbench-grid {
-      grid-template-columns: minmax(0, 1fr);
-    }
-    .input-grid,
-    .skill-grid,
     .provenance-grid {
       grid-template-columns: 1fr;
     }
-    .results-heading {
-      align-items: stretch;
-      flex-direction: column;
-    }
+
+    .results-heading,
     .metric-control {
       width: 100%;
     }
-    .form-actions > * {
-      width: 100%;
+
+    .results-table .secondary-metric {
+      display: none;
     }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .music-recommender-page * {
-      scroll-behavior: auto !important;
+
+    .results-table th,
+    .results-table td {
+      padding-inline: 0.5rem;
+    }
+
+    .metric-heading {
+      width: 7rem;
     }
   }
 </style>

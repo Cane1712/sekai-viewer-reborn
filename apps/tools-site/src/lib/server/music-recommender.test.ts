@@ -13,7 +13,7 @@ import {
   type MusicRecommenderPageData
 } from "#lib/server/music-recommender.js";
 import type { RegionBoostLoader } from "#lib/server/region-boosts.js";
-import type { RegionChartLoader } from "#lib/server/region-charts.js";
+import type { RegionChartLoader, RegionSongLoader } from "#lib/server/region-charts.js";
 import { load as loadMusicRecommenderPage } from "../../routes/music-recommender/+page.server";
 
 const NOW = new Date("2026-09-25T00:00:00.000Z");
@@ -1176,5 +1176,134 @@ describe("Auto mode in the page data", () => {
     );
 
     expect(result).toMatchObject({ status: "unavailable", formulaVersion: "jp-auto-community-v1" });
+  });
+});
+
+describe("song details in the page data", () => {
+  const query =
+    "mode=jp-solo&deckPower=200000&deckBonus=0&boostMultiplier=1&skillRates=0,0,0,0,0,0&noSkill=false&metric=score";
+  const noBoosts: RegionBoostLoader = async () => ({ status: "unavailable" });
+  const allCharts: RegionChartLoader = async () => ({ status: "unavailable" });
+
+  const load = (loadSongs: RegionSongLoader, extra = "") => {
+    const { fetcher } = makeFetcher(responseFor(JSON.stringify(makePayload())));
+    return loadMusicRecommenderPageData(
+      new URLSearchParams(`${query}${extra}`),
+      fetcher,
+      () => NOW,
+      allCharts,
+      noBoosts,
+      loadSongs
+    );
+  };
+
+  it("labels each result with its title, jacket, and chart level from the region's song list", async () => {
+    const loadSongs: RegionSongLoader = vi.fn(async () => ({
+      status: "available" as const,
+      songs: new Map([
+        [1, { title: "Song One", assetBundleName: "jacket_s_001", levels: { expert: 26 } }]
+      ])
+    }));
+
+    const result = await load(loadSongs);
+
+    expect(loadSongs).toHaveBeenCalledWith("jp");
+    const first = result.items.find((item) => item.musicId === 1);
+    expect(first).toMatchObject({
+      title: "Song One",
+      jacketAssetBundleName: "jacket_s_001",
+      level: 26
+    });
+    const other = result.items.find((item) => item.musicId !== 1);
+    expect(other).toMatchObject({ title: null, jacketAssetBundleName: null, level: null });
+  });
+
+  it("keeps the ranking when the song list cannot be loaded", async () => {
+    const result = await load(async () => ({ status: "unavailable" }));
+
+    expect(result.status).toBe("available");
+    expect(result.items).toHaveLength(MUSIC_META_MINIMUM_RECORD_COUNT);
+    expect(result.items.every((item) => item.title === null && item.level === null)).toBe(true);
+  });
+
+  it("treats a failing JP song list as no labels and requests it once", async () => {
+    const loadSongs: RegionSongLoader = vi.fn(async () => {
+      throw new Error("master API down");
+    });
+
+    const result = await load(loadSongs);
+
+    expect(loadSongs).toHaveBeenCalledTimes(1);
+    expect(result.status).toBe("available");
+    expect(result.items).toHaveLength(MUSIC_META_MINIMUM_RECORD_COUNT);
+    expect(result.items.every((item) => item.title === null)).toBe(true);
+  });
+
+  it("starts the JP song list before the music metadata catalog answers", async () => {
+    const loadSongs: RegionSongLoader = vi.fn(async () => ({ status: "unavailable" as const }));
+    const fetcher = vi.fn(async () => {
+      expect(loadSongs).toHaveBeenCalledWith("jp");
+      return responseFor(JSON.stringify(makePayload()));
+    });
+
+    const result = await loadMusicRecommenderPageData(
+      new URLSearchParams(query),
+      fetcher,
+      () => NOW,
+      allCharts,
+      noBoosts,
+      loadSongs
+    );
+
+    expect(fetcher).toHaveBeenCalled();
+    expect(result.status).toBe("available");
+  });
+
+  it("skips another region's song list when its charts are unavailable", async () => {
+    const loadSongs: RegionSongLoader = vi.fn(async () => ({ status: "unavailable" as const }));
+    const loadCharts: RegionChartLoader = vi.fn(async () => ({ status: "unavailable" as const }));
+    const { fetcher } = makeFetcher(responseFor(JSON.stringify(makePayload())));
+
+    await loadMusicRecommenderPageData(
+      new URLSearchParams(`${query}&region=en`),
+      fetcher,
+      () => NOW,
+      loadCharts,
+      noBoosts,
+      loadSongs
+    );
+
+    expect(loadCharts).toHaveBeenCalledTimes(1);
+    expect(loadSongs).not.toHaveBeenCalled();
+  });
+
+  it("reads another region's song list once its charts loaded, keeping results if it fails", async () => {
+    const loadSongs: RegionSongLoader = vi.fn(async () => {
+      throw new Error("master API down");
+    });
+    const enCharts: RegionChartLoader = async () => ({
+      status: "available",
+      charts: new Set(
+        Array.from({ length: MUSIC_META_MINIMUM_RECORD_COUNT }, (_, index) =>
+          makeRegionChartKey(index + 1, "expert")
+        )
+      )
+    });
+    const { fetcher } = makeFetcher(responseFor(JSON.stringify(makePayload())));
+
+    const result = await loadMusicRecommenderPageData(
+      new URLSearchParams(`${query}&region=en`),
+      fetcher,
+      () => NOW,
+      enCharts,
+      noBoosts,
+      loadSongs
+    );
+
+    expect(loadSongs).toHaveBeenCalledTimes(1);
+    expect(loadSongs).toHaveBeenCalledWith("en");
+    expect(result.status).toBe("available");
+    expect(result.items.length).toBeGreaterThan(0);
+    expect(result.items.every((item) => item.title === null)).toBe(true);
   });
 });

@@ -2,7 +2,12 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("$app/env/public", () => ({ PUBLIC_REMOTE_ASSET_BASE_URL: "" }));
 
-import { getEventBannerAssetURL, getHonorAssetURL, getLeaderCardAssetURL } from "./event-assets";
+import {
+  getEventBannerAssetURL,
+  getHonorAssetURL,
+  getLeaderCardAssetURL,
+  getMusicJacketAssetURL
+} from "./event-assets";
 
 describe("getEventBannerAssetURL", () => {
   it("uses the confirmed regional banner path and bucket", () => {
@@ -14,6 +19,20 @@ describe("getEventBannerAssetURL", () => {
   it("does not create a malformed URL without a bundle or asset base", () => {
     expect(getEventBannerAssetURL("", "jp", "https://assets.example.test")).toBeNull();
     expect(getEventBannerAssetURL("event_123", "jp", "")).toBeNull();
+  });
+});
+
+describe("getMusicJacketAssetURL", () => {
+  it("uses the regional jacket path", () => {
+    expect(getMusicJacketAssetURL("jacket_s_001", "kr", "https://assets.example.test/")).toBe(
+      "https://assets.example.test/sekai-kr-assets/music/jacket/jacket_s_001/jacket_s_001.webp"
+    );
+  });
+
+  it("returns null without a usable bundle or asset base", () => {
+    expect(getMusicJacketAssetURL(null, "jp", "https://assets.example.test")).toBeNull();
+    expect(getMusicJacketAssetURL("../x", "jp", "https://assets.example.test")).toBeNull();
+    expect(getMusicJacketAssetURL("jacket_s_001", "jp", "")).toBeNull();
   });
 });
 

@@ -37,6 +37,19 @@ export const getEventBannerAssetURL = (
   return `${baseUrlValue}/${assetBucketByRegion[region]}/home/banner/${bundle}/${bundle}.webp`;
 };
 
+/** A song's square jacket, at content-site's `music/jacket/<bundle>/<bundle>.webp` path. */
+export const getMusicJacketAssetURL = (
+  assetBundleName: string | null | undefined,
+  region: TrackerSupportedRegion,
+  baseUrl = PUBLIC_REMOTE_ASSET_BASE_URL ?? ""
+): string | null => {
+  const bundle = trimBoundarySlashes(assetBundleName ?? "");
+  const baseUrlValue = trimTrailingSlashes(baseUrl);
+  if (!/^[\w-]+$/.test(bundle) || !baseUrlValue) return null;
+
+  return `${baseUrlValue}/${assetBucketByRegion[region]}/music/jacket/${bundle}/${bundle}.webp`;
+};
+
 const localHonorDirectories: Record<string, string> = {
   "local/honor": "/degree",
   "local/bonds-honor": "/degree/bonds",

@@ -15,6 +15,10 @@ export type TrackerEventMetadata = {
   aggregateAt: string | number | null;
   /** Event closure is distinct from the ranking aggregation deadline. */
   closedAt: string | number | null;
+  /** `marathon`, `cheerful_carnival`, or `world_bloom`; null when the source omits it. */
+  eventType: string | null;
+  /** The banner bundle (`home/banner/<bundle>`); null when the source omits it. */
+  assetBundleName: string | null;
 };
 
 export type CatalogRequestStatus = "available" | "sdk-error" | "network-error" | "invalid-data";
@@ -74,6 +78,9 @@ const dateValue = (value: unknown): string | number | null => {
   return null;
 };
 
+const text = (value: unknown): string | null =>
+  typeof value === "string" && value.trim() !== "" ? value.trim() : null;
+
 const event = (value: unknown): TrackerEventMetadata | null => {
   const unwrapped = unwrap(value);
   const root = record(unwrapped);
@@ -87,7 +94,9 @@ const event = (value: unknown): TrackerEventMetadata | null => {
     name,
     startAt: dateValue(source.startAt ?? source.start_at),
     aggregateAt: dateValue(source.aggregateAt ?? source.aggregate_at),
-    closedAt: dateValue(source.closedAt ?? source.closed_at)
+    closedAt: dateValue(source.closedAt ?? source.closed_at),
+    eventType: text(source.eventType ?? source.event_type),
+    assetBundleName: text(source.assetbundleName ?? source.assetBundleName)
   };
 };
 

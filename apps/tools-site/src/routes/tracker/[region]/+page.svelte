@@ -4,7 +4,12 @@
   import type { SharedEventRewardRangeResponse } from "@platform/sekai-master-api-sdk";
   import { CardThumbnail, HonorDegree, resolveCardRarityCount } from "@platform/ui-shell";
   import { getContentSiteEventHref } from "#lib/content-site.js";
-  import { getHonorAssetURL, getLeaderCardAssetURL } from "#lib/event-assets.js";
+  import EventBanner from "#lib/components/EventBanner.svelte";
+  import {
+    getEventBannerAssetURL,
+    getHonorAssetURL,
+    getLeaderCardAssetURL
+  } from "#lib/event-assets.js";
   import { selectRewardHonor } from "#lib/reward-honor.js";
   import {
     getProfileCardLayers,
@@ -30,6 +35,8 @@
     parseTrackerTimestamp
   } from "#lib/tracker-phase.js";
   import { createTrackerRows, type TrackerRow } from "#lib/tracker-rows.js";
+  import { getTrackerRankGaps } from "#lib/tracker-gaps.js";
+  import { trackerSupportedRegions, type TrackerSupportedRegion } from "#lib/regions.js";
   import {
     calculateChapterRowSpeed,
     createChapterRows,
@@ -54,6 +61,8 @@
     startAt: string | number | null;
     aggregateAt: string | number | null;
     closedAt: string | number | null;
+    eventType?: string | null;
+    assetBundleName?: string | null;
   };
   type CatalogStatus = "available" | "sdk-error" | "network-error" | "invalid-data";
   type EventSearchResponse = {
@@ -252,6 +261,33 @@
     getContentSiteEventHref(data.region, selectedEvent?.id ?? null)
   );
 
+  const eventBannerUrl = $derived(
+    selectedEvent?.assetBundleName
+      ? getEventBannerAssetURL(selectedEvent.assetBundleName, data.region)
+      : null
+  );
+  const eventTypeLabel = $derived.by(() => {
+    const eventType = selectedEvent?.eventType;
+    if (eventType === "world_bloom" || isWorldBloom) return translate("tracker.worldBloom");
+    if (eventType === "marathon") return translate("tracker.eventType.marathon");
+    if (eventType === "cheerful_carnival") return translate("tracker.eventType.cheerfulCarnival");
+    return null;
+  });
+  const eventMeta = $derived(
+    [eventKey === null ? null : `#${eventKey}`, eventTypeLabel, translate(`region.${data.region}`)]
+      .filter((part) => part !== null)
+      .join(" · ")
+  );
+  // Mirrors the layout's region links: keep the query so a deep link survives the switch.
+  const changeRegion = (region: string): void => {
+    if (
+      region === data.region ||
+      !trackerSupportedRegions.includes(region as TrackerSupportedRegion)
+    )
+      return;
+    void goto(`${resolve("/tracker/[region]", { region })}${window.location.search}`);
+  };
+
   const pickerValue = $derived(
     eventKey === null ? "" : formatEventLabel(eventKey, selectedEvent?.name)
   );
@@ -371,6 +407,10 @@
   const activeRankingRows = $derived(
     selectedRankingTab === "event" || !selectedChapter ? rows : chapterRows
   );
+  const availableRankingRows = $derived(
+    activeRankingRows.filter((row) => row.status === "available")
+  );
+  const rankGaps = $derived(getTrackerRankGaps(availableRankingRows));
   const goalRankOptions = $derived(
     activeRankingRows.filter(
       (row) =>
@@ -1444,6 +1484,18 @@
   {/if}
 {/snippet}
 
+{#snippet rewardBadge(reward: SharedEventRewardRangeResponse | null)}
+  <div class="grid max-w-48 gap-1">
+    {@render rewardHonorMedia(reward)}
+    <span
+      class={hasRewardHonorMedia(reward)
+        ? "sr-only"
+        : "badge badge-outline badge-sm max-w-48 whitespace-normal wrap-anywhere"}
+      >{formatRewardRange(reward)}</span
+    >
+  </div>
+{/snippet}
+
 {#snippet leaderAvatar(leaderCard: TrackerLeaderCard | null | undefined)}
   {@const art = getCardArt(leaderCard)}
   {#if leaderCard && art}
@@ -1464,83 +1516,78 @@
 {/snippet}
 
 <main class="tracker-canvas" aria-labelledby="tracker-title">
-  <header class="tracker-context">
-    <div class="tracker-title-block">
-      <p class="tracker-kicker">
-        {interpolate("tracker.currentRegion", { region: translate(`region.${data.region}`) })}
-      </p>
-      <h1 id="tracker-title">{translate("tracker.title")}</h1>
-    </div>
-    <div class="tracker-status-panel" aria-live="polite">
-      {#if isMetadataLoading}
-        <div class="tracker-status-skeleton" aria-hidden="true">
-          <span class="skeleton h-6 w-24 rounded-full"></span>
-          <span class="skeleton h-4 w-36"></span>
-          <span class="skeleton h-4 w-28"></span>
-        </div>
-      {:else}
-        <div class="tracker-primary-status">
-          <span class:badge-success={isCurrentEvent && phase === "live"} class="badge badge-outline"
-            >{activityLabel}</span
-          >
-          {#if countdown}
-            <span class="tracker-countdown">
-              <span class="tracker-countdown-label">{countdownLabel}</span>
-              <span class="tracker-countdown-values" aria-live="off">
-                {#if countdown.values.days > 0}<span
-                    >{countdown.values.days}<small>{translate("tracker.timeUnit.day")}</small></span
-                  >{/if}
-                <span
-                  >{String(countdown.values.hours).padStart(2, "0")}<small
-                    >{translate("tracker.timeUnit.hour")}</small
-                  ></span
-                >
-                <span
-                  >{String(countdown.values.minutes).padStart(2, "0")}<small
-                    >{translate("tracker.timeUnit.minute")}</small
-                  ></span
-                >
-                <span
-                  >{String(countdown.values.seconds).padStart(2, "0")}<small
-                    >{translate("tracker.timeUnit.second")}</small
-                  ></span
-                >
-              </span>
-            </span>
-          {/if}
-        </div>
-        <div class="tracker-freshness-action">
-          <div class="tracker-freshness">
-            {#if trackerResult}
-              <span
-                >{interpolate("tracker.loadedAt", {
-                  time: formatTimestamp(trackerResult.loadedAt)
-                })}</span
-              >
-              {#if nextRefreshSeconds !== null}<span aria-live="off"
-                  >{interpolate("tracker.autoRefresh", { seconds: nextRefreshSeconds })}</span
-                >{/if}
-            {:else}
-              <span class="skeleton h-4 w-36" aria-hidden="true"></span>
-            {/if}
+  <h1 id="tracker-title" class="sr-only">{translate("tracker.title")}</h1>
+
+  <header class="tracker-event-header tools-panel rounded-box" aria-live="polite">
+    {#if isMetadataLoading}
+      <span class="tracker-event-banner skeleton" aria-hidden="true"></span>
+      <div class="tracker-event-copy" aria-hidden="true">
+        <span class="skeleton h-6 w-24 rounded-full"></span>
+        <span class="skeleton h-7 w-full max-w-72"></span>
+        <span class="skeleton h-4 w-40"></span>
+      </div>
+    {:else}
+      <span class="tracker-event-banner tools-inset">
+        <EventBanner src={eventBannerUrl} />
+      </span>
+      <div class="tracker-event-copy">
+        <span class:badge-success={isCurrentEvent && phase === "live"} class="badge badge-outline"
+          >{activityLabel}</span
+        >
+        <h2 class="tracker-event-name">
+          {selectedEvent?.name ??
+            (eventKey === null ? translate("tracker.unavailable") : `#${eventKey}`)}
+        </h2>
+        <p class="tracker-event-meta">{eventMeta}</p>
+        {#if isHistoricalEvent || contentSiteEventHref}
+          <div class="tracker-event-links">
+            {#if isHistoricalEvent}<a class="btn btn-sm btn-outline min-h-11" href={trackerPath}
+                ><Icon
+                  icon="mdi:arrow-left"
+                  class="tracker-back-icon"
+                  aria-hidden="true"
+                />{translate("tracker.goToCurrentEvent")}</a
+              >{/if}
+            {#if contentSiteEventHref}<a
+                class="btn btn-sm btn-ghost min-h-11"
+                href={contentSiteEventHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`${translate("tracker.viewEvent")} (${translate("notification.opensInNewWindow")})`}
+                >{translate("tracker.viewEvent")}<Icon
+                  icon="mdi:open-in-new"
+                  aria-hidden="true"
+                /></a
+              >{/if}
           </div>
-          <button
-            class="btn btn-square btn-sm btn-outline touch-target rounded-full tracker-refresh-action"
-            type="button"
-            onclick={refresh}
-            disabled={isRefreshing || isHistoricalEvent}
-            aria-label={isRefreshing
-              ? translate("tracker.refreshing")
-              : translate("tracker.refreshRankings")}
-            title={isRefreshing
-              ? translate("tracker.refreshing")
-              : translate("tracker.refreshRankings")}
-          >
-            <Icon icon={isRefreshing ? "mdi:loading" : "mdi:refresh"} aria-hidden="true" />
-          </button>
+        {/if}
+      </div>
+      {#if countdown}
+        <div class="tracker-countdown">
+          <span class="tracker-countdown-label">{countdownLabel}</span>
+          <span class="tracker-countdown-values" aria-live="off">
+            {#if countdown.values.days > 0}<span
+                >{countdown.values.days}<small>{translate("tracker.timeUnit.day")}</small></span
+              >{/if}
+            <span
+              >{String(countdown.values.hours).padStart(2, "0")}<small
+                >{translate("tracker.timeUnit.hour")}</small
+              ></span
+            >
+            <span
+              >{String(countdown.values.minutes).padStart(2, "0")}<small
+                >{translate("tracker.timeUnit.minute")}</small
+              ></span
+            >
+            <span
+              >{String(countdown.values.seconds).padStart(2, "0")}<small
+                >{translate("tracker.timeUnit.second")}</small
+              ></span
+            >
+          </span>
         </div>
       {/if}
-    </div>
+    {/if}
   </header>
 
   {#if isMetadataLoading}
@@ -1551,28 +1598,69 @@
         aria-label={translate("tracker.loading")}
         aria-busy="true"
       >
-        <div class="tracker-skeleton-heading" aria-hidden="true">
-          <span class="skeleton h-3 w-20"></span><span class="skeleton h-7 w-32"></span>
+        <div class="tracker-skeleton-controls" aria-hidden="true">
+          <span class="skeleton h-11 w-56 rounded-full"></span><span
+            class="skeleton h-11 w-28 rounded-field"
+          ></span><span class="skeleton h-11 w-full max-w-80 rounded-field"></span>
         </div>
         <div class="tracker-skeleton-table" aria-hidden="true">
           {#each getTrackerRankLadder(ladder) as rank (rank)}
             <div class="tracker-skeleton-row">
               <span class="skeleton h-9 w-12"></span><span class="skeleton h-5 w-full max-w-48"
               ></span><span class="skeleton h-5 w-20"></span><span class="skeleton h-5 w-16"
-              ></span><span class="skeleton h-6 w-24 rounded-full"></span>
+              ></span><span class="skeleton h-5 w-16"></span>
             </div>
           {/each}
         </div>
       </div>
     </section>
   {:else}
-    <section class="tracker-control-deck" aria-label={translate("tracker.eventSelection")}>
-      <div class="tracker-event-picker">
+    <section class="tracker-controls" aria-label={translate("tracker.eventSelection")}>
+      <div class="tracker-control-row">
+        <div
+          class="tracker-ladder-switcher"
+          role="group"
+          aria-label={translate("tracker.rankRange")}
+        >
+          <span
+            class:tracker-ladder-indicator-full={ladder === "full"}
+            class="tracker-ladder-indicator"
+            aria-hidden="true"
+          ></span>
+          <button
+            class:btn-primary={ladder === "critical"}
+            class:btn-outline={ladder !== "critical"}
+            class="btn btn-sm min-h-11 rounded-full border-0 tracker-ladder-option"
+            type="button"
+            aria-pressed={ladder === "critical"}
+            onclick={() => (ladder = "critical")}>{translate("tracker.ranks.critical")}</button
+          >
+          <button
+            class:btn-primary={ladder === "full"}
+            class:btn-outline={ladder !== "full"}
+            class="btn btn-sm min-h-11 rounded-full border-0 tracker-ladder-option"
+            type="button"
+            aria-pressed={ladder === "full"}
+            onclick={() => (ladder = "full")}>{translate("tracker.ranks.all")}</button
+          >
+        </div>
+        <label class="tracker-region-control">
+          <span class="sr-only">{translate("settings.region")}</span>
+          <select
+            class="select select-sm min-h-11"
+            value={data.region}
+            onchange={(event) => changeRegion(event.currentTarget.value)}
+          >
+            {#each trackerSupportedRegions as region (region)}
+              <option value={region}>{translate(`region.${region}`)}</option>
+            {/each}
+          </select>
+        </label>
         <div class="tracker-event-combobox">
           <input
             bind:this={eventPickerInput}
             id="tracker-event-picker"
-            class="input input-sm"
+            class="input input-sm min-h-11"
             role="combobox"
             type="text"
             inputmode="search"
@@ -1599,7 +1687,7 @@
           />
           {#if isEventPickerFocused && eventQuery.length > 0}
             <button
-              class="btn btn-ghost btn-xs btn-circle touch-target tracker-event-clear"
+              class="btn btn-ghost btn-xs btn-circle size-11 tracker-event-clear"
               type="button"
               aria-label={translate("tracker.clearEventSearch")}
               title={translate("tracker.clearEventSearch")}
@@ -1646,86 +1734,75 @@
             </ul>
           {/if}
         </div>
-      </div>
-      <div class="tracker-control-row">
-        <div class="tracker-ladder-control">
-          <span class="tracker-control-label">{translate("tracker.rankings")}</span>
-          <div
-            class="tracker-ladder-switcher"
-            role="group"
-            aria-label={translate("tracker.rankRange")}
+        <div class="tracker-freshness" aria-live="polite">
+          <span class="tracker-freshness-text">
+            {#if trackerResult}
+              <span
+                >{interpolate("tracker.loadedAt", {
+                  time: formatTimestamp(trackerResult.loadedAt)
+                })}</span
+              >
+              {#if nextRefreshSeconds !== null}<span aria-live="off"
+                  >{interpolate("tracker.autoRefresh", { seconds: nextRefreshSeconds })}</span
+                >{/if}
+            {:else}
+              <span class="skeleton h-4 w-36" aria-hidden="true"></span>
+            {/if}
+          </span>
+          <button
+            class="btn btn-square btn-sm btn-ghost size-11 rounded-full tracker-refresh-action"
+            type="button"
+            onclick={refresh}
+            disabled={isRefreshing || isHistoricalEvent}
+            aria-label={isRefreshing
+              ? translate("tracker.refreshing")
+              : translate("tracker.refreshRankings")}
+            title={isRefreshing
+              ? translate("tracker.refreshing")
+              : translate("tracker.refreshRankings")}
           >
-            <span
-              class:tracker-ladder-indicator-full={ladder === "full"}
-              class="tracker-ladder-indicator"
-              aria-hidden="true"
-            ></span>
-            <button
-              class:btn-primary={ladder === "critical"}
-              class:btn-outline={ladder !== "critical"}
-              class="btn btn-sm rounded-full border-0 touch-target tracker-ladder-option"
-              type="button"
-              aria-pressed={ladder === "critical"}
-              onclick={() => (ladder = "critical")}>{translate("tracker.ranks.critical")}</button
-            >
-
-            <button
-              class:btn-primary={ladder === "full"}
-              class:btn-outline={ladder !== "full"}
-              class="btn btn-sm rounded-full border-0 touch-target tracker-ladder-option"
-              type="button"
-              aria-pressed={ladder === "full"}
-              onclick={() => (ladder = "full")}>{translate("tracker.ranks.all")}</button
-            >
-          </div>
+            <Icon icon={isRefreshing ? "mdi:loading" : "mdi:refresh"} aria-hidden="true" />
+          </button>
         </div>
-        <div class="tracker-tool-action-region">
-          <div class="tracker-tool-actions">
-            <button
-              class:btn-primary={isTimeTravelActive}
-              class:btn-outline={!isTimeTravelActive}
-              class="btn btn-sm touch-target tracker-history-tool"
-              type="button"
-              aria-expanded={isTimeTravelActive}
-              aria-controls="tracker-time-travel-controls"
-              onclick={toggleTimeTravel}
-            >
-              <Icon icon="mdi:history" class="size-4 shrink-0" aria-hidden="true" />
-              {isTimeTravelActive
-                ? translate("tracker.backToLatestRankings")
-                : translate("tracker.viewPastRankings")}
-            </button>
-            <button
-              bind:this={goalOpenButton}
-              id="tracker-goal-open"
-              class="btn btn-sm btn-outline touch-target"
-              type="button"
-              aria-haspopup="dialog"
-              aria-controls="tracker-goal-dialog"
-              onclick={openGoalCalculator}
-            >
-              <Icon icon="mdi:calculator-variant" class="size-4 shrink-0" aria-hidden="true" />
-              {translate("tracker.openGoalCalculator")}
-            </button>
-            <button
-              class="btn btn-sm btn-outline touch-target"
-              type="button"
-              onclick={shareTracker}
-            >
-              <Icon
-                icon="mdi:share-variant-outline"
-                class="size-4 shrink-0"
-                aria-hidden="true"
-              />{translate("tracker.share")}
-            </button>
-          </div>
-          {#if shareMessage.trim()}
-            <span class="tracker-share-message" role="status" aria-live="polite"
-              >{shareMessage}</span
-            >
-          {/if}
+        <div class="tracker-tool-actions">
+          <button
+            class:btn-primary={isTimeTravelActive}
+            class:btn-ghost={!isTimeTravelActive}
+            class="btn btn-sm min-h-11 tracker-history-tool"
+            type="button"
+            aria-expanded={isTimeTravelActive}
+            aria-controls="tracker-time-travel-controls"
+            onclick={toggleTimeTravel}
+          >
+            <Icon icon="mdi:history" class="size-4 shrink-0" aria-hidden="true" />
+            {isTimeTravelActive
+              ? translate("tracker.backToLatestRankings")
+              : translate("tracker.viewPastRankings")}
+          </button>
+          <button
+            bind:this={goalOpenButton}
+            id="tracker-goal-open"
+            class="btn btn-sm btn-ghost min-h-11"
+            type="button"
+            aria-haspopup="dialog"
+            aria-controls="tracker-goal-dialog"
+            onclick={openGoalCalculator}
+          >
+            <Icon icon="mdi:calculator-variant" class="size-4 shrink-0" aria-hidden="true" />
+            {translate("tracker.openGoalCalculator")}
+          </button>
+          <button class="btn btn-sm btn-ghost min-h-11" type="button" onclick={shareTracker}>
+            <Icon
+              icon="mdi:share-variant-outline"
+              class="size-4 shrink-0"
+              aria-hidden="true"
+            />{translate("tracker.share")}
+          </button>
         </div>
       </div>
+      {#if shareMessage.trim()}
+        <span class="tracker-share-message" role="status" aria-live="polite">{shareMessage}</span>
+      {/if}
       {#if isTimeTravelActive}
         <section
           id="tracker-time-travel-controls"
@@ -1741,7 +1818,7 @@
                 <label class="tracker-time-control" for="tracker-activity-day"
                   ><span>{translate("tracker.activityDayLabel")}</span><select
                     id="tracker-activity-day"
-                    class="select select-sm"
+                    class="select select-sm min-h-11"
                     value={selectedTimePointGroup?.id ?? ""}
                     onchange={(event) => selectTimePointGroup(Number(event.currentTarget.value))}
                   >
@@ -1756,7 +1833,7 @@
 
                   <select
                     id="tracker-saved-time"
-                    class="select select-sm"
+                    class="select select-sm min-h-11"
                     value={selectedTimePoint ?? ""}
                     onchange={(event) => {
                       const point = selectedTimePointGroup?.points.find(
@@ -1804,7 +1881,7 @@
     {#if snapshotTimestamp}<div class="tracker-snapshot-banner">
         <span
           >{interpolate("tracker.snapshotAt", { time: formatTimestamp(snapshotTimestamp) })}</span
-        ><button class="btn btn-sm btn-outline touch-target" type="button" onclick={returnToLatest}
+        ><button class="btn btn-sm btn-outline min-h-11" type="button" onclick={returnToLatest}
           >{translate("tracker.backToLatestRankings")}</button
         >
       </div>{/if}
@@ -1823,36 +1900,7 @@
     </div>
 
     <section class="tracker-ranking-workspace" aria-labelledby="tracker-results-title">
-      <div class="tracker-workspace-heading">
-        <div>
-          {#if isWorldBloom}<p class="tracker-kicker tracker-world-bloom-kicker">
-              {translate("tracker.worldBloom")}
-            </p>{/if}
-          <h2 id="tracker-results-title">{translate("tracker.rankings")}</h2>
-        </div>
-        {#if isHistoricalEvent || contentSiteEventHref}
-          <div class="flex flex-wrap items-center gap-2">
-            {#if isHistoricalEvent}<a class="btn btn-sm btn-outline touch-target" href={trackerPath}
-                ><Icon
-                  icon="mdi:arrow-left"
-                  class="tracker-back-icon"
-                  aria-hidden="true"
-                />{translate("tracker.goToCurrentEvent")}</a
-              >{/if}
-            {#if contentSiteEventHref}<a
-                class="btn btn-sm btn-outline touch-target"
-                href={contentSiteEventHref}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={`${translate("tracker.viewEvent")} (${translate("notification.opensInNewWindow")})`}
-                >{translate("tracker.viewEvent")}<Icon
-                  icon="mdi:open-in-new"
-                  aria-hidden="true"
-                /></a
-              >{/if}
-          </div>
-        {/if}
-      </div>
+      <h2 id="tracker-results-title" class="sr-only">{translate("tracker.rankings")}</h2>
       {#if isWorldBloom}<div class="tracker-ranking-tabs-shell">
           <div class="tracker-ranking-tabs-scroll">
             <div
@@ -1871,7 +1919,7 @@
                   id="tracker-event-ranking-tab"
                   class:btn-primary={selectedRankingTab === "event"}
                   class:btn-outline={selectedRankingTab !== "event"}
-                  class="btn btn-sm shrink-0 rounded-full touch-target tracker-ladder-option"
+                  class="btn btn-sm min-h-11 shrink-0 rounded-full tracker-ladder-option"
                   type="button"
                   role="tab"
                   aria-selected={selectedRankingTab === "event"}
@@ -1888,7 +1936,7 @@
                     class:btn-primary={selectedRankingTab === chapter.chapter.id}
                     class:btn-outline={selectedRankingTab !== chapter.chapter.id}
                     class:tracker-current-tab={isCurrent}
-                    class="btn btn-sm shrink-0 rounded-full touch-target tracker-ladder-option"
+                    class="btn btn-sm min-h-11 shrink-0 rounded-full tracker-ladder-option"
                     type="button"
                     role="tab"
                     aria-selected={selectedRankingTab === chapter.chapter.id}
@@ -1966,27 +2014,12 @@
             aria-label={translate("tracker.loading")}
             aria-busy="true"
           >
-            <div class="tracker-skeleton-heading" aria-hidden="true">
-              <span class="skeleton h-3 w-20"></span><span class="skeleton h-7 w-32"></span>
-            </div>
             <div class="tracker-skeleton-table" aria-hidden="true">
               {#each getTrackerRankLadder(ladder) as rank (rank)}
                 <div class="tracker-skeleton-row">
                   <span class="skeleton h-9 w-12"></span><span class="skeleton h-5 w-full max-w-48"
                   ></span><span class="skeleton h-5 w-20"></span><span class="skeleton h-5 w-16"
-                  ></span><span class="skeleton h-6 w-24 rounded-full"></span>
-                </div>
-              {/each}
-            </div>
-            <div class="tracker-skeleton-cards" aria-hidden="true">
-              {#each getTrackerRankLadder(ladder) as rank (rank)}
-                <div class="tracker-skeleton-card">
-                  <div class="tracker-skeleton-card-heading">
-                    <span class="skeleton h-6 w-16"></span><span class="skeleton h-4 w-20"></span>
-                  </div>
-                  <span class="skeleton h-5 w-3/5"></span><span class="skeleton h-4 w-2/5"
-                  ></span><span class="skeleton h-4 w-1/2"></span><span class="skeleton h-4 w-3/5"
-                  ></span>
+                  ></span><span class="skeleton h-5 w-16"></span>
                 </div>
               {/each}
             </div>
@@ -1995,7 +2028,7 @@
           <div class="tracker-ranking-result-message">
             <p role="alert">{translate("tracker.eventIdInvalid")}</p>
 
-            <a class="btn btn-sm btn-outline touch-target" href={trackerPath}>
+            <a class="btn btn-sm btn-outline min-h-11" href={trackerPath}>
               <Icon icon="mdi:arrow-left" class="tracker-back-icon" aria-hidden="true" />
               {translate("tracker.goToCurrentEvent")}
             </a>
@@ -2004,7 +2037,7 @@
           <div class="tracker-ranking-result-message">
             <p role="alert">{translate(rankingErrorKey)}</p>
             <button
-              class="btn btn-sm btn-outline touch-target"
+              class="btn btn-sm btn-outline min-h-11"
               type="button"
               onclick={refresh}
               disabled={isRefreshing}
@@ -2014,7 +2047,7 @@
             </button>
           </div>
         {:else}
-          <div class="tracker-table-wrap">
+          <div class="tracker-table-wrap tools-panel rounded-box">
             {#if rankingLoading}<div class="tracker-ranking-loading" role="status">
                 <span class="loading loading-spinner loading-sm" aria-hidden="true"
                 ></span>{translate("tracker.rankingsLoading")}
@@ -2029,19 +2062,26 @@
                 : undefined}
             >
               <table class="table tracker-table">
-                <thead
-                  ><tr
-                    ><th scope="col">{translate("tracker.rank")}</th><th scope="col"
-                      >{translate("tracker.player")}</th
-                    ><th scope="col">{translate("tracker.score")}</th><th scope="col"
+                <thead>
+                  <tr>
+                    <th scope="col">{translate("tracker.rank")}</th>
+                    <th scope="col">{translate("tracker.player")}</th>
+                    <th scope="col" class="tracker-numeric">{translate("tracker.score")}</th>
+                    <th scope="col" class="tracker-numeric tracker-col-speed"
                       >{translate("tracker.speed")}</th
-                    ><th scope="col">{translate("tracker.degree")}</th><th scope="col"
+                    >
+                    <th scope="col" class="tracker-numeric tracker-col-gap"
+                      >{translate("tracker.gapToAbove")}</th
+                    >
+                    <th scope="col" class="tracker-col-reward">{translate("tracker.degree")}</th>
+                    <th scope="col"
                       ><span class="sr-only">{translate("tracker.viewTrend")}</span></th
-                    ></tr
-                  ></thead
-                >
+                    >
+                  </tr>
+                </thead>
                 <tbody>
-                  {#each activeRankingRows.filter((row) => row.status === "available") as row (row.ladderRank)}
+                  {#each availableRankingRows as row, index (row.ladderRank)}
+                    {@const gap = rankGaps[index]}
                     <tr
                       class="tracker-ranking-row"
                       class:tier-top={rankTier(row.ladderRank) === "top"}
@@ -2055,32 +2095,48 @@
                         ><span class="tracker-rank-number">#{formatNumber(row.ladderRank)}</span
                         ><span class="tracker-tier">{rankTierLabel(row.ladderRank)}</span></th
                       >
-                      <td
-                        ><div class="tracker-player-cell">
+                      <td>
+                        <div class="tracker-player-cell">
                           {@render leaderAvatar(row.ranking?.leaderCard)}<strong
                             class="tracker-player-name"
                             >{row.ranking?.userName ??
                               row.ranking?.userId ??
                               translate("tracker.unavailable")}</strong
                           >
-                        </div></td
+                        </div>
+                        <div class="tracker-inline-reward">
+                          {@render rewardBadge(row.reward)}
+                        </div>
+                      </td>
+                      <td class="tracker-numeric">
+                        <span class="tracker-score">{formatNumber(row.score)}</span>
+                        <span class="tracker-inline-metrics">
+                          <span>{formatSpeed(row.speedPerHour)}</span>
+                          {#if gap}<span
+                              >−{formatNumber(gap.points)}
+                              {interpolate("tracker.gapToRank", { rank: gap.aboveRank })}</span
+                            >{/if}
+                        </span>
+                      </td>
+                      <td class="tracker-numeric tracker-col-speed tracker-speed"
+                        >{formatSpeed(row.speedPerHour)}</td
                       >
-                      <td class="tracker-score">{formatNumber(row.score)}</td><td
-                        class="tracker-speed">{formatSpeed(row.speedPerHour)}</td
-                      ><td
-                        ><div class="grid max-w-48 gap-1">
-                          {@render rewardHonorMedia(row.reward)}
-                          <span
-                            class={hasRewardHonorMedia(row.reward)
-                              ? "sr-only"
-                              : "badge badge-outline badge-sm max-w-48 whitespace-normal wrap-anywhere"}
-                            >{formatRewardRange(row.reward)}</span
+                      <td class="tracker-numeric tracker-col-gap tracker-gap">
+                        {#if gap}
+                          <span>{formatNumber(gap.points)}</span>
+                          <span class="tracker-gap-rank"
+                            >{interpolate("tracker.gapToRank", { rank: gap.aboveRank })}</span
                           >
-                        </div></td
-                      >
+                        {:else}
+                          <span aria-hidden="true">—</span><span class="sr-only"
+                            >{translate("tracker.unavailable")}</span
+                          >
+                        {/if}
+                      </td>
+                      <td class="tracker-col-reward">{@render rewardBadge(row.reward)}</td>
                       <td class="tracker-row-icon"
                         ><button
-                          class="btn btn-ghost btn-sm btn-circle touch-target"
+                          class="btn btn-ghost btn-sm btn-circle size-11"
                           type="button"
                           aria-label={interpolate("tracker.openRankDetailsAndTrend", {
                             rank: row.ladderRank
@@ -2094,38 +2150,6 @@
                 </tbody>
               </table>
             </div>
-          </div>
-          <div class="tracker-ranking-cards">
-            {#each activeRankingRows.filter((row) => row.status === "available") as row (row.ladderRank)}<button
-                class="tracker-ranking-card"
-                class:tier-top={rankTier(row.ladderRank) === "top"}
-                class:tier-elite={rankTier(row.ladderRank) === "elite"}
-                class:tier-high={rankTier(row.ladderRank) === "high"}
-                class:tier-mid={rankTier(row.ladderRank) === "mid"}
-                class:tier-long={rankTier(row.ladderRank) === "long"}
-                type="button"
-                onclick={() => openDetails(row, activeRankingContext)}
-                aria-label={interpolate("tracker.openRankDetailsAndTrend", {
-                  rank: row.ladderRank
-                })}
-                ><div class="tracker-card-heading">
-                  <strong class="tracker-rank-number">#{formatNumber(row.ladderRank)}</strong><span
-                    class="tracker-tier">{rankTierLabel(row.ladderRank)}</span
-                  ><Icon class="tracker-row-icon" icon="mdi:chart-line" aria-hidden="true" />
-                </div>
-                <span class="tracker-player-cell"
-                  >{@render leaderAvatar(row.ranking?.leaderCard)}<span class="tracker-player-name"
-                    >{row.ranking?.userName ??
-                      row.ranking?.userId ??
-                      translate("tracker.unavailable")}</span
-                  ></span
-                ><span>{translate("tracker.score")}: {formatNumber(row.score)}</span><span
-                  >{translate("tracker.speed")}: {formatSpeed(row.speedPerHour)}</span
-                >{#if !hasRewardHonorMedia(row.reward)}<span
-                    >{translate("tracker.degree")}: {formatRewardRange(row.reward)}</span
-                  >{/if}
-                {@render rewardHonorMedia(row.reward)}</button
-              >{/each}
           </div>
         {/if}
       </div>
@@ -2322,7 +2346,7 @@
             : translate("tracker.playerDetails")}
         </h2>
         <button
-          class="btn btn-square btn-sm btn-ghost touch-target"
+          class="btn btn-square btn-sm btn-ghost size-11"
           type="button"
           onclick={closeDetails}
           aria-label={translate("tracker.detailsClose")}
@@ -2435,7 +2459,7 @@
                   {#if profileHonorStatus === "error"}
                     <span role="alert">{translate("tracker.playerTitlesError")}</span>
                     <button
-                      class="btn btn-xs btn-outline touch-target"
+                      class="btn btn-sm btn-outline min-h-11"
                       type="button"
                       onclick={() => loadProfileHonors()}
                     >
@@ -2544,7 +2568,7 @@
           <div class="tracker-graph-message">
             <p role="alert">{translate("tracker.graphError")}</p>
             <button
-              class="btn btn-sm btn-outline touch-target"
+              class="btn btn-sm btn-outline min-h-11"
               type="button"
               onclick={() => openGraph()}
             >
@@ -2576,35 +2600,67 @@
     display: grid;
     gap: 1rem;
   }
-  .tracker-context {
+  /* Event header: banner, identity, countdown at the end side. */
+  .tracker-event-header {
     display: grid;
     min-width: 0;
+    min-height: 7.5rem;
     grid-template-columns: minmax(0, 1fr);
-    align-items: end;
-    gap: 1rem;
-    padding: 1.25rem 0 1rem;
-  }
-  .tracker-title-block h1 {
-    font-size: clamp(1.75rem, 4vw, 2.6rem);
-    font-weight: 800;
-    letter-spacing: -0.04em;
-  }
-  .tracker-status-panel,
-  .tracker-workspace-heading,
-  .tracker-snapshot-banner {
-    display: flex;
-    min-width: 0;
-    flex-wrap: wrap;
     align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem;
+    gap: 1rem;
+    padding: 0.875rem;
   }
-  .tracker-kicker {
-    color: var(--color-primary);
-    font-size: 0.72rem;
+  .tracker-event-banner {
+    display: grid;
+    width: 100%;
+    max-width: 22rem;
+    aspect-ratio: 488 / 208;
+    place-items: center;
+    overflow: hidden;
+    border-radius: var(--radius-field);
+    color: var(--archive-text-muted);
+  }
+  .tracker-event-copy {
+    display: grid;
+    min-width: 0;
+    justify-items: start;
+    gap: 0.375rem;
+  }
+  .tracker-event-name {
+    color: var(--archive-text-strong);
+    font-size: clamp(1.25rem, 2.6vw, 1.5rem);
     font-weight: 800;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+  }
+  .tracker-event-meta {
+    color: var(--archive-text-muted);
+    font-size: 0.82rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .tracker-event-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  @media (min-width: 40rem) {
+    .tracker-event-header {
+      grid-template-columns: 12.5rem minmax(0, 1fr);
+    }
+    .tracker-countdown {
+      grid-column: 1 / -1;
+    }
+  }
+  @media (min-width: 64rem) {
+    .tracker-event-header {
+      grid-template-columns: 12.5rem minmax(0, 1fr) auto;
+      gap: 1.25rem;
+    }
+    .tracker-countdown {
+      grid-column: auto;
+      justify-items: end;
+      text-align: end;
+    }
   }
   .tracker-time-note {
     color: var(--archive-text-muted);
@@ -2633,6 +2689,14 @@
       transition-duration: 1ms;
     }
   }
+  .tracker-snapshot-banner {
+    display: flex;
+    min-width: 0;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
   .tracker-snapshot-status-region {
     position: relative;
     height: 0;
@@ -2658,129 +2722,92 @@
       transition-duration: 1ms;
     }
   }
-  .tracker-status-panel {
-    align-items: center;
-    justify-content: flex-end;
-    gap: 1rem;
-    min-height: 4.75rem;
-    min-width: 0;
-  }
-  .tracker-primary-status,
-  .tracker-freshness-action,
-  .tracker-freshness {
-    display: flex;
-    align-items: center;
-    min-width: 0;
-  }
-  .tracker-status-skeleton {
+  .tracker-countdown {
     display: grid;
-    justify-items: end;
+    gap: 0.25rem;
+    color: var(--archive-text-strong);
+  }
+  .tracker-countdown-values {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.375rem;
+    font-size: 1.5rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+  .tracker-countdown-label {
+    color: var(--archive-text-muted);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .tracker-countdown-values small {
+    margin-inline-start: 0.125rem;
+    color: var(--archive-text-muted);
+    font-family: inherit;
+    font-size: 0.5em;
+    font-weight: 600;
+  }
+  /* Control row: ladder, region, event, freshness, then tool actions. */
+  .tracker-controls {
+    display: grid;
+    min-width: 0;
     gap: 0.5rem;
   }
-  .tracker-primary-status {
-    flex: 1 1 100%;
+  .tracker-control-row {
+    display: flex;
+    min-width: 0;
     flex-wrap: wrap;
-    justify-content: flex-end;
-    gap: 0.75rem;
+    align-items: center;
+    gap: 0.625rem;
   }
-  .tracker-freshness-action {
-    gap: 0.75rem;
+  .tracker-region-control {
+    flex: 0 0 auto;
   }
   .tracker-freshness {
+    display: flex;
+    min-width: 0;
+    flex: 1 1 auto;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.25rem;
+  }
+  .tracker-freshness-text {
+    display: flex;
+    min-width: 0;
     flex-wrap: wrap;
     justify-content: flex-end;
-    gap: 0.25rem 0.75rem;
+    gap: 0 0.5rem;
     color: var(--archive-text-muted);
     font-size: 0.78rem;
+    font-variant-numeric: tabular-nums;
     text-align: end;
   }
   .tracker-refresh-action {
     flex: none;
   }
-  .tracker-countdown,
-  .tracker-countdown-values {
-    display: inline-flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 0.25rem;
-  }
-  .tracker-countdown {
-    color: var(--color-primary);
-    font-weight: 700;
-  }
-  .tracker-countdown-label {
-    font-size: 0.68rem;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-  }
-  .tracker-countdown-values {
-    font-variant-numeric: tabular-nums;
-  }
-  .tracker-countdown-values small {
-    margin-inline-start: 0;
-    font-family: inherit;
-    font-size: 0.65em;
-  }
-  .tracker-control-deck {
-    display: grid;
-    min-width: 0;
-    gap: 0.75rem;
-    border: 1px solid var(--archive-border-subtle);
-    border-radius: var(--radius-box);
-    background: var(--archive-surface-default);
-    padding: 1rem;
-  }
-  .tracker-event-picker,
-  .tracker-control-row {
-    display: flex;
-    min-width: 0;
-    flex-wrap: wrap;
-    align-items: end;
-    justify-content: space-between;
-    gap: 1rem;
-  }
-  .tracker-event-picker {
-    min-width: 0;
-  }
-  .tracker-control-row {
-    align-items: stretch;
-    border-top: 1px solid var(--archive-border-subtle);
-    padding-top: 0.75rem;
-  }
-  .tracker-ladder-control {
-    display: flex;
-    min-width: 0;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.75rem;
-  }
-  .tracker-tool-action-region {
-    position: relative;
-    min-width: 0;
-    margin-inline-start: auto;
-  }
   .tracker-tool-actions {
     display: flex;
-    margin-inline-start: auto;
     min-width: 0;
     flex-wrap: wrap;
     align-items: center;
-    justify-content: flex-end;
-    gap: 0.5rem;
+    gap: 0.25rem;
   }
-  @media (min-width: 48rem) {
-    .tracker-control-row {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) auto;
-      align-items: center;
+  @media (max-width: 47.999rem) {
+    .tracker-ladder-switcher,
+    .tracker-region-control,
+    .tracker-region-control select,
+    .tracker-event-combobox {
+      width: 100%;
     }
-    .tracker-ladder-control {
-      grid-column: 1;
+    .tracker-freshness {
+      justify-content: space-between;
     }
-    .tracker-tool-action-region {
-      grid-column: 2;
-      justify-self: end;
-      align-self: center;
+    .tracker-freshness-text {
+      justify-content: flex-start;
+      text-align: start;
     }
   }
   .tracker-share-message {
@@ -2788,7 +2815,6 @@
     max-width: 100%;
     min-height: 2.75rem;
     align-items: center;
-    margin-block-start: 0.5rem;
     margin-inline-start: auto;
     justify-content: flex-end;
     color: color-mix(in srgb, var(--color-success) 78%, var(--color-base-content));
@@ -2852,20 +2878,6 @@
   .tracker-goal-result-grid dd {
     margin: 0.25rem 0 0;
     overflow-wrap: anywhere;
-  }
-  @media (max-width: 47.999rem), (pointer: coarse) {
-    .tracker-control-row {
-      display: flex;
-      align-items: stretch;
-    }
-    .tracker-tool-action-region {
-      width: 100%;
-      margin-inline-start: 0;
-    }
-    .tracker-tool-actions {
-      width: 100%;
-      margin-inline-start: 0;
-    }
   }
   .tracker-goal-dialog-box {
     display: grid;
@@ -2967,18 +2979,11 @@
       transition-duration: 1ms;
     }
   }
-  .tracker-control-label {
-    display: block;
-    color: var(--archive-text-muted);
-    font-size: 0.72rem;
-    font-weight: 750;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-  }
   .tracker-event-combobox {
     position: relative;
     min-width: 0;
-    width: min(100%, 38rem);
+    flex: 1 1 16rem;
+    max-width: 26rem;
   }
   .tracker-event-combobox > input {
     width: 100%;
@@ -2987,8 +2992,8 @@
   }
   .tracker-event-clear {
     position: absolute;
-    top: 0.25rem;
-    inset-inline-end: 0.25rem;
+    top: 0;
+    inset-inline-end: 0;
   }
   .tracker-event-suggestions {
     position: absolute;
@@ -3052,11 +3057,7 @@
   .tracker-ranking-workspace {
     display: grid;
     min-width: 0;
-    gap: 1rem;
-    border: 1px solid color-mix(in srgb, var(--color-primary) 30%, var(--archive-border-subtle));
-    border-radius: var(--radius-box);
-    background: var(--archive-surface-default);
-    padding: clamp(1rem, 2.5vw, 1.5rem);
+    gap: 0.75rem;
   }
   .tracker-ranking-skeleton {
     display: grid;
@@ -3085,9 +3086,10 @@
   :global([dir="rtl"] .tracker-back-icon) {
     scale: -1 1;
   }
-  .tracker-skeleton-heading {
-    display: grid;
-    gap: 0.5rem;
+  .tracker-skeleton-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.625rem;
   }
   .tracker-skeleton-table {
     display: grid;
@@ -3098,7 +3100,7 @@
   }
   .tracker-skeleton-row {
     display: grid;
-    grid-template-columns: 3.5rem minmax(8rem, 1.5fr) 5rem 4rem 7rem;
+    grid-template-columns: 4.5rem minmax(8rem, 1.6fr) 6rem 6rem 6rem;
     align-items: center;
     gap: 1rem;
     min-height: 4.2rem;
@@ -3108,40 +3110,72 @@
   .tracker-skeleton-row:last-child {
     border-bottom: 0;
   }
-  .tracker-skeleton-cards {
-    display: none;
-  }
-  .tracker-skeleton-card {
-    display: grid;
-    gap: 0.5rem;
-    padding: 1rem;
-    border: 1px solid var(--archive-border-subtle);
-    border-radius: var(--radius-box);
-    background: var(--archive-surface-default);
-  }
-  .tracker-skeleton-card-heading {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-  }
-  .tracker-workspace-heading h2 {
-    font-size: 1.35rem;
-    font-weight: 800;
-  }
   .tracker-table-wrap {
     position: relative;
     overflow-x: auto;
-    border: 1px solid var(--archive-border-subtle);
-    border-radius: var(--radius-box);
-    background: var(--archive-surface-sunken);
-    box-shadow: inset 0 1px color-mix(in srgb, var(--color-base-content) 4%, transparent);
-  }
-  .tracker-table {
-    min-width: 48rem;
+    container-type: inline-size;
   }
   .tracker-table th,
   .tracker-table td {
     vertical-align: middle;
+  }
+  .tracker-table thead th {
+    background: var(--archive-surface-sunken);
+    color: var(--archive-text-muted);
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+  .tracker-numeric {
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+  }
+  .tracker-gap,
+  .tracker-speed {
+    color: var(--archive-text-muted);
+    font-size: 0.82rem;
+  }
+  .tracker-gap span,
+  .tracker-inline-metrics span {
+    display: block;
+  }
+  .tracker-gap-rank {
+    font-size: 0.7rem;
+  }
+  .tracker-inline-metrics {
+    display: none;
+    margin-top: 0.125rem;
+    color: var(--archive-text-muted);
+    font-size: 0.72rem;
+    font-weight: 500;
+  }
+  .tracker-inline-reward {
+    display: block;
+    margin-top: 0.375rem;
+  }
+  .tracker-col-reward {
+    display: none;
+  }
+  /* Stacked rows on narrow tables: speed and gap move under the score. */
+  @container (width < 40rem) {
+    .tracker-col-speed,
+    .tracker-col-gap {
+      display: none;
+    }
+    .tracker-inline-metrics {
+      display: block;
+    }
+    .tracker-table :is(th, td) {
+      padding-inline: 0.5rem;
+    }
+  }
+  /* Wide tables give the reward its own column. */
+  @container (width >= 64rem) {
+    .tracker-col-reward {
+      display: table-cell;
+    }
+    .tracker-inline-reward {
+      display: none;
+    }
   }
   .tracker-table th:first-child,
   .tracker-table td:first-child {
@@ -3163,6 +3197,9 @@
   .tracker-score {
     font-variant-numeric: tabular-nums;
     font-weight: 800;
+  }
+  .tracker-rank-number {
+    font-size: 1.05rem;
   }
   .tracker-tier {
     display: block;
@@ -3260,14 +3297,6 @@
     border-radius: 0.5rem;
     background: var(--archive-surface-sunken);
   }
-  .tracker-speed {
-    color: var(--archive-text-muted);
-    font-variant-numeric: tabular-nums;
-    font-size: 0.82rem;
-  }
-  .tracker-ranking-cards {
-    display: none;
-  }
   .tracker-ranking-tabs {
     display: flex;
     gap: 0.25rem;
@@ -3334,28 +3363,6 @@
     align-items: baseline;
     gap: 0.5rem;
     color: var(--color-primary);
-  }
-  .tracker-ranking-card {
-    display: grid;
-    width: 100%;
-    gap: 0.5rem;
-    padding: 1rem;
-    border: 1px solid var(--archive-border-subtle);
-    border-radius: var(--radius-box);
-    background: var(--archive-surface-default);
-    color: inherit;
-    text-align: start;
-  }
-  .tracker-ranking-card:hover,
-  .tracker-ranking-card:focus-visible {
-    border-color: color-mix(in srgb, var(--color-primary) 45%, var(--archive-border-subtle));
-    background: color-mix(in srgb, var(--color-primary) 7%, var(--archive-surface-default));
-  }
-  .tracker-card-heading {
-    display: flex;
-    min-width: 0;
-    align-items: center;
-    gap: 0.5rem;
   }
   .tracker-ranking-loading {
     display: flex;
@@ -3518,45 +3525,8 @@
     }
   }
   @media (max-width: 47.999rem) {
-    .tracker-context,
-    .tracker-event-picker,
-    .tracker-control-row {
-      align-items: stretch;
-    }
-    .tracker-status-panel {
-      align-items: stretch;
-      flex-direction: column;
-      gap: 0.75rem;
-      min-height: 6.25rem;
-    }
-    .tracker-status-skeleton {
-      justify-items: start;
-    }
-    .tracker-primary-status {
-      align-items: flex-start;
-      flex-direction: column;
-      flex-basis: auto;
-      gap: 0.5rem;
-      justify-content: flex-start;
-      width: auto;
-    }
-    .tracker-freshness-action {
-      align-items: flex-end;
-      justify-content: space-between;
-      gap: 0.75rem;
-      border-top: 1px solid var(--archive-border-subtle);
-      padding-top: 0.75rem;
-    }
-    .tracker-freshness {
-      justify-content: flex-start;
-      text-align: start;
-    }
-    .tracker-refresh-action {
-      min-width: 2.75rem;
-      min-height: 2.75rem;
-    }
     .tracker-event-combobox {
-      width: 100%;
+      max-width: none;
     }
     .tracker-time-travel-panel {
       grid-template-columns: 1fr;
@@ -3571,20 +3541,6 @@
     .tracker-time-control {
       min-width: 100%;
     }
-    .tracker-table-wrap {
-      display: none;
-    }
-    .tracker-ranking-skeleton .tracker-skeleton-table {
-      display: none;
-    }
-    .tracker-ranking-skeleton .tracker-skeleton-cards {
-      display: grid;
-      gap: 0.75rem;
-    }
-    .tracker-ranking-cards {
-      display: grid;
-      gap: 0.75rem;
-    }
     .tracker-skeleton-row {
       grid-template-columns: 3.25rem minmax(0, 1fr) 4.5rem;
       gap: 0.75rem;
@@ -3595,27 +3551,6 @@
     }
     .tracker-detail-grid {
       grid-template-columns: 1fr;
-    }
-  }
-  @media (min-width: 48rem) {
-    .tracker-context {
-      grid-template-columns: minmax(0, 1fr) auto;
-      align-items: center;
-    }
-    .tracker-status-panel {
-      display: grid;
-      grid-template-columns: auto auto;
-      align-items: center;
-      gap: 0.75rem 1.25rem;
-    }
-    .tracker-primary-status {
-      grid-column: 1 / -1;
-      grid-row: 1;
-    }
-    .tracker-freshness-action {
-      grid-row: 2;
-      grid-column: 1 / -1;
-      justify-content: flex-end;
     }
   }
   .tracker-time-travel-panel {

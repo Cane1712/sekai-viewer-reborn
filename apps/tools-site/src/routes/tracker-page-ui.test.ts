@@ -50,17 +50,18 @@ describe("tracker page UI contract", () => {
     );
     expect(source).toContain('class="block h-auto! w-full!"');
     expect(source).toMatch(/<HonorDegree[\s\S]*?\sdecorative\s/);
-    expect(source.match(/\{@render rewardHonorMedia\(row.reward\)\}/g)).toHaveLength(2);
+    expect(source.match(/\{@render rewardBadge\(row.reward\)\}/g)).toHaveLength(2);
+    const rewardBadge = getSourceSection(source, "{#snippet rewardBadge", "{/snippet}");
+    expect(rewardBadge).toContain("{@render rewardHonorMedia(reward)}");
     expect(source).toContain("{@render rewardHonorMedia(selectedRow.reward)}");
-    expect(source).toMatch(/hasRewardHonorMedia\(row\.reward\)\s*\?\s*"sr-only"/);
-    expect(source).toContain("{#if !hasRewardHonorMedia(row.reward)}");
+    expect(rewardBadge).toMatch(/hasRewardHonorMedia\(reward\)\s*\?\s*"sr-only"/);
     expect(source).toContain("class:sr-only={hasRewardHonorMedia(selectedRow.reward)}");
     expect(source).toContain('translate("tracker.degreeUnavailable")');
   });
 
   it("shows leader card avatars beside names and the player's titles in details", async () => {
     const source = await readFile(pagePath, "utf8");
-    expect(source.match(/\{@render leaderAvatar\(row\.ranking\?\.leaderCard\)\}/g)).toHaveLength(2);
+    expect(source.match(/\{@render leaderAvatar\(row\.ranking\?\.leaderCard\)\}/g)).toHaveLength(1);
     const avatar = getSourceSection(source, "{#snippet leaderAvatar", "{/snippet}");
     expect(avatar).toContain('getLeaderCardAssetURL("thumbnail"');
     expect(avatar).toContain('alt=""');
@@ -130,17 +131,20 @@ describe("tracker page UI contract", () => {
     ]);
     expect(layoutSource).not.toContain("isTrackerNavigation");
     expect(layoutSource).not.toContain("tracker-navigation");
-    expect(trackerSource).toContain('class="tracker-status-skeleton"');
+    expect(trackerSource).toContain(
+      '<span class="tracker-event-banner skeleton" aria-hidden="true">'
+    );
+    expect(trackerSource).toContain('class="tracker-skeleton-controls"');
     expect(trackerSource).toContain('class="tracker-ranking-skeleton"');
     expect(trackerSource).toContain('class="tracker-skeleton-table"');
     expect(trackerSource).toContain('class="tracker-skeleton-row"');
-    expect(trackerSource).toContain('class="tracker-skeleton-cards"');
-    expect(trackerSource).toContain('class="tracker-skeleton-card"');
+    expect(trackerSource).not.toContain("tracker-skeleton-card");
     expect(trackerSource).toContain('aria-label={translate("tracker.loading")}');
     expect(trackerSource).toContain('aria-busy="true"');
     expect(trackerSource).toContain("getTrackerRankLadder(ladder) as rank");
     expect(trackerSource).toContain("min-height: 28rem;");
     expect(trackerSource).toContain("min-height: 4.75rem;");
+    expect(trackerSource).toContain("min-height: 7.5rem;");
   });
 
   it("uses the tools-site title format and the shared Sekai Viewer brand lockup", async () => {
@@ -155,14 +159,8 @@ describe("tracker page UI contract", () => {
 
     expect(layoutSource).toContain("<title>Sekai Tools</title>");
     expect(homeSource).toContain("<title>Sekai Tools</title>");
-    expect(homeSource).toContain('import { BrandLockup } from "@platform/ui-shell";');
-    expect(homeSource).toContain("<BrandLockup />");
-    expect(homeSource).toContain('<div class="tools-home-lockup"><BrandLockup /></div>');
-    expect(homeSource.indexOf("tools-home-lockup")).toBeLessThan(
-      homeSource.indexOf('class="tools-hero"')
-    );
-    expect(homeSource).not.toContain('class="tools-brand-lockup"');
-    expect(homeSource).not.toContain('src={asset("/favicon.svg")}');
+    expect(homeSource).not.toContain("BrandLockup");
+    expect(homeSource).toContain('{translate("home.title")}</h1>');
     expect(homeSource).toContain("let events = $state<RegionCurrentEvent[] | null>(null);");
     expect(homeSource).toContain("const isEventsLoading = $derived(events === null);");
     expect(homeSource).toContain('role={isEventsLoading ? "status" : undefined}');
@@ -179,28 +177,27 @@ describe("tracker page UI contract", () => {
     expect(homeSource).toContain(
       "const clock = window.setInterval(() => (now = Date.now()), 1_000);"
     );
-    expect(homeSource).toContain('class="event-card event-card-link has-event"');
+    expect(homeSource).toContain('class="home-event-card home-event-link tools-panel rounded-box"');
     expect(homeSource).toContain("href={`/tracker/${result.region}`}");
     expect(homeSource).not.toContain("?eventId=");
     expect(homeSource).toContain(
-      'aria-label={`${regionName(result.region)}: ${result.event.name} — ${translate("home.openRegionalTracker")}`}'
+      "aria-labelledby={`home-event-${result.region}-region home-event-${result.region}-name`}"
     );
-    expect(homeSource).toContain('class="event-banner"');
-    expect(homeSource).toContain('import AssetImage from "@platform/ui-shell/asset-image";');
-    expect(homeSource).toMatch(/<AssetImage\s+src=\{source\}/);
-    expect(homeSource).toContain('class="tracker-link-arrow"');
-    expect(appCssSource).toContain(".event-banner {");
-    expect(appCssSource).toContain("min-height: 6rem;");
-    expect(appCssSource).toContain(".event-banner img {");
-    expect(appCssSource).toContain("height: auto;");
-    expect(appCssSource).toContain("max-height: 6rem;");
-    expect(appCssSource).toContain("object-fit: contain;");
-    expect(appCssSource).toContain("background: transparent");
-    expect(appCssSource).not.toContain("aspect-ratio: 5 / 2;");
-    expect(appCssSource).not.toContain("object-fit: cover;");
+    expect(homeSource).toContain('class="home-event-banner tools-inset"');
+    expect(homeSource).toContain('import EventBanner from "#lib/components/EventBanner.svelte";');
+    expect(homeSource).toContain("<EventBanner src={source} />");
+    // The running event's name is a heading, like the empty and failed cards' messages.
+    expect(homeSource).toMatch(/<h3\s+id=\{`home-event-\$\{result\.region\}-name`\}/g);
+    // The banner keeps the game's 488:208 frame so every region's card lines up.
+    expect(homeSource).toMatch(/\.home-event-banner \{[^}]*aspect-ratio: 488 \/ 208;/);
+    expect(appCssSource).not.toContain(".event-banner");
+    expect(appCssSource).toContain(".tools-panel {");
+    expect(appCssSource).toContain(".tools-inset {");
     expect(trackerSource).toContain('<title>{translate("tracker.title")} | Sekai Tools</title>');
     expect(JSON.parse(trackerMessagesSource)).toMatchObject({ "tracker.title": "Event Tracker" });
-    expect(trackerSource).toContain('<h1 id="tracker-title">{translate("tracker.title")}</h1>');
+    expect(trackerSource).toContain(
+      '<h1 id="tracker-title" class="sr-only">{translate("tracker.title")}</h1>'
+    );
   });
 
   it("keeps real state handling without presenting historical mode as a ranking status", async () => {
@@ -245,7 +242,7 @@ describe("tracker page UI contract", () => {
     );
     expect(source).not.toContain('class="tracker-row-detail-button"');
     expect(source).toContain(
-      '<button\n                          class="btn btn-ghost btn-sm btn-circle touch-target"'
+      '<button\n                          class="btn btn-ghost btn-sm btn-circle size-11"'
     );
     expect(source).not.toContain('tabindex="0" role="button"');
     expect(source).toContain("new AbortController()");
@@ -266,16 +263,16 @@ describe("tracker page UI contract", () => {
     expect(source).toContain('role="tablist"');
     expect(source).toContain('class="tracker-ranking-tabs min-w-max flex-nowrap"');
     expect(source).toContain(
-      'class="btn btn-sm shrink-0 rounded-full touch-target tracker-ladder-option"'
+      'class="btn btn-sm min-h-11 shrink-0 rounded-full tracker-ladder-option"'
     );
     expect(source).not.toContain("tabs-box");
     expect(source).not.toContain("tab-active");
     expect(source).toContain('class="tracker-ranking-tabs-scroll"');
-    expect(source).toContain('class="tracker-kicker tracker-world-bloom-kicker"');
+    // World Link is named in the event header's type label instead of a separate kicker.
+    expect(source).not.toContain("tracker-world-bloom-kicker");
     expect(source).toContain(
-      '{#if isWorldBloom}<p class="tracker-kicker tracker-world-bloom-kicker">'
+      'if (eventType === "world_bloom" || isWorldBloom) return translate("tracker.worldBloom");'
     );
-    expect(source).not.toContain("tracker-world-bloom-kicker-visible");
     expect(source).toContain('class="tracker-ranking-tabs-shell"');
     expect(source).toContain("min-height: 3.25rem;");
     expect(source).toContain('class="tracker-ranking-tabs-loading"');
@@ -289,7 +286,7 @@ describe("tracker page UI contract", () => {
     expect(source).toContain("color: var(--color-primary-content);");
     expect(source).toContain('id="tracker-ranking-panel"');
     expect(source).toContain('class="table tracker-table"');
-    expect(source).toContain('class="tracker-ranking-cards"');
+    expect(source).not.toContain("tracker-ranking-cards");
     expect(source).toContain(
       'selectedRankingTab === "event" || !selectedChapter ? rows : chapterRows'
     );
@@ -383,9 +380,7 @@ describe("tracker page UI contract", () => {
       "const visibleMatchingEvents = $derived(matchingEvents.slice(0, 10));"
     );
     expect(source).toContain("isEventPickerFocused && eventQuery.length > 0");
-    expect(source).toContain(
-      'class="btn btn-ghost btn-xs btn-circle touch-target tracker-event-clear"'
-    );
+    expect(source).toContain('class="btn btn-ghost btn-xs btn-circle size-11 tracker-event-clear"');
     expect(source).toContain('translate("tracker.clearEventSearch")');
     expect(source).toContain("onclick={clearEventSearch}");
     expect(source).toContain('eventQuery = "";');
@@ -408,18 +403,16 @@ describe("tracker page UI contract", () => {
     expect(source).toContain('translate("tracker.refreshing")');
     expect(source).toContain('icon={isRefreshing ? "mdi:loading" : "mdi:refresh"}');
     expect(source).toContain('interpolate("tracker.autoRefresh", { seconds: nextRefreshSeconds })');
-    expect(source).toContain('class="tracker-status-panel" aria-live="polite"');
-    expect(source).toContain('class="tracker-primary-status"');
-    expect(source).toContain('class="tracker-freshness-action"');
-    expect(source).toContain('class="tracker-freshness"');
     expect(source).toContain(
-      'class="btn btn-square btn-sm btn-outline touch-target rounded-full tracker-refresh-action"'
+      '<header class="tracker-event-header tools-panel rounded-box" aria-live="polite">'
     );
-    expect(source).not.toContain("@media (min-width: 48rem) and (max-width: 63.999rem)");
-    expect(source).toContain("@media (min-width: 48rem)");
-    expect(source).toContain(".tracker-status-panel {");
-    expect(source).toContain("min-height: 4.75rem;");
-    expect(source).toContain("min-height: 6.25rem;");
+    expect(source).toContain('class="tracker-freshness" aria-live="polite"');
+    expect(source).toContain('class="tracker-freshness-text"');
+    expect(source).toContain(
+      'class="btn btn-square btn-sm btn-ghost size-11 rounded-full tracker-refresh-action"'
+    );
+    expect(source).not.toContain("tracker-status-panel");
+    expect(source).not.toContain("tracker-primary-status");
     expect(source).not.toContain("border-top: 3px solid var(--color-primary);");
     expect(source).toContain('class="tracker-ladder-switcher"');
     expect(source).toContain('class="tracker-ladder-indicator"');
@@ -577,11 +570,7 @@ describe("tracker page UI contract", () => {
     const toolActionsEnd = source.indexOf("}", toolActionsStart);
     expect(source.slice(toolActionsStart, toolActionsEnd)).toContain("min-width: 0;");
     expect(source.slice(toolActionsStart, toolActionsEnd)).toContain("flex-wrap: wrap;");
-    expect(source).toContain("@media (min-width: 48rem)");
-    expect(source).toContain("grid-template-columns: minmax(0, 1fr) auto;");
-    expect(source).toContain(
-      ".tracker-tool-action-region {\n      grid-column: 2;\n      justify-self: end;"
-    );
+    expect(source).not.toContain("tracker-tool-action-region");
     expect(source).toContain(".tracker-share-message {");
     expect(source).not.toContain(".tracker-tool-actions .btn {");
     expect(source).not.toContain(".tracker-tool-actions .btn,");
@@ -907,14 +896,61 @@ describe("tracker page UI contract", () => {
     expect(source).toContain("<RankingHistoryChart");
   });
 
-  it("renders only available rows in desktop tables and mobile cards", async () => {
+  it("renders only available rows in one table that stacks on narrow widths", async () => {
     const source = await readFile(pagePath, "utf8");
-    const availableRowsEach =
-      '{#each activeRankingRows.filter((row) => row.status === "available") as row (row.ladderRank)}';
 
-    expect(source.split(availableRowsEach)).toHaveLength(3);
+    expect(source).toContain('activeRankingRows.filter((row) => row.status === "available")');
+    expect(
+      source.split("{#each availableRankingRows as row, index (row.ladderRank)}")
+    ).toHaveLength(2);
+    expect(source).toContain(
+      "const rankGaps = $derived(getTrackerRankGaps(availableRankingRows));"
+    );
     expect(source).not.toContain('<tr class="tracker-unavailable">');
-    expect(source).not.toContain('<article class="tracker-ranking-card tracker-unavailable">');
+    expect(source).not.toContain("tracker-ranking-card");
+    // The table is the only ranking layout; container queries fold columns into cells.
+    expect(source).toContain("container-type: inline-size;");
+    expect(source).toContain("@container (width < 40rem)");
+    expect(source).toContain("@container (width >= 64rem)");
+    expect(source).toContain('class="tracker-inline-metrics"');
+    expect(source).toContain('class="tracker-inline-reward"');
+    expect(source).toContain('translate("tracker.gapToAbove")');
+    expect(source).toContain('interpolate("tracker.gapToRank", { rank: gap.aboveRank })');
+  });
+
+  it("shows the selected event as a header with banner, type, region, and countdown", async () => {
+    const [source, trackerMessagesSource] = await Promise.all([
+      readFile(pagePath, "utf8"),
+      readFile(trackerMessagesPath, "utf8")
+    ]);
+    const header = getSourceSection(source, '<header class="tracker-event-header', "</header>");
+    expect(header).toContain("<EventBanner src={eventBannerUrl} />");
+    expect(header).toContain('<h2 class="tracker-event-name">');
+    expect(header).toContain('<p class="tracker-event-meta">{eventMeta}</p>');
+    expect(header).toContain('class="tracker-countdown"');
+    expect(header).toContain("tracker.goToCurrentEvent");
+    expect(header).toContain("href={contentSiteEventHref}");
+    expect(source).toContain("getEventBannerAssetURL(selectedEvent.assetBundleName, data.region)");
+    expect(source).toContain("translate(`region.${data.region}`)");
+    expect(JSON.parse(trackerMessagesSource)).toMatchObject({
+      "tracker.eventType.marathon": "Marathon",
+      "tracker.eventType.cheerfulCarnival": "Cheerful Carnival",
+      "tracker.gapToAbove": "Gap to rank above",
+      "tracker.gapToRank": "to #{rank}"
+    });
+    expect(JSON.parse(trackerMessagesSource)).not.toHaveProperty("tracker.currentRegion");
+  });
+
+  it("switches regions from the control row and keeps the deep link", async () => {
+    const source = await readFile(pagePath, "utf8");
+    const controls = getSourceSection(source, '<div class="tracker-control-row">', "</select>");
+    expect(controls).toContain('translate("settings.region")');
+    expect(controls).toContain('class="select select-sm min-h-11"');
+    expect(controls).toContain("onchange={(event) => changeRegion(event.currentTarget.value)}");
+    expect(controls).toContain("{#each trackerSupportedRegions as region (region)}");
+    expect(source).toContain(
+      'void goto(`${resolve("/tracker/[region]", { region })}${window.location.search}`);'
+    );
   });
 
   it("keeps time travel opt-in in an inline panel below the unchanged rankings toolbar", async () => {
@@ -978,7 +1014,7 @@ describe("tracker page UI contract", () => {
     );
     expect(source).toContain('id="tracker-activity-day"');
     expect(source).toContain('id="tracker-saved-time"');
-    expect(source).toContain('class="select select-sm"');
+    expect(source).toContain('class="select select-sm min-h-11"');
     expect(source).not.toContain("select-bordered");
     expect(source).not.toContain('aria-haspopup="listbox"');
     expect(source).not.toContain('class="dropdown tracker-time-control"');
@@ -1029,7 +1065,7 @@ describe("tracker page UI contract", () => {
     expect(source).toContain('translate("tracker.eventRankings")');
     expect(source).toContain('class="tracker-ranking-tabs min-w-max flex-nowrap"');
     expect(source).toContain(
-      'class="btn btn-sm shrink-0 rounded-full touch-target tracker-ladder-option"'
+      'class="btn btn-sm min-h-11 shrink-0 rounded-full tracker-ladder-option"'
     );
     expect(source).toContain("class:btn-primary={selectedRankingTab === chapter.chapter.id}");
     expect(source).toContain("class:btn-outline={selectedRankingTab !== chapter.chapter.id}");
@@ -1059,7 +1095,6 @@ describe("tracker page UI contract", () => {
     expect(source).toContain('class:tier-high={rankTier(row.ladderRank) === "high"}');
     expect(source).toContain('class:tier-mid={rankTier(row.ladderRank) === "mid"}');
     expect(source).toContain('class:tier-long={rankTier(row.ladderRank) === "long"}');
-    expect(source).toContain('class="tracker-ranking-cards"');
     expect(source).toContain('role="tablist"');
     expect(source).toContain('role="tab"');
     expect(source).toContain("aria-selected={selectedRankingTab === chapter.chapter.id}");
@@ -1069,12 +1104,13 @@ describe("tracker page UI contract", () => {
     expect(source).toContain('if (event.key === "End")');
     expect(source).toContain("handleRankingTabKeydown");
     expect(source).not.toContain('icon="mdi:chevron-right"');
-    expect(source.match(/icon="mdi:chart-line"/g)?.length).toBe(2);
+    expect(source.match(/icon="mdi:chart-line"/g)?.length).toBe(1);
     expect(source).toContain("selectedChapterRows = [];");
     expect(source).toContain("chapterRequestToken");
     expect(source).toContain("getTrackerChapterCountdown");
     expect(source).toContain("aggregateAt: selectedEvent?.aggregateAt");
-    expect(source).toContain("formatRewardRange(row.reward)");
+    expect(source).toContain("{@render rewardBadge(row.reward)}");
+    expect(source).toContain("{formatRewardRange(reward)}");
     expect(source).toContain("RankingHistoryChart");
     expect(source).not.toContain('viewBox="0 0 720 250"');
     expect(source).toContain("tracker.graphAriaLabel");
@@ -1128,9 +1164,9 @@ describe("tracker page UI contract", () => {
     expect(actions).toContain("onclick={shareTracker}");
     expect(actions).toContain("aria-expanded={isTimeTravelActive}");
     expect(actions).toContain('aria-controls="tracker-time-travel-controls"');
-    expect(actions.match(/class="btn btn-sm[^"]*touch-target[^"]*"/g)).toHaveLength(3);
+    expect(actions.match(/class="btn btn-sm[^"]*min-h-11[^"]*"/g)).toHaveLength(3);
+    expect(actions).not.toContain("touch-target");
     expect(source).not.toContain(".tracker-tool-actions .btn");
-    expect(source).toContain("@media (max-width: 47.999rem), (pointer: coarse)");
     expect(source).toContain("display: flex;");
   });
 
@@ -1161,7 +1197,7 @@ describe("tracker page UI contract", () => {
     expect(source).toContain('aria-busy="true"');
     const bodyGateStart = source.indexOf("{#if isMetadataLoading}", source.indexOf("</header>"));
     const bodyGateElse = source.indexOf("{:else}", bodyGateStart);
-    const controlDeck = source.indexOf('<section class="tracker-control-deck"');
+    const controlDeck = source.indexOf('<section class="tracker-controls"');
     expect(bodyGateStart).toBeGreaterThan(-1);
     expect(bodyGateElse).toBeGreaterThan(bodyGateStart);
     expect(bodyGateElse).toBeLessThan(controlDeck);
@@ -1169,19 +1205,17 @@ describe("tracker page UI contract", () => {
     expect(source).toContain("{#if trackerResult}");
     expect(source).toContain("trackerResult.loadedAt");
     expect(source).toContain('<span class="skeleton h-4 w-36" aria-hidden="true"></span>');
-    const statusStyleStart = source.indexOf(".tracker-primary-status {");
-    const statusStyleEnd = source.indexOf("}", statusStyleStart);
-    const statusStyle = source.slice(statusStyleStart, statusStyleEnd);
-    expect(statusStyle).toContain("flex: 1 1 100%;");
-    expect(statusStyle).toContain("justify-content: flex-end;");
+    const freshnessStyleStart = source.indexOf(".tracker-freshness {");
+    const freshnessStyle = source.slice(
+      freshnessStyleStart,
+      source.indexOf("}", freshnessStyleStart)
+    );
+    expect(freshnessStyle).toContain("justify-content: flex-end;");
     expect(source).toContain("grid-column: 1 / -1;");
-    expect(source).toContain("flex-basis: auto;");
-    expect(source).toContain("width: auto;");
-    expect(source).not.toContain(".tracker-primary-status > .badge {");
     expect(source).not.toContain("margin-left: auto;");
   });
 
-  it("resolves tracker archive tokens and keeps ranking cards on the panel surface", async () => {
+  it("resolves tracker archive tokens and keeps the ranking table on the panel surface", async () => {
     const [source, appCss, palettesCss] = await Promise.all([
       readFile(pagePath, "utf8"),
       readFile(appCssPath, "utf8"),
@@ -1196,19 +1230,11 @@ describe("tracker page UI contract", () => {
     expect(referencedTokens.length).toBeGreaterThan(0);
     expect(referencedTokens.filter((name) => !declaredTokens.has(name))).toEqual([]);
 
-    const skeletonCardStyles = source.match(/\.tracker-skeleton-card\s*\{([^}]+)\}/)?.[1];
-    const rankingCardStyles = source.match(/\.tracker-ranking-card\s*\{([^}]+)\}/)?.[1];
-    const rankingCardActiveStyles = source.match(
-      /\.tracker-ranking-card:focus-visible\s*\{([^}]+)\}/
-    )?.[1];
     const currentTabStyles = source.match(
       /\.tracker-current-tab:not\(\.btn-primary\)\s*\{([^}]+)\}/
     )?.[1];
-    expect(skeletonCardStyles).toContain("background: var(--archive-surface-default);");
-    expect(rankingCardStyles).toContain("background: var(--archive-surface-default);");
-    expect(rankingCardActiveStyles).toContain(
-      "background: color-mix(in srgb, var(--color-primary) 7%, var(--archive-surface-default));"
-    );
+    expect(source).toContain('<div class="tracker-table-wrap tools-panel rounded-box">');
+    expect(source).toMatch(/\.tracker-table thead th \{[^}]*var\(--archive-surface-sunken\)/);
     expect(currentTabStyles).toContain(
       "background: color-mix(in srgb, var(--color-accent) 12%, var(--archive-surface-default));"
     );

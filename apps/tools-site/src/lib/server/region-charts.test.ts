@@ -8,7 +8,7 @@ vi.mock("@platform/sekai-master-api-sdk", () => ({
 
 import { makeRegionChartKey } from "#lib/music-recommender.js";
 import { clearMetadataCache } from "./metadata-cache";
-import { loadRegionCharts } from "./region-charts";
+import { loadRegionCharts, loadRegionSongs } from "./region-charts";
 
 const song = (id: unknown, difficulties: unknown[]) => ({
   id,
@@ -93,5 +93,35 @@ describe("region chart list", () => {
     await loadRegionCharts("http://api", "kr");
     await loadRegionCharts("http://api", "kr");
     expect(mocks.getMusicsByRegionList).toHaveBeenCalledTimes(2);
+  });
+
+  it("reads titles, jackets, and levels from the same cached list", async () => {
+    mocks.getMusicsByRegionList.mockResolvedValueOnce(
+      page([
+        { ...song(1, ["expert", "master"]), title: " Song One ", assetbundleName: "jacket_s_001" },
+        { id: 2, difficulties: [{ musicDifficulty: "easy", playLevel: "5" }] }
+      ])
+    );
+
+    const charts = await loadRegionCharts("http://api", "tw");
+    const songs = await loadRegionSongs("http://api", "tw");
+
+    expect(charts.status).toBe("available");
+    expect(mocks.getMusicsByRegionList).toHaveBeenCalledTimes(1);
+    expect(songs.status).toBe("available");
+    if (songs.status !== "available") return;
+    expect(songs.songs.get(1)).toEqual({
+      title: "Song One",
+      assetBundleName: "jacket_s_001",
+      levels: { expert: 10, master: 10 }
+    });
+    // A missing title or jacket and a malformed level only leave that detail out.
+    expect(songs.songs.get(2)).toEqual({ title: null, assetBundleName: null, levels: {} });
+  });
+
+  it("has no song details when the list is unavailable", async () => {
+    mocks.getMusicsByRegionList.mockRejectedValueOnce(new Error("network"));
+
+    expect(await loadRegionSongs("http://api", "en")).toEqual({ status: "unavailable" });
   });
 });

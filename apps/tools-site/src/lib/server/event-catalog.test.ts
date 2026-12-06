@@ -33,6 +33,8 @@ describe("tracker event metadata requests", () => {
       data: {
         id: 42,
         name: "Current event",
+        eventType: "marathon",
+        assetbundleName: "event_current_2026",
         startAt: "2026-08-01T00:00:00Z",
         aggregateAt: "2026-08-10T00:00:00Z",
         closedAt: "2026-08-12T00:00:00Z"
@@ -46,7 +48,9 @@ describe("tracker event metadata requests", () => {
         name: "Current event",
         startAt: "2026-08-01T00:00:00Z",
         aggregateAt: "2026-08-10T00:00:00Z",
-        closedAt: "2026-08-12T00:00:00Z"
+        closedAt: "2026-08-12T00:00:00Z",
+        eventType: "marathon",
+        assetBundleName: "event_current_2026"
       }
     });
     expect(mocks.getEventsByRegionCurrent).toHaveBeenCalledWith(
@@ -157,7 +161,7 @@ describe("tracker event metadata requests", () => {
       status: "sdk-error",
       currentStatus: "available",
       selectedStatus: "sdk-error",
-      currentEvent,
+      currentEvent: { ...currentEvent, eventType: null, assetBundleName: null },
       selectedEvent: null
     });
     expect(mocks.getEventsByRegionCurrent).toHaveBeenCalledTimes(1);
