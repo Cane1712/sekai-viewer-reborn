@@ -513,107 +513,99 @@ body {
 }
 
 :root {
-  /* The floating tab capsule keeps its content band separate from the device safe area. */
-  --content-site-quick-nav-height: 4.25rem;
+  /* The floating tab capsule keeps its content band separate from the device safe area.
+     It sits just inside the home-indicator inset (about 18px above the edge on iPhone)
+     instead of on top of it, and 8px above the edge where there is no inset. */
+  --content-site-quick-nav-height: 3.5rem;
   --content-site-quick-nav-gap: 0.75rem;
+  --content-site-quick-nav-bottom: max(0.5rem, calc(env(safe-area-inset-bottom, 0px) - 1rem));
 }
 
 @layer components {
   .content-site-quick-nav {
     position: fixed;
-    inset-inline-start: calc(
-      max(var(--content-site-quick-nav-gap), env(safe-area-inset-left, 0px)) + 1.5rem
-    );
+    inset-inline-start: max(var(--content-site-quick-nav-gap), env(safe-area-inset-left, 0px));
     inset-inline-end: max(var(--content-site-quick-nav-gap), env(safe-area-inset-right, 0px));
-    bottom: calc(var(--content-site-quick-nav-gap) + env(safe-area-inset-bottom, 0px));
+    bottom: var(--content-site-quick-nav-bottom);
     z-index: 40;
-    overflow-x: auto;
-    overflow-y: hidden;
+    height: var(--content-site-quick-nav-height);
+    padding: 0.25rem;
     border: 1px solid var(--archive-border-subtle);
     border-radius: 9999px;
-    background-color: color-mix(in oklab, var(--archive-surface-overlay) 74%, transparent);
+    background-color: color-mix(in oklab, var(--color-base-100) 92%, transparent);
     box-shadow:
       0 5px 16px color-mix(in oklab, var(--color-base-content) 8%, transparent),
       inset 0 1px 0 color-mix(in oklab, var(--archive-text-strong) 12%, transparent);
-    overscroll-behavior-x: contain;
-    scrollbar-width: none;
-    scroll-snap-type: x proximity;
-    -webkit-overflow-scrolling: touch;
   }
 
-  .content-site-quick-nav::-webkit-scrollbar {
-    display: none;
-  }
-
+  /* Every destination shares the width equally, so all items fit without scrolling. */
   .content-site-quick-nav-inner {
     display: flex;
-    width: max-content;
-    min-width: max-content;
-    height: var(--content-site-quick-nav-height);
-    margin-inline: 0;
+    height: 100%;
     align-items: stretch;
-    padding-inline: 0;
   }
 
   .content-site-quick-nav-item {
-    display: inline-flex;
-    flex: 0 0 auto;
+    display: flex;
+    flex: 1 1 0;
     flex-direction: column;
-    min-width: 4rem;
+    min-width: 0;
     min-height: 44px;
-    width: 4rem;
-    max-width: 4rem;
-    height: 100%;
     align-items: center;
     justify-content: center;
-    gap: 0.25rem;
-    padding: 0.125rem 0.25rem 0.0625rem;
-    color: var(--archive-text-muted);
+    gap: 0.125rem;
+    padding-inline: 0.125rem;
+    border-radius: 9999px;
+    color: var(--archive-text-strong);
     font-size: 0.625rem;
     font-weight: 500;
     line-height: 1.1;
     text-align: center;
-    scroll-snap-align: start;
     -webkit-tap-highlight-color: transparent;
-    transition: color 150ms ease-out;
+    transition:
+      color 150ms ease-out,
+      background-color 150ms ease-out;
   }
 
   .content-site-quick-nav-icon {
-    width: 2rem;
-    height: 2rem;
+    width: 1.5rem;
+    height: 1.5rem;
     flex: 0 0 auto;
   }
 
   .content-site-quick-nav-label {
     display: block;
     width: 100%;
-    max-width: 3.5rem;
     overflow: hidden;
     text-overflow: ellipsis;
     text-align: center;
     white-space: nowrap;
   }
 
+  /* The primary hue is mixed toward the strong text role so the label keeps at least
+     4.5:1 against the capsule in every palette, including the light sakura and mint
+     primaries and the unchanged default primary on a dark base. */
   .content-site-quick-nav-item-active {
-    color: var(--color-primary);
+    background-color: color-mix(in oklab, var(--color-primary) 12%, transparent);
+    color: color-mix(in oklab, var(--color-primary) 40%, var(--archive-text-strong));
     font-weight: 600;
   }
 
   .content-site-quick-nav-item:focus-visible {
     outline: 2px solid var(--archive-focus-ring);
-    outline-offset: -3px;
+    outline-offset: -2px;
+    box-shadow: inset 0 0 0 4px var(--archive-focus-offset);
   }
 
   @media (hover: hover) and (pointer: fine) {
-    .content-site-quick-nav-item:hover {
-      color: var(--archive-text-strong);
+    .content-site-quick-nav-item:not(.content-site-quick-nav-item-active):hover {
+      background-color: color-mix(in oklab, var(--color-base-content) 6%, transparent);
     }
   }
 
   .content-site-back-to-top {
     bottom: calc(
-      var(--content-site-quick-nav-height) + var(--content-site-quick-nav-gap) + 1.25rem +
-        env(safe-area-inset-bottom, 0px)
+      var(--content-site-quick-nav-bottom) + var(--content-site-quick-nav-height) + 0.75rem
     );
   }
 
@@ -627,33 +619,79 @@ body {
     }
   }
 
-  /* Same frosted glass as the ui-shell top navigation bar (viewer-shell.svelte). */
+  /* Liquid glass: a translucent vertical fill over a strong blur, a top specular edge,
+     a soft inner glow, a hairline rim (the border), a thin outer outline, and a soft drop
+     shadow. The fill stays opaque enough that labels keep 4.5:1 over black or white
+     artwork; raise the fill rather than lowering text contrast. */
   @supports (backdrop-filter: blur(1px)) {
     .content-site-quick-nav {
-      border-color: color-mix(in oklab, var(--color-base-100) 75%, transparent);
-      background-color: color-mix(in oklab, var(--color-base-100) 62%, transparent);
+      border-color: color-mix(in oklab, var(--color-base-100) 45%, transparent);
+      background: linear-gradient(
+        to bottom,
+        color-mix(in oklab, var(--color-base-100) 62%, transparent),
+        color-mix(in oklab, var(--color-base-100) 54%, transparent)
+      );
       box-shadow:
-        inset 0 1px 0 color-mix(in oklab, var(--color-base-100) 90%, transparent),
-        inset 0 -1px 0 color-mix(in oklab, var(--color-base-content) 6%, transparent),
-        0 0 0 1px color-mix(in oklab, var(--color-base-content) 8%, transparent),
-        0 6px 20px color-mix(in oklab, var(--color-base-content) 9%, transparent);
-      backdrop-filter: blur(16px) saturate(160%);
-      -webkit-backdrop-filter: blur(16px) saturate(160%);
+        inset 0 1px 0 color-mix(in oklab, var(--color-base-100) 85%, transparent),
+        inset 0 -1px 0 color-mix(in oklab, var(--color-base-100) 25%, transparent),
+        inset 0 10px 14px -10px color-mix(in oklab, var(--color-base-100) 55%, transparent),
+        0 0 0 0.5px color-mix(in oklab, var(--color-base-content) 12%, transparent),
+        0 8px 24px color-mix(in oklab, var(--color-base-content) 16%, transparent);
+      backdrop-filter: blur(22px) saturate(190%) brightness(1.06);
+      -webkit-backdrop-filter: blur(22px) saturate(190%) brightness(1.06);
     }
 
+    .content-site-quick-nav-item-active {
+      background: linear-gradient(
+        to bottom,
+        color-mix(in oklab, var(--color-base-100) 92%, transparent),
+        color-mix(in oklab, var(--color-base-100) 74%, transparent)
+      );
+      box-shadow:
+        inset 0 1px 0 var(--color-base-100),
+        inset 0 0 0 1px color-mix(in oklab, var(--color-base-100) 60%, transparent),
+        0 2px 8px color-mix(in oklab, var(--color-primary) 18%, transparent);
+    }
+
+    /* On a dark base the rim and highlight come from the light foreground instead. */
     :root.dark .content-site-quick-nav {
-      border-color: color-mix(in oklab, var(--color-base-content) 16%, transparent);
+      border-color: color-mix(in oklab, var(--color-base-content) 10%, transparent);
+      background: linear-gradient(
+        to bottom,
+        color-mix(in oklab, var(--color-base-100) 72%, transparent),
+        color-mix(in oklab, var(--color-base-100) 66%, transparent)
+      );
       box-shadow:
-        inset 0 1px 0 color-mix(in oklab, var(--color-base-content) 18%, transparent),
-        inset 0 -1px 0 color-mix(in oklab, var(--color-base-100) 40%, transparent),
-        0 0 0 1px color-mix(in oklab, var(--color-base-100) 50%, transparent),
-        0 6px 20px color-mix(in oklab, var(--color-base-300) 70%, transparent);
+        inset 0 1px 0 color-mix(in oklab, var(--color-base-content) 32%, transparent),
+        inset 0 -1px 0 color-mix(in oklab, var(--color-base-content) 6%, transparent),
+        inset 0 10px 14px -10px color-mix(in oklab, var(--color-base-content) 22%, transparent),
+        0 0 0 0.5px color-mix(in oklab, var(--color-base-300) 80%, transparent),
+        0 8px 24px color-mix(in oklab, var(--color-base-300) 75%, transparent);
     }
-  }
 
-  @supports not (backdrop-filter: blur(1px)) {
-    .content-site-quick-nav {
-      background-color: color-mix(in oklab, var(--archive-surface-overlay) 88%, transparent);
+    :root.dark .content-site-quick-nav-item-active {
+      background: linear-gradient(
+        to bottom,
+        color-mix(
+          in oklab,
+          color-mix(in oklab, var(--color-primary) 35%, var(--color-base-100)) 85%,
+          transparent
+        ),
+        color-mix(
+          in oklab,
+          color-mix(in oklab, var(--color-primary) 35%, var(--color-base-100)) 75%,
+          transparent
+        )
+      );
+      box-shadow:
+        inset 0 1px 0 color-mix(in oklab, var(--color-base-content) 35%, transparent),
+        inset 0 0 0 1px color-mix(in oklab, var(--color-base-content) 12%, transparent),
+        0 2px 10px color-mix(in oklab, var(--color-primary) 35%, transparent);
+    }
+
+    /* Keep the focus halo over the dark capsule's own shadows. */
+    :root.dark .content-site-quick-nav-item:focus-visible {
+      box-shadow: inset 0 0 0 4px var(--archive-focus-offset);
     }
   }
 
@@ -661,19 +699,41 @@ body {
     transition: none;
   }
 
-  :root[data-low-motion] .content-site-quick-nav {
-    background-color: color-mix(in oklab, var(--color-base-100) 92%, transparent);
+  :root[data-low-motion] .content-site-quick-nav,
+  :root.dark[data-low-motion] .content-site-quick-nav {
+    background: color-mix(in oklab, var(--color-base-100) 92%, transparent);
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
     box-shadow: none;
   }
 
-  @media (prefers-reduced-motion: reduce) {
+  /* Over the opaque fill the active capsule falls back to the flat primary tint. */
+  :root[data-low-motion] .content-site-quick-nav-item-active,
+  :root.dark[data-low-motion] .content-site-quick-nav-item-active {
+    background: color-mix(in oklab, var(--color-primary) 12%, transparent);
+  }
+
+  :root[data-low-motion] .content-site-quick-nav-item-active:not(:focus-visible),
+  :root.dark[data-low-motion] .content-site-quick-nav-item-active:not(:focus-visible) {
+    box-shadow: none;
+  }
+
+  @media (prefers-reduced-motion: reduce), (prefers-reduced-transparency: reduce) {
     .content-site-quick-nav,
     :root.dark .content-site-quick-nav {
-      background-color: color-mix(in oklab, var(--color-base-100) 92%, transparent);
+      background: color-mix(in oklab, var(--color-base-100) 92%, transparent);
       backdrop-filter: none;
       -webkit-backdrop-filter: none;
+      box-shadow: none;
+    }
+
+    .content-site-quick-nav-item-active,
+    :root.dark .content-site-quick-nav-item-active {
+      background: color-mix(in oklab, var(--color-primary) 12%, transparent);
+    }
+
+    .content-site-quick-nav-item-active:not(:focus-visible),
+    :root.dark .content-site-quick-nav-item-active:not(:focus-visible) {
       box-shadow: none;
     }
 
@@ -681,13 +741,29 @@ body {
       transition: none;
     }
   }
+
+  /* Forced colors drop fills and shadows; keep the bar edge and mark the current page
+     with a system-colored outline that does not rely on the primary hue. */
+  @media (forced-colors: active) {
+    .content-site-quick-nav {
+      border-color: CanvasText;
+    }
+
+    .content-site-quick-nav-item-active {
+      outline: 1px solid CanvasText;
+      outline-offset: -2px;
+    }
+
+    .content-site-quick-nav-item:focus-visible {
+      outline: 2px solid Highlight;
+    }
+  }
 }
 
 @media (max-width: 63.999rem) {
   .viewer-shell-main-with-bottom-navigation {
     padding-bottom: calc(
-      2rem + var(--content-site-quick-nav-height) + var(--content-site-quick-nav-gap) +
-        env(safe-area-inset-bottom, 0px)
+      2rem + var(--content-site-quick-nav-height) + var(--content-site-quick-nav-bottom)
     );
   }
 }

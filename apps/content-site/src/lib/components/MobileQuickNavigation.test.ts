@@ -27,6 +27,16 @@ describe("MobileQuickNavigation", () => {
     expect(screen.getAllByRole("link")).toHaveLength(6);
     expect(screen.getByRole("link", { name: "Cards" }).getAttribute("aria-current")).toBe("page");
     expect(screen.getByRole("link", { name: "Home" }).getAttribute("aria-current")).toBeNull();
+    expect(
+      screen
+        .getByRole("link", { name: "Cards" })
+        .classList.contains("content-site-quick-nav-item-active")
+    ).toBe(true);
+    expect(
+      screen
+        .getByRole("link", { name: "Home" })
+        .classList.contains("content-site-quick-nav-item-active")
+    ).toBe(false);
     expect(screen.getByRole("link", { name: "Gachas" }).getAttribute("href")).toBe("/gachas/jp");
     expect(screen.getByRole("link", { name: "Virtual Lives" }).getAttribute("href")).toBe(
       "/virtual-lives/jp"
