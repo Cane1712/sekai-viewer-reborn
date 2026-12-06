@@ -139,6 +139,7 @@ export default defineConfig({
         "src/lib/onboarding.ts",
         "src/lib/filter-onboarding.ts",
         "src/lib/site-updates.ts",
+        "src/lib/site-version-label.ts",
         "src/lib/components/mission/catalogue-groups.ts",
         "src/lib/components/shared/title-preview-labels.ts",
         "src/lib/domain/honor.ts",

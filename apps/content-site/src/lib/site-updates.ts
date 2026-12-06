@@ -116,7 +116,9 @@ const RELEASE_0_5_0: SiteUpdate = {
     "updates.release.0.5.0.change.songs",
     "updates.release.0.5.0.change.cards",
     "updates.release.0.5.0.change.news",
-    "updates.release.0.5.0.change.stamps"
+    "updates.release.0.5.0.change.stamps",
+    "updates.release.0.5.0.change.support",
+    "updates.release.0.5.0.change.updates"
   ]
 };
 

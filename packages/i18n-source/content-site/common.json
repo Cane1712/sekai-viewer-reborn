@@ -214,6 +214,8 @@
   "typeLabel": "Type",
   "unitLabel": "Unit",
   "updates.backToHome": "Back to home",
+  "updates.current": "Current",
+  "updates.currentVersion": "Current version {version}",
   "updates.deployment.dismissLabel": "Dismiss new version notice",
   "updates.deployment.message": "Reload the page to start using it. Anything in progress on this page, such as a download, will stop.",
   "updates.deployment.reloadLabel": "Reload",
@@ -281,8 +283,10 @@
   "updates.release.0.5.0.change.quickNav": "The bottom navigation bar on phones is slimmer, sits closer to the screen edge, and shows every section without scrolling.",
   "updates.release.0.5.0.change.songs": "Song tiles are more compact with each difficulty level in its colour, and each song page opens with its jacket, title, and credits above the player, with the difficulties beside the song info.",
   "updates.release.0.5.0.change.stamps": "Stamps have category tabs, show their text under each image, and filter by source and by character from a row of character chips, with the number of matching stamps under the title.",
-  "updates.release.0.5.0.summary": "A redesigned home page that puts the current event first, a slimmer navigation bar on phones, and a shorter getting-started tour.",
-  "updates.release.0.5.0.title": "New home page, navigation bar, and tour",
+  "updates.release.0.5.0.change.support": "The Support page puts the donation options beside the other ways to help, and each link says what it is for.",
+  "updates.release.0.5.0.change.updates": "The update log is a timeline with each version beside its notes, shows the version you are using under the title, and marks its notes as current.",
+  "updates.release.0.5.0.summary": "A new design across the site, from the home page and navigation to the catalogue and detail pages.",
+  "updates.release.0.5.0.title": "Site-wide design refresh",
   "updates.title": "Update log",
   "updates.versionLabel": "Version"
 }
