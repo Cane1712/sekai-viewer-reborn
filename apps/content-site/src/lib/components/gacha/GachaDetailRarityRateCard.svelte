@@ -172,42 +172,44 @@
         {noRatesLabel}
       </div>
     {:else}
-      <!-- Single stacked bar — all rates sum to 100% -->
-      <div class="content-card-inset rounded-xl p-3 sm:px-4">
-        <div class="flex h-2 overflow-hidden rounded-full bg-base-content/10">
-          {#each grouped as group (group.cardRarityType)}
+      <!-- One bar per rarity, each as long as its share of a single pull. -->
+      <ul class="content-card-inset space-y-1 rounded-xl p-3 sm:px-4">
+        {#each grouped as group (group.cardRarityType)}
+          <li title={getGroupTooltip(group)}>
             <div
-              class={`h-full transition-[width] duration-300 ease-out ${getBarColor(group.cardRarityType)}`}
-              style="width: {Math.max(group.totalRate, 0.3)}%"
-              title={getGroupTooltip(group)}
-            ></div>
-          {/each}
-        </div>
-
-        <!-- Legend rows -->
-        <div class="mt-3 space-y-1.5">
-          {#each grouped as group (group.cardRarityType)}
-            <div class="flex items-center gap-2 text-sm">
-              <span
-                class={`inline-block size-2 shrink-0 rounded-full ${getDotColor(group.cardRarityType)}`}
-              ></span>
-              <span class="font-medium">{getRarityDisplay(group.cardRarityType)}</span>
-              <span class="ml-auto font-mono tabular-nums">{formatRate(group.totalRate)}</span>
+              class="grid grid-cols-[minmax(0,7rem)_minmax(0,1fr)_auto] items-center gap-3 py-1 text-sm"
+            >
+              <span class="flex min-w-0 items-center gap-1.5 font-semibold">
+                <span
+                  class={`inline-block size-2 shrink-0 rounded-full ${getDotColor(group.cardRarityType)}`}
+                  aria-hidden="true"
+                ></span>
+                <span class="truncate">{getRarityDisplay(group.cardRarityType)}</span>
+              </span>
+              <span class="h-2 overflow-hidden rounded-full bg-base-content/10" aria-hidden="true">
+                <span
+                  class={`block h-full rounded-full transition-[width] duration-300 ease-out motion-reduce:transition-none in-data-low-motion:transition-none ${getBarColor(group.cardRarityType)}`}
+                  style:width={`${Math.min(100, Math.max(group.totalRate, 0.5))}%`}
+                ></span>
+              </span>
+              <span class="text-end font-mono font-semibold tabular-nums"
+                >{formatRate(group.totalRate)}</span
+              >
             </div>
 
             {#if group.segments.length > 1}
-              <div class="ml-4 flex flex-wrap gap-x-3 gap-y-0.5">
+              <div class="ms-4 flex flex-wrap gap-x-3 gap-y-0.5 pb-1">
                 {#each group.segments as seg (seg.lotteryType)}
-                  <span class="flex items-center gap-1 text-xs opacity-50">
+                  <span class="flex items-center gap-1 text-xs opacity-60">
                     <span class="inline-block size-1.5 rounded-full bg-base-content/30"></span>
                     {getLotteryTypeDisplay(seg.lotteryType)}: {formatRate(seg.rate)}
                   </span>
                 {/each}
               </div>
             {/if}
-          {/each}
-        </div>
-      </div>
+          </li>
+        {/each}
+      </ul>
     {/if}
     <GachaProbabilityDetailsDialog
       {region}

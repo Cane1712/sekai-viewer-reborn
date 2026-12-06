@@ -117,6 +117,7 @@ export default defineConfig({
         "src/lib/domain/mysekai.ts",
         "src/lib/domain/current-event-stage.ts",
         "src/lib/domain/home-latest.ts",
+        "src/lib/domain/gacha-schedule.ts",
         "src/lib/components/card/card-presentation.ts",
         "src/lib/domain/stamp.ts",
         "src/lib/domain/comic.ts",

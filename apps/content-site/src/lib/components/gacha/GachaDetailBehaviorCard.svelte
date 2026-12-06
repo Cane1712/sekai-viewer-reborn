@@ -206,7 +206,7 @@
         {noBehaviorsLabel}
       </div>
     {:else}
-      <div class="grid gap-2.5 lg:grid-cols-2">
+      <div class="grid gap-2.5">
         {#each groupedBehaviors() as group (group.key)}
           <div class="content-card-inset rounded-xl p-3 sm:px-4">
             <div class="flex items-center justify-between gap-2">

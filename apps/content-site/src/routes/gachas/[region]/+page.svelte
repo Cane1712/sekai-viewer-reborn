@@ -15,7 +15,7 @@
   import { regionLabels, supportedRegions } from "#lib/domain/regions.js";
   import { createI18nTranslator, getLocalI18nMessages } from "#lib/i18n/runtime.js";
   import { getContentDisplaySettings } from "#lib/settings/content-display.js";
-  import { toTimestampMs } from "#lib/time/date-time.js";
+  import { getGachaStatus } from "#lib/domain/gacha-schedule.js";
   import { createPageTitle } from "#lib/page-title.js";
   import type { PageData } from "./$types";
 
@@ -82,27 +82,24 @@
   let listFilterApply = $state(getInitialI18nText("listFilterApply"));
   let gachaListFilterOngoing = $state(getInitialI18nText("gachaListFilterOngoing"));
   let spoilerContentLabel = $state(getInitialI18nText("spoilerContent"));
-  let bannerAltSuffix = $state(getInitialI18nText("bannerAltSuffix"));
   let currentGachaLabel = $state(getInitialI18nText("currentGachaLabel"));
+  let upcomingGachaLabel = $state(getInitialI18nText("gachaStatus.upcoming"));
+  let gachaPermanentLabel = $state(getInitialI18nText("gachaPermanent"));
   const contentDisplaySettings = getContentDisplaySettings();
 
   const currentGachaIds = $derived.by(() => {
     const now = Date.now();
     const ids = new SvelteSet<string>();
     for (const item of items) {
-      const startMs = toTimestampMs(item.startAt);
-      const endMs = toTimestampMs(item.endAt);
-      if (startMs !== null && endMs !== null && startMs <= now && now <= endMs) {
+      if (getGachaStatus(item.startAt, item.endAt, now) === "current") {
         ids.add(item.id);
       }
     }
     return ids;
   });
 
-  const isSpoilerGacha = (item: GachaListItem): boolean => {
-    const startAtMs = toTimestampMs(item.startAt);
-    return startAtMs !== null && startAtMs > Date.now();
-  };
+  const isSpoilerGacha = (item: GachaListItem): boolean =>
+    getGachaStatus(item.startAt, item.endAt) === "upcoming";
 
   const visibleItems = $derived.by(() => {
     const base = contentDisplaySettings.showSpoilerContent
@@ -392,8 +389,9 @@
     listFilterApply = translate("listFilterApply");
     gachaListFilterOngoing = translate("gachaListFilterOngoing");
     spoilerContentLabel = translate("spoilerContent");
-    bannerAltSuffix = translate("bannerAltSuffix");
     currentGachaLabel = translate("currentGachaLabel");
+    upcomingGachaLabel = translate("gachaStatus.upcoming");
+    gachaPermanentLabel = translate("gachaPermanent");
   };
 
   const refreshPageTranslations = async (
@@ -661,16 +659,15 @@
       role="status"
       aria-busy="true"
       aria-label={gachaListLoading}
-      class="archive-results-field grid grid-cols-1 items-stretch gap-4 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5"
+      class="archive-results-field grid grid-cols-1 items-stretch gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3"
     >
       {#each Array.from({ length: 12 }, (_, index) => index) as index (index)}
         <div
-          class="archive-card-skeleton flex flex-col gap-3 rounded-2xl border p-4"
+          class="archive-card-skeleton flex aspect-488/208 flex-col justify-end gap-2 rounded-2xl border px-3.5 pb-2.5"
           aria-hidden="true"
         >
-          <div class="skeleton h-32 rounded-xl"></div>
           <div class="skeleton h-4 w-3/4 rounded"></div>
-          <div class="skeleton h-4 w-1/2 rounded"></div>
+          <div class="skeleton h-3 w-1/2 rounded"></div>
         </div>
       {/each}
     </div>
@@ -680,18 +677,18 @@
     </div>
   {:else}
     <div
-      class="archive-results-field grid grid-cols-1 items-stretch gap-4 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5"
+      class="archive-results-field grid grid-cols-1 items-stretch gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3"
     >
       {#each visibleItems as item (item.id)}
         <GachaListCard
           region={data.region}
           {item}
-          {currentGachaIds}
           {currentGachaLabel}
+          {upcomingGachaLabel}
+          permanentLabel={gachaPermanentLabel}
           {spoilerContentLabel}
           uiLocale={data.uiLocale}
           {idLabel}
-          {bannerAltSuffix}
         />
       {/each}
     </div>

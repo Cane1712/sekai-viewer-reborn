@@ -6,7 +6,7 @@
     type GachaAssetTab
   } from "#lib/components/gacha/GachaDetailAssetCard.svelte";
   import GachaDetailBehaviorCard from "#lib/components/gacha/GachaDetailBehaviorCard.svelte";
-  import GachaDetailCountdownCard from "#lib/components/gacha/GachaDetailCountdownCard.svelte";
+  import GachaDetailHero from "#lib/components/gacha/GachaDetailHero.svelte";
   import GachaDetailInfoCard from "#lib/components/gacha/GachaDetailInfoCard.svelte";
   import GachaDetailPickupCard from "#lib/components/gacha/GachaDetailPickupCard.svelte";
   import GachaDetailRarityRateCard from "#lib/components/gacha/GachaDetailRarityRateCard.svelte";
@@ -14,11 +14,15 @@
   import Icon from "@iconify/svelte";
   import PageHeader from "#lib/components/shared/PageHeader.svelte";
   import DetailPageSkeleton from "#lib/components/shared/DetailPageSkeleton.svelte";
+  import { createCardFrameLabels } from "#lib/components/card/card-presentation.js";
+  import { getTablistTargetIndex } from "#lib/a11y/tablist.js";
   import RegionBadgeSwitch, {
     type RegionBadgeOption
   } from "#lib/components/shared/RegionBadgeSwitch.svelte";
   import { createI18nTranslator, resolveStreamingMessages } from "#lib/i18n/runtime.js";
   import type { SupportedRegion } from "#lib/domain/regions.js";
+  import type { CountdownUnit } from "#lib/domain/current-event-stage.js";
+  import type { GachaStatus } from "#lib/domain/gacha-schedule.js";
   import { createPageTitle } from "#lib/page-title.js";
   import type { PageData } from "./$types";
 
@@ -40,8 +44,11 @@
     rarity_4_birthday: translate("gachaRarityBirthday")
   });
 
+  type GachaDetailTab = "overview" | "simulator" | "images" | "description";
+
   let displayLocale = $state("");
   let activeAssetTab = $state<GachaAssetTab>("logo");
+  let activeDetailTab = $state<GachaDetailTab>("overview");
 
   let homeLabel = $state(getInitialI18nText("home"));
   let gachaListTitle = $state(getInitialI18nText("navigation.gachas"));
@@ -56,7 +63,24 @@
   let closeLabel = $state(getInitialI18nText("closeLabel"));
   let gachaInfoTitle = $state(getInitialI18nText("gachaInfoTitle"));
   let internalResourceCodeLabel = $state(getInitialI18nText("internalResourceCodeLabel"));
-  let gachaCountdownTitle = $state(getInitialI18nText("gachaCountdownTitle"));
+  let currentGachaLabel = $state(getInitialI18nText("currentGachaLabel"));
+  let upcomingGachaLabel = $state(getInitialI18nText("gachaStatus.upcoming"));
+  let endedGachaLabel = $state(getInitialI18nText("gachaStatus.ended"));
+  let gachaPermanentLabel = $state(getInitialI18nText("gachaPermanent"));
+  let countdownEndsInLabel = $state(getInitialI18nText("countdownEndsIn"));
+  let countdownStartsInLabel = $state(getInitialI18nText("countdownStartsIn"));
+  let gachaTabOverviewLabel = $state(getInitialI18nText("gachaTab.overview"));
+  let gachaTabImagesLabel = $state(getInitialI18nText("gachaTab.images"));
+  const buildTimeUnitLabels = (
+    translate: (key: string) => string
+  ): Record<CountdownUnit, string> => ({
+    day: translate("labels.timeUnit.day"),
+    hour: translate("labels.timeUnit.hour"),
+    minute: translate("labels.timeUnit.minute"),
+    second: translate("labels.timeUnit.second")
+  });
+  let timeUnitLabels = $state(buildTimeUnitLabels(getInitialI18nText));
+  let cardFrameLabels = $state(createCardFrameLabels(getInitialI18nText));
   let logoLabel = $state(getInitialI18nText("gachaAssetTabs.logo"));
   let bannerLabel = $state(getInitialI18nText("assetTab.banner"));
   let backgroundLabel = $state(getInitialI18nText("assetTab.background"));
@@ -115,6 +139,13 @@
 
   const DESCRIPTION_COLLAPSED_LENGTH = 150;
   let descriptionExpanded = $state(false);
+
+  // The page component is reused when navigating to another gacha: start it on Overview.
+  $effect.pre(() => {
+    void data.gachaId;
+    activeDetailTab = "overview";
+    descriptionExpanded = false;
+  });
 
   const buildGachaTypeMap = (translate: (key: string) => string): Record<string, string> => ({
     normal: translate("gachaType.normal"),
@@ -183,7 +214,16 @@
     closeLabel = translate("closeLabel");
     gachaInfoTitle = translate("gachaInfoTitle");
     internalResourceCodeLabel = translate("internalResourceCodeLabel");
-    gachaCountdownTitle = translate("gachaCountdownTitle");
+    currentGachaLabel = translate("currentGachaLabel");
+    upcomingGachaLabel = translate("gachaStatus.upcoming");
+    endedGachaLabel = translate("gachaStatus.ended");
+    gachaPermanentLabel = translate("gachaPermanent");
+    countdownEndsInLabel = translate("countdownEndsIn");
+    countdownStartsInLabel = translate("countdownStartsIn");
+    gachaTabOverviewLabel = translate("gachaTab.overview");
+    gachaTabImagesLabel = translate("gachaTab.images");
+    timeUnitLabels = buildTimeUnitLabels(translate);
+    cardFrameLabels = createCardFrameLabels(translate);
     logoLabel = translate("gachaAssetTabs.logo");
     bannerLabel = translate("assetTab.banner");
     backgroundLabel = translate("assetTab.background");
@@ -318,6 +358,40 @@
   const getCurrentRegionBadgeOption = (): RegionBadgeOption[] => [
     { key: data.region, label: data.region.toUpperCase(), active: true }
   ];
+
+  const getStatusLabels = (): Record<GachaStatus, string> => ({
+    current: currentGachaLabel,
+    upcoming: upcomingGachaLabel,
+    ended: endedGachaLabel
+  });
+
+  // Sections follow the approved layout; the description tab exists only when there is text.
+  const getDetailTabs = (hasDescription: boolean): GachaDetailTab[] =>
+    hasDescription
+      ? ["overview", "simulator", "images", "description"]
+      : ["overview", "simulator", "images"];
+  const getDetailTabLabel = (tab: GachaDetailTab): string =>
+    tab === "overview"
+      ? gachaTabOverviewLabel
+      : tab === "simulator"
+        ? simulatorTitle
+        : tab === "images"
+          ? gachaTabImagesLabel
+          : gachaDescriptionLabel;
+  const detailTabId = (tab: GachaDetailTab): string => `gacha-detail-tab-${tab}`;
+  const detailPanelId = (tab: GachaDetailTab): string => `gacha-detail-panel-${tab}`;
+  const handleDetailTabKeydown = (
+    event: KeyboardEvent,
+    index: number,
+    tabs: GachaDetailTab[]
+  ): void => {
+    const nextIndex = getTablistTargetIndex(event.key, index, tabs.length);
+    if (nextIndex === null) return;
+    event.preventDefault();
+    const nextTab = tabs[nextIndex]!;
+    activeDetailTab = nextTab;
+    document.getElementById(detailTabId(nextTab))?.focus();
+  };
 </script>
 
 <svelte:head>
@@ -362,45 +436,71 @@
     {/if}
 
     {#if payload.gacha}
+      {@const gacha = payload.gacha}
+      {@const description = gacha.gachaInformation?.description ?? ""}
+      {@const detailTabs = getDetailTabs(description.length > 0)}
+      {@const currentDetailTab = detailTabs.includes(activeDetailTab)
+        ? activeDetailTab
+        : "overview"}
+      <GachaDetailHero
+        {gacha}
+        gachaId={data.gachaId}
+        region={data.region}
+        uiLocale={displayLocale || data.uiLocale}
+        labels={{
+          fallbackTitle: `${pageTitlePrefix} ${data.gachaId}`,
+          status: getStatusLabels(),
+          permanent: gachaPermanentLabel,
+          endsIn: countdownEndsInLabel,
+          startsIn: countdownStartsInLabel,
+          timeUnits: timeUnitLabels
+        }}
+      />
+
       <div
-        class="grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,min(33%,400px))_minmax(0,1fr)] md:items-start lg:grid-cols-[minmax(0,min(33%,400px))_minmax(0,1fr)]"
+        role="tablist"
+        aria-label={gacha.name ?? `${pageTitlePrefix} ${data.gachaId}`}
+        class="tabs tabs-border flex-nowrap overflow-x-auto border-b border-(--archive-border-subtle)"
+        data-swipe-region-skip
       >
-        <div class="flex flex-col gap-4">
-          <GachaDetailAssetCard
-            gacha={payload.gacha}
+        {#each detailTabs as tab, index (tab)}
+          <button
+            id={detailTabId(tab)}
+            type="button"
+            role="tab"
+            aria-selected={currentDetailTab === tab}
+            aria-controls={detailPanelId(tab)}
+            tabindex={currentDetailTab === tab ? 0 : -1}
+            class={`tab min-h-11 shrink-0 px-4 font-semibold ${currentDetailTab === tab ? "tab-active text-(--archive-text-strong)" : "text-(--archive-text-muted)"}`}
+            onclick={() => (activeDetailTab = tab)}
+            onkeydown={(event) => handleDetailTabKeydown(event, index, detailTabs)}
+          >
+            {getDetailTabLabel(tab)}
+          </button>
+        {/each}
+      </div>
+
+      <!-- Panels stay mounted while hidden, so simulator pulls survive a tab switch. -->
+      <div
+        id={detailPanelId("overview")}
+        role="tabpanel"
+        aria-labelledby={detailTabId("overview")}
+        hidden={currentDetailTab !== "overview"}
+        class="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:items-start"
+      >
+        <div class="flex min-w-0 flex-col gap-4">
+          <GachaDetailPickupCard
+            pickupCards={payload.pickupCards}
             region={data.region}
-            bind:activeTab={activeAssetTab}
-            {logoLabel}
-            {bannerLabel}
-            {backgroundLabel}
-            {backgroundUnavailableLabel}
-            {bannerAltSuffix}
-            {imageUnavailableLabel}
-            {closeLabel}
+            title={pickupTitle}
+            weightLabel={gachaPickupWeight}
+            noPickupsLabel={gachaNoPickups}
+            cardAltSuffix={cardImageAltSuffix}
+            cardAltFallbackLabel={cardAltFallback}
+            {cardFrameLabels}
           />
 
-          <GachaDetailInfoCard
-            gacha={payload.gacha}
-            uiLocale={displayLocale || data.uiLocale}
-            title={gachaInfoTitle}
-            {idLabel}
-            {internalResourceCodeLabel}
-            {nameLabel}
-            {gachaTypeLabel}
-            {gachaTypeMap}
-            {startAtLabel}
-            {endAtLabel}
-            {noGachaDataLabel}
-          />
-
-          <GachaDetailCountdownCard
-            messages={currentMessages}
-            gacha={payload.gacha}
-            uiLocale={displayLocale || data.uiLocale}
-            title={gachaCountdownTitle}
-          />
-
-          {#if payload.gacha.summary}
+          {#if gacha.summary}
             <article class="card content-card-shell shadow-sm">
               <div class="card-body gap-3 p-3 sm:p-5">
                 <p
@@ -414,63 +514,47 @@
                   <span>{gachaSummaryLabel}</span>
                 </p>
                 <div class="content-card-inset rounded-xl p-3 sm:px-4">
-                  <p class="text-sm/7 opacity-90">{payload.gacha.summary}</p>
+                  <p class="text-sm/7 opacity-90">{gacha.summary}</p>
                 </div>
               </div>
             </article>
           {/if}
         </div>
 
-        <div class="flex flex-col gap-4">
-          <div class="grid min-w-0 gap-4 xl:grid-cols-2">
-            <div class="min-w-0">
-              <GachaDetailPickupCard
-                pickupCards={payload.pickupCards}
-                region={data.region}
-                title={pickupTitle}
-                weightLabel={gachaPickupWeight}
-                noPickupsLabel={gachaNoPickups}
-                cardAltSuffix={cardImageAltSuffix}
-                cardAltFallbackLabel={cardAltFallback}
-              />
-            </div>
+        <div class="flex min-w-0 flex-col gap-4">
+          {#if gacha.gachaCardRarityRates}
+            <GachaDetailRarityRateCard
+              rates={gacha.gachaCardRarityRates}
+              title={gachaRarityRateTitle}
+              noRatesLabel={gachaNoRarityRates}
+              {lotteryTypeMap}
+              {rarityUnknownLabel}
+              rateChoiceExplanation={rarityRateChoiceNote}
+              region={data.region}
+              gachaId={data.gachaId}
+              {probabilityOpenLabel}
+              {probabilityTitle}
+              {probabilityCloseLabel}
+              {probabilityInfoLabel}
+              {probabilityDisclaimer}
+              {probabilityNormalLabel}
+              {probabilityWishLabel}
+              {probabilityUnavailableLabel}
+              {probabilityLoadingLabel}
+              {probabilityLoadFailedLabel}
+              {probabilityRetryLabel}
+              {probabilityConditionalLabel}
+              cardIdLabel={probabilityCardIdLabel}
+              diagnosticLabels={probabilityDiagnosticLabels}
+              {rarityLabels}
+              cardAltSuffix={cardImageAltSuffix}
+              probabilityShowMoreLabel={gachaProbabilityShowMore}
+            />
+          {/if}
 
-            {#if payload.gacha.gachaCardRarityRates}
-              <div class="min-w-0">
-                <GachaDetailRarityRateCard
-                  rates={payload.gacha.gachaCardRarityRates}
-                  title={gachaRarityRateTitle}
-                  noRatesLabel={gachaNoRarityRates}
-                  {lotteryTypeMap}
-                  {rarityUnknownLabel}
-                  rateChoiceExplanation={rarityRateChoiceNote}
-                  region={data.region}
-                  gachaId={data.gachaId}
-                  {probabilityOpenLabel}
-                  {probabilityTitle}
-                  {probabilityCloseLabel}
-                  {probabilityInfoLabel}
-                  {probabilityDisclaimer}
-                  {probabilityNormalLabel}
-                  {probabilityWishLabel}
-                  {probabilityUnavailableLabel}
-                  {probabilityLoadingLabel}
-                  {probabilityLoadFailedLabel}
-                  {probabilityRetryLabel}
-                  {probabilityConditionalLabel}
-                  cardIdLabel={probabilityCardIdLabel}
-                  diagnosticLabels={probabilityDiagnosticLabels}
-                  {rarityLabels}
-                  cardAltSuffix={cardImageAltSuffix}
-                  probabilityShowMoreLabel={gachaProbabilityShowMore}
-                />
-              </div>
-            {/if}
-          </div>
-
-          {#if payload.gacha.gachaBehaviors}
+          {#if gacha.gachaBehaviors}
             <GachaDetailBehaviorCard
-              behaviors={payload.gacha.gachaBehaviors}
+              behaviors={gacha.gachaBehaviors}
               title={gachaBehaviorTitle}
               noBehaviorsLabel={gachaNoBehaviors}
               spinCountLabel={gachaBehaviorSpinCount}
@@ -483,71 +567,122 @@
             />
           {/if}
 
-          <GachaSimulatorCard
-            gachaId={data.gachaId}
-            region={data.region}
-            behaviors={payload.gacha.gachaBehaviors}
-            {behaviorTypeMap}
-            {spinnableTypeMap}
-            title={simulatorTitle}
-            pull1Label={simulatorPull1}
-            pull10Label={simulatorPull10}
-            resetLabel={simulatorReset}
-            totalPullsLabel={simulatorTotalPulls}
-            resultsLabel={simulatorResults}
-            noPoolLabel={simulatorNoPool}
-            emptyLabel={simulatorEmpty}
-            newLabel={simulatorNew}
-            statsTitle={simulatorStatsTitle}
-            rarityStatsLabel={simulatorRarityStats}
-            countStatsLabel={simulatorCountStats}
-            rateStatsLabel={simulatorRateStats}
-            disclaimerLabel={simulatorDisclaimer}
-            pullFailedLabel={simulatorPullFailed}
-            cardAltSuffix={cardImageAltSuffix}
-            cardAltFallbackLabel={cardAltFallback}
+          <GachaDetailInfoCard
+            {gacha}
+            uiLocale={displayLocale || data.uiLocale}
+            title={gachaInfoTitle}
+            {idLabel}
+            {internalResourceCodeLabel}
+            {nameLabel}
+            {gachaTypeLabel}
+            {gachaTypeMap}
+            {startAtLabel}
+            {endAtLabel}
+            {noGachaDataLabel}
           />
-
-          {#if payload.gacha.gachaInformation?.description}
-            {@const desc = payload.gacha.gachaInformation.description}
-            {@const needsTruncation = desc.length > DESCRIPTION_COLLAPSED_LENGTH}
-            {@const displayDesc =
-              !needsTruncation || descriptionExpanded
-                ? desc
-                : desc.slice(0, DESCRIPTION_COLLAPSED_LENGTH) + "…"}
-            <article class="card content-card-shell shadow-sm">
-              <div class="card-body gap-3 p-3 sm:p-5">
-                <p
-                  class="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.18em] opacity-60"
-                >
-                  <Icon
-                    icon="mdi:text-box-outline"
-                    class="size-4 shrink-0 translate-y-[0.5px]"
-                    aria-hidden="true"
-                  />
-                  <span>{gachaDescriptionLabel}</span>
-                </p>
-                <div class="content-card-inset rounded-xl p-3 sm:px-4">
-                  <p class="text-sm/7 whitespace-pre-line opacity-90">{displayDesc}</p>
-                  {#if needsTruncation}
-                    <button
-                      onclick={() => (descriptionExpanded = !descriptionExpanded)}
-                      class="btn btn-ghost btn-sm mt-1.5 gap-1 px-2 text-xs"
-                    >
-                      <Icon
-                        icon={descriptionExpanded ? "mdi:chevron-up" : "mdi:chevron-down"}
-                        class="size-3.5"
-                        aria-hidden="true"
-                      />
-                      {descriptionExpanded ? gachaDescriptionShowLess : gachaDescriptionShowMore}
-                    </button>
-                  {/if}
-                </div>
-              </div>
-            </article>
-          {/if}
         </div>
       </div>
+
+      <div
+        id={detailPanelId("simulator")}
+        role="tabpanel"
+        aria-labelledby={detailTabId("simulator")}
+        hidden={currentDetailTab !== "simulator"}
+      >
+        <GachaSimulatorCard
+          gachaId={data.gachaId}
+          region={data.region}
+          behaviors={gacha.gachaBehaviors}
+          {behaviorTypeMap}
+          {spinnableTypeMap}
+          title={simulatorTitle}
+          pull1Label={simulatorPull1}
+          pull10Label={simulatorPull10}
+          resetLabel={simulatorReset}
+          totalPullsLabel={simulatorTotalPulls}
+          resultsLabel={simulatorResults}
+          noPoolLabel={simulatorNoPool}
+          emptyLabel={simulatorEmpty}
+          newLabel={simulatorNew}
+          statsTitle={simulatorStatsTitle}
+          rarityStatsLabel={simulatorRarityStats}
+          countStatsLabel={simulatorCountStats}
+          rateStatsLabel={simulatorRateStats}
+          disclaimerLabel={simulatorDisclaimer}
+          pullFailedLabel={simulatorPullFailed}
+          cardAltSuffix={cardImageAltSuffix}
+          cardAltFallbackLabel={cardAltFallback}
+        />
+      </div>
+
+      <div
+        id={detailPanelId("images")}
+        role="tabpanel"
+        aria-labelledby={detailTabId("images")}
+        hidden={currentDetailTab !== "images"}
+        class="max-w-3xl"
+      >
+        <GachaDetailAssetCard
+          {gacha}
+          region={data.region}
+          bind:activeTab={activeAssetTab}
+          {logoLabel}
+          {bannerLabel}
+          {backgroundLabel}
+          {backgroundUnavailableLabel}
+          {bannerAltSuffix}
+          {imageUnavailableLabel}
+          {closeLabel}
+        />
+      </div>
+
+      {#if description}
+        {@const needsTruncation = description.length > DESCRIPTION_COLLAPSED_LENGTH}
+        {@const displayDesc =
+          !needsTruncation || descriptionExpanded
+            ? description
+            : description.slice(0, DESCRIPTION_COLLAPSED_LENGTH) + "…"}
+        <div
+          id={detailPanelId("description")}
+          role="tabpanel"
+          aria-labelledby={detailTabId("description")}
+          hidden={currentDetailTab !== "description"}
+          class="max-w-3xl"
+        >
+          <article class="card content-card-shell shadow-sm">
+            <div class="card-body gap-3 p-3 sm:p-5">
+              <p
+                class="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.18em] opacity-60"
+              >
+                <Icon
+                  icon="mdi:text-box-outline"
+                  class="size-4 shrink-0 translate-y-[0.5px]"
+                  aria-hidden="true"
+                />
+                <span>{gachaDescriptionLabel}</span>
+              </p>
+              <div class="content-card-inset rounded-xl p-3 sm:px-4">
+                <p class="text-sm/7 whitespace-pre-line opacity-90">{displayDesc}</p>
+                {#if needsTruncation}
+                  <button
+                    type="button"
+                    aria-expanded={descriptionExpanded}
+                    onclick={() => (descriptionExpanded = !descriptionExpanded)}
+                    class="btn btn-ghost btn-sm mt-1.5 gap-1 px-2 text-xs"
+                  >
+                    <Icon
+                      icon={descriptionExpanded ? "mdi:chevron-up" : "mdi:chevron-down"}
+                      class="size-3.5"
+                      aria-hidden="true"
+                    />
+                    {descriptionExpanded ? gachaDescriptionShowLess : gachaDescriptionShowMore}
+                  </button>
+                {/if}
+              </div>
+            </div>
+          </article>
+        </div>
+      {/if}
     {:else if !payload.error}
       {#await data.availableRegions}
         <div class="alert">

@@ -1,5 +1,9 @@
 <script lang="ts">
-  import { getCardThumbnailPresentation } from "#lib/components/card/card-presentation.js";
+  import {
+    getCardFrameLabel,
+    getCardThumbnailPresentation,
+    type CardFrameLabels
+  } from "#lib/components/card/card-presentation.js";
   import type { SupportedRegion } from "#lib/domain/regions.js";
   import { CardThumbnail } from "@platform/ui-shell";
   import Icon from "@iconify/svelte";
@@ -19,10 +23,11 @@
     pickupCards,
     region,
     title,
-    weightLabel: _weightLabel,
+    weightLabel,
     noPickupsLabel,
     cardAltSuffix,
-    cardAltFallbackLabel
+    cardAltFallbackLabel,
+    cardFrameLabels
   }: {
     pickupCards: GachaPickupCard[];
     region: SupportedRegion;
@@ -31,6 +36,8 @@
     noPickupsLabel: string;
     cardAltSuffix: string;
     cardAltFallbackLabel: string;
+    /** Names the rarity and attribute that the decorative frame shows. */
+    cardFrameLabels?: CardFrameLabels;
   } = $props();
 
   const getCardDetailHref = (cardId: string): string =>
@@ -66,12 +73,16 @@
         {noPickupsLabel}
       </div>
     {:else}
-      <div class="grid grid-cols-4 gap-1.5 md:grid-cols-[repeat(auto-fill,96px)]">
-        {#each pickupCards as pickup (pickup.cardId ?? Math.random())}
-          {#if pickup.cardId}
-            <a href={getCardDetailHref(pickup.cardId)} class="group block">
-              <div
-                class="overflow-hidden rounded-lg bg-base-200/30 ring-1 ring-base-content/5 transition-all hover:shadow-md hover:ring-primary/40"
+      <ul class="grid grid-cols-3 gap-x-2.5 gap-y-3 sm:grid-cols-4 md:grid-cols-6">
+        {#each pickupCards as pickup, index (pickup.cardId ?? `pickup-${index}`)}
+          <li class="min-w-0">
+            {#if pickup.cardId}
+              {@const frameLabel = cardFrameLabels
+                ? getCardFrameLabel(pickup, cardFrameLabels)
+                : ""}
+              <a
+                href={getCardDetailHref(pickup.cardId)}
+                class="group block min-w-0 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
               >
                 <CardThumbnail
                   {...getCardThumbnailPresentation(pickup, region)}
@@ -87,32 +98,35 @@
                   showFrame={true}
                   showIcons={true}
                   loadMode="visible"
-                  maxSize={96}
-                  containerClass="relative mx-auto aspect-square overflow-hidden rounded-lg"
-                  imageClass="size-full object-cover transition-transform duration-200 group-hover:brightness-105"
+                  maxSize={null}
+                  containerClass="relative aspect-square w-full overflow-hidden rounded-lg bg-(--archive-surface-sunken)"
+                  imageClass="size-full object-cover transition-[filter] duration-200 group-hover:brightness-105 motion-reduce:transition-none in-data-low-motion:transition-none"
                 />
-                {#if pickup.weight !== null && pickup.weight !== undefined}
-                  <div
-                    class="flex items-center justify-center bg-linear-to-r from-primary/10 to-transparent px-1 py-0.5 text-center text-[0.6rem] font-medium opacity-60"
+                {#if frameLabel}<span class="sr-only">{frameLabel}</span>{/if}
+                {#if pickup.title}
+                  <!-- The thumbnail's alt text already names the card for assistive technology. -->
+                  <span
+                    class="mt-1.5 block truncate text-center text-xs font-semibold text-(--archive-text-strong) group-hover:text-primary"
+                    aria-hidden="true">{pickup.title}</span
                   >
-                    {pickup.weight}
-                  </div>
                 {/if}
+                {#if pickup.weight !== null && pickup.weight !== undefined}
+                  <span
+                    class="block truncate text-center text-xs text-(--archive-text-muted) tabular-nums"
+                    >{weightLabel} {pickup.weight}</span
+                  >
+                {/if}
+              </a>
+            {:else}
+              <div
+                class="flex aspect-square items-center justify-center rounded-lg bg-(--archive-surface-sunken) text-xs text-(--archive-text-muted)"
+              >
+                ?
               </div>
-            </a>
-          {:else}
-            <div class="overflow-hidden rounded-lg bg-base-200/30 ring-1 ring-base-content/5">
-              <div class="relative mx-auto aspect-square overflow-hidden rounded-lg">
-                <div
-                  class="flex size-full items-center justify-center bg-base-200/50 text-xs opacity-50"
-                >
-                  ?
-                </div>
-              </div>
-            </div>
-          {/if}
+            {/if}
+          </li>
         {/each}
-      </div>
+      </ul>
     {/if}
   </div>
 </article>

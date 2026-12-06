@@ -54,7 +54,7 @@ export const formatShortDate = (
 /** Game data gives gachas without an end an end date in 2099; any end from this year on means none. */
 const PERMANENT_END_YEAR = 2090;
 
-const isPermanentEnd = (endAt: string | number | null): boolean => {
+export const isPermanentEnd = (endAt: string | number | null): boolean => {
   const timestamp = toTimestampMs(endAt);
   return timestamp !== null && new Date(timestamp).getUTCFullYear() >= PERMANENT_END_YEAR;
 };
