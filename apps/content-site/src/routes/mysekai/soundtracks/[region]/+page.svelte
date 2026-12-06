@@ -68,6 +68,20 @@
     };
   });
 
+  // The streamed first page carries the total for the current filters; it stays hidden
+  // until that page arrives and when the API leaves it out.
+  let total = $state<number | null>(null);
+  $effect(() => {
+    let active = true;
+    total = null;
+    void Promise.resolve(data.catalogue).then((result) => {
+      if (active) total = result?.pagination.total ?? null;
+    });
+    return () => {
+      active = false;
+    };
+  });
+
   const title = $derived(t("navigation.mysekaiSoundtracks"));
   const labels = $derived({
     title,
@@ -116,31 +130,45 @@
         )
       : null;
   const catalogueKey = $derived(`${data.region}:${toMysekaiSoundtrackSearchParams(data.query)}`);
+  const countLabel = $derived(
+    total === null
+      ? null
+      : t("mysekai.soundtrack.count", "{count} soundtracks").replace(
+          "{count}",
+          new Intl.NumberFormat(data.uiLocale).format(total)
+        )
+  );
 </script>
 
 <svelte:head><title>{createPageTitle(`${title} ${regionLabels[data.region]}`)}</title></svelte:head>
 
 {#snippet pageIdentity()}
-  <h1 class="text-2xl font-bold text-(--archive-text-strong)">{title}</h1>
+  <div class="flex flex-col gap-1">
+    <h1 class="text-2xl font-bold text-(--archive-text-strong)">{title}</h1>
+    {#if countLabel}
+      <p class="text-sm text-(--archive-text-muted) tabular-nums">{countLabel}</p>
+    {/if}
+  </div>
 {/snippet}
 
 {#snippet controls()}
-  <label class="flex min-w-0 flex-col gap-1 text-sm font-semibold sm:w-64" data-swipe-region-skip>
-    <span>{t("mysekai.soundtrack.category")}</span>
+  <div class="min-w-0 sm:w-64" data-swipe-region-skip>
     <select
       class="select min-h-11 w-full bg-(--archive-surface-default)"
+      aria-label={t("mysekai.soundtrack.category")}
+      title={t("mysekai.soundtrack.category")}
       value={data.query.categoryId === null ? "" : String(data.query.categoryId)}
       onchange={(event) =>
         navigateQuery({
           categoryId: event.currentTarget.value ? Number(event.currentTarget.value) : null
         })}
     >
-      <option value="">{t("mysekai.all")}</option>
+      <option value="">{t("mysekai.soundtrack.categoryAll", "All categories")}</option>
       {#each categories as category (category.id)}
         <option value={String(category.id)}>{category.name}</option>
       {/each}
     </select>
-  </label>
+  </div>
 {/snippet}
 
 <CatalogueFrame
@@ -158,7 +186,7 @@
   onSearch={(name) => navigateQuery({ name })}
   onRetry={() => void refreshAll()}
 >
-  <ul class="grid items-start gap-3 sm:grid-cols-2 xl:grid-cols-3">
+  <ul class="grid items-start gap-3 md:grid-cols-2 xl:grid-cols-3">
     {#each list.items as record (record.id)}
       {#if record.soundTrack}
         {@const track = record.soundTrack}
@@ -171,9 +199,11 @@
         {@const playing = current && player.playing}
         {@const src = audioUrl(record)}
         <li class="content-card-shell min-w-0 rounded-2xl p-2 {current ? 'border-primary/50' : ''}">
-          <div class="flex items-center gap-1">
+          <div class="flex items-center gap-2">
             <div class="flex min-w-0 flex-1 items-center gap-3 p-1">
-              <span class="relative size-14 shrink-0 overflow-hidden rounded-lg">
+              <span
+                class="relative size-12 shrink-0 overflow-hidden rounded-xl bg-(--archive-surface-sunken)"
+              >
                 {#if jacket}
                   <AssetImage
                     buttonClass="block size-full overflow-hidden"
@@ -186,8 +216,9 @@
                 {/if}
               </span>
               <span class="min-w-0 flex-1">
-                <span class="line-clamp-2 font-semibold wrap-anywhere text-(--archive-text-strong)"
-                  >{track.title}</span
+                <span
+                  class="block truncate text-sm font-semibold text-(--archive-text-strong)"
+                  title={track.title}>{track.title}</span
                 >
                 {#if category}
                   <span class="mt-0.5 block truncate text-xs text-(--archive-text-muted)"

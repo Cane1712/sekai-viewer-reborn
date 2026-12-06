@@ -31,6 +31,46 @@ export type MysekaiPhotoFrame = SharedMysekaiPhotoDecorationResponse;
 export const mysekaiShopTypes = ["material", "tool"] as const;
 export type MysekaiShopType = (typeof mysekaiShopTypes)[number];
 
+/** The `type` URL value as a shop section, or null for every section. */
+export const parseMysekaiShopType = (value: string | null): MysekaiShopType | null =>
+  mysekaiShopTypes.find((type) => type === value) ?? null;
+
+/** The shop items of a section (every section for null) whose resource names contain the search. */
+export const filterMysekaiShopItems = (
+  items: readonly MysekaiShopItem[],
+  type: MysekaiShopType | null,
+  name: string
+): MysekaiShopItem[] => {
+  const search = name.trim().toLowerCase();
+  return items.filter(
+    (item) =>
+      (type === null || item.mysekaiShopType === type) &&
+      (search === "" ||
+        item.resources
+          .map((resource) => resource.name ?? "")
+          .join(" ")
+          .toLowerCase()
+          .includes(search))
+  );
+};
+
+/**
+ * The purchase limit master data gives (`mysekaiShopExchangeLimitType` is `none` or
+ * `limited_per_mysekai_colorful_pass`): a count per World Pass, no limit, or null when the item
+ * has no limit type or one this site does not know.
+ */
+export type MysekaiShopLimit = { kind: "perPass"; count: number } | { kind: "none" } | null;
+
+export const getMysekaiShopLimit = (item: MysekaiShopItem): MysekaiShopLimit => {
+  const type = item.mysekaiShopExchangeLimitType;
+  if (type === "none") return { kind: "none" };
+  const count = item.mysekaiShopExchangeLimitValue;
+  if (type === "limited_per_mysekai_colorful_pass" && count !== undefined && count > 0) {
+    return { kind: "perPass", count };
+  }
+  return null;
+};
+
 export type MysekaiPagination = {
   page: number;
   pageSize: number;

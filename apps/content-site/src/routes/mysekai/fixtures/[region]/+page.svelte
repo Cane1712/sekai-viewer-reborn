@@ -2,12 +2,11 @@
   import { goto, refreshAll } from "$app/navigation";
   import { resolve } from "$app/paths";
   import CatalogueFrame from "#lib/components/mission/CatalogueFrame.svelte";
-  import CharacterAvatar from "#lib/components/shared/CharacterAvatar.svelte";
+  import CharacterChipRow from "#lib/components/shared/CharacterChipRow.svelte";
   import ListToolbarButton from "#lib/components/shared/ListToolbarButton.svelte";
   import MysekaiFixtureTile from "#lib/components/mysekai/MysekaiFixtureTile.svelte";
   import MysekaiLoadMore from "#lib/components/mysekai/MysekaiLoadMore.svelte";
   import { getMysekaiFixtureThumbnailURL } from "#lib/assets/index.js";
-  import { getLocalCharacterThumbnailAssetURL } from "#lib/assets/characters.js";
   import {
     getMysekaiFixtureTagsOfType,
     toMysekaiFixtureSearchParams,
@@ -28,6 +27,8 @@
   const list = new PagedList<MysekaiFixture>((fixture) => fixture.id);
   let filters = $state<MysekaiFixtureFilters | null>(null);
   let filtersRegion: string | null = null;
+  // False until the region's filters first resolve, so the character row can hold its place.
+  let filtersLoaded = $state(false);
 
   $effect(() => {
     list.reset(Promise.resolve(data.catalogue));
@@ -37,11 +38,29 @@
   $effect(() => {
     const region = data.region;
     let active = true;
-    if (filtersRegion !== region) filters = null;
+    if (filtersRegion !== region) {
+      filters = null;
+      filtersLoaded = false;
+    }
     void Promise.resolve(data.filters).then((value) => {
       if (!active) return;
       filters = value;
       filtersRegion = region;
+      filtersLoaded = true;
+    });
+    return () => {
+      active = false;
+    };
+  });
+
+  // The streamed first page carries the total for the current filters; it stays hidden
+  // until that page arrives and when the API leaves it out.
+  let total = $state<number | null>(null);
+  $effect(() => {
+    let active = true;
+    total = null;
+    void Promise.resolve(data.catalogue).then((result) => {
+      if (active) total = result?.pagination.total ?? null;
     });
     return () => {
       active = false;
@@ -95,6 +114,22 @@
   const characterTags = $derived(
     filters ? getMysekaiFixtureTagsOfType(filters.tags, "game_character") : []
   );
+  // Character tags name a game character through their external ID.
+  const characterChips = $derived(
+    characterTags.map((tag) => ({
+      id: tag.id,
+      characterId: tag.externalId ?? null,
+      name: tag.name
+    }))
+  );
+  const countLabel = $derived(
+    total === null
+      ? null
+      : t("mysekai.fixture.count", "{count} furniture items").replace(
+          "{count}",
+          new Intl.NumberFormat(data.uiLocale).format(total)
+        )
+  );
   const genreNames = $derived(
     new Map(
       (filters?.mainGenres ?? []).flatMap((genre) => [
@@ -121,103 +156,100 @@
 <svelte:head><title>{createPageTitle(`${title} ${regionLabels[data.region]}`)}</title></svelte:head>
 
 {#snippet pageIdentity()}
-  <h1 class="text-2xl font-bold text-(--archive-text-strong)">{title}</h1>
+  <div class="flex flex-col gap-1">
+    <h1 class="text-2xl font-bold text-(--archive-text-strong)">{title}</h1>
+    {#if countLabel}
+      <p class="text-sm text-(--archive-text-muted) tabular-nums">{countLabel}</p>
+    {/if}
+  </div>
 {/snippet}
 
+<!-- A compact select named by its label; its first option clears the filter. -->
 {#snippet filterSelect(
   label: string,
+  allLabel: string,
   value: number | null,
   options: { id: number; name: string }[],
   onChange: (id: number | null) => void
 )}
-  <label class="flex min-w-0 flex-col gap-1 text-sm font-semibold">
-    <span>{label}</span>
-    <select
-      class="select min-h-11 w-full bg-(--archive-surface-default)"
-      value={value === null ? "" : String(value)}
-      disabled={options.length === 0}
-      onchange={(event) => onChange(parseSelectedId(event.currentTarget.value))}
-    >
-      <option value="">{t("mysekai.all")}</option>
-      {#each options as option (option.id)}
-        <option value={String(option.id)}>{option.name}</option>
-      {/each}
-    </select>
-  </label>
+  <select
+    class="select min-h-11 w-full min-w-0 bg-(--archive-surface-default) sm:w-44"
+    aria-label={label}
+    title={label}
+    value={value === null ? "" : String(value)}
+    disabled={options.length === 0}
+    onchange={(event) => onChange(parseSelectedId(event.currentTarget.value))}
+  >
+    <option value="">{allLabel}</option>
+    {#each options as option (option.id)}
+      <option value={String(option.id)}>{option.name}</option>
+    {/each}
+  </select>
 {/snippet}
 
 {#snippet controls()}
-  <div class="flex min-w-0 flex-1 flex-col gap-4" data-swipe-region-skip>
-    <div class="grid min-w-0 grid-cols-2 gap-3 xl:grid-cols-4">
-      {@render filterSelect(
-        t("mysekai.genre"),
-        data.query.mainGenreId,
-        filters?.mainGenres ?? [],
-        (mainGenreId) => navigateQuery({ mainGenreId, subGenreId: null })
-      )}
-      {@render filterSelect(
-        t("mysekai.subGenre"),
-        data.query.subGenreId,
-        selectedMainGenre?.subGenres ?? [],
-        (subGenreId) => navigateQuery({ subGenreId })
-      )}
-      {@render filterSelect(
-        t("mysekai.series"),
-        data.query.seriesTagId,
-        seriesTags,
-        (seriesTagId) => navigateQuery({ seriesTagId })
-      )}
-      {@render filterSelect(t("mysekai.unit"), data.query.unitTagId, unitTags, (unitTagId) =>
-        navigateQuery({ unitTagId })
-      )}
-    </div>
-    {#if characterTags.length > 0}
-      <div
-        class="flex min-w-0 flex-wrap gap-1"
-        role="group"
-        aria-label={t("mysekai.characterLabel")}
-      >
-        {#each characterTags as tag (tag.id)}
-          {@const selected = data.query.characterTagId === tag.id}
-          <button
-            type="button"
-            class="btn btn-square touch-target btn-sm {selected
-              ? 'btn-primary'
-              : 'btn-ghost'} tooltip"
-            data-tip={tag.name}
-            aria-label={tag.name}
-            aria-pressed={selected}
-            onclick={() => navigateQuery({ characterTagId: selected ? null : tag.id })}
-          >
-            <CharacterAvatar
-              src={getLocalCharacterThumbnailAssetURL(tag.externalId ?? null)}
-              label={tag.name}
-              characterId={tag.externalId ?? null}
-              variant="xs"
-              decorative
-            />
-          </button>
-        {/each}
-      </div>
-    {/if}
-  </div>
   <div
-    class="border-t border-(--archive-border-subtle) pt-4 lg:shrink-0 lg:border-t-0 lg:pt-0"
+    class="grid min-w-0 flex-1 grid-cols-2 items-center gap-2 sm:flex sm:flex-wrap"
     data-swipe-region-skip
   >
-    <div class="join shrink-0" role="group" aria-label={t("mysekai.sortOrder")}>
-      <ListToolbarButton
-        icon="mdi:numeric"
-        label={t("mysekai.sortOrder")}
-        ariaLabel={sortLabel}
-        title={sortLabel}
-        sortIndicatorIcon={data.query.sortOrder === "asc" ? "mdi:arrow-up" : "mdi:arrow-down"}
-        class="join-item btn-primary"
-        onclick={() =>
-          navigateQuery({ sortOrder: data.query.sortOrder === "asc" ? "desc" : "asc" })}
-      />
-    </div>
+    {@render filterSelect(
+      t("mysekai.genre"),
+      t("mysekai.genreAll", "All genres"),
+      data.query.mainGenreId,
+      filters?.mainGenres ?? [],
+      (mainGenreId) => navigateQuery({ mainGenreId, subGenreId: null })
+    )}
+    {@render filterSelect(
+      t("mysekai.subGenre"),
+      t("mysekai.subGenreAll", "All sub-genres"),
+      data.query.subGenreId,
+      selectedMainGenre?.subGenres ?? [],
+      (subGenreId) => navigateQuery({ subGenreId })
+    )}
+    {@render filterSelect(
+      t("mysekai.series"),
+      t("mysekai.seriesAll", "All series"),
+      data.query.seriesTagId,
+      seriesTags,
+      (seriesTagId) => navigateQuery({ seriesTagId })
+    )}
+    {@render filterSelect(
+      t("mysekai.unit"),
+      t("mysekai.unitAll", "All units"),
+      data.query.unitTagId,
+      unitTags,
+      (unitTagId) => navigateQuery({ unitTagId })
+    )}
   </div>
+  <div
+    class="join shrink-0"
+    role="group"
+    aria-label={t("mysekai.sortOrder")}
+    data-swipe-region-skip
+  >
+    <ListToolbarButton
+      icon="mdi:numeric"
+      label={t("mysekai.sortOrder")}
+      ariaLabel={sortLabel}
+      title={sortLabel}
+      sortIndicatorIcon={data.query.sortOrder === "asc" ? "mdi:arrow-up" : "mdi:arrow-down"}
+      class="join-item btn-primary size-11"
+      onclick={() => navigateQuery({ sortOrder: data.query.sortOrder === "asc" ? "desc" : "asc" })}
+    />
+  </div>
+{/snippet}
+
+{#snippet characterFilter()}
+  <CharacterChipRow
+    headingId="fixture-characters"
+    heading={t("mysekai.characterLabel")}
+    characters={characterChips}
+    selectedId={data.query.characterTagId}
+    allLabel={t("mysekai.characterAll", "All characters")}
+    status={filtersLoaded ? "ready" : "loading"}
+    loadingLabel={t("mysekai.loading")}
+    onSelect={(characterTagId) => navigateQuery({ characterTagId })}
+  />
 {/snippet}
 
 <CatalogueFrame
@@ -230,21 +262,23 @@
   resetKey={catalogueKey}
   {pageIdentity}
   {controls}
+  filters={!filtersLoaded || characterChips.length > 0 ? characterFilter : undefined}
   resultsLabel={t("mysekai.results")}
   onSearch={(name) => navigateQuery({ name })}
   onRetry={() => void refreshAll()}
 >
   {#snippet loadingPlaceholder()}
-    <div class="grid grid-cols-4 gap-2 sm:grid-cols-6 lg:grid-cols-8 2xl:grid-cols-12">
+    <div class="grid grid-cols-3 gap-2 sm:grid-cols-4 sm:gap-3 lg:grid-cols-6">
       {#each Array.from({ length: 12 }) as _, index (index)}
         <div class="content-card-shell rounded-xl p-1.5 sm:p-2">
           <div class="aspect-square w-full rounded-lg bg-(--archive-surface-sunken)"></div>
           <div class="mt-1.5 h-3 w-3/4 rounded bg-(--archive-surface-sunken)"></div>
+          <div class="mt-1 h-3 w-1/2 rounded bg-(--archive-surface-sunken)"></div>
         </div>
       {/each}
     </div>
   {/snippet}
-  <ul class="grid grid-cols-4 items-stretch gap-2 sm:grid-cols-6 lg:grid-cols-8 2xl:grid-cols-12">
+  <ul class="grid grid-cols-3 items-stretch gap-2 sm:grid-cols-4 sm:gap-3 lg:grid-cols-6">
     {#each list.items as fixture (fixture.id)}
       <li class="min-w-0">
         <MysekaiFixtureTile

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   getCostumeColors,
   getCostumeObtainMethods,
+  getCostumeWearers,
   parseCostumeListQuery,
   toCostumeSearchParams,
   type CostumeOutfitDetail
@@ -103,5 +104,26 @@ describe("getCostumeObtainMethods", () => {
   it("lists each method once, in order", () => {
     expect(getCostumeObtainMethods(outfit)).toEqual(["Shop", "Gacha"]);
     expect(getCostumeObtainMethods({ id: 1 } as CostumeOutfitDetail)).toEqual([]);
+  });
+});
+
+describe("getCostumeWearers", () => {
+  it("shows every wearer up to the limit, without duplicates", () => {
+    expect(getCostumeWearers([1, 2, 2, 3])).toEqual({ shown: [1, 2, 3], hidden: 0, total: 3 });
+  });
+
+  it("counts the wearers beyond the limit", () => {
+    expect(getCostumeWearers([1, 2, 3, 4, 5, 6])).toEqual({
+      shown: [1, 2, 3, 4],
+      hidden: 2,
+      total: 6
+    });
+    expect(getCostumeWearers([1, 2, 3], 1)).toEqual({ shown: [1], hidden: 2, total: 3 });
+  });
+
+  it("has no wearers without character IDs and ignores invalid IDs", () => {
+    expect(getCostumeWearers(undefined)).toEqual({ shown: [], hidden: 0, total: 0 });
+    expect(getCostumeWearers([0, -1, 7])).toEqual({ shown: [7], hidden: 0, total: 1 });
+    expect(getCostumeWearers([1, 2], -3)).toEqual({ shown: [], hidden: 2, total: 2 });
   });
 });

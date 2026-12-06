@@ -1,11 +1,9 @@
 <script lang="ts">
   import { goto, refreshAll } from "$app/navigation";
   import { resolve } from "$app/paths";
-  import { getLocalCharacterThumbnailAssetURL } from "#lib/assets/characters.js";
-  import Icon from "@iconify/svelte";
   import { getStampImageURL } from "#lib/assets/index.js";
   import { getTablistTargetIndex } from "#lib/a11y/tablist.js";
-  import CharacterAvatar from "#lib/components/shared/CharacterAvatar.svelte";
+  import CharacterChipRow from "#lib/components/shared/CharacterChipRow.svelte";
   import ListToolbarButton from "#lib/components/shared/ListToolbarButton.svelte";
   import CatalogueFrame from "#lib/components/mission/CatalogueFrame.svelte";
   import MysekaiLoadMore from "#lib/components/mysekai/MysekaiLoadMore.svelte";
@@ -140,6 +138,12 @@
           new Intl.NumberFormat(data.uiLocale).format(total)
         )
   );
+  const toChips = (characters: MissionCharacterOption[]) =>
+    characters.map((character) => ({
+      id: character.id,
+      characterId: character.id,
+      name: character.name
+    }));
   const secondCharacters = $derived(
     characterOptions.items.filter((character) => character.id !== data.query.characterId)
   );
@@ -192,85 +196,6 @@
   </div>
 {/snippet}
 
-<!-- One scrolling row of character chips. The first row starts with an "All characters" chip;
-     the second row has none, because its switch turns it off. -->
-{#snippet characterChips(
-  heading: string,
-  characters: MissionCharacterOption[],
-  selectedId: number | null,
-  allLabel: string | null,
-  onSelect: (id: number | null) => void
-)}
-  {@const headingId = `stamp-characters-${allLabel === null ? "second" : "first"}`}
-  <section class="grid min-w-0 gap-2" aria-labelledby={headingId}>
-    <h2 id={headingId} class="text-sm font-semibold text-(--archive-text-strong)">{heading}</h2>
-    {#if characterOptions.status === "loading"}
-      <p role="status" class="sr-only">{t("stamp.loading")}</p>
-      <div class="flex gap-2 overflow-hidden" aria-hidden="true">
-        {#each Array.from({ length: 8 }) as _, index (index)}
-          <div class="h-11 w-28 shrink-0 rounded-full bg-(--archive-surface-sunken)"></div>
-        {/each}
-      </div>
-    {:else if characterOptions.status === "error"}
-      <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <p role="alert" class="text-sm text-error">{t("stamp.error")}</p>
-        <button
-          type="button"
-          class="btn btn-link touch-target px-0"
-          onclick={() => void refreshAll()}
-        >
-          {t("stamp.retry")}
-        </button>
-      </div>
-    {:else}
-      <ul
-        class="flex min-w-0 gap-2 overflow-x-auto pb-1"
-        aria-labelledby={headingId}
-        data-swipe-region-skip
-      >
-        {#if allLabel !== null}
-          <li class="shrink-0">
-            <button
-              type="button"
-              class={`btn h-11 min-h-11 gap-2 rounded-full border-(--archive-border-subtle) ps-1.5 pe-3 font-semibold ${selectedId === null ? "btn-soft btn-primary text-(--archive-text-strong)" : "btn-ghost text-(--archive-text-muted)"}`}
-              aria-pressed={selectedId === null}
-              onclick={() => onSelect(null)}
-            >
-              <span
-                class="flex size-7 items-center justify-center rounded-full bg-(--archive-surface-sunken)"
-                aria-hidden="true"
-              >
-                <Icon icon="mdi:account-group" class="size-4" />
-              </span>
-              {allLabel}
-            </button>
-          </li>
-        {/if}
-        {#each characters as character (character.id)}
-          {@const active = character.id === selectedId}
-          <li class="shrink-0">
-            <button
-              type="button"
-              class={`btn h-11 min-h-11 gap-2 rounded-full border-(--archive-border-subtle) ps-1.5 pe-3 font-semibold whitespace-nowrap ${active ? "btn-soft btn-primary text-(--archive-text-strong)" : "btn-ghost text-(--archive-text-muted)"}`}
-              aria-pressed={active}
-              onclick={() => onSelect(character.id)}
-            >
-              <CharacterAvatar
-                src={getLocalCharacterThumbnailAssetURL(character.id)}
-                characterId={character.id}
-                label={character.name}
-                variant="xs"
-                decorative
-              />
-              {character.name}
-            </button>
-          </li>
-        {/each}
-      </ul>
-    {/if}
-  </section>
-{/snippet}
-
 {#snippet controls()}
   <div class="flex min-w-0 flex-wrap items-center gap-2" data-swipe-region-skip>
     <select
@@ -295,7 +220,7 @@
         ariaLabel={sortLabel}
         title={sortLabel}
         sortIndicatorIcon={data.query.sortOrder === "asc" ? "mdi:arrow-up" : "mdi:arrow-down"}
-        class="join-item btn-primary"
+        class="join-item btn-primary size-11"
         onclick={() =>
           navigateQuery({ sortOrder: data.query.sortOrder === "asc" ? "desc" : "asc" })}
       />
@@ -305,20 +230,26 @@
 
 {#snippet filters()}
   <div class="grid min-w-0 gap-3">
-    {@render characterChips(
-      t("stamp.characterTitle"),
-      characterOptions.items,
-      data.query.characterId,
-      t("stamp.characterAll"),
-      (characterId) =>
+    <CharacterChipRow
+      headingId="stamp-characters-first"
+      heading={t("stamp.characterTitle")}
+      characters={toChips(characterOptions.items)}
+      selectedId={data.query.characterId}
+      allLabel={t("stamp.characterAll")}
+      status={characterOptions.status}
+      loadingLabel={t("stamp.loading")}
+      errorLabel={t("stamp.error")}
+      retryLabel={t("stamp.retry")}
+      onSelect={(characterId) =>
         navigateQuery({
           characterId,
           secondCharacterId:
             characterId === null || data.query.secondCharacterId === characterId
               ? null
               : data.query.secondCharacterId
-        })
-    )}
+        })}
+      onRetry={() => void refreshAll()}
+    />
     <label class="flex min-h-11 w-fit cursor-pointer items-center gap-2 text-sm font-semibold">
       <input
         type="checkbox"
@@ -331,13 +262,14 @@
     </label>
     <!-- The first row already shows the loading or error state of the shared character list. -->
     {#if secondEnabled && data.query.characterId !== null && characterOptions.status === "ready"}
-      {@render characterChips(
-        t("stamp.secondCharacterTitle"),
-        secondCharacters,
-        data.query.secondCharacterId,
-        null,
-        (secondCharacterId) => navigateQuery({ secondCharacterId })
-      )}
+      <CharacterChipRow
+        headingId="stamp-characters-second"
+        heading={t("stamp.secondCharacterTitle")}
+        characters={toChips(secondCharacters)}
+        selectedId={data.query.secondCharacterId}
+        allLabel={null}
+        onSelect={(secondCharacterId) => navigateQuery({ secondCharacterId })}
+      />
     {/if}
   </div>
 {/snippet}

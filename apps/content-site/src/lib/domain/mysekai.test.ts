@@ -1,12 +1,16 @@
 import { describe, expect, it, vi } from "vitest";
 import {
+  filterMysekaiShopItems,
   getMysekaiMaterialRarity,
   getMysekaiMaterialTab,
+  getMysekaiShopLimit,
   loadMysekaiDetail,
   parseMysekaiFixtureListQuery,
+  parseMysekaiShopType,
   parseMysekaiSoundtrackListQuery,
   toMysekaiFixtureSearchParams,
-  toMysekaiSoundtrackSearchParams
+  toMysekaiSoundtrackSearchParams,
+  type MysekaiShopItem
 } from "./mysekai";
 
 describe("MySekai fixture list query", () => {
@@ -105,5 +109,77 @@ describe("loadMysekaiDetail", () => {
       item: null
     });
     expect(fetchById).toHaveBeenCalledTimes(3);
+  });
+});
+
+describe("MySekai secret shop", () => {
+  const shopItem = (
+    id: number,
+    type: string,
+    names: (string | undefined)[],
+    limit: Pick<
+      MysekaiShopItem,
+      "mysekaiShopExchangeLimitType" | "mysekaiShopExchangeLimitValue"
+    > = {}
+  ): MysekaiShopItem => ({
+    id,
+    mysekaiShopType: type,
+    costs: [],
+    resources: names.map((name) => ({
+      name,
+      resourceQuantity: 1,
+      resourceType: type === "tool" ? "mysekai_tool" : "mysekai_material"
+    })),
+    ...limit
+  });
+  const items = [
+    shopItem(1, "material", ["Diamond"]),
+    shopItem(2, "material", ["Light Wood", "Heavy Wood"]),
+    shopItem(3, "tool", ["Axe"]),
+    shopItem(4, "material", [undefined])
+  ];
+  const ids = (type: "material" | "tool" | null, name: string): number[] =>
+    filterMysekaiShopItems(items, type, name).map((item) => item.id);
+
+  it("reads the section from the URL", () => {
+    expect(parseMysekaiShopType("tool")).toBe("tool");
+    expect(parseMysekaiShopType("material")).toBe("material");
+    expect(parseMysekaiShopType("blueprint")).toBeNull();
+    expect(parseMysekaiShopType(null)).toBeNull();
+  });
+
+  it("filters by section and by any resource name, ignoring case and outer spaces", () => {
+    expect(ids(null, "")).toEqual([1, 2, 3, 4]);
+    expect(ids("tool", "")).toEqual([3]);
+    expect(ids(null, " heavy ")).toEqual([2]);
+    expect(ids("material", "wood")).toEqual([2]);
+    expect(ids("tool", "wood")).toEqual([]);
+  });
+
+  it("names the per-pass limit, no limit, and nothing for unknown limits", () => {
+    expect(
+      getMysekaiShopLimit(
+        shopItem(1, "material", [], {
+          mysekaiShopExchangeLimitType: "limited_per_mysekai_colorful_pass",
+          mysekaiShopExchangeLimitValue: 3
+        })
+      )
+    ).toEqual({ kind: "perPass", count: 3 });
+    expect(
+      getMysekaiShopLimit(shopItem(1, "material", [], { mysekaiShopExchangeLimitType: "none" }))
+    ).toEqual({ kind: "none" });
+    expect(getMysekaiShopLimit(shopItem(1, "material", []))).toBeNull();
+    expect(
+      getMysekaiShopLimit(
+        shopItem(1, "material", [], {
+          mysekaiShopExchangeLimitType: "limited_per_mysekai_colorful_pass"
+        })
+      )
+    ).toBeNull();
+    expect(
+      getMysekaiShopLimit(
+        shopItem(1, "material", [], { mysekaiShopExchangeLimitType: "limited_per_day" })
+      )
+    ).toBeNull();
   });
 });

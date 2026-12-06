@@ -2,10 +2,14 @@
   import { goto, refreshAll } from "$app/navigation";
   import { resolve } from "$app/paths";
   import { page } from "$app/state";
+  import { getTablistTargetIndex } from "#lib/a11y/tablist.js";
   import CatalogueFrame from "#lib/components/mission/CatalogueFrame.svelte";
   import { getMysekaiMaterialIconURL, getMysekaiToolIconURL } from "#lib/assets/index.js";
   import {
+    filterMysekaiShopItems,
+    getMysekaiShopLimit,
     mysekaiShopTypes,
+    parseMysekaiShopType,
     type MysekaiShopItem,
     type MysekaiShopType
   } from "#lib/domain/mysekai.js";
@@ -35,20 +39,9 @@
     };
   });
 
-  const selectedType = $derived.by((): MysekaiShopType | null => {
-    const value = page.url.searchParams.get("type");
-    return mysekaiShopTypes.find((type) => type === value) ?? null;
-  });
+  const selectedType = $derived(parseMysekaiShopType(page.url.searchParams.get("type")));
   const name = $derived(page.url.searchParams.get("name")?.trim() ?? "");
-  const resourceNames = (item: MysekaiShopItem): string =>
-    item.resources.map((resource) => resource.name ?? "").join(" ");
-  const visibleItems = $derived(
-    (items ?? []).filter(
-      (item) =>
-        (selectedType === null || item.mysekaiShopType === selectedType) &&
-        (name === "" || resourceNames(item).toLowerCase().includes(name.toLowerCase()))
-    )
-  );
+  const visibleItems = $derived(filterMysekaiShopItems(items ?? [], selectedType, name));
 
   const listHref = (region: string, type: MysekaiShopType | null, query: string): string => {
     const params = [
@@ -126,43 +119,81 @@
     { key: null, label: t("mysekai.all") },
     ...mysekaiShopTypes.map((type) => ({ key: type, label: t(`mysekai.shopType.${type}`) }))
   ]);
-  const cardClass = "content-card-shell flex h-full min-w-0 items-center gap-3 rounded-2xl p-3";
+  const typeTabId = (key: MysekaiShopType | null): string => `shop-type-tab-${key ?? "all"}`;
+  // Arrow keys, Home, and End choose the neighbouring section at once; the navigation keeps
+  // focus, so focus follows the chosen tab.
+  const handleTypeKeydown = (event: KeyboardEvent, index: number): void => {
+    const nextIndex = getTablistTargetIndex(event.key, index, tabs.length);
+    if (nextIndex === null) return;
+    event.preventDefault();
+    const next = tabs[nextIndex]!;
+    navigate(next.key, name);
+    document.getElementById(typeTabId(next.key))?.focus();
+  };
+  const countLabel = $derived(
+    status === "ready"
+      ? t("mysekai.shop.count", "{count} items").replace(
+          "{count}",
+          formatNumber(visibleItems.length)
+        )
+      : null
+  );
+  const limitLabel = (item: MysekaiShopItem): string | null => {
+    const limit = getMysekaiShopLimit(item);
+    if (limit?.kind === "perPass") {
+      return t("mysekai.shop.limitPerPass").replace("{count}", formatNumber(limit.count));
+    }
+    return limit?.kind === "none" ? t("mysekai.shop.noLimit", "No purchase limit") : null;
+  };
+  const cardClass =
+    "content-card-shell grid h-full min-w-0 grid-cols-[3.25rem_minmax(0,1fr)_auto] items-center gap-3 rounded-2xl p-3";
 </script>
 
 <svelte:head><title>{createPageTitle(`${title} ${regionLabels[data.region]}`)}</title></svelte:head>
 
 {#snippet pageIdentity()}
-  <h1 class="text-2xl font-bold text-(--archive-text-strong)">{title}</h1>
-{/snippet}
-
-{#snippet controls()}
-  <div class="min-w-0" data-swipe-region-skip>
-    <div class="flex min-w-0 flex-wrap gap-2" role="group" aria-label={t("mysekai.shopType")}>
-      {#each tabs as tab (tab.key ?? "all")}
-        {@const selected = selectedType === tab.key}
-        <button
-          type="button"
-          class="btn touch-target max-w-full rounded-xl whitespace-normal wrap-break-word {selected
-            ? 'btn-primary'
-            : 'btn-ghost'}"
-          aria-pressed={selected}
-          onclick={() => navigate(tab.key, name)}
-        >
-          {tab.label}
-        </button>
-      {/each}
-    </div>
+  <div class="flex flex-col gap-1">
+    <h1 class="text-2xl font-bold text-(--archive-text-strong)">{title}</h1>
+    {#if countLabel}
+      <p class="text-sm text-(--archive-text-muted) tabular-nums">{countLabel}</p>
+    {/if}
+  </div>
+  <div
+    role="tablist"
+    aria-label={t("mysekai.shopType")}
+    class="tabs tabs-border flex-nowrap overflow-x-auto border-b border-(--archive-border-subtle)"
+    data-swipe-region-skip
+  >
+    {#each tabs as tab, index (tab.key ?? "all")}
+      {@const active = selectedType === tab.key}
+      <button
+        id={typeTabId(tab.key)}
+        type="button"
+        role="tab"
+        aria-selected={active}
+        aria-controls="shop-results"
+        tabindex={active ? 0 : -1}
+        class={`tab min-h-11 shrink-0 px-4 font-semibold ${active ? "tab-active text-(--archive-text-strong)" : "text-(--archive-text-muted)"}`}
+        onclick={() => navigate(tab.key, name)}
+        onkeydown={(event) => handleTypeKeydown(event, index)}
+      >
+        {tab.label}
+      </button>
+    {/each}
   </div>
 {/snippet}
 
 {#snippet itemBody(item: MysekaiShopItem)}
   {@const iconSrc = resourceIcon(item.resources[0])}
-  <span class="flex size-14 shrink-0 items-center justify-center">
+  {@const limit = limitLabel(item)}
+  <span
+    class="flex size-13 items-center justify-center overflow-hidden rounded-xl bg-(--archive-surface-sunken)"
+  >
     {#if iconSrc}
       <img
         src={iconSrc}
         alt=""
-        class="size-12 object-contain"
+        class="size-11 object-contain"
         loading="lazy"
         decoding="async"
         onerror={hideBrokenImage}
@@ -170,41 +201,38 @@
     {/if}
   </span>
   <span class="min-w-0">
-    <span class="block font-semibold wrap-anywhere text-(--archive-text-strong)">
+    <span class="block text-sm font-semibold wrap-anywhere text-(--archive-text-strong)">
       {item.resources.map(resourceLabel).join(" · ") || `#${item.id}`}
     </span>
-    <span
-      class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-(--archive-text-muted)"
-    >
+    {#if limit}
+      <span class="mt-0.5 block text-xs text-(--archive-text-muted)">{limit}</span>
+    {/if}
+  </span>
+  {#if item.costs.length > 0}
+    <span class="flex flex-col items-end gap-1">
       {#each item.costs as cost, costIndex (costIndex)}
         {@const src = costIcon(cost)}
-        <span class="inline-flex items-center gap-1">
+        <span
+          class="inline-flex items-center gap-1.5 rounded-full bg-(--archive-surface-sunken) py-0.5 ps-0.5 pe-2.5 text-xs font-bold whitespace-nowrap text-(--archive-text-strong) tabular-nums"
+        >
           <span class="sr-only">{t("mysekai.shop.price")}</span>
-          {#if src}
-            <img
-              {src}
-              alt=""
-              class="size-4 object-contain"
-              loading="lazy"
-              decoding="async"
-              onerror={hideBrokenImage}
-            />
-          {/if}
-          <span class="font-semibold text-(--archive-text-strong)"
-            >{formatNumber(cost.quantity)}</span
-          >
+          <span class="flex size-5.5 items-center justify-center">
+            {#if src}
+              <img
+                {src}
+                alt=""
+                class="size-5.5 object-contain"
+                loading="lazy"
+                decoding="async"
+                onerror={hideBrokenImage}
+              />
+            {/if}
+          </span>
+          {formatNumber(cost.quantity)}
         </span>
       {/each}
-      {#if item.mysekaiShopExchangeLimitType === "limited_per_mysekai_colorful_pass" && item.mysekaiShopExchangeLimitValue}
-        <span class="badge badge-sm badge-outline border-base-content/20">
-          {t("mysekai.shop.limitPerPass").replace(
-            "{count}",
-            formatNumber(item.mysekaiShopExchangeLimitValue)
-          )}
-        </span>
-      {/if}
     </span>
-  </span>
+  {/if}
 {/snippet}
 
 <CatalogueFrame
@@ -216,8 +244,8 @@
   query={name}
   resetKey={`${data.region}:${selectedType ?? "all"}`}
   {pageIdentity}
-  {controls}
-  resultsLabel={t("mysekai.results")}
+  resultsId="shop-results"
+  resultsLabelledBy={typeTabId(selectedType)}
   onSearch={(query) => navigate(selectedType, query)}
   onRetry={() => void refreshAll()}
 >

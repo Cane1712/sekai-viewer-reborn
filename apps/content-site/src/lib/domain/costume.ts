@@ -80,3 +80,25 @@ export const getCostumeColors = (outfit: CostumeOutfitDetail): CostumeColor[] =>
 export const getCostumeObtainMethods = (outfit: CostumeOutfitDetail): string[] => [
   ...new Set((outfit.costumes ?? []).flatMap((costume) => costume.howToObtain ?? []))
 ];
+
+/** How many wearer avatars a costume tile shows before it summarises the rest. */
+export const COSTUME_TILE_WEARER_LIMIT = 4;
+
+export type CostumeWearers = {
+  /** The first distinct wearers, in the outfit's order, to show as avatars. */
+  shown: number[];
+  /** How many distinct wearers the avatars leave out. */
+  hidden: number;
+  /** Every distinct wearer. */
+  total: number;
+};
+
+/** The outfit's distinct wearers, split into the avatars a tile shows and the rest. */
+export const getCostumeWearers = (
+  characterIds: readonly number[] | null | undefined,
+  limit = COSTUME_TILE_WEARER_LIMIT
+): CostumeWearers => {
+  const distinct = [...new Set(characterIds ?? [])].filter((id) => id > 0);
+  const shown = distinct.slice(0, Math.max(0, limit));
+  return { shown, hidden: distinct.length - shown.length, total: distinct.length };
+};

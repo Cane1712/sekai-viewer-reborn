@@ -2,14 +2,14 @@
   import { goto, refreshAll } from "$app/navigation";
   import { resolve } from "$app/paths";
   import { getCostumeThumbnailURL } from "#lib/assets/index.js";
-  import { getLocalCharacterThumbnailAssetURL } from "#lib/assets/characters.js";
   import CostumeTile from "#lib/components/costume/CostumeTile.svelte";
   import CatalogueFrame from "#lib/components/mission/CatalogueFrame.svelte";
-  import MissionCharacterPicker from "#lib/components/mission/MissionCharacterPicker.svelte";
   import MysekaiLoadMore from "#lib/components/mysekai/MysekaiLoadMore.svelte";
+  import CharacterChipRow from "#lib/components/shared/CharacterChipRow.svelte";
   import ListToolbarButton from "#lib/components/shared/ListToolbarButton.svelte";
   import {
     costumeRarities,
+    getCostumeWearers,
     toCostumeSearchParams,
     type CostumeListQuery,
     type CostumeOutfit
@@ -41,6 +41,20 @@
     void Promise.resolve(data.characters).then((items) => {
       if (!active) return;
       characterOptions = items ? { status: "ready", items } : { status: "error", items: [] };
+    });
+    return () => {
+      active = false;
+    };
+  });
+
+  // The streamed first page carries the total for the current filters; it stays hidden
+  // until that page arrives and when the API leaves it out.
+  let total = $state<number | null>(null);
+  $effect(() => {
+    let active = true;
+    total = null;
+    void Promise.resolve(data.catalogue).then((result) => {
+      if (active) total = result?.pagination.total ?? null;
     });
     return () => {
       active = false;
@@ -84,10 +98,36 @@
     );
   };
 
-  const rarityTabs = $derived([
-    { key: null, label: t("costume.all") },
-    ...costumeRarities.map((rarity) => ({ key: rarity, label: t(`costume.rarity.${rarity}`) }))
-  ]);
+  const countLabel = $derived(
+    total === null
+      ? null
+      : t("costume.count", "{count} costumes").replace(
+          "{count}",
+          new Intl.NumberFormat(data.uiLocale).format(total)
+        )
+  );
+  const characterNames = $derived(
+    new Map(characterOptions.items.map((character) => [character.id, character.name]))
+  );
+  const characterChips = $derived(
+    characterOptions.items.map((character) => ({
+      id: character.id,
+      characterId: character.id,
+      name: character.name
+    }))
+  );
+  // One wearer reads as that character's outfit; more read as a count.
+  const wearerLabel = (outfit: CostumeOutfit): string | null => {
+    const wearers = getCostumeWearers(outfit.characterIds);
+    if (wearers.total === 0) return null;
+    const onlyName = wearers.total === 1 ? characterNames.get(wearers.shown[0]!) : undefined;
+    return onlyName
+      ? t("costume.wearerOnly", "{name} only").replace("{name}", onlyName)
+      : t("costume.wearerCount", "Worn by {count}").replace(
+          "{count}",
+          new Intl.NumberFormat(data.uiLocale).format(wearers.total)
+        );
+  };
   const sortLabel = $derived(
     `${t("costume.sortOrder")}: ${data.query.sortOrder === "asc" ? t("costume.sortDescending") : t("costume.sortAscending")}`
   );
@@ -97,65 +137,31 @@
 <svelte:head><title>{createPageTitle(`${title} ${regionLabels[data.region]}`)}</title></svelte:head>
 
 {#snippet pageIdentity()}
-  <h1 class="text-2xl font-bold text-(--archive-text-strong)">{title}</h1>
+  <div class="flex flex-col gap-1">
+    <h1 class="text-2xl font-bold text-(--archive-text-strong)">{title}</h1>
+    {#if countLabel}
+      <p class="text-sm text-(--archive-text-muted) tabular-nums">{countLabel}</p>
+    {/if}
+  </div>
 {/snippet}
 
 {#snippet controls()}
-  <div class="flex min-w-0 flex-1 flex-col gap-4" data-swipe-region-skip>
-    <div class="grid min-w-0 gap-2">
-      <h2 class="text-sm font-semibold text-(--archive-text-strong)">
-        {t("costume.rarityTitle")}
-      </h2>
-      <div class="flex min-w-0 flex-wrap gap-2" role="group" aria-label={t("costume.rarityTitle")}>
-        {#each rarityTabs as tab (tab.key ?? "all")}
-          {@const active = data.query.rarity === tab.key}
-          <button
-            type="button"
-            class="btn touch-target max-w-full rounded-xl whitespace-normal wrap-break-word {active
-              ? 'btn-primary'
-              : 'btn-ghost'}"
-            aria-pressed={active}
-            onclick={() => navigateQuery({ rarity: tab.key })}
-          >
-            {tab.label}
-          </button>
-        {/each}
-      </div>
-    </div>
-    <div class="grid min-w-0 gap-3">
-      <MissionCharacterPicker
-        characters={characterOptions.items}
-        status={characterOptions.status}
-        selectedId={data.query.characterId}
-        getImageSrc={getLocalCharacterThumbnailAssetURL}
-        labels={{
-          loading: t("costume.loading"),
-          error: t("costume.error"),
-          retry: t("costume.retry"),
-          otherGroup: t("costume.otherUnit"),
-          change: t("costume.characterChange"),
-          title: t("costume.characterTitle")
-        }}
-        onSelect={(characterId) => navigateQuery({ characterId })}
-        onRetry={() => void refreshAll()}
-      />
-      {#if data.query.characterId !== null}
-        <div>
-          <button
-            type="button"
-            class="btn btn-ghost btn-sm touch-target"
-            onclick={() => navigateQuery({ characterId: null })}
-          >
-            {t("costume.characterAll")}
-          </button>
-        </div>
-      {/if}
-    </div>
-  </div>
-  <div
-    class="border-t border-(--archive-border-subtle) pt-4 lg:shrink-0 lg:border-t-0 lg:pt-0"
-    data-swipe-region-skip
-  >
+  <div class="flex min-w-0 flex-wrap items-center gap-2" data-swipe-region-skip>
+    <select
+      class="select min-h-11 w-auto min-w-0 bg-(--archive-surface-default)"
+      aria-label={t("costume.rarityTitle")}
+      title={t("costume.rarityTitle")}
+      value={data.query.rarity ?? ""}
+      onchange={(event) =>
+        navigateQuery({
+          rarity: costumeRarities.find((value) => value === event.currentTarget.value) ?? null
+        })}
+    >
+      <option value="">{t("costume.rarityAll", "All rarities")}</option>
+      {#each costumeRarities as rarity (rarity)}
+        <option value={rarity}>{t(`costume.rarity.${rarity}`)}</option>
+      {/each}
+    </select>
     <div class="join shrink-0" role="group" aria-label={t("costume.sortOrder")}>
       <ListToolbarButton
         icon="mdi:numeric"
@@ -163,12 +169,28 @@
         ariaLabel={sortLabel}
         title={sortLabel}
         sortIndicatorIcon={data.query.sortOrder === "asc" ? "mdi:arrow-up" : "mdi:arrow-down"}
-        class="join-item btn-primary"
+        class="join-item btn-primary size-11"
         onclick={() =>
           navigateQuery({ sortOrder: data.query.sortOrder === "asc" ? "desc" : "asc" })}
       />
     </div>
   </div>
+{/snippet}
+
+{#snippet filters()}
+  <CharacterChipRow
+    headingId="costume-characters"
+    heading={t("costume.characterTitle")}
+    characters={characterChips}
+    selectedId={data.query.characterId}
+    allLabel={t("costume.characterAll")}
+    status={characterOptions.status}
+    loadingLabel={t("costume.charactersLoading", "Loading characters...")}
+    errorLabel={t("costume.charactersError", "The character list could not be loaded.")}
+    retryLabel={t("costume.retry")}
+    onSelect={(characterId) => navigateQuery({ characterId })}
+    onRetry={() => void refreshAll()}
+  />
 {/snippet}
 
 <CatalogueFrame
@@ -181,6 +203,8 @@
   resetKey={catalogueKey}
   {pageIdentity}
   {controls}
+  {filters}
+  inlineSearch
   resultsLabel={t("costume.results")}
   onSearch={(name) => navigateQuery({ name })}
   onRetry={() => void refreshAll()}
@@ -188,9 +212,10 @@
   {#snippet loadingPlaceholder()}
     <div class="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 md:grid-cols-4 lg:grid-cols-6">
       {#each Array.from({ length: 12 }) as _, index (index)}
-        <div class="content-card-shell rounded-2xl p-2 sm:p-3">
+        <div class="content-card-shell rounded-2xl p-2 sm:p-2.5">
           <div class="aspect-square w-full rounded-xl bg-(--archive-surface-sunken)"></div>
           <div class="mt-2 h-4 w-3/4 rounded bg-(--archive-surface-sunken)"></div>
+          <div class="mt-2 h-7 w-1/2 rounded-full bg-(--archive-surface-sunken)"></div>
         </div>
       {/each}
     </div>
@@ -208,6 +233,10 @@
           name={outfit.name ?? String(outfit.id)}
           imageSrc={getCostumeThumbnailURL(outfit.thumbnailAssetbundleName, data.region)}
           imageUnavailableLabel={t("imageUnavailable")}
+          wearers={getCostumeWearers(outfit.characterIds)}
+          wearerLabel={wearerLabel(outfit)}
+          characterName={(characterId) => characterNames.get(characterId) ?? ""}
+          badge={outfit.rarity === "rare" ? t("costume.rarity.rare") : null}
         />
       </li>
     {/each}
