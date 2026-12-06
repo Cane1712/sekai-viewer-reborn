@@ -11,6 +11,7 @@
     startLabel,
     laterLabel,
     closeLabel,
+    aboveBackToTop = false,
     onStart,
     onDismiss
   }: {
@@ -20,6 +21,8 @@
     startLabel: string;
     laterLabel: string;
     closeLabel: string;
+    /** Narrow screens only: lift the card clear of the back-to-top button while it shows. */
+    aboveBackToTop?: boolean;
     onStart: () => void;
     onDismiss: () => void;
   } = $props();
@@ -69,6 +72,7 @@
   <section
     class="onboarding-invitation card card-border border-(--archive-border-default) bg-(--archive-surface-overlay) text-(--archive-text-default) shadow-md"
     class:onboarding-invitation-leaving={leaving}
+    class:onboarding-invitation-raised={aboveBackToTop}
     aria-labelledby={`${instanceId}-title`}
     aria-describedby={`${instanceId}-message`}
     inert={leaving}
@@ -107,16 +111,15 @@
 
 <style>
   /*
-   * Narrow screens: centred and stacked above the back-to-top button, which itself sits
-   * 1.25rem above the quick navigation bar, so the bar and both controls stay usable.
+   * Narrow screens: centred just above the quick navigation bar. While the back-to-top
+   * button shows (same offset above the bar, 3rem tall), the card lifts clear of it.
    * Wide screens (no bar): bottom inline-end, beside the 3rem back-to-top button.
    */
   .onboarding-invitation {
     position: fixed;
     right: max(0.75rem, env(safe-area-inset-right, 0px));
     bottom: calc(
-      var(--content-site-quick-nav-height) + var(--content-site-quick-nav-gap) + 1.25rem + 3rem +
-        0.75rem + env(safe-area-inset-bottom, 0px)
+      var(--content-site-quick-nav-bottom) + var(--content-site-quick-nav-height) + 0.75rem
     );
     left: max(0.75rem, env(safe-area-inset-left, 0px));
     z-index: 35;
@@ -125,10 +128,19 @@
     animation: onboarding-invitation-in 180ms cubic-bezier(0.22, 1, 0.36, 1);
     transition:
       opacity 180ms cubic-bezier(0.22, 1, 0.36, 1),
-      transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+      transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+      translate 180ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .onboarding-invitation-raised {
+    translate: 0 -3.75rem;
   }
 
   @media (min-width: 64rem) {
+    .onboarding-invitation-raised {
+      translate: none;
+    }
+
     .onboarding-invitation {
       right: calc(1.25rem + 3rem + 0.75rem + env(safe-area-inset-right, 0px));
       bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px));

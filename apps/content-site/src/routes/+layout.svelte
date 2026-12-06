@@ -1924,6 +1924,7 @@
     startLabel={layoutTranslate("onboarding.invitation.startLabel")}
     laterLabel={layoutTranslate("onboarding.invitation.laterLabel")}
     closeLabel={layoutTranslate("onboarding.invitation.closeLabel")}
+    aboveBackToTop={showBackToTop}
     onStart={openOnboarding}
     onDismiss={dismissOnboardingInvitation}
   />

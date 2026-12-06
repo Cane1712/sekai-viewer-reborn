@@ -625,6 +625,25 @@ describe("getting-started invitation", () => {
     }
   );
 
+  it("lifts clear of the back-to-top button only while that button shows", async () => {
+    await setup(390);
+    const invitation = await showInvitation();
+    expect(invitation.classList.contains("onboarding-invitation-raised")).toBe(false);
+
+    const scrollY = vi.spyOn(window, "scrollY", "get").mockReturnValue(600);
+    window.dispatchEvent(new Event("scroll"));
+    await waitFor(() =>
+      expect(invitation.classList.contains("onboarding-invitation-raised")).toBe(true)
+    );
+
+    scrollY.mockReturnValue(0);
+    window.dispatchEvent(new Event("scroll"));
+    await waitFor(() =>
+      expect(invitation.classList.contains("onboarding-invitation-raised")).toBe(false)
+    );
+    scrollY.mockRestore();
+  });
+
   it("does not appear while the tour is open or after it ends", async () => {
     const { props, openTour } = await setup(1440);
     await openTour();
