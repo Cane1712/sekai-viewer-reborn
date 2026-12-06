@@ -1,12 +1,12 @@
 ---
 "@apps/account-site": patch
 "@apps/content-site": minor
-"@apps/media-lab-site": patch
+"@apps/media-lab-site": minor
 "@apps/tools-site": patch
 "@platform/ui-shell": patch
 ---
 
-Refresh the design across the site: the home page, the mobile navigation bar, the getting-started tour, every catalogue list and detail page (characters, units, cards, songs, events, virtual lives, gachas, comics, 3D costumes, stamps, missions, titles, and MySekai), game news, the Support page, and the update log, with one shared 44px control height.
+Refresh the design across the site and Media Lab: the home page, the mobile navigation bar, the getting-started tour, every catalogue list and detail page (characters, units, cards, songs, events, virtual lives, gachas, comics, 3D costumes, stamps, missions, titles, and MySekai), game news, the Support page, the update log, and the Media Lab home and Live2D studio pages, with one shared 44px control height.
 
 **Home page.** Redesign the home page. The large "Sekai Viewer" wordmark is gone: a compact top row holds the page title and the content-region switch, shown as a segmented control. The current event becomes a stage card with the event background art behind a scrim, its logo, name, unit, bonus attribute, cover character, a live countdown, a thin progress bar with the elapsed share and end time, and buttons to the event page and the Event Tracker; when the art or logo cannot load, the card shows the event banner instead; a small link in its corner opens the full event list. A row of six quick links to the database follows. Latest data shows four new cards as landscape art tiles that carry the in-game card frame, rarity stars, and attribute, with the character below, then song rows with release dates and the two gacha banners with their periods (permanent gachas show their start date and "Permanent"). The news list shows five items beside the game version table, which highlights the selected region and is followed by the support link. The update and new-deployment notices are now a slim one-line strip; on the home page the update notice sits under the top row.
 
@@ -55,3 +55,5 @@ Refresh the design across the site: the home page, the mobile navigation bar, th
 **Update log.** The log is now a timeline: on wide screens each version sits beside a line, with its title, summary, and changes next to it; on phones the version sits above its notes. The version you are using is shown under the page title, and its notes are marked "Current".
 
 **Control sizes.** Buttons, links that look like buttons, inputs, drop-downs, and tabs now share one 44px height across the site. The list toolbar buttons (sort, view, and filters), "View all" links, "Load more" and retry buttons, the news pager, the debug, rate, and setlist buttons on detail pages, the MySekai material filters and soundtrack play and download buttons, the virtual live date tabs, the card stats and skill level controls, and the close buttons in dialogs were smaller and now match the rest.
+
+**Media Lab.** The large wordmark is gone from the Media Lab home page, which now opens with its title and a one-line description. The Story Reader panel lists every story type (unit, event, character, card, area talk, and special) as a link, the Live2D and Chibi studios sit beside it with an "Open" link each, and the upcoming 3D Asset Lab is a slim "In preparation" strip. The Live2D studio shows how many models there are and adds a search by model name, which announces the number of matches while it is in use. Character categories are tabs that the arrow keys move between, characters are a scrolling row of chips with their name and model count (the 26 main characters also show their avatar; others show an icon), and the selected character's models are a list with each model's name and internal ID: three columns on wide screens, two on tablets, and one on phones.

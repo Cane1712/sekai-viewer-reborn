@@ -386,7 +386,7 @@
   desktopRailOpen={true}
   sidebarCollapsed={data.sidebarCollapsed}
   sidebarCollapsedCookieName={SIDEBAR_COLLAPSED_COOKIE_NAME}
-  showTitle={page.url.pathname === "/"}
+  showTitle={false}
   mainWidthClass="max-w-320"
 >
   {#snippet navActions()}

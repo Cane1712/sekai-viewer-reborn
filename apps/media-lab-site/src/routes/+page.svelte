@@ -2,143 +2,115 @@
   import { PUBLIC_SUPPORT_PAGE_URL } from "$app/env/public";
   import Icon from "@iconify/svelte";
   import { createI18nTranslator } from "#lib/i18n/runtime.js";
-  import { pickerStoryTypeIcons, pickerStoryTypes } from "#lib/story/story-picker.js";
+  import { pickerStoryTypes } from "#lib/story/story-picker.js";
   import type { PageData } from "./$types";
 
   let { data }: { data: PageData } = $props();
 
   const supportPageUrl = PUBLIC_SUPPORT_PAGE_URL?.trim();
   const translate = $derived(createI18nTranslator(data.uiLocale, data.i18nMessages));
+
+  const focusRing =
+    "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
+  const panelClass =
+    "flex min-w-0 flex-col gap-3 rounded-2xl border border-(--archive-border-subtle) bg-(--archive-surface-default) p-5 sm:p-6";
 </script>
 
 <svelte:head>
   <title>{translate("shell.title")}</title>
 </svelte:head>
 
-<section class="flex flex-col gap-6">
-  <p class="mx-auto max-w-xl text-center text-base/7 text-base-content/75">
-    {translate("home.tagline")}
-  </p>
-  {#if supportPageUrl}
-    <div class="flex justify-center">
-      <a class="btn btn-ghost btn-sm min-h-11" href={supportPageUrl}>
+<section aria-labelledby="home-title" class="flex min-w-0 flex-col gap-4">
+  <header class="flex flex-wrap items-end justify-between gap-4">
+    <div class="min-w-0">
+      <h1 id="home-title" class="text-3xl font-bold tracking-tight text-(--archive-text-strong)">
+        {translate("home.title")}
+      </h1>
+      <p class="mt-1 text-sm text-(--archive-text-muted)">{translate("home.tagline")}</p>
+    </div>
+    {#if supportPageUrl}
+      <a class={`btn btn-ghost min-h-11 ${focusRing}`} href={supportPageUrl}>
         {translate("support.cta")}
       </a>
-    </div>
-  {/if}
+    {/if}
+  </header>
 
-  <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-    <article class="card h-full bg-base-100 shadow-sm ring-1 ring-base-content/10">
-      <div class="card-body gap-4 p-5 sm:p-6">
-        <div class="flex items-start justify-between gap-3">
-          <span
-            class="grid size-11 shrink-0 place-items-center rounded-xl border border-primary/20 bg-primary/10 text-primary"
-          >
-            <Icon icon="mdi:book-open-variant" class="size-6" aria-hidden="true" />
-          </span>
-          <span class="badge badge-outline">
-            {translate("home.tracks.storyReader.badge")}
-          </span>
-        </div>
-        <div>
-          <h2 class="card-title text-lg">{translate("home.tracks.storyReader.title")}</h2>
-          <p class="mt-2 text-sm/6 text-base-content/70">
-            {translate("home.tracks.storyReader.description")}
-          </p>
-        </div>
-        <div class="flex flex-wrap gap-1.5">
-          {#each pickerStoryTypes as type (type)}
-            <a class="btn btn-outline btn-xs border-base-content/20" href={`/story-reader/${type}`}>
-              <Icon icon={pickerStoryTypeIcons[type]} class="size-3.5" aria-hidden="true" />
-              {translate(`storyReader.storyType.${type}`)}
+  <div class="grid gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+    <article aria-labelledby="home-story-reader-title" class={`${panelClass} lg:row-span-2`}>
+      <span class="badge badge-soft badge-primary self-start">
+        {translate("home.tracks.storyReader.badge")}
+      </span>
+      <h2 id="home-story-reader-title" class="text-xl font-bold text-(--archive-text-strong)">
+        {translate("home.tracks.storyReader.title")}
+      </h2>
+      <p class="max-w-prose text-sm/6 text-(--archive-text-muted)">
+        {translate("home.tracks.storyReader.description")}
+      </p>
+      <ul class="mt-2 grid grid-cols-2 gap-2" role="list">
+        {#each pickerStoryTypes as type (type)}
+          <li class="min-w-0">
+            <a
+              class={`group flex min-h-11 items-center gap-2 rounded-xl bg-(--archive-surface-sunken) px-3 py-2 text-sm font-semibold text-(--archive-text-default) transition-colors duration-150 hover:text-primary motion-reduce:transition-none ${focusRing}`}
+              href={`/story-reader/${type}`}
+            >
+              <span class="min-w-0 flex-1">{translate(`storyReader.storyType.${type}`)}</span>
+              <Icon
+                icon="mdi:arrow-right"
+                class="size-4 shrink-0 text-(--archive-text-muted) group-hover:text-primary rtl:-scale-x-100"
+                aria-hidden="true"
+              />
             </a>
-          {/each}
-        </div>
-        <div class="card-actions mt-auto">
-          <a class="btn btn-primary btn-sm min-h-11! px-4" href="/story-reader/unit">
-            {translate("home.tracks.storyReader.action")}
-            <Icon icon="mdi:arrow-right" class="size-4" aria-hidden="true" />
-          </a>
-        </div>
-      </div>
+          </li>
+        {/each}
+      </ul>
     </article>
 
-    <article class="card h-full bg-base-100 shadow-sm ring-1 ring-base-content/10">
-      <div class="card-body gap-4 p-5 sm:p-6">
-        <div class="flex items-start justify-between gap-3">
-          <span
-            class="grid size-11 shrink-0 place-items-center rounded-xl border border-primary/20 bg-primary/10 text-primary"
-          >
-            <Icon icon="mdi:drama-masks" class="size-6" aria-hidden="true" />
-          </span>
-          <span class="badge badge-outline">
-            {translate("home.tracks.live2d.badge")}
-          </span>
-        </div>
-        <div>
-          <h2 class="card-title text-lg">{translate("home.tracks.live2d.title")}</h2>
-          <p class="mt-2 text-sm/6 text-base-content/70">
-            {translate("home.tracks.live2d.description")}
-          </p>
-        </div>
-        <div class="card-actions mt-auto">
-          <a class="btn btn-primary btn-sm min-h-11! px-4" href="/live2d">
-            {translate("home.tracks.live2d.action")}
-            <Icon icon="mdi:arrow-right" class="size-4" aria-hidden="true" />
-          </a>
-        </div>
-      </div>
-    </article>
-
-    <article class="card h-full bg-base-100 shadow-sm ring-1 ring-base-content/10">
-      <div class="card-body gap-4 p-5 sm:p-6">
-        <div class="flex items-start justify-between gap-3">
-          <span
-            class="grid size-11 shrink-0 place-items-center rounded-xl border border-primary/20 bg-primary/10 text-primary"
-          >
-            <Icon icon="mdi:human-child" class="size-6" aria-hidden="true" />
-          </span>
-          <span class="badge badge-outline">
-            {translate("home.tracks.chibi.badge")}
-          </span>
-        </div>
-        <div>
-          <h2 class="card-title text-lg">{translate("home.tracks.chibi.title")}</h2>
-          <p class="mt-2 text-sm/6 text-base-content/70">
-            {translate("home.tracks.chibi.description")}
-          </p>
-        </div>
-        <div class="card-actions mt-auto">
-          <a class="btn btn-primary btn-sm min-h-11! px-4" href="/chibi">
-            {translate("home.tracks.chibi.action")}
-            <Icon icon="mdi:arrow-right" class="size-4" aria-hidden="true" />
-          </a>
-        </div>
-      </div>
-    </article>
-
-    <article class="card h-full bg-base-100 shadow-sm ring-1 ring-base-content/10">
-      <div class="card-body gap-4 p-5 sm:p-6">
-        <div class="flex items-start justify-between gap-3">
-          <span
-            class="grid size-11 shrink-0 place-items-center rounded-xl border border-base-content/15 bg-base-content/5 text-base-content/70"
-          >
-            <Icon icon="mdi:cube-outline" class="size-6" aria-hidden="true" />
-          </span>
-          <span class="badge badge-ghost">{translate("home.tracks.assetViewer.badge")}</span>
-        </div>
-        <div>
-          <h2 class="card-title text-lg">{translate("home.tracks.assetViewer.title")}</h2>
-          <p class="mt-2 text-sm/6 text-base-content/70">
-            {translate("home.tracks.assetViewer.description")}
-          </p>
-        </div>
-        <div class="card-actions mt-auto">
-          <button type="button" class="btn btn-sm min-h-11! px-4" disabled>
-            {translate("home.tracks.assetViewer.pending")}
-          </button>
-        </div>
-      </div>
-    </article>
+    {@render studio(
+      "home-live2d-title",
+      "/live2d",
+      translate("home.tracks.live2d.title"),
+      translate("home.tracks.live2d.description"),
+      translate("home.tracks.live2d.action")
+    )}
+    {@render studio(
+      "home-chibi-title",
+      "/chibi",
+      translate("home.tracks.chibi.title"),
+      translate("home.tracks.chibi.description"),
+      translate("home.tracks.chibi.action")
+    )}
   </div>
+
+  <section
+    aria-labelledby="home-asset-lab-title"
+    class="flex flex-col gap-2 rounded-2xl border border-dashed border-(--archive-border-default) px-5 py-4 text-sm text-(--archive-text-muted) sm:flex-row sm:items-center sm:gap-3"
+  >
+    <span class="badge badge-ghost shrink-0 self-start sm:self-auto">
+      {translate("home.tracks.assetViewer.badge")}
+    </span>
+    <h2 id="home-asset-lab-title" class="shrink-0 font-semibold text-(--archive-text-strong)">
+      {translate("home.tracks.assetViewer.title")}
+    </h2>
+    <p>{translate("home.tracks.assetViewer.description")}</p>
+  </section>
 </section>
+
+{#snippet studio(
+  headingId: string,
+  href: string,
+  title: string,
+  description: string,
+  action: string
+)}
+  <article aria-labelledby={headingId} class={panelClass}>
+    <h2 id={headingId} class="text-xl font-bold text-(--archive-text-strong)">{title}</h2>
+    <p class="max-w-prose text-sm/6 text-(--archive-text-muted)">{description}</p>
+    <a
+      class={`mt-auto inline-flex min-h-11 items-center gap-1 self-start font-semibold text-primary hover:underline ${focusRing}`}
+      {href}
+    >
+      {action}
+      <Icon icon="mdi:arrow-right" class="size-4 rtl:-scale-x-100" aria-hidden="true" />
+    </a>
+  </article>
+{/snippet}

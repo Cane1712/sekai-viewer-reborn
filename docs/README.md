@@ -31,6 +31,8 @@ Read with `AGENTS.md`; see [`instructions/README.md`](instructions/README.md).
   what the asset pipeline has to write (issue #262).
 - [`media-lab/chibi-player.md`](media-lab/chibi-player.md):
   Chibi (Spine 4.1) descriptor, player, viewer routes and license decision (issues #621, #622).
+- [`media-lab/ui-conventions.md`](media-lab/ui-conventions.md):
+  Media Lab page layouts on the shared Archive design language (home, Live2D studio).
 
 ## viewer-implementation
 

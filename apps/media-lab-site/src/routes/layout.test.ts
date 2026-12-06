@@ -15,9 +15,12 @@ vi.mock("$app/navigation", () => ({
   goto: vi.fn(),
   refreshAll: navigation.refreshAll
 }));
+const appState = vi.hoisted(() => ({
+  page: { url: new URL("http://localhost/story-reader") }
+}));
 vi.mock("$app/state", () => ({
   navigating: { to: null },
-  page: { url: new URL("http://localhost/story-reader") }
+  page: appState.page
 }));
 vi.mock("#lib/story/asset-cache-client.js", () => ({ registerStoryAssetCache: vi.fn() }));
 
@@ -212,6 +215,20 @@ describe("media-lab-site language selector", () => {
     await waitFor(() => expect(document.activeElement).toBe(row));
     expect(container.querySelector("#media-lab-site-mobile-settings-menu")).not.toBeNull();
     expect(row.getAttribute("aria-expanded")).toBe("false");
+  });
+});
+
+describe("media-lab-site shell title", () => {
+  afterEach(() => {
+    appState.page.url = new URL("http://localhost/story-reader");
+  });
+
+  it.each(["/", "/live2d"])("leaves the page heading to %s itself", (pathname) => {
+    appState.page.url = new URL(`http://localhost${pathname}`);
+    const { container } = renderLayout();
+
+    expect(container.querySelector("main")).not.toBeNull();
+    expect(container.querySelectorAll("h1")).toHaveLength(0);
   });
 });
 

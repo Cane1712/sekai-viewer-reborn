@@ -290,7 +290,7 @@ describe("Live2D catalog page load", () => {
 
     expect(pageSource).toContain("groupedCharacterTypes");
     expect(pageSource).toContain("live2d.modelSelector.characterType.${key}");
-    expect(pageSource).toContain('class="tabs tabs-box flex w-full flex-wrap gap-1 p-1"');
+    expect(pageSource).toContain('class="tabs tabs-border flex-nowrap overflow-x-auto');
     expect(pageSource).not.toContain("characterNavigationDescription");
     expect(pageSource).toContain('role="tabpanel"');
     expect(pageSource).not.toContain('translate("live2d.modelSelector.characterType.empty")');
