@@ -9,7 +9,10 @@
     type RegionBadgeOption
   } from "#lib/components/shared/RegionBadgeSwitch.svelte";
   import type { CharacterCatalogueItem } from "#lib/domain/character.js";
+  import ViewAllLink from "#lib/components/shared/ViewAllLink.svelte";
+  import { groupCharactersByUnit } from "#lib/domain/character-groups.js";
   import { resolveCanonicalUnitSlug, resolveUnitLogoUrl } from "#lib/domain/unit-icon.js";
+  import { getUnitIconBorderColor } from "@platform/ui-shell";
   import { regionLabels, supportedRegions } from "#lib/domain/regions.js";
   import { createI18nTranslator, resolveStreamingMessages } from "#lib/i18n/runtime.js";
   import { createPageTitle } from "#lib/page-title.js";
@@ -26,29 +29,12 @@
   let requestId = 0;
   const translate = $derived(createI18nTranslator(data.uiLocale, messages));
   const t = (key: string, fallback: string): string => translate(key, fallback);
-  const groups = $derived.by(() => {
-    const grouped = catalogue.reduce<{
-      order: string[];
-      byGroup: Record<string, CharacterCatalogueItem[]>;
-    }>(
-      (result, item) => {
-        const key = item.unit && unitProfiles[item.unit] ? unitProfiles[item.unit] : "__unassigned";
-        return {
-          order: result.order.includes(key) ? result.order : [...result.order, key],
-          byGroup: {
-            ...result.byGroup,
-            [key]: [...(result.byGroup[key] ?? []), item]
-          }
-        };
-      },
-      { order: [], byGroup: {} }
-    );
-
-    return grouped.order.map((group): [string, CharacterCatalogueItem[]] => [
-      group,
-      grouped.byGroup[group] ?? []
-    ]);
-  });
+  const groups = $derived(groupCharactersByUnit(catalogue, unitProfiles));
+  const unitCount = $derived(groups.filter((group) => group.unit !== null).length);
+  const memberCountLabel = (count: number): string =>
+    count === 1
+      ? t("characterUnitMemberCountOne", "1 member")
+      : t("characterUnitMemberCount", "{count} members").replace("{count}", String(count));
   const regionOptions = (): RegionBadgeOption[] =>
     supportedRegions.map((region) =>
       region === data.region
@@ -101,19 +87,30 @@
     {#snippet actions()}<RegionBadgeSwitch options={regionOptions()} />{/snippet}
   </PageHeader>
 
-  {#if loading}
-    <div class="flex flex-col items-center gap-4 sm:gap-5" aria-busy="true">
-      {#each Array(6) as _, groupIndex (groupIndex)}
-        <div
-          class="content-card-shell flex w-fit max-w-full self-center flex-col items-center gap-2 rounded-2xl border border-base-content/8 px-5 py-3 sm:gap-2.5 sm:px-6 sm:py-4"
-        >
-          <div class="skeleton aspect-[2.4/1] w-52 max-w-full rounded-2xl sm:w-64"></div>
+  <div class="flex flex-col gap-1">
+    <h1 class="text-2xl font-bold text-(--archive-text-strong)">
+      {t("navigation.characters", "Characters")}
+    </h1>
+    {#if !loading && !loadFailed && catalogue.length > 0}
+      <p class="text-sm text-(--archive-text-muted)">
+        {t("characterListSummary", "{units} units · {count} characters")
+          .replace("{units}", String(unitCount))
+          .replace("{count}", String(catalogue.length))}
+      </p>
+    {/if}
+  </div>
 
-          <div
-            class="scrollbar-none flex max-w-full flex-nowrap items-center justify-center gap-2 overflow-x-auto p-2 sm:gap-6 sm:px-3 lg:gap-10"
-          >
-            {#each Array(4) as _, avatarIndex (avatarIndex)}
-              <div class="skeleton size-18 shrink-0 rounded-full sm:size-20"></div>
+  {#if loading}
+    <div class="flex flex-col gap-8" aria-busy="true">
+      {#each Array(4) as _, groupIndex (groupIndex)}
+        <div class="flex flex-col gap-3" aria-hidden="true">
+          <div class="flex items-center gap-3">
+            <div class="skeleton h-11 w-1.5 rounded-full sm:h-13"></div>
+            <div class="skeleton h-11 w-36 rounded-xl sm:h-13 sm:w-44"></div>
+          </div>
+          <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
+            {#each Array(4) as _, tileIndex (tileIndex)}
+              <div class="skeleton h-17 rounded-2xl"></div>
             {/each}
           </div>
         </div>
@@ -136,44 +133,61 @@
       </p>
     </div>
   {:else}
-    <div class="flex flex-col gap-4 sm:gap-5">
-      {#each groups as [group, characters] (group)}
-        <section
-          class="content-card-shell flex w-fit max-w-full self-center flex-col items-center gap-2 rounded-2xl border border-base-content/8 px-5 py-3 transition-[border-color,box-shadow] duration-200 hover:border-primary/20 hover:shadow-sm focus-within:border-primary/45 focus-within:shadow-sm motion-reduce:transition-none sm:gap-2.5 sm:px-6 sm:py-4"
-          aria-labelledby={`character-group-${group}`}
-        >
-          <h2 id={`character-group-${group}`} class="sr-only">
-            {group === "__unassigned" ? t("characterUnassignedGroup", "Other characters") : group}
-          </h2>
-          {#if group !== "__unassigned" && resolveUnitLogoUrl(characters[0]?.unit ?? "")}
-            {@const unitSlug = resolveCanonicalUnitSlug(characters[0]?.unit ?? "")}
-            {#if unitSlug}
-              <a
-                href={resolve("/unit/[region]/[unit]", { region: data.region, unit: unitSlug })}
-                class="rounded-lg outline-none transition-transform duration-180 ease-out hover-lift focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
-                aria-label={group}
+    <div class="flex flex-col gap-8">
+      {#each groups as group (group.key)}
+        {@const unitSlug = group.unit ? resolveCanonicalUnitSlug(group.unit) : null}
+        {@const logoUrl = unitSlug ? resolveUnitLogoUrl(unitSlug) : null}
+        {@const unitColor = group.unit ? getUnitIconBorderColor(group.unit) : null}
+        {@const groupLabel = group.label ?? t("characterUnassignedGroup", "Other characters")}
+        <section class="flex flex-col gap-3" aria-labelledby={`character-group-${group.key}`}>
+          <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
+            {#if unitColor}
+              <span
+                class="h-11 w-1.5 shrink-0 rounded-full border border-base-content/15 sm:h-13"
+                style:background-color={unitColor}
+                aria-hidden="true"
+              ></span>
+            {/if}
+            {#if logoUrl}
+              <span
+                class="flex h-11 shrink-0 items-center rounded-xl border border-base-content/10 bg-(--archive-surface-asset-backdrop) px-2.5 py-1 sm:h-13"
+                aria-hidden="true"
               >
                 <img
-                  src={resolveUnitLogoUrl(characters[0]?.unit ?? "") ?? undefined}
+                  src={logoUrl}
                   alt=""
-                  class="h-auto w-52 max-w-full object-contain sm:w-64"
+                  class="h-full w-auto max-w-36 object-contain sm:max-w-44"
                 />
-              </a>
-            {:else}
-              <img
-                src={resolveUnitLogoUrl(characters[0]?.unit ?? "") ?? undefined}
-                alt=""
-                class="h-auto w-52 max-w-full object-contain sm:w-64"
+              </span>
+            {/if}
+            <h2
+              id={`character-group-${group.key}`}
+              class={logoUrl ? "sr-only" : "text-lg font-bold text-(--archive-text-strong)"}
+            >
+              {groupLabel}
+            </h2>
+            <span class="text-xs text-(--archive-text-muted)">
+              {memberCountLabel(group.characters.length)}
+            </span>
+            {#if unitSlug}
+              <ViewAllLink
+                href={resolve("/unit/[region]/[unit]", { region: data.region, unit: unitSlug })}
+                label={t("characterUnitPageLink", "Unit profile")}
+                ariaLabel={t("characterUnitPageAriaLabel", "{unit} unit profile").replace(
+                  "{unit}",
+                  groupLabel
+                )}
+                class="ms-auto"
               />
             {/if}
-          {/if}
-          <div
-            class="scrollbar-none flex max-w-full flex-nowrap items-center justify-center gap-2 overflow-x-auto p-2 sm:gap-6 sm:px-3 lg:gap-10"
-          >
-            {#each characters as character (character.id)}
-              <CharacterCatalogueCard {character} region={data.region} />
-            {/each}
           </div>
+          <ul class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
+            {#each group.characters as character (character.id)}
+              <li class="min-w-0">
+                <CharacterCatalogueCard {character} region={data.region} />
+              </li>
+            {/each}
+          </ul>
         </section>
       {/each}
     </div>

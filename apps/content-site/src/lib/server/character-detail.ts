@@ -41,7 +41,8 @@ export const parseRelatedCharacterCards = (payload: unknown): CharacterRelatedCa
         assetBundleName: getString(node.assetbundleName) ?? getString(node.assetBundleName),
         attr: getString(node.attr),
         rarityType: getString(rarity?.cardRarityType),
-        initialSpecialTrainingStatus: getString(node.initialSpecialTrainingStatus)
+        initialSpecialTrainingStatus: getString(node.initialSpecialTrainingStatus),
+        releaseAt: getNumber(node.releaseAt)
       };
     })
     .filter((item): item is CharacterRelatedCard => item !== null);

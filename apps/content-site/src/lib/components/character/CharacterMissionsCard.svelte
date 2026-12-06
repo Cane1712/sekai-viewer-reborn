@@ -11,13 +11,16 @@
     region,
     locale,
     viewAllHref,
-    t
+    t,
+    hideTitle = false
   }: {
     missions: Promise<{ items: Mission[]; loadFailed: boolean }>;
     region: SupportedRegion;
     locale: string;
     viewAllHref: string;
     t: (key: string, fallback: string) => string;
+    /** Visually hide the title where a tab label already names the card. */
+    hideTitle?: boolean;
   } = $props();
 
   // The profile previews a few missions; the Missions page lists the rest.
@@ -38,7 +41,9 @@
     <div class="flex min-h-7 flex-wrap items-center justify-between gap-x-3 gap-y-1">
       <h2
         id="character-missions-title"
-        class="flex min-w-0 items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.18em] opacity-60"
+        class={hideTitle
+          ? "sr-only"
+          : "flex min-w-0 items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.18em] opacity-60"}
       >
         <Icon icon="mdi:playlist-check" class="size-4 shrink-0" aria-hidden="true" />
         <span>{t("characterMissionsTitle", "Character Missions")}</span>
@@ -51,6 +56,7 @@
               "{count}",
               formatNumber(result.items.length)
             )}
+            class="ms-auto"
           />
         {/if}
       {/await}

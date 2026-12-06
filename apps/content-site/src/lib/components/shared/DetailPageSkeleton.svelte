@@ -2,15 +2,13 @@
   import { page } from "$app/state";
   import { tCommon } from "#lib/i18n/runtime.js";
 
-  type DetailSkeletonKind = "card" | "event" | "music" | "gacha" | "virtual-live" | "character";
+  type DetailSkeletonKind = "card" | "event" | "music" | "gacha" | "virtual-live";
 
   let { kind }: { kind: DetailSkeletonKind } = $props();
 
   const isMusic = $derived(kind === "music");
   const usesTabs = $derived(kind === "card" || kind === "event" || kind === "gacha");
-  const infoRowCount = $derived(
-    kind === "virtual-live" ? 7 : kind === "music" ? 6 : kind === "character" ? 4 : 5
-  );
+  const infoRowCount = $derived(kind === "virtual-live" ? 7 : kind === "music" ? 6 : 5);
   const rightCardCount = $derived(kind === "event" || kind === "gacha" ? 3 : 2);
   const mediaAspectClass = $derived(
     kind === "card" ? "aspect-21/10" : kind === "event" ? "aspect-5/2" : "aspect-16/7"
@@ -44,9 +42,7 @@
                 {/if}
               </div>
             {/if}
-            <div
-              class={`skeleton w-full rounded-2xl ${kind === "character" ? "aspect-square" : mediaAspectClass}`}
-            ></div>
+            <div class={`skeleton w-full rounded-2xl ${mediaAspectClass}`}></div>
           </div>
         </article>
       {/if}

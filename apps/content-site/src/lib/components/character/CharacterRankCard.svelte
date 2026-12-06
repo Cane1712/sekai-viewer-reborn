@@ -13,12 +13,15 @@
     ranks,
     region,
     locale,
-    t
+    t,
+    hideTitle = false
   }: {
     ranks: Promise<{ items: CharacterRankReference[]; loadFailed: boolean }>;
     region: SupportedRegion;
     locale: string;
     t: (key: string, fallback: string) => string;
+    /** Visually hide the title where a tab label already names the card. */
+    hideTitle?: boolean;
   } = $props();
 
   const formatNumber = (value: number): string =>
@@ -69,7 +72,9 @@
     {#await ranks}
       <h2
         id="character-rank-title"
-        class="flex min-h-7 min-w-0 items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.18em] opacity-60"
+        class={hideTitle
+          ? "sr-only"
+          : "flex min-h-7 min-w-0 items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.18em] opacity-60"}
       >
         <Icon icon="mdi:medal-outline" class="size-4 shrink-0" aria-hidden="true" />
         <span>{t("characterRankTitle", "Character Rank")}</span>
@@ -99,13 +104,17 @@
       <div class="flex min-h-7 flex-wrap items-center justify-between gap-x-3 gap-y-1">
         <h2
           id="character-rank-title"
-          class="flex min-w-0 items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.18em] opacity-60"
+          class={hideTitle
+            ? "sr-only"
+            : "flex min-w-0 items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.18em] opacity-60"}
         >
           <Icon icon="mdi:medal-outline" class="size-4 shrink-0" aria-hidden="true" />
           <span>{t("characterRankTitle", "Character Rank")}</span>
         </h2>
         {#if !result.loadFailed && summary.rankCount > 0}
-          <p class="text-xs text-(--archive-text-muted) tabular-nums">{headerLabel(summary)}</p>
+          <p class="ms-auto text-xs text-(--archive-text-muted) tabular-nums">
+            {headerLabel(summary)}
+          </p>
         {/if}
       </div>
 

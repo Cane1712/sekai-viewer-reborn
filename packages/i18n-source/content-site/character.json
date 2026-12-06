@@ -65,5 +65,12 @@
   "characterMissionReward": "Reward",
   "characterMissionUnavailable": "Level goals are unavailable in this region.",
   "characterRankTotalExp": "{count} EXP total",
-  "characterStoryReaderLink": "Read character story"
+  "characterStoryReaderLink": "Read character story",
+  "characterListSummary": "{units} units · {count} characters",
+  "characterUnitMemberCount": "{count} members",
+  "characterUnitMemberCountOne": "1 member",
+  "characterUnitPageLink": "Unit profile",
+  "characterUnitPageAriaLabel": "{unit} unit profile",
+  "characterAllCardsAction": "All cards",
+  "characterSectionsLabel": "Character sections"
 }

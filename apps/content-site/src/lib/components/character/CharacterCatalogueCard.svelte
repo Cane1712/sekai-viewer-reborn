@@ -10,18 +10,24 @@
 
 <a
   {href}
-  class="character-card flex size-18! flex-none items-center justify-center rounded-full outline-none transition-transform duration-180 ease-out hover-lift focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 sm:size-20!"
   title={character.name}
-  aria-label={character.name}
+  class="character-card content-card-shell group flex h-full min-h-16 min-w-0 items-center gap-3 rounded-2xl px-3 py-2.5 outline-none transition-[transform,border-color] duration-180 ease-out hover-lift hover:border-primary/35 focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 motion-reduce:transition-none"
 >
   <CharacterAvatar
     src={getLocalCharacterThumbnailAssetURL(character.id)}
     label={character.name}
     characterId={character.id}
     accentColor={character.unitRecord?.colorCode}
-    variant="default"
+    variant="sm"
     decorative
-    class="size-full! bg-base-100 shadow-sm"
+    class="bg-base-100"
     imageClass="size-full object-contain"
   />
+  <span class="flex min-w-0 flex-col">
+    <span
+      class="truncate text-sm/5 font-bold text-(--archive-text-strong) group-hover:text-primary group-focus-visible:text-primary"
+      >{character.name}</span
+    >
+    <span class="text-xs text-(--archive-text-muted)">#{character.id}</span>
+  </span>
 </a>

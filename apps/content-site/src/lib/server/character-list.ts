@@ -43,6 +43,18 @@ export const parseCharacterUnits = (payload: unknown): CharacterUnit[] =>
     })
     .filter((item): item is CharacterUnit => item !== null);
 
+// A romanised name missing one of two native name parts would read as a different name.
+const formatRomanizedName = (
+  nativeParts: (string | null)[],
+  englishParts: (string | null)[]
+): string | null => {
+  const english = englishParts.filter((part): part is string => part !== null);
+  const nativeCount = nativeParts.filter((part) => part !== null).length;
+  return english.length > 0 && english.length >= Math.min(nativeCount, 2)
+    ? english.join(" ")
+    : null;
+};
+
 export const parseCharacter = (
   payload: unknown,
   units: readonly CharacterUnit[]
@@ -60,6 +72,10 @@ export const parseCharacter = (
     firstName,
     givenName,
     name: formatCharacterName(firstName, givenName, id),
+    romanizedName: formatRomanizedName(
+      [firstName, givenName],
+      [getString(node.firstNameEnglish), getString(node.givenNameEnglish)]
+    ),
     height: getNumber(node.height),
     seq: getNumber(node.seq),
     unit: unit ?? unitRecord?.unit ?? null,

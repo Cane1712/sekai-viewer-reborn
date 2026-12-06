@@ -12,14 +12,19 @@
   import ViewAllLink from "#lib/components/shared/ViewAllLink.svelte";
   import CharacterRankCard from "#lib/components/character/CharacterRankCard.svelte";
   import CharacterAvatar from "#lib/components/shared/CharacterAvatar.svelte";
-  import DetailPageSkeleton from "#lib/components/shared/DetailPageSkeleton.svelte";
   import PageHeader from "#lib/components/shared/PageHeader.svelte";
   import RegionBadgeSwitch, {
     type RegionBadgeOption
   } from "#lib/components/shared/RegionBadgeSwitch.svelte";
   import { CardThumbnail, UnitIconBadge } from "@platform/ui-shell";
-  import { resolveCanonicalUnitSlug } from "#lib/domain/unit-icon.js";
-  import type { CharacterDetail, CharacterRelatedCard } from "#lib/domain/character.js";
+  import { resolveCanonicalUnitSlug, resolveUnitLogoUrl } from "#lib/domain/unit-icon.js";
+  import { formatShortDate } from "#lib/domain/home-latest.js";
+  import { getTablistTargetIndex } from "#lib/a11y/tablist.js";
+  import {
+    getVisibleRomanizedName,
+    type CharacterDetail,
+    type CharacterRelatedCard
+  } from "#lib/domain/character.js";
   import { regionLabels, supportedRegions, type SupportedRegion } from "#lib/domain/regions.js";
   import { createI18nTranslator, resolveStreamingMessages } from "#lib/i18n/runtime.js";
   import { createPageTitle } from "#lib/page-title.js";
@@ -87,12 +92,11 @@
           "{count}",
           String(total)
         );
+  // The header facts row shows birthday, height, voice and unit; the profile panel lists the rest.
   const profileFactRows = (character: CharacterDetail): [string, string][] => {
     const profile = character.profile;
     if (!profile) return [];
     return [
-      [t("characterBirthdayLabel", "Birthday"), profile.birthday],
-      [t("characterVoiceLabel", "Voice"), profile.characterVoice],
       [t("characterSchoolLabel", "School"), profile.school],
       [t("characterSchoolYearLabel", "School year"), profile.schoolYear],
       [t("characterHobbyLabel", "Hobby"), profile.hobby],
@@ -101,6 +105,55 @@
       [t("characterHatedFoodLabel", "Disliked food"), profile.hatedFood],
       [t("characterWeaknessLabel", "Weakness"), profile.weak]
     ].filter((row): row is [string, string] => row[1] !== null);
+  };
+  const headerFacts = (
+    character: CharacterDetail
+  ): { key: "birthday" | "height" | "voice" | "unit"; label: string; value: string }[] => {
+    const unavailable = t("characterValueUnavailable", "Not available");
+    return [
+      {
+        key: "birthday",
+        label: t("characterBirthdayLabel", "Birthday"),
+        value: character.profile?.birthday ?? unavailable
+      },
+      {
+        key: "height",
+        label: t("characterHeightLabel", "Height"),
+        value: character.height === null ? unavailable : `${character.height} cm`
+      },
+      {
+        key: "voice",
+        label: t("characterVoiceLabel", "Voice"),
+        value: character.profile?.characterVoice ?? unavailable
+      },
+      { key: "unit", label: t("unitLabel", "Unit"), value: character.unitName ?? unavailable }
+    ];
+  };
+  // Dividers for the facts row: one row of four from md, a 2x2 grid below it.
+  const factCellBorderClass = [
+    "",
+    "border-s",
+    "border-t md:border-t-0 md:border-s",
+    "border-s border-t md:border-t-0"
+  ];
+  const sectionTabs = ["profile", "rank", "missions"] as const;
+  type SectionTab = (typeof sectionTabs)[number];
+  let activeSection = $state<SectionTab>("profile");
+  const sectionTabId = (tab: SectionTab): string => `character-section-tab-${tab}`;
+  const sectionPanelId = (tab: SectionTab): string => `character-section-panel-${tab}`;
+  const sectionLabel = (tab: SectionTab): string =>
+    tab === "profile"
+      ? t("characterProfileTitle", "Profile")
+      : tab === "rank"
+        ? t("characterRankTitle", "Character Rank")
+        : t("characterMissionsTitle", "Character Missions");
+  const handleSectionKeydown = (event: KeyboardEvent, index: number): void => {
+    const nextIndex = getTablistTargetIndex(event.key, index, sectionTabs.length);
+    if (nextIndex === null) return;
+    event.preventDefault();
+    const nextTab = sectionTabs[nextIndex]!;
+    activeSection = nextTab;
+    document.getElementById(sectionTabId(nextTab))?.focus();
   };
 
   $effect(() => {
@@ -139,7 +192,36 @@
         {/await}
       {/snippet}</PageHeader
     >
-    <DetailPageSkeleton kind="character" />
+    <div role="status" aria-busy="true" aria-label={t("detailLoading", "Loading details...")}>
+      <div class="flex flex-col gap-4" aria-hidden="true">
+        <div class="card content-card-shell overflow-hidden shadow-sm">
+          <div class="skeleton h-1 rounded-none"></div>
+          <div class="flex items-center gap-4 p-4 sm:p-6 md:gap-6">
+            <div class="skeleton size-18 shrink-0 rounded-full md:size-28"></div>
+            <div class="flex min-w-0 flex-1 flex-col gap-2">
+              <div class="skeleton h-8 w-28 rounded-lg"></div>
+              <div class="skeleton h-8 w-2/3 rounded md:h-10"></div>
+              <div class="skeleton h-4 w-1/3 rounded"></div>
+            </div>
+          </div>
+          <div
+            class="grid grid-cols-2 gap-4 border-t border-(--archive-border-subtle) p-4 sm:px-6 md:grid-cols-4"
+          >
+            {#each Array(4) as _, index (index)}
+              <div class="space-y-1.5">
+                <div class="skeleton h-3 w-14 rounded"></div>
+                <div class="skeleton h-5 w-24 max-w-full rounded"></div>
+              </div>
+            {/each}
+          </div>
+        </div>
+        <div class="skeleton h-11 w-72 max-w-full rounded-lg"></div>
+        <div class="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+          <div class="skeleton h-64 rounded-2xl"></div>
+          <div class="skeleton h-48 rounded-2xl"></div>
+        </div>
+      </div>
+    </div>
   {:then result}
     <PageHeader
       breadcrumbs={breadcrumbs(result.character?.name ?? `#${data.characterId}`)}
@@ -169,202 +251,195 @@
       </div>
     {:else}
       {@const character = result.character}
-      <div
-        class="grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,min(33%,400px))_minmax(0,1fr)] md:items-start lg:grid-cols-[minmax(0,min(33%,400px))_minmax(0,1fr)]"
+      {@const unitSlug = character.unit ? resolveCanonicalUnitSlug(character.unit) : null}
+      {@const unitLogoUrl = unitSlug ? resolveUnitLogoUrl(unitSlug) : null}
+      {@const unitHref = unitSlug
+        ? resolve("/unit/[region]/[unit]", { region: data.region, unit: unitSlug })
+        : null}
+      {@const storyHref = characterStoryReaderHref(character)}
+      {@const romanizedName = getVisibleRomanizedName(character)}
+      {@const facts = headerFacts(character)}
+      {@const profileFacts = profileFactRows(character)}
+      <article
+        class="card content-card-shell overflow-hidden shadow-sm"
+        style:--character-accent={character.unitRecord?.colorCode ?? "var(--color-primary)"}
+        aria-labelledby="character-name"
       >
-        <div class="flex flex-col gap-4">
-          <article
-            class="card content-card-shell overflow-hidden shadow-sm"
-            style:--character-accent={character.unitRecord?.colorCode ?? "var(--color-primary)"}
-          >
+        <div class="h-1 bg-(--character-accent)" aria-hidden="true"></div>
+        <div
+          class="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-4 p-4 sm:p-6 md:grid-cols-[auto_minmax(0,1fr)_auto] md:gap-6"
+        >
+          <CharacterAvatar
+            src={getLocalCharacterThumbnailAssetURL(character.id)}
+            label={character.name}
+            characterId={character.id}
+            accentColor={character.unitRecord?.colorCode}
+            decorative
+            variant="default"
+            class="size-18! border-4! bg-base-100 md:size-28!"
+            imageClass="size-full object-contain"
+          />
+          <div class="min-w-0">
             <div
-              class="card-body relative items-center gap-4 overflow-hidden p-5 text-center sm:p-8"
+              class="mb-2 flex flex-wrap items-center gap-2.5 text-sm text-(--archive-text-muted)"
             >
-              <div
-                class="absolute inset-x-0 top-0 h-1 bg-(--character-accent)"
-                aria-hidden="true"
-              ></div>
-              <div
-                class="absolute -right-20 -top-24 size-64 rounded-full bg-(--character-accent) opacity-10"
-                aria-hidden="true"
-              ></div>
-              <CharacterAvatar
-                src={getLocalCharacterThumbnailAssetURL(character.id)}
-                label={character.name}
-                characterId={character.id}
-                accentColor={character.unitRecord?.colorCode}
-                decorative
-                variant="default"
-                class="size-28! border-4! bg-base-100 shadow-lg sm:size-32!"
-                imageClass="size-full object-contain"
-              />
-              <div>
-                <h1 class="wrap-break-word text-3xl/tight font-bold sm:text-4xl">
-                  {character.name}
-                </h1>
-              </div>
-            </div>
-          </article>
-
-          <article class="card content-card-shell shadow-sm">
-            <div class="card-body gap-4 p-3 sm:p-5">
-              <div class="flex min-h-7 items-center justify-between gap-3">
-                <h2
-                  class="min-w-0 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.18em] opacity-60"
-                >
-                  <Icon
-                    icon="mdi:information-outline"
-                    class="size-4 shrink-0 translate-y-[0.5px]"
-                    aria-hidden="true"
-                  /><span class="wrap-break-word"
-                    >{t("characterDetailTitle", "Character details")}</span
-                  >
-                </h2>
+              {#if unitLogoUrl}
                 <span
-                  class="badge badge-sm shrink-0 whitespace-nowrap border-base-content/20 font-semibold"
-                  >#{character.id}</span
+                  class="flex h-8 items-center rounded-lg border border-base-content/10 bg-(--archive-surface-asset-backdrop) px-2 py-1"
                 >
-              </div>
-              <dl class="space-y-2">
-                {#each [[t("nameLabel", "Name"), character.name], [t("unitLabel", "Unit"), character.unitName ?? t("characterValueUnavailable", "Not available")], [t("characterHeightLabel", "Height"), character.height === null ? t("characterValueUnavailable", "Not available") : `${character.height} cm`]] as row (row[0])}
-                  {@const isUnitRow = row[0] === t("unitLabel", "Unit") && character.unit}
-                  {@const canonicalUnit = isUnitRow
-                    ? resolveCanonicalUnitSlug(character.unit)
-                    : null}
-                  {@const unitHref = canonicalUnit
-                    ? resolve("/unit/[region]/[unit]", {
-                        region: data.region,
-                        unit: canonicalUnit
-                      })
-                    : null}
-                  <svelte:element
-                    this={unitHref ? "a" : "div"}
-                    href={unitHref ?? undefined}
-                    class={`content-card-inset block rounded-xl p-3 sm:px-4 outline-none transition-[background-color,border-color,transform] duration-180 ease-out ${
-                      unitHref
-                        ? "group/character-unit-row hover-lift hover:border-primary/35 hover:bg-primary/5 focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
-                        : ""
-                    }`}
-                    aria-label={unitHref ? row[1] : undefined}
-                  >
-                    <dt class="text-xs font-semibold uppercase tracking-[0.16em] opacity-60">
-                      {row[0]}
-                    </dt>
-                    <dd
-                      class={`mt-1 flex items-center gap-2 wrap-break-word text-sm font-medium ${unitHref ? "group-hover/character-unit-row:text-primary group-focus-visible/character-unit-row:text-primary" : ""}`}
-                    >
-                      {#if isUnitRow && character.unit}
-                        <UnitIconBadge unit={character.unit} variant="sm" />
-                      {/if}{row[1]}
-                    </dd>
-                  </svelte:element>
-                {/each}
-              </dl>
-              {#if profileFactRows(character).length > 0}
-                <dl class="space-y-2">
-                  {#each profileFactRows(character) as row (row[0])}
-                    <div class="content-card-inset rounded-xl p-3 sm:px-4">
-                      <dt class="text-xs font-semibold uppercase tracking-[0.16em] opacity-60">
-                        {row[0]}
-                      </dt>
-                      <dd class="mt-1 wrap-break-word text-sm font-medium">{row[1]}</dd>
-                    </div>
-                  {/each}
-                </dl>
+                  <img
+                    src={unitLogoUrl}
+                    alt=""
+                    aria-hidden="true"
+                    class="h-full w-auto max-w-32 object-contain"
+                  />
+                </span>
               {/if}
-              {#if characterStoryReaderHref(character)}
-                {@const storyLabel = t("characterStoryReaderLink", "Read character story")}
-                <div
-                  class="content-card-inset rounded-xl border-(--archive-border-default) p-3 sm:px-4"
-                >
+              <span>#{character.id}</span>
+            </div>
+            <h1
+              id="character-name"
+              class="wrap-break-word text-2xl/tight font-bold text-(--archive-text-strong) md:text-4xl/tight"
+            >
+              {character.name}
+            </h1>
+            {#if romanizedName}
+              <p class="mt-0.5 wrap-break-word text-sm text-(--archive-text-muted)" lang="ja-Latn">
+                {romanizedName}
+              </p>
+            {/if}
+          </div>
+          <div class="col-span-full flex flex-wrap gap-2 md:col-span-1 md:justify-end">
+            {#if storyHref}
+              <a
+                href={storyHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="btn btn-primary min-h-11 rounded-xl"
+              >
+                {t("characterStoryReaderLink", "Read character story")}
+                <Icon icon="mdi:open-in-new" class="size-4" aria-hidden="true" />
+              </a>
+            {/if}
+            <a href={cardsHref()} class="btn min-h-11 rounded-xl">
+              {t("characterAllCardsAction", "All cards")}
+              <Icon icon="mdi:arrow-right" class="size-4 rtl:-scale-x-100" aria-hidden="true" />
+            </a>
+          </div>
+        </div>
+        <dl class="grid grid-cols-2 border-t border-(--archive-border-subtle) md:grid-cols-4">
+          {#each facts as fact, index (fact.key)}
+            <div
+              class={`min-w-0 border-(--archive-border-subtle) px-4 py-3 sm:px-6 ${factCellBorderClass[index] ?? ""}`}
+            >
+              <dt class="text-xs text-(--archive-text-muted)">{fact.label}</dt>
+              <dd
+                class="mt-0.5 wrap-break-word text-sm font-bold text-(--archive-text-strong) sm:text-base"
+              >
+                {#if fact.key === "unit" && unitHref}
                   <a
-                    href={characterStoryReaderHref(character)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    class="group/character-story-row -m-1 flex items-center gap-3 rounded-lg p-1 outline-none transition-[background-color,color] duration-180 ease-out focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
-                    aria-label={storyLabel}
+                    href={unitHref}
+                    class="-my-2 inline-flex min-h-11 items-center gap-2 rounded-lg text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
                   >
-                    <span
-                      class="min-w-0 flex-1 text-sm font-medium transition-colors duration-180 ease-out group-hover/character-story-row:text-primary group-focus-visible/character-story-row:text-primary"
-                    >
-                      {storyLabel}
-                    </span>
+                    {#if character.unit}<UnitIconBadge unit={character.unit} variant="sm" />{/if}
+                    <span class="min-w-0 wrap-break-word">{fact.value}</span>
                     <Icon
-                      icon="mdi:open-in-new"
-                      class="size-4 shrink-0 text-base-content/55 transition-colors duration-180 group-hover/character-story-row:text-primary group-focus-visible/character-story-row:text-primary"
+                      icon="mdi:chevron-right"
+                      class="size-4 shrink-0 rtl:-scale-x-100"
                       aria-hidden="true"
                     />
                   </a>
-                </div>
-              {/if}
-            </div>
-          </article>
-        </div>
-
-        <div class="flex flex-col gap-4">
-          {#if character.profile?.introduction}
-            <article class="card content-card-shell shadow-sm">
-              <div class="card-body gap-4 p-3 sm:p-5">
-                <h2
-                  class="flex min-h-7 min-w-0 items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.18em] opacity-60"
-                >
-                  <Icon
-                    icon="mdi:card-account-details-outline"
-                    class="size-4 shrink-0"
-                    aria-hidden="true"
-                  />
-                  <span>{t("characterProfileTitle", "Profile")}</span>
-                </h2>
-                {#if character.profile?.introduction}
-                  <section
-                    class="content-card-inset rounded-xl p-3 sm:p-4"
-                    aria-labelledby="character-introduction-title"
-                  >
-                    <h3
-                      id="character-introduction-title"
-                      class="text-xs font-semibold uppercase tracking-[0.16em] opacity-60"
-                    >
-                      {t("characterIntroductionLabel", "Introduction")}
-                    </h3>
-                    <p class="mt-2 whitespace-pre-line wrap-break-word text-sm/6">
-                      {character.profile.introduction}
-                    </p>
-                  </section>
+                {:else}
+                  {fact.value}
                 {/if}
+              </dd>
+            </div>
+          {/each}
+        </dl>
+      </article>
+
+      <div
+        role="tablist"
+        aria-label={t("characterSectionsLabel", "Character sections")}
+        class="tabs tabs-border flex-nowrap overflow-x-auto border-b border-(--archive-border-subtle)"
+        data-swipe-region-skip
+      >
+        {#each sectionTabs as tab, index (tab)}
+          <button
+            id={sectionTabId(tab)}
+            type="button"
+            role="tab"
+            aria-selected={activeSection === tab}
+            aria-controls={sectionPanelId(tab)}
+            tabindex={activeSection === tab ? 0 : -1}
+            class={`tab min-h-11 shrink-0 whitespace-nowrap font-semibold ${activeSection === tab ? "tab-active" : "text-(--archive-text-muted)"}`}
+            onclick={() => (activeSection = tab)}
+            onkeydown={(event) => handleSectionKeydown(event, index)}
+          >
+            {sectionLabel(tab)}
+          </button>
+        {/each}
+      </div>
+
+      <div
+        id={sectionPanelId("profile")}
+        role="tabpanel"
+        tabindex="0"
+        aria-labelledby={sectionTabId("profile")}
+        hidden={activeSection !== "profile"}
+        class={`grid grid-cols-1 gap-4 ${profileFacts.length > 0 ? "lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:items-start" : ""}`}
+      >
+        <div class="flex min-w-0 flex-col gap-4">
+          {#if character.profile?.introduction}
+            <section
+              class="card content-card-shell shadow-sm"
+              aria-labelledby="character-introduction-title"
+            >
+              <div class="card-body gap-3 p-4 sm:p-5">
+                <h2
+                  id="character-introduction-title"
+                  class="text-base font-bold text-(--archive-text-strong)"
+                >
+                  {t("characterIntroductionLabel", "Introduction")}
+                </h2>
+                <p
+                  class="whitespace-pre-line wrap-break-word text-sm/7 text-(--archive-text-default)"
+                >
+                  {character.profile.introduction}
+                </p>
               </div>
-            </article>
+            </section>
           {/if}
-          <article class="card content-card-shell shadow-sm">
-            <div class="card-body gap-4 p-3 sm:p-5">
-              <section class="space-y-3" aria-labelledby="character-related-cards-title">
-                <div class="flex items-center justify-between gap-3">
-                  <h2
-                    id="character-related-cards-title"
-                    class="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.18em] opacity-60"
-                  >
-                    <Icon
-                      icon="mdi:cards-outline"
-                      class="size-4 shrink-0 translate-y-[0.5px]"
-                      aria-hidden="true"
-                    /><span>{t("characterLatestCardsTitle", "Latest cards")}</span>
-                  </h2>
-                  <ViewAllLink
-                    href={cardsHref()}
-                    label={viewAllCardsLabel(character.relatedCardTotal)}
-                  />
-                </div>
-                {#if latestRelatedCards(character.relatedCards).length > 0}
-                  <div class="grid grid-cols-3 gap-2 md:grid-cols-4 xl:grid-cols-6">
-                    {#each latestRelatedCards(character.relatedCards) as card (card.id)}
+          <section
+            class="card content-card-shell shadow-sm"
+            aria-labelledby="character-related-cards-title"
+          >
+            <div class="card-body gap-3 p-4 sm:p-5">
+              <div class="flex items-center justify-between gap-3">
+                <h2
+                  id="character-related-cards-title"
+                  class="text-base font-bold text-(--archive-text-strong)"
+                >
+                  {t("characterLatestCardsTitle", "Latest cards")}
+                </h2>
+                <ViewAllLink
+                  href={cardsHref()}
+                  label={viewAllCardsLabel(character.relatedCardTotal)}
+                />
+              </div>
+              {#if latestRelatedCards(character.relatedCards).length > 0}
+                <ul class="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-6">
+                  {#each latestRelatedCards(character.relatedCards) as card (card.id)}
+                    {@const releaseDate = formatShortDate(card.releaseAt, data.uiLocale)}
+                    <li class="min-w-0">
                       <a
                         href={resolve("/card/[region]/[id]", { region: data.region, id: card.id })}
-                        class="content-card-inset group flex h-full flex-col gap-2 rounded-xl p-2 outline-none transition-[transform,background-color] duration-150 hover-lift hover:bg-base-200/80 focus-visible:ring-2 focus-visible:ring-primary/60"
-                        aria-label={card.prefix ?? `#${card.id}`}
+                        class="group flex h-full flex-col gap-1.5 rounded-xl p-1.5 outline-none transition-[transform,background-color] duration-150 hover-lift hover:bg-base-content/5 focus-visible:ring-2 focus-visible:ring-primary motion-reduce:transition-none"
                       >
                         <CardThumbnail
                           src={cardSrc(card)}
                           fallbackSrc={cardFallbackSrc(card)}
-                          alt={card.prefix ?? `#${card.id}`}
+                          alt=""
                           fallbackLabel={`#${card.id}`}
                           trained={trained(card)}
                           attr={card.attr}
@@ -374,36 +449,86 @@
                           maxSize={112}
                           containerClass="relative mx-auto aspect-square w-full overflow-hidden rounded-lg bg-base-200"
                         />
-                        <p
-                          class="line-clamp-2 text-center text-xs/4 font-medium group-hover:text-primary"
+                        <span
+                          class="line-clamp-2 text-center text-xs/4 font-semibold text-(--archive-text-strong) group-hover:text-primary"
                         >
                           {card.prefix ?? `#${card.id}`}
-                        </p>
+                        </span>
+                        {#if releaseDate}
+                          <span class="text-center text-xs text-(--archive-text-muted)"
+                            >{releaseDate}</span
+                          >
+                        {/if}
                       </a>
-                    {/each}
-                  </div>
-                {:else}<div
-                    class="content-card-inset rounded-xl p-6 text-center text-sm opacity-65"
-                  >
-                    {t("characterCardsEmpty", "No related cards were found.")}
-                  </div>{/if}
-              </section>
+                    </li>
+                  {/each}
+                </ul>
+              {:else}<div class="content-card-inset rounded-xl p-6 text-center text-sm opacity-65">
+                  {t("characterCardsEmpty", "No related cards were found.")}
+                </div>{/if}
             </div>
-          </article>
-          <CharacterMissionsCard
-            missions={data.characterMissions}
-            locale={data.uiLocale}
-            region={data.region}
-            viewAllHref={`${resolve("/missions/[region]", { region: data.region })}?family=characterMissionV2s&character=${encodeURIComponent(character.id)}`}
-            {t}
-          />
-          <CharacterRankCard
-            ranks={data.characterRanks}
-            region={data.region}
-            locale={data.uiLocale}
-            {t}
-          />
+          </section>
         </div>
+        {#if profileFacts.length > 0}
+          <section
+            class="card content-card-shell shadow-sm"
+            aria-labelledby="character-profile-facts-title"
+          >
+            <div class="card-body gap-3 p-4 sm:p-5">
+              <h2
+                id="character-profile-facts-title"
+                class="text-base font-bold text-(--archive-text-strong)"
+              >
+                {t("characterDetailTitle", "Character details")}
+              </h2>
+              <dl class="grid grid-cols-2 gap-x-4 gap-y-3">
+                {#each profileFacts as row (row[0])}
+                  <div class="min-w-0">
+                    <dt class="text-xs text-(--archive-text-muted)">{row[0]}</dt>
+                    <dd
+                      class="mt-0.5 wrap-break-word text-sm font-semibold text-(--archive-text-strong)"
+                    >
+                      {row[1]}
+                    </dd>
+                  </div>
+                {/each}
+              </dl>
+            </div>
+          </section>
+        {/if}
+      </div>
+
+      <div
+        id={sectionPanelId("rank")}
+        role="tabpanel"
+        tabindex="0"
+        aria-labelledby={sectionTabId("rank")}
+        hidden={activeSection !== "rank"}
+      >
+        <CharacterRankCard
+          hideTitle
+          ranks={data.characterRanks}
+          region={data.region}
+          locale={data.uiLocale}
+          {t}
+        />
+      </div>
+
+      <div
+        id={sectionPanelId("missions")}
+        role="tabpanel"
+        tabindex="0"
+        aria-labelledby={sectionTabId("missions")}
+        hidden={activeSection !== "missions"}
+      >
+        <CharacterMissionsCard
+          hideTitle
+          missions={data.characterMissions}
+          locale={data.uiLocale}
+          region={data.region}
+          viewAllHref={`${resolve("/missions/[region]", { region: data.region })}?family=characterMissionV2s&character=${encodeURIComponent(character.id)}`}
+          {t}
+        />
       </div>
     {/if}
   {/await}
