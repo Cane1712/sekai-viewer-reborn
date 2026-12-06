@@ -68,7 +68,6 @@ export type LatestCardItem = {
   attr: string | null;
   rarityType: string | null;
   initialSpecialTrainingStatus: string | null;
-  rarityCount: number;
   releaseAt: string | number | null;
 };
 
@@ -162,14 +161,6 @@ const parseEventSummary = (
   };
 };
 
-const RARITY_COUNT_BY_TYPE: Record<string, number> = {
-  rarity_1: 1,
-  rarity_2: 2,
-  rarity_3: 3,
-  rarity_4: 4,
-  rarity_birthday: 1
-};
-
 const parseLatestCard = (raw: unknown): LatestCardItem | null => {
   const root = getObject(raw);
   if (!root) {
@@ -183,7 +174,6 @@ const parseLatestCard = (raw: unknown): LatestCardItem | null => {
 
   const rarityNode = pickFirstObject(root, ["cardRarity"]);
   const rarityType = rarityNode ? pickFirstString(rarityNode, ["cardRarityType"]) : null;
-  const rarityCount = rarityType ? (RARITY_COUNT_BY_TYPE[rarityType] ?? 0) : 0;
 
   return {
     id,
@@ -196,7 +186,6 @@ const parseLatestCard = (raw: unknown): LatestCardItem | null => {
       "initialSpecialTrainingStatus",
       "initial_special_training_status"
     ]),
-    rarityCount,
     releaseAt: pickFirstDateValue(root, ["releaseAt", "archivePublishedAt"])
   };
 };

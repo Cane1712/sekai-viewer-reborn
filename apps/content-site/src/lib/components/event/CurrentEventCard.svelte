@@ -8,7 +8,7 @@
   import type { SupportedRegion } from "#lib/domain/regions.js";
   import type { BannerGameCharacter } from "#lib/domain/event-detail.js";
   import { formatCharacterName } from "#lib/domain/character.js";
-  import { getLatestCardAttrIconPath } from "#lib/domain/home-latest.js";
+  import { getCardAttrIconPath } from "#lib/components/card/card-presentation.js";
   import { getDynamicStaticAssetURL } from "#lib/assets/static.js";
   import AssetImage from "#lib/components/shared/AssetImage.svelte";
   import { getEventTypeDisplay } from "#lib/domain/event.js";
@@ -105,7 +105,7 @@
       ? labels.mixedUnit
       : (unitProfiles[unit] ?? formatUnitFallbackLabel(unit));
   });
-  const bonusAttrIconPath = $derived(getLatestCardAttrIconPath(event.bonusAttr ?? null));
+  const bonusAttrIconPath = $derived(getCardAttrIconPath(event.bonusAttr ?? null));
   const bannerCharacterName = $derived(
     event.bannerGameCharacter
       ? formatCharacterName(

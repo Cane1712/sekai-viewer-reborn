@@ -1,19 +1,21 @@
 <script lang="ts">
   import { goto } from "$app/navigation";
-  import { asset } from "$app/paths";
   import { getCardSmallAssetURL, getCardThumbnailAssetURL } from "#lib/assets/index.js";
   import { getLocalCharacterThumbnailAssetURL } from "#lib/assets/characters.js";
-  import { getDynamicStaticAssetURL } from "#lib/assets/static.js";
   import { formatDisplayDateTime, toTimestampMs } from "#lib/time/date-time.js";
   import { getContentDisplaySettings } from "#lib/settings/content-display.js";
   import type { SupportedRegion } from "#lib/domain/regions.js";
+  import CardFrameOverlay from "#lib/components/card/CardFrameOverlay.svelte";
   import CardGridImage from "#lib/components/card/CardGridImage.svelte";
   import {
+    getCardFrameLabel,
     isTrainedOnlyCard as hasTrainedOnlyArtwork,
-    resolveCardTrained
+    resolveCardTrained,
+    type CardFrameLabels
   } from "#lib/components/card/card-presentation.js";
   import CharacterAvatar from "#lib/components/shared/CharacterAvatar.svelte";
   import { CardThumbnail, UnitIconBadge } from "@platform/ui-shell";
+  import { resolveCardRarityCount } from "@platform/ui-shell/card-thumbnail";
 
   type CardListCardItem = {
     id: string;
@@ -43,6 +45,7 @@
     cardListCharacterFallback,
     cardListReleaseLabel,
     cardImageAltSuffix,
+    frameLabels,
     displayLocale
   }: {
     href: string;
@@ -54,6 +57,8 @@
     cardListCharacterFallback: string;
     cardListReleaseLabel: string;
     cardImageAltSuffix: string;
+    /** Names the rarity and attribute that the frame overlay only shows as icons. */
+    frameLabels: CardFrameLabels;
     displayLocale: string;
   } = $props();
 
@@ -66,14 +71,6 @@
   let visibleImageKeys = $state<Record<string, boolean>>({});
   let gridContentNode: HTMLDivElement | null = $state(null);
 
-  const rarityValueByType: Record<string, number> = {
-    rarity_1: 1,
-    rarity_2: 2,
-    rarity_3: 3,
-    rarity_4: 4,
-    rarity_birthday: 1
-  };
-
   const isTrainableCard = (): boolean =>
     item.rarityType === "rarity_3" || item.rarityType === "rarity_4";
   const isTrainedOnlyCard = (): boolean => hasTrainedOnlyArtwork(item);
@@ -81,51 +78,17 @@
     Boolean(item.assetBundleName) && (!isTrainableCard() || isTrainedOnlyCard());
   const getReleaseAt = (): string | number | null => item.releaseAt ?? item.archivePublishedAt;
   const getCardTitle = (): string => item.prefix;
+  const getLinkLabel = (): string => {
+    const frameLabel = getCardFrameLabel(item, frameLabels);
+    const label = `${item.prefix} ${idLabel}${item.id}`;
+    return frameLabel ? `${label}, ${frameLabel}` : label;
+  };
   const getCharacterLabel = (): string =>
     item.characterName ??
     (item.characterId !== null
       ? `${cardListCharacterFallback} ${item.characterId}`
       : cardListCharacterFallback);
 
-  const getRarityValue = (): number =>
-    item.rarityType ? (rarityValueByType[item.rarityType] ?? 0) : 0;
-
-  const getRarityFrameLevel = (): string | null => {
-    if (item.rarityType === "rarity_birthday") {
-      return "bd";
-    }
-
-    const rarityValue = getRarityValue();
-    return rarityValue > 0 ? String(rarityValue) : null;
-  };
-
-  const getAttrIconUrl = (size: 64 | 88 = 64): string | null =>
-    item.attr
-      ? getDynamicStaticAssetURL(`card_attr/icon_attribute_${item.attr}_${size}.png`)
-      : null;
-
-  const getCardFrameUrl = (size: "L" | "S"): string | null => {
-    const rarityFrameLevel = getRarityFrameLevel();
-
-    return rarityFrameLevel
-      ? getDynamicStaticAssetURL(`card_frame/cardFrame_${size}_${rarityFrameLevel}.png`)
-      : null;
-  };
-  const getRarityIconUrl = (trained: boolean): string | null => {
-    if (item.rarityType === "rarity_birthday") {
-      return asset("card_rarity/rarity_birthday.png");
-    }
-
-    if (getRarityValue() <= 0) {
-      return null;
-    }
-
-    return asset(
-      resolveCardTrained(item, trained)
-        ? "card_rarity/rarity_star_afterTraining.png"
-        : "card_rarity/rarity_star_normal.png"
-    );
-  };
   const hasSpoiler = (): boolean => {
     const releaseAtMs = toTimestampMs(getReleaseAt());
     return releaseAtMs !== null && releaseAtMs > Date.now();
@@ -307,68 +270,6 @@
   </div>
 {/snippet}
 
-{#snippet cardFrame(size: "L" | "S", visible: boolean)}
-  {@const frameUrl = getCardFrameUrl(size)}
-  {#if frameUrl && visible}
-    <img
-      src={frameUrl}
-      alt=""
-      aria-hidden="true"
-      class="pointer-events-none absolute inset-0 z-10 size-full object-fill"
-      loading="lazy"
-      decoding="async"
-    />
-  {/if}
-{/snippet}
-
-{#snippet largeIcons()}
-  {@const attrIconUrl = getAttrIconUrl()}
-  {@const normalRarityIconUrl = getRarityIconUrl(false)}
-  {@const trainedRarityIconUrl = getRarityIconUrl(true)}
-  {@const rarityCount = item.rarityType === "rarity_birthday" ? 1 : getRarityValue()}
-  <svg
-    class="pointer-events-none absolute inset-0 z-20 size-full"
-    viewBox="0 0 160 90"
-    aria-hidden="true"
-  >
-    {#if attrIconUrl}
-      <image href={attrIconUrl} x="0" y="0" width="21" height="21" class="drop-shadow"></image>
-    {/if}
-    {#if normalRarityIconUrl && rarityCount > 0}
-      <g
-        class={isTrainableCard() && !isTrainedOnlyCard()
-          ? "card-grid-rarity-stack card-grid-rarity-stack-left"
-          : ""}
-      >
-        {#each Array.from(Array(rarityCount).keys()) as index (`rarity-large-normal-${index}`)}
-          <image
-            href={normalRarityIconUrl}
-            x="5"
-            y={71 - index * 13}
-            width="14"
-            height="14"
-            class="drop-shadow"
-          ></image>
-        {/each}
-      </g>
-    {/if}
-    {#if isTrainableCard() && !isTrainedOnlyCard() && trainedRarityIconUrl && rarityCount > 0}
-      <g class="card-grid-rarity-stack card-grid-rarity-stack-right">
-        {#each Array.from(Array(rarityCount).keys()) as index (`rarity-large-trained-${index}`)}
-          <image
-            href={trainedRarityIconUrl}
-            x="141"
-            y={71 - index * 13}
-            width="14"
-            height="14"
-            class="drop-shadow"
-          ></image>
-        {/each}
-      </g>
-    {/if}
-  </svg>
-{/snippet}
-
 {#snippet metaBadges(stackSupportUnit = false)}
   <div class="flex flex-wrap items-center gap-1.5">
     <span class="badge badge-sm border-none bg-base-200 font-semibold text-base-content">
@@ -415,7 +316,7 @@
     trained={resolveCardTrained(item, trained)}
     attr={item.attr}
     rarityType={item.rarityType}
-    rarityCount={item.rarityType === "rarity_birthday" ? 1 : getRarityValue()}
+    rarityCount={resolveCardRarityCount(item.rarityType)}
     showFrame={true}
     showIcons={true}
     loadMode="visible"
@@ -441,7 +342,7 @@
 <a
   {href}
   class="relative isolate block size-full rounded-2xl focus:outline-none focus-visible:ring-2 focus-visible:ring-(--archive-focus-ring) focus-visible:ring-offset-2 focus-visible:ring-offset-(--archive-focus-offset)"
-  aria-label={`${item.prefix} ${idLabel}${item.id}`}
+  aria-label={getLinkLabel()}
   onclick={handleCardClick}
   onkeydown={handleCardKeydown}
 >
@@ -557,9 +458,8 @@
               </div>
             {/if}
           </div>
-          {@render cardFrame("L", visibleImageKeys.grid === true)}
           {#if visibleImageKeys.grid === true}
-            {@render largeIcons()}
+            <CardFrameOverlay card={item} split={isTrainableCard() && !isTrainedOnlyCard()} />
           {/if}
         </div>
       </div>
@@ -612,7 +512,7 @@
   }
 
   :global(:root[data-low-motion]) .card-grid-split-wrapper,
-  :global(:root[data-low-motion]) .card-grid-rarity-stack,
+  :global(:root[data-low-motion]) .card-grid-content :global(.card-grid-rarity-stack),
   :global(:root[data-low-motion]) .archive-card-item {
     transition: none;
   }
@@ -654,7 +554,7 @@
     right: 0;
   }
 
-  .card-grid-rarity-stack {
+  .card-grid-content :global(.card-grid-rarity-stack) {
     transition: opacity 0.2s ease-out;
   }
 
@@ -666,7 +566,7 @@
     width: 0;
   }
 
-  .card-grid-hover-area-left:hover ~ .card-grid-content .card-grid-rarity-stack-right {
+  .card-grid-hover-area-left:hover ~ .card-grid-content :global(.card-grid-rarity-stack-right) {
     opacity: 0;
   }
 
@@ -678,7 +578,7 @@
     width: 100%;
   }
 
-  .card-grid-hover-area-right:hover ~ .card-grid-content .card-grid-rarity-stack-left {
+  .card-grid-hover-area-right:hover ~ .card-grid-content :global(.card-grid-rarity-stack-left) {
     opacity: 0;
   }
 

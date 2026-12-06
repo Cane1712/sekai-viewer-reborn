@@ -25,6 +25,8 @@ vi.mock("#lib/home-site-update-notice.js", () => ({
 
 const messages: I18nMessages = {
   idLabel: "#",
+  "cardRarity.rarity_3": "3 stars",
+  pure: "Pure",
   "latestData.loadingEvents": "Loading events...",
   "latestData.loadFailed": "Failed to load latest data.",
   "latestData.noData": "No data available.",
@@ -154,7 +156,6 @@ describe("homepage latest data", () => {
               attr: null,
               rarityType: null,
               initialSpecialTrainingStatus: null,
-              rarityCount: 0,
               releaseAt: null
             }
           ],
@@ -176,6 +177,47 @@ describe("homepage latest data", () => {
     expect(character.className).toContain("truncate");
     expect(character.closest("a")?.getAttribute("href")).toBe("/card/jp/1");
     expect(screen.getByText(/– Permanent$/).textContent).toMatch(/^09\/30\/2020 – Permanent$/);
+  });
+
+  it("frames each card tile like the in-game large card", async () => {
+    render(HomePage, {
+      data: {
+        ...createPageData(),
+        initialLatestData: Promise.resolve({
+          region: "jp",
+          cards: [
+            {
+              id: "2",
+              prefix: "Framed card",
+              characterName: null,
+              assetBundleName: "res001_no001",
+              attr: "pure",
+              rarityType: "rarity_3",
+              initialSpecialTrainingStatus: null,
+              releaseAt: null
+            }
+          ],
+          musics: [],
+          gachas: []
+        })
+      } as PageData
+    });
+
+    const tile = (await screen.findByText("Framed card")).closest("[data-home-card-thumbnail]")!;
+    const stage = tile.querySelector("[data-home-card-stage]")!;
+    expect(stage.querySelector('img[src$="/card_frame/cardFrame_L_3.png"]')).not.toBeNull();
+    expect(
+      Array.from(stage.querySelectorAll("image"), (image) =>
+        image.getAttribute("href")!.replace(/^.*\//, "")
+      )
+    ).toEqual([
+      "icon_attribute_pure_64.png",
+      "rarity_star_normal.png",
+      "rarity_star_normal.png",
+      "rarity_star_normal.png"
+    ]);
+    expect(stage.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
+    expect(screen.getByRole("link", { name: /Framed card.*3 stars, Pure/ })).toBe(tile);
   });
 });
 

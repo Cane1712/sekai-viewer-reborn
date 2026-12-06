@@ -108,6 +108,7 @@ const RELEASE_0_5_0: SiteUpdate = {
     "updates.release.0.5.0.change.event",
     "updates.release.0.5.0.change.latest",
     "updates.release.0.5.0.change.layout",
+    "updates.release.0.5.0.change.quickNav",
     "updates.release.0.5.0.change.gettingStarted"
   ]
 };

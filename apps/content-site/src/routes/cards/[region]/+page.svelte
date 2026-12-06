@@ -22,6 +22,7 @@
   import { regionLabels, supportedRegions } from "#lib/domain/regions.js";
   import { UNIT_CODE_ORDER } from "#lib/domain/unit-profile.js";
   import CardListCard from "#lib/components/card/CardListCard.svelte";
+  import { createCardFrameLabels } from "#lib/components/card/card-presentation.js";
   import CharacterAvatar from "#lib/components/shared/CharacterAvatar.svelte";
   import ListToolbarButton from "#lib/components/shared/ListToolbarButton.svelte";
   import PageHeader from "#lib/components/shared/PageHeader.svelte";
@@ -152,6 +153,7 @@
   let cardListCharacterFallback = $state(getInitialI18nText("cardListCharacterFallback"));
   let cardListReleaseLabel = $state(getInitialI18nText("cardListReleaseLabel"));
   let cardImageAltSuffix = $state(getInitialI18nText("cardImageAltSuffix"));
+  let cardFrameLabels = $state(createCardFrameLabels(getInitialI18nText));
   let spoilerContentLabel = $state(getInitialI18nText("spoilerContent"));
   const contentDisplaySettings = getContentDisplaySettings();
   const emptyFilterMeta: CardListFilterMeta = {
@@ -710,6 +712,7 @@
     cardListCharacterFallback = translate("cardListCharacterFallback");
     cardListReleaseLabel = translate("cardListReleaseLabel");
     cardImageAltSuffix = translate("cardImageAltSuffix");
+    cardFrameLabels = createCardFrameLabels(translate);
     spoilerContentLabel = translate("spoilerContent");
   };
 
@@ -1148,6 +1151,7 @@
           {cardListCharacterFallback}
           {cardListReleaseLabel}
           {cardImageAltSuffix}
+          frameLabels={cardFrameLabels}
           displayLocale={data.uiLocale}
         />
       {/each}

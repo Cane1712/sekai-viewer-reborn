@@ -1,11 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import {
-  formatShortDate,
-  formatShortDateRange,
-  getLatestCardArt,
-  getLatestCardAttrIconPath,
-  getLatestCardRarity
-} from "./home-latest";
+import { formatShortDate, formatShortDateRange, getLatestCardArt } from "./home-latest";
 
 vi.mock("$app/env/public", () => ({ PUBLIC_REMOTE_ASSET_BASE_URL: "https://assets.example.test" }));
 
@@ -36,42 +30,6 @@ describe("getLatestCardArt", () => {
       src: null,
       fallbackSrc: null
     });
-  });
-});
-
-describe("getLatestCardRarity", () => {
-  it("shows one star icon per rarity step", () => {
-    expect(getLatestCardRarity(card("rarity_3"))).toEqual({
-      iconPath: "card_rarity/rarity_star_normal.png",
-      count: 3
-    });
-    expect(getLatestCardRarity(card("rarity_4", "done"))).toEqual({
-      iconPath: "card_rarity/rarity_star_afterTraining.png",
-      count: 4
-    });
-  });
-
-  it("shows the birthday icon once for birthday cards", () => {
-    expect(getLatestCardRarity(card("rarity_birthday"))).toEqual({
-      iconPath: "card_rarity/rarity_birthday.png",
-      count: 1
-    });
-  });
-
-  it("omits the chip for unknown rarities", () => {
-    expect(getLatestCardRarity(card(null))).toBeNull();
-    expect(getLatestCardRarity(card("rarity_9"))).toBeNull();
-  });
-});
-
-describe("getLatestCardAttrIconPath", () => {
-  it("maps known attributes to the static icon", () => {
-    expect(getLatestCardAttrIconPath("cool")).toBe("card_attr/icon_attribute_cool_64.png");
-  });
-
-  it("ignores missing or unknown attributes", () => {
-    expect(getLatestCardAttrIconPath(null)).toBeNull();
-    expect(getLatestCardAttrIconPath("../x")).toBeNull();
   });
 });
 

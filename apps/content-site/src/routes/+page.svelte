@@ -28,13 +28,15 @@
     formatShortDate,
     formatShortDateRange,
     getLatestCardArt,
-    getLatestCardAttrIconPath,
-    getLatestCardRarity,
     HOME_LATEST_CARD_COUNT,
     HOME_NEWS_COUNT
   } from "#lib/domain/home-latest.js";
-  import { getDynamicStaticAssetURL } from "#lib/assets/static.js";
   import { openGameNewsTarget } from "#lib/game-news-navigation.js";
+  import CardFrameOverlay from "#lib/components/card/CardFrameOverlay.svelte";
+  import {
+    createCardFrameLabels,
+    getCardFrameLabel
+  } from "#lib/components/card/card-presentation.js";
   import CurrentEventCard from "#lib/components/event/CurrentEventCard.svelte";
   import RegionBadgeSwitch from "#lib/components/shared/RegionBadgeSwitch.svelte";
   import AssetImage from "#lib/components/shared/AssetImage.svelte";
@@ -102,6 +104,7 @@
   let translationRequestId = 0;
   let currentMessages = $state<Record<string, string>>(getInitialMessages());
   let currentTranslate = $derived(createI18nTranslator(data.uiLocale, currentMessages));
+  const cardFrameLabels = $derived(createCardFrameLabels(currentTranslate));
   let iframeDialog = $state<HTMLDialogElement | null>(null);
   let iframeUrl = $state<string | null>(null);
 
@@ -600,7 +603,7 @@
               <div class="flex gap-3 overflow-hidden md:grid md:grid-cols-4 md:gap-4">
                 {#each [1, 2, 3, 4] as skeleton (skeleton)}
                   <div class="w-[68%] shrink-0 md:w-auto">
-                    <div class="aspect-16/10 animate-pulse rounded-xl bg-base-300"></div>
+                    <div class="aspect-video animate-pulse rounded-xl bg-base-300"></div>
                     <div class="mt-2 h-4 w-3/4 animate-pulse rounded bg-base-300"></div>
                     <div class="mt-1 h-3 w-1/2 animate-pulse rounded bg-base-300"></div>
                   </div>
@@ -637,12 +640,11 @@
               {@render subHeader(latestDataCardsLabel, `/cards/${regionData.region}`)}
               {#if regionData.cards.length > 0}
                 <ul
-                  class="-mx-3 flex snap-x snap-mandatory gap-3 overflow-x-auto px-3 scrollbar-none md:mx-0 md:grid md:grid-cols-4 md:gap-4 md:overflow-visible md:px-0"
+                  class="-mx-3 flex snap-x snap-mandatory scroll-px-3 gap-3 overflow-x-auto px-3 scrollbar-none md:mx-0 md:grid md:grid-cols-4 md:gap-4 md:overflow-visible md:px-0"
                 >
                   {#each regionData.cards.slice(0, HOME_LATEST_CARD_COUNT) as card (card.id)}
                     {@const art = getLatestCardArt(card, regionData.region)}
-                    {@const rarity = getLatestCardRarity(card)}
-                    {@const attrIconPath = getLatestCardAttrIconPath(card.attr)}
+                    {@const frameLabel = getCardFrameLabel(card, cardFrameLabels)}
                     <li class="w-[68%] shrink-0 snap-start md:w-auto md:min-w-0">
                       <a
                         href="/card/{regionData.region}/{card.id}"
@@ -650,7 +652,8 @@
                         data-home-card-thumbnail
                       >
                         <div
-                          class="card-hover-lift relative aspect-16/10 overflow-hidden rounded-xl bg-(--archive-surface-sunken)"
+                          class="card-hover-lift relative isolate aspect-video overflow-hidden rounded-xl bg-(--archive-surface-sunken)"
+                          data-home-card-stage
                         >
                           {#if art.src}
                             <AssetImage
@@ -663,26 +666,7 @@
                               buttonClass="block size-full"
                             />
                           {/if}
-                          {#if attrIconPath}
-                            <img
-                              src={getDynamicStaticAssetURL(attrIconPath)}
-                              alt=""
-                              class="absolute inset-s-2 top-2 size-6 drop-shadow"
-                            />
-                          {/if}
-                          {#if rarity}
-                            <span
-                              class="absolute inset-s-2 bottom-2 flex gap-px rounded-full bg-(--archive-surface-default)/80 px-2 py-0.5"
-                            >
-                              {#each Array.from({ length: rarity.count }, (_, index) => index) as index (index)}
-                                <img
-                                  src={getDynamicStaticAssetURL(rarity.iconPath)}
-                                  alt=""
-                                  class="size-3"
-                                />
-                              {/each}
-                            </span>
-                          {/if}
+                          <CardFrameOverlay {card} />
                         </div>
                         <p class="mt-2 truncate text-sm font-semibold text-(--archive-text-strong)">
                           {card.prefix ?? card.id}
@@ -691,6 +675,9 @@
                           <p class="truncate text-xs text-(--archive-text-muted)">
                             {card.characterName}
                           </p>
+                        {/if}
+                        {#if frameLabel}
+                          <span class="sr-only">{frameLabel}</span>
                         {/if}
                       </a>
                     </li>

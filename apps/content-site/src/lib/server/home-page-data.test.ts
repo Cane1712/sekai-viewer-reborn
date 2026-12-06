@@ -268,7 +268,6 @@ describe("home page data", () => {
             attr: "cute",
             rarityType: "rarity_4",
             initialSpecialTrainingStatus: "done",
-            rarityCount: 4,
             releaseAt: 10
           },
           {
@@ -279,7 +278,6 @@ describe("home page data", () => {
             attr: null,
             rarityType: "unknown",
             initialSpecialTrainingStatus: null,
-            rarityCount: 0,
             releaseAt: "2026-09-01T00:00:00.000Z"
           },
           {
@@ -290,7 +288,6 @@ describe("home page data", () => {
             attr: null,
             rarityType: null,
             initialSpecialTrainingStatus: null,
-            rarityCount: 0,
             releaseAt: null
           }
         ],

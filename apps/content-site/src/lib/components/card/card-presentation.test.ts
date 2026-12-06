@@ -2,6 +2,9 @@ import { cleanup, render } from "@testing-library/svelte";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CardThumbnail } from "@platform/ui-shell";
 import {
+  createCardFrameLabels,
+  getCardAttrIconPath,
+  getCardFrameLabel,
   getCardThumbnailPresentation,
   isTrainedOnlyCard,
   resolveCardTrained
@@ -124,4 +127,28 @@ describe("card training presentation", () => {
       expect(container.querySelector('image[href*="/rarity_star_"]')).toBeNull();
     }
   );
+});
+
+describe("card attribute and frame labels", () => {
+  it("maps only known attributes to their icon", () => {
+    expect(getCardAttrIconPath("cool")).toBe("card_attr/icon_attribute_cool_64.png");
+    expect(getCardAttrIconPath(null)).toBeNull();
+    expect(getCardAttrIconPath("../x")).toBeNull();
+  });
+
+  const labels = createCardFrameLabels((key) => `<${key}>`);
+
+  it("names the rarity and attribute in that order", () => {
+    expect(getCardFrameLabel({ rarityType: "rarity_4", attr: "cool" }, labels)).toBe(
+      "<cardRarity.rarity_4>, <cool>"
+    );
+    expect(getCardFrameLabel({ rarityType: "rarity_birthday", attr: null }, labels)).toBe(
+      "<cardRarity.rarity_birthday>"
+    );
+  });
+
+  it("skips unknown values, including inherited object keys", () => {
+    expect(getCardFrameLabel({ rarityType: "constructor", attr: "pure" }, labels)).toBe("<pure>");
+    expect(getCardFrameLabel({ rarityType: null, attr: "toString" }, labels)).toBe("");
+  });
 });

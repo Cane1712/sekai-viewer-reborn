@@ -1,11 +1,7 @@
 import { getCardSmallAssetURL } from "#lib/assets/index.js";
 import type { SupportedRegion } from "#lib/domain/regions.js";
 import { toTimestampMs } from "#lib/time/date-time.js";
-import {
-  resolveCardRarityCount,
-  resolveCardTrained,
-  type CardTrainingMetadata
-} from "@platform/ui-shell/card-thumbnail";
+import { resolveCardTrained, type CardTrainingMetadata } from "@platform/ui-shell/card-thumbnail";
 
 /** Latest cards shown as one row of landscape art tiles. */
 export const HOME_LATEST_CARD_COUNT = 4;
@@ -14,9 +10,6 @@ export const HOME_LATEST_CARD_COUNT = 4;
 export const HOME_NEWS_COUNT = 5;
 
 export type LatestCardArt = Readonly<{ src: string | null; fallbackSrc: string | null }>;
-
-/** Static app paths (under `static/`) for the rarity chip on a card art tile. */
-export type LatestCardRarity = Readonly<{ iconPath: string; count: number }>;
 
 /**
  * Landscape `member_small` art. JP is the primary source because it has every card;
@@ -37,29 +30,6 @@ export const getLatestCardArt = (
     fallbackSrc: region === "jp" ? null : getCardSmallAssetURL(bundle, trained, region)
   };
 };
-
-export const getLatestCardRarity = (card: CardTrainingMetadata): LatestCardRarity | null => {
-  if (card.rarityType === "rarity_birthday") {
-    return { iconPath: "card_rarity/rarity_birthday.png", count: 1 };
-  }
-
-  const count = resolveCardRarityCount(card.rarityType);
-  if (count === 0) {
-    return null;
-  }
-
-  return {
-    iconPath: resolveCardTrained(card)
-      ? "card_rarity/rarity_star_afterTraining.png"
-      : "card_rarity/rarity_star_normal.png",
-    count
-  };
-};
-
-const ATTRIBUTES = new Set(["cool", "cute", "happy", "mysterious", "pure"]);
-
-export const getLatestCardAttrIconPath = (attr: string | null): string | null =>
-  attr && ATTRIBUTES.has(attr) ? `card_attr/icon_attribute_${attr}_64.png` : null;
 
 /** Month and day, such as `12/06` in `en`, plus the year outside the current one; null when the value is not a date. */
 export const formatShortDate = (
