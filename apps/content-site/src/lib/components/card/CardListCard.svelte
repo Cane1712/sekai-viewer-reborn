@@ -16,6 +16,7 @@
   import CharacterAvatar from "#lib/components/shared/CharacterAvatar.svelte";
   import { CardThumbnail, UnitIconBadge } from "@platform/ui-shell";
   import { resolveCardRarityCount } from "@platform/ui-shell/card-thumbnail";
+  import { formatUnitFallbackLabel } from "#lib/domain/unit-profile.js";
 
   type CardListCardItem = {
     id: string;
@@ -46,6 +47,7 @@
     cardListReleaseLabel,
     cardImageAltSuffix,
     frameLabels,
+    getUnitLabel = formatUnitFallbackLabel,
     displayLocale
   }: {
     href: string;
@@ -59,6 +61,8 @@
     cardImageAltSuffix: string;
     /** Names the rarity and attribute that the frame overlay only shows as icons. */
     frameLabels: CardFrameLabels;
+    /** Names a unit code for the link label, since the unit badges are icons only. */
+    getUnitLabel?: (unit: string) => string;
     displayLocale: string;
   } = $props();
 
@@ -78,10 +82,18 @@
     Boolean(item.assetBundleName) && (!isTrainableCard() || isTrainedOnlyCard());
   const getReleaseAt = (): string | number | null => item.releaseAt ?? item.archivePublishedAt;
   const getCardTitle = (): string => item.prefix;
+  const getSupportUnit = (): string | null =>
+    item.unit === "piapro" && item.supportUnit && item.supportUnit !== "none"
+      ? item.supportUnit
+      : null;
   const getLinkLabel = (): string => {
     const frameLabel = getCardFrameLabel(item, frameLabels);
-    const label = `${item.prefix} ${idLabel}${item.id}`;
-    return frameLabel ? `${label}, ${frameLabel}` : label;
+    const unitLabels = [item.unit, getSupportUnit()]
+      .filter((unit): unit is string => Boolean(unit))
+      .map(getUnitLabel);
+    return [`${item.prefix} ${idLabel}${item.id}`, frameLabel, ...unitLabels]
+      .filter(Boolean)
+      .join(", ");
   };
   const getCharacterLabel = (): string =>
     item.characterName ??
@@ -355,9 +367,11 @@
           ? "archive-card-placeholder aspect-video"
           : "archive-card-placeholder min-h-32"}
       ></div>
-      <div class="card-body gap-2 p-3 sm:p-4">
+      <div
+        class={viewMode === "grid" ? "card-body gap-1 p-2.5 sm:p-3" : "card-body gap-2 p-3 sm:p-4"}
+      >
         <div class="archive-card-sheen h-5 w-3/4 rounded"></div>
-        <div class="archive-card-sheen h-4 w-1/3 rounded"></div>
+        <div class="archive-card-sheen h-7 w-1/2 rounded"></div>
       </div>
       <div class="absolute inset-0 z-20">
         {@render spoilerOverlay()}
@@ -463,10 +477,29 @@
           {/if}
         </div>
       </div>
-      <div class="archive-card-copy card-body gap-1.5 p-3 sm:p-4">
-        <h2 class="line-clamp-2 text-base/snug font-semibold">{getCardTitle()}</h2>
-        {@render metaBadges()}
-        <p class="truncate text-sm opacity-70">{getCharacterLabel()}</p>
+      <!-- Compact copy: one title line, then the character, unit badges, and the ID. -->
+      <div class="archive-card-copy card-body gap-1 p-2.5 sm:p-3">
+        <h2 class="truncate text-sm/snug font-semibold sm:text-base/snug">{getCardTitle()}</h2>
+        <p class="flex min-w-0 items-center gap-1.5 text-xs text-(--archive-text-muted)">
+          {#if item.characterId !== null}
+            <CharacterAvatar
+              src={getLocalCharacterThumbnailAssetURL(item.characterId)}
+              label={getCharacterLabel()}
+              characterId={item.characterId}
+              variant="xs"
+              class="bg-base-100"
+              decorative
+            />
+          {/if}
+          <span class="min-w-0 flex-1 truncate">{getCharacterLabel()}</span>
+          {#if item.unit}
+            <UnitIconBadge unit={item.unit} variant="sm" />
+          {/if}
+          {#if getSupportUnit()}
+            <UnitIconBadge unit={getSupportUnit() ?? ""} variant="sm" />
+          {/if}
+          <span class="shrink-0 tabular-nums">{idLabel}{item.id}</span>
+        </p>
       </div>
     {/if}
   </article>

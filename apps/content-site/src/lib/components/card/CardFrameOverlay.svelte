@@ -17,9 +17,12 @@
    */
   let {
     card,
+    trained = false,
     split = false
   }: {
     card: CardTrainingMetadata & { attr: string | null };
+    /** Show trained stars in the single column, for trained art (trained-only cards always do). */
+    trained?: boolean;
     /**
      * Show a second, trained star column on the right for split normal/trained art.
      * Only for trainable cards that have both artworks: never pass it for trained-only
@@ -53,7 +56,7 @@
         : "card_rarity/rarity_star_normal.png"
     );
   };
-  const normalRarityIconUrl = $derived(getRarityIconUrl(false));
+  const normalRarityIconUrl = $derived(getRarityIconUrl(trained && !split));
   const trainedRarityIconUrl = $derived(getRarityIconUrl(true));
 </script>
 

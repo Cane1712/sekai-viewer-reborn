@@ -6,23 +6,30 @@
 
   let { kind }: { kind: DetailSkeletonKind } = $props();
 
-  const usesTabs = $derived(kind === "card");
   const infoRowCount = $derived(kind === "virtual-live" ? 7 : 5);
-  const mediaAspectClass = $derived(kind === "card" ? "aspect-21/10" : "aspect-16/7");
   const loadingLabel = $derived(
     tCommon(String(page.data.uiLocale ?? ""), "detailLoading", "Loading details...")
   );
 </script>
 
 <div role="status" aria-busy="true" aria-label={loadingLabel}>
-  {#if kind === "gacha" || kind === "event"}
-    <!-- Gacha and event detail: hero, tab row, then the two Overview columns. -->
+  {#if kind === "gacha" || kind === "event" || kind === "card"}
+    <!-- Gacha, event, and card detail: hero, tab row, then the two Overview columns. -->
     <div class="flex flex-col gap-4">
       <div aria-hidden="true" class="card content-card-shell shadow-sm">
         <div
-          class="grid gap-4 p-3 sm:p-5 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] lg:items-center lg:gap-6"
+          class={`grid gap-4 p-3 sm:p-5 lg:items-center lg:gap-6 ${kind === "card" ? "lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]" : "lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]"}`}
         >
-          <div class="skeleton aspect-488/208 w-full max-w-122 rounded-xl"></div>
+          {#if kind === "card"}
+            <!-- The normal/trained switch, the framed 16:9 art, and the gallery button. -->
+            <div class="flex flex-col gap-3">
+              <div class="skeleton h-13 w-full rounded-xl"></div>
+              <div class="skeleton aspect-video w-full rounded-xl"></div>
+              <div class="skeleton ms-auto h-11 w-32 rounded-lg"></div>
+            </div>
+          {:else}
+            <div class="skeleton aspect-488/208 w-full max-w-122 rounded-xl"></div>
+          {/if}
           <div class="flex flex-col gap-3">
             <div class="skeleton h-5 w-24 rounded-full"></div>
             <div class="skeleton h-8 w-3/4 rounded"></div>
@@ -42,7 +49,12 @@
         <div class="card content-card-shell shadow-sm">
           <div class="card-body gap-4 p-3 sm:p-5">
             <div class="skeleton h-3 w-28 rounded"></div>
-            {#if kind === "event"}
+            {#if kind === "card"}
+              <!-- Skill level control, effects, and description. -->
+              <div class="skeleton h-20 rounded-xl"></div>
+              <div class="skeleton h-16 rounded-xl"></div>
+              <div class="skeleton h-16 rounded-xl"></div>
+            {:else if kind === "event"}
               <!-- Bonus character rows. -->
               <div class="grid gap-2 sm:grid-cols-2">
                 {#each Array(6) as _, index (index)}
@@ -134,13 +146,7 @@
       <div class="flex min-w-0 flex-col gap-4">
         <article class="card content-card-shell overflow-hidden shadow-sm">
           <div class="card-body gap-3 p-3 sm:gap-4 sm:p-5">
-            {#if usesTabs}
-              <div class="flex h-9 gap-1 rounded-xl bg-base-200/70 p-1">
-                <div class="skeleton h-7 min-w-20 flex-1 rounded-lg"></div>
-                <div class="skeleton h-7 min-w-16 flex-1 rounded-lg opacity-70"></div>
-              </div>
-            {/if}
-            <div class={`skeleton w-full rounded-2xl ${mediaAspectClass}`}></div>
+            <div class="skeleton aspect-16/7 w-full rounded-2xl"></div>
           </div>
         </article>
 

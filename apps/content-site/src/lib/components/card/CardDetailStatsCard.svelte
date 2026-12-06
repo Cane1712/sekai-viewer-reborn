@@ -12,6 +12,7 @@
     params,
     episodes,
     title,
+    hideTitle = false,
     levelLabel,
     performanceLabel,
     techniqueLabel,
@@ -27,6 +28,8 @@
     params: CardDetailParams;
     episodes: CardDetailEpisode[];
     title: string;
+    /** Keep the heading for assistive technology only, under a tab of the same name. */
+    hideTitle?: boolean;
     levelLabel: string;
     performanceLabel: string;
     techniqueLabel: string;
@@ -38,6 +41,8 @@
     masterRankBonusLabel: string;
     noStatsLabel: string;
   } = $props();
+
+  const titleId = "card-stats-title";
 
   let selectedLevel = $state(1);
   let lastStatsIdentity = $state("");
@@ -274,12 +279,17 @@
 
 <article class="card content-card-shell shadow-sm">
   <div class="card-body gap-4 p-3 sm:p-5">
-    <p
-      class="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.18em] opacity-60"
-    >
-      <Icon icon="mdi:chart-box-outline" class="size-4" aria-hidden="true" />
-      <span>{title}</span>
-    </p>
+    {#if hideTitle}
+      <h2 id={titleId} class="sr-only">{title}</h2>
+    {:else}
+      <h2
+        id={titleId}
+        class="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.18em] opacity-60"
+      >
+        <Icon icon="mdi:chart-box-outline" class="size-4" aria-hidden="true" />
+        <span>{title}</span>
+      </h2>
+    {/if}
 
     {#if displayedStats}
       <div class="space-y-3">

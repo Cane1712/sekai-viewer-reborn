@@ -103,3 +103,62 @@ describe("CardListCard link label", () => {
     expect(getByRole("link").getAttribute("aria-label")).toBe("Special card ID1");
   });
 });
+
+describe("CardListCard grid copy", () => {
+  it("shows one title line and a row with the character and the ID", () => {
+    vi.stubGlobal("IntersectionObserver", undefined);
+    const { getByRole } = render(CardListCard, {
+      ...props,
+      viewMode: "grid",
+      item: { ...props.item, characterId: 12, characterName: "Toya", unit: "street" }
+    });
+
+    const title = getByRole("heading", { level: 2, name: "Special card" });
+    expect(title.className).toContain("truncate");
+    const meta = title.nextElementSibling as HTMLElement;
+    expect(meta.textContent?.replace(/\s+/g, " ").trim()).toBe("Toya ID1");
+    expect(meta.querySelector('[aria-hidden="true"]')).not.toBeNull();
+  });
+
+  it("falls back to the character label without an avatar", () => {
+    vi.stubGlobal("IntersectionObserver", undefined);
+    const { getByRole } = render(CardListCard, { ...props, viewMode: "grid" });
+
+    const meta = getByRole("heading", { level: 2 }).nextElementSibling as HTMLElement;
+    expect(meta.textContent?.replace(/\s+/g, " ").trim()).toBe("Character ID1");
+    expect(meta.querySelector('[aria-hidden="true"]')).toBeNull();
+  });
+});
+
+describe("CardListCard unit badges", () => {
+  it("shows the unit badge in the grid row and names the unit in the link", () => {
+    vi.stubGlobal("IntersectionObserver", undefined);
+    const { getByRole } = render(CardListCard, {
+      ...props,
+      viewMode: "grid",
+      getUnitLabel: (unit: string) => ({ street: "Vivid BAD SQUAD" })[unit] ?? unit,
+      item: { ...props.item, characterId: 12, characterName: "Toya", unit: "street" }
+    });
+
+    const meta = getByRole("heading", { level: 2 }).nextElementSibling as HTMLElement;
+    expect(meta.querySelectorAll('img[src*="street"]')).toHaveLength(1);
+    expect(getByRole("link").getAttribute("aria-label")).toBe(
+      "Special card ID1, 4 stars, Cool, Vivid BAD SQUAD"
+    );
+  });
+
+  it("adds the support unit for virtual singer cards", () => {
+    vi.stubGlobal("IntersectionObserver", undefined);
+    const { getByRole } = render(CardListCard, {
+      ...props,
+      viewMode: "grid",
+      item: { ...props.item, characterId: 21, unit: "piapro", supportUnit: "light_sound" }
+    });
+
+    const meta = getByRole("heading", { level: 2 }).nextElementSibling as HTMLElement;
+    expect(meta.querySelectorAll("img").length).toBeGreaterThanOrEqual(3);
+    expect(getByRole("link").getAttribute("aria-label")).toBe(
+      "Special card ID1, 4 stars, Cool, Piapro, Light Sound"
+    );
+  });
+});

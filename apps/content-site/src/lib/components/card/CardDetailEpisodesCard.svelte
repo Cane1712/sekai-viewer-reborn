@@ -8,6 +8,7 @@
     episodes,
     region,
     title,
+    hideTitle = false,
     releaseConditionLabel,
     costsLabel,
     rewardsLabel,
@@ -17,22 +18,31 @@
     episodes: CardDetailEpisode[];
     region: SupportedRegion;
     title: string;
+    /** Keep the heading for assistive technology only, under a tab of the same name. */
+    hideTitle?: boolean;
     releaseConditionLabel: string;
     costsLabel: string;
     rewardsLabel: string;
     noEpisodesLabel: string;
     storyReaderLabel: string;
   } = $props();
+
+  const titleId = "card-episodes-title";
 </script>
 
 <article class="card content-card-shell shadow-sm">
   <div class="card-body gap-4 p-3 sm:p-5">
-    <p
-      class="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.18em] opacity-60"
-    >
-      <Icon icon="mdi:book-open-page-variant-outline" class="size-4" aria-hidden="true" />
-      <span>{title}</span>
-    </p>
+    {#if hideTitle}
+      <h2 id={titleId} class="sr-only">{title}</h2>
+    {:else}
+      <h2
+        id={titleId}
+        class="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.18em] opacity-60"
+      >
+        <Icon icon="mdi:book-open-page-variant-outline" class="size-4" aria-hidden="true" />
+        <span>{title}</span>
+      </h2>
+    {/if}
 
     {#if episodes.length > 0}
       <div class="grid gap-3">

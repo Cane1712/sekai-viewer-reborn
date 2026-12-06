@@ -11,9 +11,12 @@
   import CardDetailEpisodesCard from "#lib/components/card/CardDetailEpisodesCard.svelte";
   import CardDetailEventsCard from "#lib/components/card/CardDetailEventsCard.svelte";
   import CardDetailGachaCard from "#lib/components/card/CardDetailGachaCard.svelte";
+  import CardDetailHero from "#lib/components/card/CardDetailHero.svelte";
   import CardDetailInfoCard from "#lib/components/card/CardDetailInfoCard.svelte";
   import CardDetailSkillCard from "#lib/components/card/CardDetailSkillCard.svelte";
   import CardDetailStatsCard from "#lib/components/card/CardDetailStatsCard.svelte";
+  import { createCardFrameLabels } from "#lib/components/card/card-presentation.js";
+  import { getTablistTargetIndex } from "#lib/a11y/tablist.js";
   import EventDebugDialog from "#lib/components/shared/EventDebugDialog.svelte";
   import PageHeader from "#lib/components/shared/PageHeader.svelte";
   import DetailPageSkeleton from "#lib/components/shared/DetailPageSkeleton.svelte";
@@ -25,6 +28,9 @@
   import { createPageTitle } from "#lib/page-title.js";
   import DiscordEmbedHead from "#lib/components/shared/DiscordEmbedHead.svelte";
   import type { PageData } from "./$types";
+
+  type CardDetailTab = "overview" | "stats" | "episodes" | "related";
+  const detailTabs: CardDetailTab[] = ["overview", "stats", "episodes", "related"];
 
   let { data }: { data: PageData } = $props();
   const getInitialMessages = (): Record<string, string> =>
@@ -39,11 +45,11 @@
   let displayLocale = $state("");
   // This one is a $derived because sveltekit reuses the component and the data may change.
   let activeAssetTab = $derived<CardAssetTab>(data.trained ? "trained" : "normal");
+  let activeDetailTab = $state<CardDetailTab>("overview");
+  let cardFrameLabels = $derived(createCardFrameLabels(currentTranslate));
   let homeLabel = $state(getInitialI18nText("home"));
   let cardListTitle = $state(getInitialI18nText("navigation.cards"));
   let pageTitlePrefix = $state(getInitialI18nText("pageTitle.cardPrefix"));
-  let idLabel = $state(getInitialI18nText("idLabel"));
-  let nameLabel = $state(getInitialI18nText("nameLabel"));
   let imageUnavailableLabel = $state(getInitialI18nText("imageUnavailable"));
   let closeLabel = $state(getInitialI18nText("closeLabel"));
   let cardImageAltSuffix = $state(getInitialI18nText("cardImageAltSuffix"));
@@ -65,11 +71,7 @@
   let galleryCutoutTrimmedLabel = $state(getInitialI18nText("cardGallery.asset.cutoutTrimmed"));
   let galleryGachaLabel = $state(getInitialI18nText("cardGallery.asset.gacha"));
   let cardInfoTitle = $state(getInitialI18nText("cardInfoTitle"));
-  let characterLabel = $state(getInitialI18nText("characterLabel"));
-  let unitLabel = $state(getInitialI18nText("unitLabel"));
   let supportUnitLabel = $state(getInitialI18nText("supportUnitLabel"));
-  let attrLabel = $state(getInitialI18nText("attributeLabel"));
-  let rarityLabel = $state(getInitialI18nText("rarityLabel"));
   let typeLabel = $state(getInitialI18nText("typeLabel"));
   let releaseAtLabel = $state(getInitialI18nText("releaseAtLabel"));
   let gachaPhraseLabel = $state(getInitialI18nText("gachaPhraseLabel"));
@@ -100,6 +102,8 @@
   let sectionLoadFailedLabel = $state(getInitialI18nText("detailSectionLoadFailed"));
   let retryLabel = $state(getInitialI18nText("listRetry"));
   let cardRelatedEventsTitle = $state(getInitialI18nText("cardRelatedEventsTitle"));
+  let cardTabOverviewLabel = $state(getInitialI18nText("cardTab.overview"));
+  let cardTabRelatedLabel = $state(getInitialI18nText("cardTab.related"));
   let noRelatedEventsLabel = $state(getInitialI18nText("noRelatedEventsLabel"));
   let noRelatedGachaLabel = $state(getInitialI18nText("noRelatedGachaLabel"));
   let cardGachaBannersTitle = $state(getInitialI18nText("cardGachaBannersTitle"));
@@ -111,8 +115,6 @@
     homeLabel = translate("home");
     cardListTitle = translate("navigation.cards");
     pageTitlePrefix = translate("pageTitle.cardPrefix");
-    idLabel = translate("idLabel");
-    nameLabel = translate("nameLabel");
     imageUnavailableLabel = translate("imageUnavailable");
     closeLabel = translate("closeLabel");
     cardImageAltSuffix = translate("cardImageAltSuffix");
@@ -134,11 +136,7 @@
     galleryCutoutTrimmedLabel = translate("cardGallery.asset.cutoutTrimmed");
     galleryGachaLabel = translate("cardGallery.asset.gacha");
     cardInfoTitle = translate("cardInfoTitle");
-    characterLabel = translate("characterLabel");
-    unitLabel = translate("unitLabel");
     supportUnitLabel = translate("supportUnitLabel");
-    attrLabel = translate("attributeLabel");
-    rarityLabel = translate("rarityLabel");
     typeLabel = translate("typeLabel");
     releaseAtLabel = translate("releaseAtLabel");
     gachaPhraseLabel = translate("gachaPhraseLabel");
@@ -169,6 +167,8 @@
     sectionLoadFailedLabel = translate("detailSectionLoadFailed");
     retryLabel = translate("listRetry");
     cardRelatedEventsTitle = translate("cardRelatedEventsTitle");
+    cardTabOverviewLabel = translate("cardTab.overview");
+    cardTabRelatedLabel = translate("cardTab.related");
     noRelatedEventsLabel = translate("noRelatedEventsLabel");
     noRelatedGachaLabel = translate("noRelatedGachaLabel");
     cardGachaBannersTitle = translate("cardGachaBannersTitle");
@@ -208,6 +208,31 @@
     const locale = localeValue;
     currentMessages = messages;
     applyTranslations(createI18nTranslator(locale, messages));
+  };
+
+  // The page component is reused when navigating to another card: start it on Overview.
+  $effect.pre(() => {
+    void data.cardId;
+    activeDetailTab = "overview";
+  });
+
+  const getDetailTabLabel = (tab: CardDetailTab): string =>
+    tab === "overview"
+      ? cardTabOverviewLabel
+      : tab === "stats"
+        ? cardStatsTitle
+        : tab === "episodes"
+          ? cardEpisodesTitle
+          : cardTabRelatedLabel;
+  const detailTabId = (tab: CardDetailTab): string => `card-detail-tab-${tab}`;
+  const detailPanelId = (tab: CardDetailTab): string => `card-detail-panel-${tab}`;
+  const handleDetailTabKeydown = (event: KeyboardEvent, index: number): void => {
+    const nextIndex = getTablistTargetIndex(event.key, index, detailTabs.length);
+    if (nextIndex === null) return;
+    event.preventDefault();
+    const nextTab = detailTabs[nextIndex]!;
+    activeDetailTab = nextTab;
+    document.getElementById(detailTabId(nextTab))?.focus();
   };
 
   const openDebugDialog = (): void => {
@@ -270,14 +295,10 @@
 </script>
 
 {#snippet statsCardSkeleton()}
+  <!-- Under the Stats tab, so the title stays for assistive technology only. -->
   <article class="card content-card-shell shadow-sm" aria-busy="true">
     <div class="card-body gap-4 p-3 sm:p-5">
-      <p
-        class="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.18em] opacity-60"
-      >
-        <span class="size-4 animate-pulse rounded bg-base-300" aria-hidden="true"></span>
-        <span>{cardStatsTitle}</span>
-      </p>
+      <h2 class="sr-only">{cardStatsTitle}</h2>
 
       <div class="space-y-3">
         <div class="content-card-inset rounded-xl p-3 sm:px-4">
@@ -346,6 +367,30 @@
   </article>
 {/snippet}
 
+{#snippet sectionError(title: string, hideTitle = false)}
+  <article class="card content-card-shell shadow-sm">
+    <div class="card-body gap-4 p-3 sm:p-5">
+      <h2
+        class={hideTitle
+          ? "sr-only"
+          : "text-xs font-semibold uppercase tracking-[0.18em] opacity-60"}
+      >
+        {title}
+      </h2>
+      <div class="alert alert-error alert-soft" role="alert">
+        <span>{sectionLoadFailedLabel}</span>
+        <button
+          type="button"
+          class="btn btn-outline btn-sm touch-target"
+          onclick={() => void refreshAll()}
+        >
+          {retryLabel}
+        </button>
+      </div>
+    </div>
+  </article>
+{/snippet}
+
 <svelte:head>
   {#if data.seo}
     <DiscordEmbedHead seo={data.seo} />
@@ -366,7 +411,7 @@
   {/if}
 </svelte:head>
 
-<section use:swipeRegion class="content-page-shell gap-4 px-2">
+<section use:swipeRegion class="content-page-shell gap-4 px-2 pb-6 sm:px-4">
   {#await data.cardPayload}
     <PageHeader
       breadcrumbs={getBreadcrumbItems(`${pageTitlePrefix} ${data.cardId}`)}
@@ -402,231 +447,202 @@
     {/if}
 
     {#if payload.card}
-      <div
-        class="grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,min(33%,400px))_minmax(0,1fr)] md:items-start lg:grid-cols-[minmax(0,min(33%,400px))_minmax(0,1fr)]"
-      >
-        <div class="flex flex-col gap-4">
-          <CardDetailAssetCard
-            card={payload.card}
-            region={data.region}
-            bind:activeTab={activeAssetTab}
-            {normalLabel}
-            {trainedLabel}
-            {imageUnavailableLabel}
-            {cardImageAltSuffix}
-            {closeLabel}
-            {galleryButtonLabel}
-            {galleryTitle}
-            {galleryDescription}
-            {galleryLoadingLabel}
-            {galleryUnavailableLabel}
-            {galleryThumbnailLabel}
-            {gallerySmallLabel}
-            {galleryFullLabel}
-            {galleryCutoutLabel}
-            {galleryCutoutTrimmedLabel}
-            {galleryGachaLabel}
-          />
+      {@const card = payload.card}
+      {#snippet assetCard()}
+        <CardDetailAssetCard
+          {card}
+          region={data.region}
+          bind:activeTab={activeAssetTab}
+          {normalLabel}
+          {trainedLabel}
+          {imageUnavailableLabel}
+          {cardImageAltSuffix}
+          {closeLabel}
+          {galleryButtonLabel}
+          {galleryTitle}
+          {galleryDescription}
+          {galleryLoadingLabel}
+          {galleryUnavailableLabel}
+          {galleryThumbnailLabel}
+          {gallerySmallLabel}
+          {galleryFullLabel}
+          {galleryCutoutLabel}
+          {galleryCutoutTrimmedLabel}
+          {galleryGachaLabel}
+        />
+      {/snippet}
+      {#snippet infoCard(unitProfiles: Record<string, string>)}
+        <CardDetailInfoCard
+          {card}
+          region={data.region}
+          title={cardInfoTitle}
+          {internalResourceCodeLabel}
+          {supportUnitLabel}
+          {gachaPhraseLabel}
+          {audioPlayLabel}
+          {audioLoadFailedLabel}
+          {unitProfiles}
+        />
+      {/snippet}
 
+      <CardDetailHero
+        {card}
+        region={data.region}
+        uiLocale={displayLocale || data.uiLocale}
+        unitProfiles={data.unitProfiles}
+        labels={{ type: typeLabel, release: releaseAtLabel, frame: cardFrameLabels }}
+        media={assetCard}
+      />
+
+      <div
+        role="tablist"
+        aria-label={card.title}
+        class="tabs tabs-border flex-nowrap overflow-x-auto border-b border-(--archive-border-subtle)"
+        data-swipe-region-skip
+      >
+        {#each detailTabs as tab, index (tab)}
+          <button
+            id={detailTabId(tab)}
+            type="button"
+            role="tab"
+            aria-selected={activeDetailTab === tab}
+            aria-controls={detailPanelId(tab)}
+            tabindex={activeDetailTab === tab ? 0 : -1}
+            class={`tab min-h-11 shrink-0 px-4 font-semibold ${activeDetailTab === tab ? "tab-active text-(--archive-text-strong)" : "text-(--archive-text-muted)"}`}
+            onclick={() => (activeDetailTab = tab)}
+            onkeydown={(keyEvent) => handleDetailTabKeydown(keyEvent, index)}
+          >
+            {getDetailTabLabel(tab)}
+          </button>
+        {/each}
+      </div>
+
+      <!-- Panels stay mounted while hidden, so the stat and skill controls keep their state. -->
+      <div
+        id={detailPanelId("overview")}
+        role="tabpanel"
+        aria-labelledby={detailTabId("overview")}
+        tabindex="0"
+        hidden={activeDetailTab !== "overview"}
+        class="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:items-start"
+      >
+        <div class="flex min-w-0 flex-col gap-4">
+          <CardDetailSkillCard
+            skill={card.skill}
+            character={card.character}
+            title={cardSkillTitle}
+            {skillLevelLabel}
+            {durationLabel}
+            {effectValueLabel}
+            {noSkillLabel}
+          />
+        </div>
+
+        <div class="flex min-w-0 flex-col gap-4">
           {#await data.unitProfiles then unitProfiles}
-            <CardDetailInfoCard
-              card={payload.card}
+            {@render infoCard(unitProfiles)}
+          {:catch}
+            {@render infoCard({})}
+          {/await}
+        </div>
+      </div>
+
+      <div
+        id={detailPanelId("stats")}
+        role="tabpanel"
+        aria-labelledby={detailTabId("stats")}
+        tabindex="0"
+        hidden={activeDetailTab !== "stats"}
+        class="max-w-3xl"
+      >
+        {#await Promise.all([data.episodes, data.params])}
+          {@render statsCardSkeleton()}
+        {:then [episodes, params]}
+          <CardDetailStatsCard
+            {card}
+            {params}
+            {episodes}
+            title={cardStatsTitle}
+            hideTitle
+            {levelLabel}
+            {performanceLabel}
+            {techniqueLabel}
+            {staminaLabel}
+            {totalLabel}
+            {bonusSumLabel}
+            {specialTrainingBonusLabel}
+            {episodeBonusLabel}
+            {masterRankBonusLabel}
+            {noStatsLabel}
+          />
+        {:catch}
+          {@render sectionError(cardStatsTitle, true)}
+        {/await}
+      </div>
+
+      <div
+        id={detailPanelId("episodes")}
+        role="tabpanel"
+        aria-labelledby={detailTabId("episodes")}
+        tabindex="0"
+        hidden={activeDetailTab !== "episodes"}
+        class="max-w-3xl"
+      >
+        {#await data.episodes then episodes}
+          <CardDetailEpisodesCard
+            {episodes}
+            region={data.region}
+            title={cardEpisodesTitle}
+            hideTitle
+            {releaseConditionLabel}
+            {costsLabel}
+            {rewardsLabel}
+            {noEpisodesLabel}
+            storyReaderLabel={episodeStoryReaderLabel}
+          />
+        {:catch}
+          {@render sectionError(cardEpisodesTitle, true)}
+        {/await}
+      </div>
+
+      <div
+        id={detailPanelId("related")}
+        role="tabpanel"
+        aria-labelledby={detailTabId("related")}
+        tabindex="0"
+        hidden={activeDetailTab !== "related"}
+        class="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start"
+      >
+        <div class="min-w-0">
+          {#await data.relatedEvents then relatedEvents}
+            <CardDetailEventsCard
+              translate={currentTranslate}
+              events={relatedEvents}
               region={data.region}
-              {displayLocale}
-              title={cardInfoTitle}
-              {idLabel}
-              {internalResourceCodeLabel}
-              {nameLabel}
-              {characterLabel}
-              {unitLabel}
-              {supportUnitLabel}
-              {attrLabel}
-              {rarityLabel}
-              {typeLabel}
-              {releaseAtLabel}
-              {gachaPhraseLabel}
-              {audioPlayLabel}
-              {audioLoadFailedLabel}
-              {unitProfiles}
+              uiLocale={displayLocale}
+              title={cardRelatedEventsTitle}
+              emptyLabel={noRelatedEventsLabel}
+              bonusLabel={relatedEventBonusLabel}
+              storyLabel={relatedEventStoryLabel}
             />
           {:catch}
-            <CardDetailInfoCard
-              card={payload.card}
-              region={data.region}
-              {displayLocale}
-              title={cardInfoTitle}
-              {idLabel}
-              {internalResourceCodeLabel}
-              {nameLabel}
-              {characterLabel}
-              {unitLabel}
-              {supportUnitLabel}
-              {attrLabel}
-              {rarityLabel}
-              {typeLabel}
-              {releaseAtLabel}
-              {gachaPhraseLabel}
-              {audioPlayLabel}
-              {audioLoadFailedLabel}
-              unitProfiles={{}}
-            />
+            {@render sectionError(cardRelatedEventsTitle)}
           {/await}
         </div>
 
-        <div class="flex min-w-0 flex-col gap-4 2xl:grid 2xl:grid-cols-2 2xl:items-start">
-          <div class="contents 2xl:flex 2xl:min-w-0 2xl:flex-col 2xl:gap-4">
-            <div class="order-1">
-              <CardDetailSkillCard
-                skill={payload.card.skill}
-                character={payload.card.character}
-                title={cardSkillTitle}
-                {skillLevelLabel}
-                {durationLabel}
-                {effectValueLabel}
-                {noSkillLabel}
-              />
-            </div>
-
-            <div class="order-3">
-              {#await data.episodes then episodes}
-                <CardDetailEpisodesCard
-                  {episodes}
-                  region={data.region}
-                  title={cardEpisodesTitle}
-                  {releaseConditionLabel}
-                  {costsLabel}
-                  {rewardsLabel}
-                  {noEpisodesLabel}
-                  storyReaderLabel={episodeStoryReaderLabel}
-                />
-              {:catch}
-                <article class="card content-card-shell shadow-sm">
-                  <div class="card-body gap-4 p-3 sm:p-5">
-                    <p class="text-xs font-semibold uppercase tracking-[0.18em] opacity-60">
-                      {cardEpisodesTitle}
-                    </p>
-                    <div class="alert alert-error alert-soft" role="alert">
-                      <span>{sectionLoadFailedLabel}</span>
-                      <button
-                        type="button"
-                        class="btn btn-outline btn-sm touch-target"
-                        onclick={() => void refreshAll()}
-                      >
-                        {retryLabel}
-                      </button>
-                    </div>
-                  </div>
-                </article>
-              {/await}
-            </div>
-
-            <div class="order-4">
-              {#await data.relatedEvents then relatedEvents}
-                <CardDetailEventsCard
-                  translate={currentTranslate}
-                  events={relatedEvents}
-                  region={data.region}
-                  uiLocale={displayLocale}
-                  title={cardRelatedEventsTitle}
-                  emptyLabel={noRelatedEventsLabel}
-                  bonusLabel={relatedEventBonusLabel}
-                  storyLabel={relatedEventStoryLabel}
-                />
-              {:catch}
-                <article class="card content-card-shell shadow-sm">
-                  <div class="card-body gap-4 p-3 sm:p-5">
-                    <p class="text-xs font-semibold uppercase tracking-[0.18em] opacity-60">
-                      {cardRelatedEventsTitle}
-                    </p>
-                    <div class="alert alert-error alert-soft" role="alert">
-                      <span>{sectionLoadFailedLabel}</span>
-                      <button
-                        type="button"
-                        class="btn btn-outline btn-sm touch-target"
-                        onclick={() => void refreshAll()}
-                      >
-                        {retryLabel}
-                      </button>
-                    </div>
-                  </div>
-                </article>
-              {/await}
-            </div>
-          </div>
-
-          <div class="contents 2xl:flex 2xl:min-w-0 2xl:flex-col 2xl:gap-4">
-            <div class="order-2">
-              {#await Promise.all([data.episodes, data.params])}
-                {@render statsCardSkeleton()}
-              {:then [episodes, params]}
-                <CardDetailStatsCard
-                  card={payload.card}
-                  {params}
-                  {episodes}
-                  title={cardStatsTitle}
-                  {levelLabel}
-                  {performanceLabel}
-                  {techniqueLabel}
-                  {staminaLabel}
-                  {totalLabel}
-                  {bonusSumLabel}
-                  {specialTrainingBonusLabel}
-                  {episodeBonusLabel}
-                  {masterRankBonusLabel}
-                  {noStatsLabel}
-                />
-              {:catch}
-                <article class="card content-card-shell shadow-sm">
-                  <div class="card-body gap-4 p-3 sm:p-5">
-                    <p class="text-xs font-semibold uppercase tracking-[0.18em] opacity-60">
-                      {cardStatsTitle}
-                    </p>
-                    <div class="alert alert-error alert-soft" role="alert">
-                      <span>{sectionLoadFailedLabel}</span>
-                      <button
-                        type="button"
-                        class="btn btn-outline btn-sm touch-target"
-                        onclick={() => void refreshAll()}
-                      >
-                        {retryLabel}
-                      </button>
-                    </div>
-                  </div>
-                </article>
-              {/await}
-            </div>
-
-            <div class="order-5">
-              {#await data.gachas then gachas}
-                <CardDetailGachaCard
-                  {gachas}
-                  region={data.region}
-                  uiLocale={displayLocale}
-                  title={cardGachaBannersTitle}
-                  emptyLabel={noRelatedGachaLabel}
-                  showAllLabel={showAllGachaLabel}
-                />
-              {:catch}
-                <article class="card content-card-shell shadow-sm">
-                  <div class="card-body gap-4 p-3 sm:p-5">
-                    <p class="text-xs font-semibold uppercase tracking-[0.18em] opacity-60">
-                      {cardGachaBannersTitle}
-                    </p>
-                    <div class="alert alert-error alert-soft" role="alert">
-                      <span>{sectionLoadFailedLabel}</span>
-                      <button
-                        type="button"
-                        class="btn btn-outline btn-sm touch-target"
-                        onclick={() => void refreshAll()}
-                      >
-                        {retryLabel}
-                      </button>
-                    </div>
-                  </div>
-                </article>
-              {/await}
-            </div>
-          </div>
+        <div class="min-w-0">
+          {#await data.gachas then gachas}
+            <CardDetailGachaCard
+              {gachas}
+              region={data.region}
+              uiLocale={displayLocale}
+              title={cardGachaBannersTitle}
+              emptyLabel={noRelatedGachaLabel}
+              showAllLabel={showAllGachaLabel}
+            />
+          {:catch}
+            {@render sectionError(cardGachaBannersTitle)}
+          {/await}
         </div>
       </div>
     {:else if !payload.error}

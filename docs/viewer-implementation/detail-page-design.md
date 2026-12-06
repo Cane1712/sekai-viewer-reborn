@@ -38,19 +38,14 @@ All detail pages share the same responsive grid:
 - **Swipe region**: all detail routes use `swipeRegion` action on the section root for region switching.
 - **Critical**: the single-column mobile order must match the visual priority — asset → info → secondary → content sections. Do not reorder with `order-*` utilities; let the grid collapse naturally.
 
-### Card detail XL content composition
+### Card detail composition
 
-- `routes/card/[region]/[id]/+page.svelte` keeps the detail rail in its natural
-  single-column DOM order below `xl`: Skill, stats, side stories, related
-  events, then related gachas.
-- At `xl`, the right rail becomes two independent vertical columns rather than
-  placing individual cards in an auto-flow grid. The left column contains Skill,
-  Side Stories, and related events; the right contains stats and related gachas.
-  This avoids a sparse final grid cell and keeps related material grouped with a
-  stable reading order.
-- Each `CardDetail*` content card remains internally single-column. Use the
-  outer rail for wide-screen grouping; do not introduce an internal two-column
-  split merely because the page rail has room.
+- `routes/card/[region]/[id]/+page.svelte` opens with `CardDetailHero.svelte` and
+  a tablist (Overview, Stats, Side Stories, Related) instead of the two-rail
+  layout; see "Card Pages" in `docs/content-site-ui-conventions.md`.
+- Each `CardDetail*` content card remains internally single-column. Use the tab
+  panel grid for wide-screen grouping; do not introduce an internal two-column
+  split merely because the panel has room.
 
 ## 2. PageHeader + RegionBadgeSwitch
 
@@ -648,7 +643,7 @@ Event detail right column uses focused card shells (see `EventDetailDataCard.sve
 
 ### 9.2 Card Detail → Related Gachas / Events
 
-Card detail right column (`CardDetailGachaCard.svelte`, `CardDetailEventsCard.svelte`):
+Card detail Related tab (`CardDetailGachaCard.svelte`, `CardDetailEventsCard.svelte`):
 
 | Related Type  | Pattern                                                                                                                                                                    |
 | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

@@ -269,6 +269,7 @@
   "updates.release.0.4.0.change.remember": "The site remembers your choice the next time you visit.",
   "updates.release.0.4.0.summary": "Shrink the sidebar to icons on wide screens to give pages more room.",
   "updates.release.0.4.0.title": "Compact sidebar",
+  "updates.release.0.5.0.change.cards": "Card list tiles are more compact, with up to four per row, and each card page opens with its framed art beside the name, character, attribute, rarity, and release date, then splits into Overview, Stats, Side Stories, and Related tabs.",
   "updates.release.0.5.0.change.characters": "The Characters page groups characters by unit, and each character page opens with a compact header, key facts, and tabs for the profile, rank, and missions.",
   "updates.release.0.5.0.change.event": "The current event now leads the home page in a large card with its artwork, a live countdown, how much of the event has passed, and buttons to open the event or its tracker.",
   "updates.release.0.5.0.change.events": "Event and virtual live banners now fill their cards in the lists, and each event page shows a countdown and splits into Overview, Featured Cards, Event Songs, Ranking Rewards, and Images tabs.",

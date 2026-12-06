@@ -6,10 +6,7 @@
   import type { SupportedRegion } from "#lib/domain/regions.js";
   import { ImagePreviewDialog } from "@platform/ui-shell";
   import Icon from "@iconify/svelte";
-  import {
-    DETAIL_MEDIA_BUTTON_CLASS,
-    DETAIL_MEDIA_RADIUS_CLASS
-  } from "#lib/styles/detail-media.js";
+  import CardFrameOverlay from "#lib/components/card/CardFrameOverlay.svelte";
   import { getTablistTargetIndex } from "#lib/a11y/tablist.js";
 
   export type CardAssetTab = "normal" | "trained";
@@ -82,7 +79,7 @@
   const getTabLabel = (tab: CardAssetTab): string =>
     tab === "trained" ? trainedLabel : normalLabel;
   const getTabClass = (tab: CardAssetTab): string =>
-    `tab min-w-0 flex-1 whitespace-nowrap rounded-xl border border-transparent px-2 text-xs font-semibold transition-colors sm:text-sm ${
+    `tab min-h-11 min-w-0 flex-1 whitespace-nowrap rounded-xl border border-transparent px-2 text-xs font-semibold transition-colors sm:text-sm ${
       resolvedTab === tab
         ? "tab-active border-primary/45 bg-primary text-primary-content shadow-sm"
         : "text-base-content/70 hover:bg-base-100/80"
@@ -122,82 +119,78 @@
   });
 </script>
 
-{#snippet imagePreview(src: string, alt: string)}
-  <AssetImage
-    {src}
-    {alt}
-    fallbackLabel={imageUnavailableLabel}
-    buttonClass={DETAIL_MEDIA_BUTTON_CLASS}
-    interactive={true}
-    imageClass={`h-full w-full object-cover ${DETAIL_MEDIA_RADIUS_CLASS}`}
-    onclick={() => {
-      openPreview();
-    }}
-  />
-  <ImagePreviewDialog
-    bind:open={previewOpen}
-    {src}
-    {alt}
-    fallbackLabel={imageUnavailableLabel}
-    {closeLabel}
-    formatOptions={normalizedPreviewFormatOptions}
-    dialogImageClass="h-auto max-h-[88vh] w-auto max-w-full object-contain rounded-2xl"
-  />
-{/snippet}
+<!-- Embedded in the hero: the art always carries the in-game frame, stars, and attribute. -->
+<div class="flex w-full flex-col gap-3">
+  {#if hasTablist}
+    <div class="tabs tabs-box content-card-inset flex w-full gap-1 p-1" role="tablist">
+      {#each availableTabs as tab, index (tab)}
+        <button
+          id={tabId(tab)}
+          type="button"
+          role="tab"
+          aria-selected={resolvedTab === tab}
+          aria-controls={panelId}
+          tabindex={resolvedTab === tab ? 0 : -1}
+          class={getTabClass(tab)}
+          onclick={() => (activeTab = tab)}
+          onkeydown={(event) => handleTabKeydown(event, index)}
+        >
+          {getTabLabel(tab)}
+        </button>
+      {/each}
+    </div>
+  {/if}
 
-<article class="card content-card-shell overflow-hidden shadow-sm">
-  <div class="card-body items-center gap-3 p-3 sm:p-5 text-center">
-    {#if hasTablist}
-      <div class="tabs tabs-box content-card-inset flex w-full gap-1 p-1" role="tablist">
-        {#each availableTabs as tab, index (tab)}
-          <button
-            id={tabId(tab)}
-            type="button"
-            role="tab"
-            aria-selected={resolvedTab === tab}
-            aria-controls={panelId}
-            tabindex={resolvedTab === tab ? 0 : -1}
-            class={getTabClass(tab)}
-            onclick={() => (activeTab = tab)}
-            onkeydown={(event) => handleTabKeydown(event, index)}
-          >
-            {getTabLabel(tab)}
-          </button>
-        {/each}
+  <div
+    id={hasTablist ? panelId : undefined}
+    role={hasTablist ? "tabpanel" : undefined}
+    aria-labelledby={hasTablist ? tabId(resolvedTab) : undefined}
+    class="relative isolate aspect-video w-full overflow-hidden rounded-xl bg-(--archive-surface-sunken) has-focus-visible:ring-2 has-focus-visible:ring-(--archive-focus-ring) has-focus-visible:ring-offset-2 has-focus-visible:ring-offset-(--archive-focus-offset)"
+    data-testid="card-detail-art"
+  >
+    {#if imageUrl}
+      <!-- Opens the raw illustration; the frame sits above it and lets clicks through. -->
+      <AssetImage
+        src={imageUrl}
+        alt={`${card.title} ${cardImageAltSuffix}`}
+        fallbackLabel={imageUnavailableLabel}
+        buttonClass="block size-full cursor-zoom-in focus-visible:outline-none"
+        interactive={true}
+        imageClass="size-full object-cover"
+        onclick={openPreview}
+      />
+      <ImagePreviewDialog
+        bind:open={previewOpen}
+        src={imageUrl}
+        alt={`${card.title} ${cardImageAltSuffix}`}
+        fallbackLabel={imageUnavailableLabel}
+        {closeLabel}
+        formatOptions={normalizedPreviewFormatOptions}
+        dialogImageClass="h-auto max-h-[88vh] w-auto max-w-full object-contain rounded-2xl"
+      />
+    {:else}
+      <div
+        class="flex size-full flex-col items-center justify-center gap-3 px-6 text-center text-sm text-(--archive-text-muted)"
+      >
+        <Icon icon="mdi:file-remove-outline" class="size-10 opacity-75" aria-hidden="true" />
+        <span class="font-medium">{imageUnavailableLabel}</span>
       </div>
     {/if}
-
-    <div
-      id={hasTablist ? panelId : undefined}
-      role={hasTablist ? "tabpanel" : undefined}
-      aria-labelledby={hasTablist ? tabId(resolvedTab) : undefined}
-      class={`content-card-inset flex w-full items-center justify-center overflow-hidden ${DETAIL_MEDIA_RADIUS_CLASS} aspect-16/10`}
-    >
-      {#if imageUrl}
-        {@render imagePreview(imageUrl, `${card.title} ${cardImageAltSuffix}`)}
-      {:else}
-        <div
-          class="flex flex-col items-center justify-center gap-3 px-6 text-sm text-base-content/65"
-        >
-          <Icon icon="mdi:file-remove-outline" class="size-10 opacity-75" aria-hidden="true" />
-          <span class="font-medium">{imageUnavailableLabel}</span>
-        </div>
-      {/if}
-    </div>
-
-    <div class="flex w-full justify-end">
-      <button
-        type="button"
-        class="btn btn-ghost btn-sm min-h-10! gap-1.5 px-3 text-xs font-semibold"
-        disabled={!card.assetBundleName}
-        onclick={() => (galleryOpen = true)}
-      >
-        <Icon icon="mdi:view-grid-outline" class="size-4" aria-hidden="true" />
-        {galleryButtonLabel}
-      </button>
-    </div>
+    <CardFrameOverlay {card} trained={isTrainedTab(resolvedTab)} />
   </div>
-</article>
+
+  <div class="flex w-full justify-end">
+    <button
+      type="button"
+      class="btn btn-ghost btn-sm min-h-11 gap-1.5 px-3 text-xs font-semibold"
+      disabled={!card.assetBundleName}
+      onclick={() => (galleryOpen = true)}
+    >
+      <Icon icon="mdi:view-grid-outline" class="size-4" aria-hidden="true" />
+      {galleryButtonLabel}
+    </button>
+  </div>
+</div>
 
 <CardDetailGalleryDialog
   bind:open={galleryOpen}

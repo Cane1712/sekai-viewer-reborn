@@ -125,7 +125,7 @@
     aria-hidden="true"
   >
     <div
-      class="flex size-9 items-center justify-center rounded-full border-2 border-error/70 text-2xl font-black leading-none text-error"
+      class="flex size-9 items-center justify-center rounded-full border-2 border-error/70 text-2xl/none font-black text-error"
     >
       !
     </div>

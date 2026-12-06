@@ -44,6 +44,22 @@ describe("CardFrameOverlay", () => {
     expect(starHrefs(container)).toEqual(Array(4).fill("rarity_star_afterTraining.png"));
   });
 
+  it("shows trained stars for trained art", () => {
+    const { container } = render(CardFrameOverlay, { card: card("rarity_3"), trained: true });
+
+    expect(starHrefs(container)).toEqual(Array(3).fill("rarity_star_afterTraining.png"));
+  });
+
+  it("keeps the normal column normal when split, even for trained art", () => {
+    const { container } = render(CardFrameOverlay, {
+      card: card("rarity_3"),
+      trained: true,
+      split: true
+    });
+
+    expect(starHrefs(container).slice(0, 3)).toEqual(Array(3).fill("rarity_star_normal.png"));
+  });
+
   it("adds a trained star column when split", () => {
     const { container } = render(CardFrameOverlay, { card: card("rarity_3"), split: true });
 

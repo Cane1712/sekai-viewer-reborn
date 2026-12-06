@@ -1034,7 +1034,7 @@
       return "grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6";
     }
 
-    return "grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4";
+    return "grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4";
   };
 
   const getSelectedFilterButtonClass = (selected: boolean): string =>
@@ -1129,11 +1129,22 @@
       class={`archive-results-field ${getListGridClass()}`}
     >
       {#each Array.from({ length: 12 }, (_, index) => index) as index (index)}
-        <div class="archive-card-skeleton rounded-2xl border p-4" aria-hidden="true">
-          <div class="skeleton h-48 w-full rounded-xl"></div>
-          <div class="mt-3 skeleton h-4 w-3/4 rounded"></div>
-          <div class="mt-2 skeleton h-3 w-1/2 rounded"></div>
-        </div>
+        {#if viewMode === "grid"}
+          <!-- Matches the grid card: 16:9 art, one title line, and the character row. -->
+          <div class="archive-card-skeleton overflow-hidden rounded-2xl border" aria-hidden="true">
+            <div class="skeleton aspect-video w-full rounded-none"></div>
+            <div class="flex flex-col gap-1 p-2.5 sm:p-3">
+              <div class="skeleton h-5 w-3/4 rounded"></div>
+              <div class="skeleton h-7 w-1/2 rounded"></div>
+            </div>
+          </div>
+        {:else}
+          <div class="archive-card-skeleton rounded-2xl border p-4" aria-hidden="true">
+            <div class="skeleton h-48 w-full rounded-xl"></div>
+            <div class="mt-3 skeleton h-4 w-3/4 rounded"></div>
+            <div class="mt-2 skeleton h-3 w-1/2 rounded"></div>
+          </div>
+        {/if}
       {/each}
     </div>
   {:else if items.length === 0 && errorMessage}
@@ -1152,6 +1163,7 @@
           {cardListReleaseLabel}
           {cardImageAltSuffix}
           frameLabels={cardFrameLabels}
+          getUnitLabel={getUnitOptionLabel}
           displayLocale={data.uiLocale}
         />
       {/each}
