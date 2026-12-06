@@ -6,15 +6,14 @@
   "stamp.category.other": "Other",
   "stamp.category.text": "Text",
   "stamp.characterAll": "All characters",
-  "stamp.characterChange": "Change character",
   "stamp.characterTitle": "Character",
+  "stamp.count": "{count} stamps",
   "stamp.empty": "No stamps match these filters. Try other filters or another region.",
   "stamp.error": "The stamps could not be loaded. Please try again.",
   "stamp.loadMore": "Load more",
   "stamp.loadMoreError": "More stamps could not be loaded.",
   "stamp.loading": "Loading stamps...",
   "stamp.loadingMore": "Loading more stamps...",
-  "stamp.otherUnit": "Other",
   "stamp.previewCharacters": "Characters",
   "stamp.previewDownload": "Download",
   "stamp.previewName": "Name",
@@ -35,5 +34,6 @@
   "stamp.source.live": "Virtual live",
   "stamp.source.other": "Other",
   "stamp.source.rank": "Character rank",
-  "stamp.source.shop": "Stamp shop"
+  "stamp.source.shop": "Stamp shop",
+  "stamp.sourceAll": "All sources"
 }

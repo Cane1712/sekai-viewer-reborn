@@ -35,8 +35,8 @@
   "versionInfo.dataLabel": "DATA",
   "versionInfo.title": "Version Info",
   "gameNews.title": "Game News",
-  "gameNews.filtersLabel": "Game news filters",
   "gameNews.tagsLabel": "News categories",
+  "gameNews.tags.all": "All",
   "gameNews.tags.information": "Information",
   "gameNews.tags.event": "Event",
   "gameNews.tags.gacha": "Gacha",
@@ -49,11 +49,11 @@
   "gameNews.unavailableDescription": "News will appear here when the content source is available.",
   "gameNews.error": "Game News could not be loaded.",
   "gameNews.empty": "No news matches these filters.",
-  "gameNews.spoilerHidden": "Future news is hidden.",
   "gameNews.openInternal": "Open in viewer",
   "gameNews.openExternal": "Open original",
   "gameNews.internalFrameTitle": "Game News content",
   "gameNews.pagination": "Game news pages",
   "gameNews.previous": "Previous",
-  "gameNews.next": "Next"
+  "gameNews.next": "Next",
+  "gameNews.pageLabel": "Page {page} of {total}"
 }

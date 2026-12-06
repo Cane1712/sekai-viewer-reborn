@@ -30,6 +30,8 @@
     resetKey = null,
     pageIdentity,
     resultsLabel,
+    resultsId,
+    resultsLabelledBy,
     onSearch,
     onRetry,
     onPrevious,
@@ -51,6 +53,11 @@
     resetKey?: string | null;
     pageIdentity?: Snippet;
     resultsLabel?: string;
+    /** With `resultsLabelledBy`, makes the results field the tabpanel of a page tablist, so
+     *  its loading, empty, and error states sit inside the panel too. */
+    resultsId?: string;
+    /** The id of the selected tab that names the results tabpanel. */
+    resultsLabelledBy?: string;
     onSearch?: (query: string) => void;
     onRetry?: () => void;
     onPrevious?: () => void;
@@ -174,8 +181,11 @@
 
   <section
     class="content-card-inset rounded-2xl border border-(--archive-border-subtle) p-3 sm:p-4"
+    id={resultsId}
+    role={resultsLabelledBy ? "tabpanel" : undefined}
     aria-busy={status === "loading"}
-    aria-label={resultsLabel ?? labels.title}
+    aria-labelledby={resultsLabelledBy}
+    aria-label={resultsLabelledBy ? undefined : (resultsLabel ?? labels.title)}
   >
     {#if status === "loading"}
       <!-- The skeleton shows the loading state; the status stays for screen readers. -->

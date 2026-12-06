@@ -18,17 +18,20 @@
   const displayName = $derived(getStampDisplayName(stamp.name));
 </script>
 
-<!-- The list shows only the image. The whole tile is a button named by the stamp's own text. -->
+<!-- The image above the stamp's own text. The label repeats that text, so an image fallback
+     message never joins the name; the title shows the whole text when the line truncates. -->
 <button
   type="button"
-  class="content-card-shell group size-full min-w-0 cursor-zoom-in rounded-2xl p-2 text-left outline-none transition-[transform,border-color,background-color] duration-180 hover-lift hover:border-primary/35 hover:bg-(--archive-surface-raised) focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 motion-reduce:transition-none sm:p-3"
+  class="content-card-shell group flex size-full min-w-0 cursor-zoom-in flex-col gap-2 rounded-2xl p-2 text-center outline-none transition-[transform,border-color,background-color] duration-180 hover-lift hover:border-primary/35 hover:bg-(--archive-surface-raised) focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 motion-reduce:transition-none"
   aria-haspopup="dialog"
   data-stamp-preview-id={stamp.id}
   aria-label={displayName}
   title={displayName}
   onclick={(event) => onOpen(event.currentTarget)}
 >
-  <div class="relative aspect-square w-full overflow-hidden rounded-xl">
+  <span
+    class="relative block aspect-square w-full overflow-hidden rounded-xl bg-(--archive-surface-sunken)"
+  >
     {#if imageSrc}
       <AssetImage
         buttonClass="block size-full overflow-hidden"
@@ -44,5 +47,6 @@
         >{imageUnavailableLabel}</span
       >
     {/if}
-  </div>
+  </span>
+  <span class="block w-full truncate text-xs text-(--archive-text-muted)">{displayName}</span>
 </button>

@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/svelte";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/svelte";
 import type { I18nMessages } from "@platform/i18n-runtime";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { GameNewsItem, GameNewsLoadResult, GameNewsTag } from "#lib/server/game-news.js";
@@ -11,17 +11,22 @@ import "#lib/icons/mdi.js";
 import NewsPage from "./+page.svelte";
 import type { PageData } from "./$types";
 
+const originalShowModal = Object.getOwnPropertyDescriptor(HTMLDialogElement.prototype, "showModal");
+
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
+  if (originalShowModal) {
+    Object.defineProperty(HTMLDialogElement.prototype, "showModal", originalShowModal);
+  }
 });
 
 const messages: I18nMessages = {
   home: "Home",
   closeLabel: "Close",
   "gameNews.title": "Game News",
-  "gameNews.filtersLabel": "Game news filters",
   "gameNews.tagsLabel": "News categories",
+  "gameNews.tags.all": "All",
   "gameNews.tags.information": "Information",
   "gameNews.tags.event": "Event",
   "gameNews.tags.gacha": "Gacha",
@@ -34,13 +39,15 @@ const messages: I18nMessages = {
   "gameNews.unavailableDescription": "News will appear here when the content source is available.",
   "gameNews.error": "Game News could not be loaded.",
   "gameNews.empty": "No news matches these filters.",
-  "gameNews.spoilerHidden": "Future news is hidden.",
   "gameNews.openInternal": "Open in viewer",
   "gameNews.openExternal": "Open original",
+  "notification.opensInNewWindow": "Opens in a new window",
   "gameNews.internalFrameTitle": "Game News content",
   "gameNews.pagination": "Game news pages",
   "gameNews.previous": "Previous",
-  "gameNews.next": "Next"
+  "gameNews.next": "Next",
+  "gameNews.pageLabel": "Page {page} of {total}",
+  "latestData.permanent": "Permanent"
 };
 
 const tags = [
@@ -54,7 +61,9 @@ const tags = [
 ] as const satisfies readonly { value: GameNewsTag; label: string }[];
 
 const createItem = (
-  overrides: Partial<Pick<GameNewsItem, "id" | "title" | "informationTag" | "startAt">> = {}
+  overrides: Partial<
+    Pick<GameNewsItem, "id" | "title" | "informationTag" | "startAt" | "endAt" | "target">
+  > = {}
 ): GameNewsItem => {
   const id = overrides.id ?? 1;
 
@@ -70,9 +79,9 @@ const createItem = (
     title: overrides.title ?? `News ${id}`,
     path: "",
     startAt: overrides.startAt ?? Date.now() - 60_000,
-    endAt: null,
+    endAt: overrides.endAt ?? null,
     region: "jp",
-    target: { kind: "none", reason: "unsupported-browse-type" },
+    target: overrides.target ?? { kind: "none", reason: "unsupported-browse-type" },
     internalUrl: null,
     externalUrl: null,
     internalUrlKind: "none",
@@ -101,11 +110,11 @@ const renderPage = (news: GameNewsLoadResult) =>
 
 const getShownTitles = (): string[] =>
   within(screen.getByRole("tabpanel"))
-    .getAllByRole("heading", { level: 2 })
-    .map((heading) => heading.textContent ?? "");
+    .getAllByRole("listitem")
+    .map((row) => row.querySelector("[data-news-title]")?.textContent ?? "");
 
 describe("Game News page behavior", () => {
-  it("renders and applies each of the seven legacy tag filters", async () => {
+  it("opens on All and applies each of the seven in-game tag filters", async () => {
     const items = tags.map(({ value, label }, index) =>
       createItem({
         id: index + 1,
@@ -116,9 +125,14 @@ describe("Game News page behavior", () => {
     );
     renderPage({ status: "ready", items });
 
-    expect(screen.getAllByRole("tab")).toHaveLength(7);
     const tablist = screen.getByRole("tablist", { name: "News categories" });
-    expect(within(tablist).getAllByRole("tab")).toHaveLength(7);
+    expect(
+      within(tablist)
+        .getAllByRole("tab")
+        .map((tab) => tab.textContent)
+    ).toEqual(["All", ...tags.map(({ label }) => label)]);
+    expect(screen.getByRole("tab", { name: "All" }).getAttribute("aria-selected")).toBe("true");
+    expect(getShownTitles()).toEqual(tags.map(({ label }) => `${label} news`).reverse());
 
     for (const { value, label } of tags) {
       const tab = screen.getByRole("tab", { name: label });
@@ -130,6 +144,108 @@ describe("Game News page behavior", () => {
         `game-news-tab-${value}`
       );
     }
+  });
+
+  it("moves between tabs with the arrow, Home, and End keys", async () => {
+    renderPage({ status: "ready", items: [createItem()] });
+    const all = screen.getByRole("tab", { name: "All" });
+    expect(all.tabIndex).toBe(0);
+    expect(screen.getByRole("tab", { name: "Information" }).tabIndex).toBe(-1);
+
+    await fireEvent.keyDown(all, { key: "ArrowRight" });
+    const information = screen.getByRole("tab", { name: "Information" });
+    expect(information.getAttribute("aria-selected")).toBe("true");
+    expect(document.activeElement).toBe(information);
+
+    await fireEvent.keyDown(information, { key: "End" });
+    expect(document.activeElement).toBe(screen.getByRole("tab", { name: "Update" }));
+
+    await fireEvent.keyDown(screen.getByRole("tab", { name: "Update" }), { key: "Home" });
+    expect(document.activeElement).toBe(all);
+    expect(all.getAttribute("aria-selected")).toBe("true");
+  });
+
+  it("shows the tag and short period of each row", () => {
+    // Local-time dates, so the expected month/day strings hold in every time zone.
+    const now = new Date(2026, 11, 6, 12).getTime();
+    vi.useFakeTimers();
+    vi.setSystemTime(now);
+    renderPage({
+      status: "ready",
+      items: [
+        createItem({
+          id: 1,
+          title: "Ranged news",
+          informationTag: "bug",
+          startAt: new Date(2026, 10, 30, 12).getTime(),
+          endAt: new Date(2026, 11, 10, 12).getTime()
+        }),
+        createItem({ id: 2, title: "Open news", startAt: new Date(2026, 10, 1, 12).getTime() })
+      ]
+    });
+
+    const [ranged, open] = within(screen.getByRole("tabpanel")).getAllByRole("listitem");
+    expect(within(ranged!).getByText("Bug")).toBeTruthy();
+    expect(ranged!.textContent?.replace(/\s+/g, " ")).toContain("11/30 – 12/10");
+    const [rangeStart, rangeEnd] = ranged!.querySelectorAll("time");
+    expect(rangeStart?.textContent).toBe("11/30");
+    expect(rangeStart?.getAttribute("datetime")).toBe(
+      new Date(new Date(2026, 10, 30, 12).getTime()).toISOString()
+    );
+    expect(rangeEnd?.textContent).toBe("12/10");
+    expect(rangeEnd?.getAttribute("datetime")).toBe(
+      new Date(new Date(2026, 11, 10, 12).getTime()).toISOString()
+    );
+    expect(within(open!).getByText("Information")).toBeTruthy();
+    expect(open!.querySelectorAll("time")).toHaveLength(1);
+    expect(within(open!).getByText("11/01")).toBeTruthy();
+  });
+
+  it("opens internal articles in the reader and links every target in a new tab", async () => {
+    const showModal = vi.fn(function (this: HTMLDialogElement) {
+      this.setAttribute("open", "");
+    });
+    HTMLDialogElement.prototype.showModal = showModal;
+    const internalUrl = "https://production-web.sekai.colorfulpalette.org/information/1";
+    const externalUrl = "https://news.example.test/2";
+    renderPage({
+      status: "ready",
+      items: [
+        createItem({
+          id: 1,
+          title: "Internal news",
+          target: { kind: "internal", url: internalUrl }
+        }),
+        createItem({
+          id: 2,
+          title: "External news",
+          startAt: Date.now() - 120_000,
+          target: { kind: "external", url: externalUrl }
+        })
+      ]
+    });
+
+    expect(
+      screen
+        .getByRole("link", { name: "Open original: Internal news (Opens in a new window)" })
+        .getAttribute("href")
+    ).toBe(internalUrl);
+    expect(
+      screen
+        .getByRole("link", { name: "Open original: External news (Opens in a new window)" })
+        .getAttribute("href")
+    ).toBe(externalUrl);
+
+    expect(screen.getByRole("button", { name: /Internal news.*Open in viewer$/ })).toBeTruthy();
+    expect(
+      screen.getByRole("button", {
+        name: /External news.*Open original \(Opens in a new window\)$/
+      })
+    ).toBeTruthy();
+
+    await fireEvent.click(screen.getByRole("button", { name: /Internal news/ }));
+    await waitFor(() => expect(showModal).toHaveBeenCalledOnce());
+    expect(screen.getByTitle("Game News content").getAttribute("src")).toBe(internalUrl);
   });
 
   it("filters only strictly future items, keeping an item that starts exactly now", async () => {
@@ -147,7 +263,7 @@ describe("Game News page behavior", () => {
     });
 
     expect(getShownTitles()).toEqual(["News starting now", "Past news"]);
-    expect(screen.queryByRole("heading", { name: "Future news" })).toBeNull();
+    expect(screen.queryByText("Future news")).toBeNull();
 
     await fireEvent.click(screen.getByRole("checkbox", { name: "Show future news" }));
 
@@ -177,23 +293,23 @@ describe("Game News page behavior", () => {
       "News 4",
       "News 3"
     ]);
-    expect(screen.getByText("1 / 2")).toBeTruthy();
+    expect(screen.getByText("Page 1 of 2")).toBeTruthy();
 
     await fireEvent.click(screen.getByRole("button", { name: "Next" }));
 
     expect(getShownTitles()).toEqual(["News 2", "News 1"]);
-    expect(screen.getByText("2 / 2")).toBeTruthy();
+    expect(screen.getByText("Page 2 of 2")).toBeTruthy();
 
     await fireEvent.click(screen.getByRole("button", { name: "Previous" }));
     expect(getShownTitles()[0]).toBe("News 12");
   });
 
   it("resets pagination when the selected tag changes", async () => {
-    const informationItems = Array.from({ length: 11 }, (_, index) =>
+    const informationItems = Array.from({ length: 10 }, (_, index) =>
       createItem({
         id: index + 1,
         title: `Information ${index + 1}`,
-        startAt: Date.now() - (11 - index) * 1_000
+        startAt: Date.now() - (10 - index) * 1_000
       })
     );
     renderPage({
@@ -205,11 +321,11 @@ describe("Game News page behavior", () => {
     });
 
     await fireEvent.click(screen.getByRole("button", { name: "Next" }));
-    expect(screen.getByText("2 / 2")).toBeTruthy();
+    expect(screen.getByText("Page 2 of 2")).toBeTruthy();
 
     await fireEvent.click(screen.getByRole("tab", { name: "Update" }));
 
-    expect(screen.getByText("1 / 1")).toBeTruthy();
+    expect(screen.getByText("Page 1 of 1")).toBeTruthy();
     expect(getShownTitles()).toEqual(["Update news"]);
   });
 
@@ -228,13 +344,62 @@ describe("Game News page behavior", () => {
 
     await fireEvent.click(screen.getByRole("checkbox", { name: "Show future news" }));
     await fireEvent.click(screen.getByRole("button", { name: "Next" }));
-    expect(screen.getByText("2 / 2")).toBeTruthy();
+    expect(screen.getByText("Page 2 of 2")).toBeTruthy();
 
     await fireEvent.click(screen.getByRole("checkbox", { name: "Show future news" }));
 
-    expect(screen.getByText("1 / 1")).toBeTruthy();
+    expect(screen.getByText("Page 1 of 1")).toBeTruthy();
     expect(getShownTitles()).toHaveLength(10);
-    expect(screen.queryByRole("heading", { name: "Future news" })).toBeNull();
+    expect(screen.queryByText("Future news")).toBeNull();
+    expect(screen.queryByText("No news matches these filters.")).toBeNull();
+  });
+
+  it("returns to All and the first page when the region changes", async () => {
+    const many = Array.from({ length: 25 }, (_, index) =>
+      createItem({
+        id: index + 1,
+        title: `JP news ${index + 1}`,
+        startAt: Date.now() - (25 - index) * 1_000
+      })
+    );
+    const { rerender } = renderPage({ status: "ready", items: many });
+    await fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    await fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    expect(screen.getByText("Page 3 of 3")).toBeTruthy();
+    await fireEvent.click(screen.getByRole("tab", { name: "Information" }));
+    await fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    expect(screen.getByText("Page 2 of 3")).toBeTruthy();
+
+    await rerender({
+      data: createPageData(
+        { status: "ready", items: [createItem({ id: 99, title: "EN news" })] },
+        "en"
+      ),
+      params: { region: "en" },
+      form: null
+    });
+
+    expect(screen.getByRole("tab", { name: "All" }).getAttribute("aria-selected")).toBe("true");
+    expect(getShownTitles()).toEqual(["EN news"]);
+    expect(screen.getByText("Page 1 of 1")).toBeTruthy();
+  });
+
+  it("keeps the last page in range when the same region's list shrinks", async () => {
+    const many = Array.from({ length: 15 }, (_, index) =>
+      createItem({ id: index + 1, title: `News ${index + 1}`, startAt: Date.now() - index })
+    );
+    const { rerender } = renderPage({ status: "ready", items: many });
+    await fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    expect(screen.getByText("Page 2 of 2")).toBeTruthy();
+
+    await rerender({
+      data: createPageData({ status: "ready", items: many.slice(0, 3) }),
+      params: { region: "jp" },
+      form: null
+    });
+
+    expect(getShownTitles()).toEqual(["News 1", "News 2", "News 3"]);
+    expect(screen.getByText("Page 1 of 1")).toBeTruthy();
     expect(screen.queryByText("No news matches these filters.")).toBeNull();
   });
 
@@ -249,11 +414,12 @@ describe("Game News page behavior", () => {
     expect(screen.queryByRole("navigation", { name: "Game news pages" })).toBeNull();
   });
 
-  it("shows an empty state when no items match the selected tag", () => {
+  it("shows an empty state when no items match the selected tag", async () => {
     renderPage({
       status: "ready",
       items: [createItem({ informationTag: "event" })]
     });
+    await fireEvent.click(screen.getByRole("tab", { name: "Update" }));
 
     expect(screen.getByText("No news matches these filters.")).toBeTruthy();
   });

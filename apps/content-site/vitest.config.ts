@@ -121,6 +121,7 @@ export default defineConfig({
         "src/lib/domain/event-list-order.ts",
         "src/lib/components/card/card-presentation.ts",
         "src/lib/domain/stamp.ts",
+        "src/lib/domain/game-news-list.ts",
         "src/lib/domain/comic.ts",
         "src/lib/domain/costume.ts",
         "src/lib/components/shared/preview-dialog-focus.ts",
