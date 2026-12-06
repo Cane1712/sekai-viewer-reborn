@@ -125,7 +125,7 @@ describe("homepage current event stage", () => {
 
     const link = screen.getByRole("link", { name: "View all Events" });
     expect(section.contains(link)).toBe(true);
-    expect(link.className).toContain("touch-target");
+    expect(link.className).toContain("min-h-11");
     expect(link.className).toContain("inset-e-2");
     // No visible header row: the link is the section's only element before the stage.
     expect(heading.nextElementSibling).toBe(link);

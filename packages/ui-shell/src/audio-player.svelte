@@ -967,7 +967,7 @@
         <button
           type="button"
           tabindex="0"
-          class={`btn btn-outline btn-square btn-sm touch-target ${!hasDownloadOptions ? "pointer-events-none opacity-50" : ""}`}
+          class={`btn btn-outline btn-square btn-sm size-11 ${!hasDownloadOptions ? "pointer-events-none opacity-50" : ""}`}
           aria-label={downloadLabel}
           title={downloadLabel}
           disabled={!hasDownloadOptions || isDownloadLoading}
@@ -1075,7 +1075,7 @@
           >
           <button
             type="button"
-            class="btn btn-ghost btn-circle btn-sm touch-target -mt-1 -mr-1"
+            class="btn btn-ghost btn-circle btn-sm size-11 -mt-1 -mr-1"
             aria-label={downloadCloseLabel}
             title={downloadCloseLabel}
             onclick={closeDownloadDialog}

@@ -229,7 +229,7 @@
             </div>
             <button
               type="button"
-              class="btn btn-circle btn-primary touch-target shrink-0"
+              class="btn btn-circle btn-primary size-11 shrink-0"
               aria-pressed={playing}
               aria-label={t(
                 playing ? "mysekai.soundtrack.pause" : "mysekai.soundtrack.play"
@@ -241,7 +241,7 @@
             {#if src}
               <button
                 type="button"
-                class="btn btn-square btn-ghost touch-target shrink-0"
+                class="btn btn-square btn-ghost size-11 shrink-0"
                 aria-label={t("mysekai.soundtrack.download").replace("{title}", track.title)}
                 title={t("mysekai.soundtrack.download").replace("{title}", track.title)}
                 disabled={downloadingId !== null}

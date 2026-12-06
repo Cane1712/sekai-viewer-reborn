@@ -403,7 +403,7 @@
     >
       {#snippet actions()}
         {#if dev && payload.debugEventJson}
-          <button type="button" class="btn btn-outline btn-sm" onclick={openDebugDialog}>
+          <button type="button" class="btn btn-outline btn-sm min-h-11" onclick={openDebugDialog}>
             {debugEventJsonButtonLabel}
           </button>
         {/if}

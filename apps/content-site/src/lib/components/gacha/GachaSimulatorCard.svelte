@@ -326,7 +326,7 @@
           {#each activePullCounts as count (`sim-pull-${count}`)}
             <button
               type="button"
-              class="btn btn-primary btn-sm gap-1"
+              class="btn btn-primary btn-sm min-h-11 gap-1"
               onclick={() => doPull(count)}
               disabled={pulling}
             >
@@ -340,7 +340,7 @@
           {/each}
           <button
             type="button"
-            class="btn btn-ghost btn-sm ml-auto gap-1"
+            class="btn btn-ghost btn-sm ml-auto min-h-11 gap-1"
             onclick={reset}
             disabled={pulling}
           >
@@ -365,7 +365,7 @@
               aria-selected={group.key === selectedBehaviorGroup?.key}
               aria-controls={behaviorPanelId(index)}
               tabindex={group.key === selectedBehaviorGroup?.key ? 0 : -1}
-              class={`btn btn-sm h-auto min-h-10 shrink-0 rounded-xl px-3 py-2 font-sans text-xs font-medium normal-case transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:text-sm ${
+              class={`btn btn-sm h-auto min-h-11 shrink-0 rounded-xl px-3 py-2 font-sans text-xs font-medium normal-case transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:text-sm ${
                 group.key === selectedBehaviorGroup?.key
                   ? "btn-primary shadow-sm"
                   : "border-base-content/10 bg-base-200/55 hover:border-primary/30 hover:bg-base-200"

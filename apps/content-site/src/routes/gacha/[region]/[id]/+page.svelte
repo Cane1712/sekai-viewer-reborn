@@ -668,7 +668,7 @@
                     type="button"
                     aria-expanded={descriptionExpanded}
                     onclick={() => (descriptionExpanded = !descriptionExpanded)}
-                    class="btn btn-ghost btn-sm mt-1.5 gap-1 px-2 text-xs"
+                    class="btn btn-ghost btn-sm mt-1.5 min-h-11 gap-1 px-2 text-xs"
                   >
                     <Icon
                       icon={descriptionExpanded ? "mdi:chevron-up" : "mdi:chevron-down"}

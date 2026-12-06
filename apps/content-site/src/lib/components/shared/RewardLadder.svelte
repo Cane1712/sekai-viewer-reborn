@@ -135,7 +135,7 @@
   {/if}
   <button
     type="button"
-    class="btn btn-ghost btn-sm touch-target self-start"
+    class="btn btn-ghost btn-sm min-h-11 self-start"
     aria-expanded={showAll}
     onclick={() => (showAll = !showAll)}
   >

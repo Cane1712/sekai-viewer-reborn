@@ -139,7 +139,7 @@
   });
 
   const buttonClass =
-    "btn btn-circle btn-sm touch-target shrink-0 border-base-content/10 bg-base-100/90 shadow-sm";
+    "btn btn-circle btn-sm size-11 shrink-0 border-base-content/10 bg-base-100/90 shadow-sm";
 </script>
 
 <svelte:window onkeydown={stepWithArrowKeys} />

@@ -167,7 +167,7 @@
 
   <button
     type="button"
-    class="btn btn-circle btn-md relative z-10 shrink-0 shadow-sm {unavailable
+    class="btn btn-circle btn-md size-11 relative z-10 shrink-0 shadow-sm {unavailable
       ? 'btn-ghost text-base-content/40 cursor-not-allowed'
       : 'btn-primary'}"
     aria-label={currentLabel}

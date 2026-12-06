@@ -107,7 +107,7 @@
       ariaLabel={sortLabel}
       title={sortLabel}
       sortIndicatorIcon={sortOrder === "asc" ? "mdi:arrow-up" : "mdi:arrow-down"}
-      class="join-item btn-primary size-11"
+      class="join-item btn-primary"
       onclick={() =>
         void goto(listHref(data.region, name, sortOrder === "asc" ? "desc" : "asc"), {
           reset: false

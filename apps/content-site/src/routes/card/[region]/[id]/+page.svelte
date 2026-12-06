@@ -304,7 +304,7 @@
         <div class="content-card-inset rounded-xl p-3 sm:px-4">
           <div class="flex items-center justify-between gap-4">
             <div class="h-4 w-20 animate-pulse rounded bg-base-300"></div>
-            <div class="h-8 w-20 animate-pulse rounded bg-base-300"></div>
+            <div class="h-11 w-20 animate-pulse rounded bg-base-300"></div>
           </div>
           <div class="mt-3 h-3 animate-pulse rounded-full bg-base-300"></div>
         </div>
@@ -317,14 +317,14 @@
           <div class="space-y-2">
             <div class="h-4 w-24 animate-pulse rounded bg-base-300"></div>
             <div class="flex gap-2">
-              <div class="h-10 w-12 animate-pulse rounded-lg bg-base-300"></div>
-              <div class="h-10 w-12 animate-pulse rounded-lg bg-base-300"></div>
+              <div class="h-11 w-12 animate-pulse rounded-lg bg-base-300"></div>
+              <div class="h-11 w-12 animate-pulse rounded-lg bg-base-300"></div>
             </div>
           </div>
           <div>
             <div class="flex items-center justify-between gap-4">
               <div class="h-4 w-28 animate-pulse rounded bg-base-300"></div>
-              <div class="h-8 w-16 animate-pulse rounded bg-base-300"></div>
+              <div class="h-11 w-16 animate-pulse rounded bg-base-300"></div>
             </div>
             <div class="mt-3 h-3 animate-pulse rounded-full bg-base-300"></div>
           </div>
@@ -381,7 +381,7 @@
         <span>{sectionLoadFailedLabel}</span>
         <button
           type="button"
-          class="btn btn-outline btn-sm touch-target"
+          class="btn btn-outline btn-sm min-h-11"
           onclick={() => void refreshAll()}
         >
           {retryLabel}
@@ -430,7 +430,7 @@
     >
       {#snippet actions()}
         {#if dev && payload.debugCardJson}
-          <button type="button" class="btn btn-outline btn-sm" onclick={openDebugDialog}>
+          <button type="button" class="btn btn-outline btn-sm min-h-11" onclick={openDebugDialog}>
             {debugCardJsonButtonLabel}
           </button>
         {/if}

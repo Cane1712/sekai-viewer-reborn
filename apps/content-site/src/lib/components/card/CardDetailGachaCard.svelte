@@ -172,7 +172,7 @@
           {/if}
 
           {#if hiddenCount > 0}
-            <button onclick={() => (showAll = true)} class="btn btn-ghost btn-sm mt-1">
+            <button onclick={() => (showAll = true)} class="btn btn-ghost btn-sm mt-1 min-h-11">
               <Icon icon="mdi:chevron-down" class="size-4" aria-hidden="true" />
               {showAllLabel}
             </button>

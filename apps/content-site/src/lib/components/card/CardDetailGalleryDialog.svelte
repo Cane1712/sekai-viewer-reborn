@@ -287,7 +287,7 @@
       <form method="dialog" class="shrink-0">
         <button
           type="submit"
-          class="btn btn-circle btn-ghost btn-sm min-h-10! w-10!"
+          class="btn btn-circle btn-ghost btn-sm min-h-11! w-11!"
           aria-label={closeLabel}
           title={closeLabel}
         >

@@ -119,7 +119,7 @@
     </div>
     <button
       type="button"
-      class="btn btn-primary btn-sm"
+      class="btn btn-primary btn-sm min-h-11"
       aria-haspopup="dialog"
       aria-controls={dialogId}
       onclick={open}
@@ -164,7 +164,7 @@
       </div>
       <button
         type="button"
-        class="btn btn-circle btn-ghost btn-sm"
+        class="btn btn-circle btn-ghost btn-sm size-11"
         aria-label={closeLabel}
         onclick={close}><Icon icon="mdi:close" class="size-5" aria-hidden="true" /></button
       >

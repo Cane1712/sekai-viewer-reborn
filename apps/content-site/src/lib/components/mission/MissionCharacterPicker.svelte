@@ -106,7 +106,7 @@
   {:else if status === "error"}
     <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
       <p role="alert" class="text-sm text-error">{labels.error}</p>
-      <button type="button" class="btn btn-link touch-target px-0" onclick={onRetry}>
+      <button type="button" class="btn btn-link min-h-11 px-0" onclick={onRetry}>
         {labels.retry}
       </button>
     </div>

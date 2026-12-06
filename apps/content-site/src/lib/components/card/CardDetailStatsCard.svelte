@@ -301,7 +301,7 @@
             <span class="join shrink-0">
               <button
                 type="button"
-                class="btn btn-square btn-sm join-item h-10! min-h-10! min-w-10!"
+                class="btn btn-square btn-sm join-item h-11! min-h-11! min-w-11!"
                 aria-label={`${levelLabel}: ${minLevel}`}
                 disabled={selectedLevel <= minLevel}
                 onclick={() => setSelectedLevel(String(minLevel))}
@@ -310,7 +310,7 @@
               </button>
               <button
                 type="button"
-                class="btn btn-square btn-sm join-item h-10! min-h-10! min-w-10!"
+                class="btn btn-square btn-sm join-item h-11! min-h-11! min-w-11!"
                 aria-label={`${levelLabel} -`}
                 disabled={selectedLevel <= minLevel}
                 onclick={() => setSelectedLevel(String(selectedLevel - 1))}
@@ -322,13 +322,13 @@
                 min={minLevel}
                 max={maxLevel}
                 value={selectedLevel}
-                class="input input-sm join-item h-10! w-16 text-center tabular-nums"
+                class="input input-sm join-item h-11! w-16 text-center tabular-nums"
                 aria-label={levelLabel}
                 onchange={(event) => setSelectedLevel(event.currentTarget.value)}
               />
               <button
                 type="button"
-                class="btn btn-square btn-sm join-item h-10! min-h-10! min-w-10!"
+                class="btn btn-square btn-sm join-item h-11! min-h-11! min-w-11!"
                 aria-label={`${levelLabel} +`}
                 disabled={selectedLevel >= maxLevel}
                 onclick={() => setSelectedLevel(String(selectedLevel + 1))}
@@ -337,7 +337,7 @@
               </button>
               <button
                 type="button"
-                class="btn btn-square btn-sm join-item h-10! min-h-10! min-w-10!"
+                class="btn btn-square btn-sm join-item h-11! min-h-11! min-w-11!"
                 aria-label={`${levelLabel}: ${maxLevel}`}
                 disabled={selectedLevel >= maxLevel}
                 onclick={() => setSelectedLevel(String(maxLevel))}
@@ -372,7 +372,7 @@
               {#if episodes[0]}
                 <button
                   type="button"
-                  class={`btn btn-sm min-h-10! ${firstEpisodeBonusEnabled ? "btn-primary" : "btn-outline border-base-content/20 text-primary"}`}
+                  class={`btn btn-sm min-h-11! ${firstEpisodeBonusEnabled ? "btn-primary" : "btn-outline border-base-content/20 text-primary"}`}
                   aria-label={`${episodeBonusLabel}: #${episodes[0].episodeNo ?? 1}`}
                   aria-pressed={firstEpisodeBonusEnabled}
                   onclick={() => (firstEpisodeBonusEnabled = !firstEpisodeBonusEnabled)}
@@ -383,7 +383,7 @@
               {#if episodes[1]}
                 <button
                   type="button"
-                  class={`btn btn-sm min-h-10! ${secondEpisodeBonusEnabled ? "btn-primary" : "btn-outline border-base-content/20 text-primary"}`}
+                  class={`btn btn-sm min-h-11! ${secondEpisodeBonusEnabled ? "btn-primary" : "btn-outline border-base-content/20 text-primary"}`}
                   aria-label={`${episodeBonusLabel}: #${episodes[1].episodeNo ?? 2}`}
                   aria-pressed={secondEpisodeBonusEnabled}
                   onclick={() => (secondEpisodeBonusEnabled = !secondEpisodeBonusEnabled)}
@@ -418,7 +418,7 @@
             <div class="join">
               <button
                 type="button"
-                class="btn btn-square btn-sm join-item h-10! min-h-10! min-w-10!"
+                class="btn btn-square btn-sm join-item h-11! min-h-11! min-w-11!"
                 aria-label={`${masterRankBonusLabel} -`}
                 disabled={masterRank <= 0}
                 onclick={() => adjustMasterRank(-1)}
@@ -430,13 +430,13 @@
                 min="0"
                 max={maxMasterRank}
                 value={masterRank}
-                class="input input-sm join-item h-10! w-16 text-center tabular-nums"
+                class="input input-sm join-item h-11! w-16 text-center tabular-nums"
                 aria-label={masterRankBonusLabel}
                 onchange={(event) => setMasterRank(event.currentTarget.value)}
               />
               <button
                 type="button"
-                class="btn btn-square btn-sm join-item h-10! min-h-10! min-w-10!"
+                class="btn btn-square btn-sm join-item h-11! min-h-11! min-w-11!"
                 aria-label={`${masterRankBonusLabel} +`}
                 disabled={masterRank >= maxMasterRank}
                 onclick={() => adjustMasterRank(1)}

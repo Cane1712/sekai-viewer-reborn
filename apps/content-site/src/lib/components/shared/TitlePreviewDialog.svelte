@@ -110,7 +110,7 @@
       </div>
       <button
         type="button"
-        class="btn btn-circle btn-ghost btn-sm touch-target shrink-0"
+        class="btn btn-circle btn-ghost btn-sm size-11 shrink-0"
         aria-label={labels.close}
         title={labels.close}
         onclick={close}
@@ -187,7 +187,7 @@
       {:else if previewState.status === "error"}
         <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
           <p role="alert" class="text-sm text-error">{labels.error}</p>
-          <button type="button" class="btn btn-link touch-target px-0" onclick={() => void load()}>
+          <button type="button" class="btn btn-link min-h-11 px-0" onclick={() => void load()}>
             {labels.retry}
           </button>
         </div>

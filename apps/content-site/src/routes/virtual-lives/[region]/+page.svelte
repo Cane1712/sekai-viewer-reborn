@@ -366,7 +366,9 @@
   {:else if items.length === 0 && errorMessage}
     <div class="archive-list-error rounded-2xl border p-3">
       <div class="alert alert-error">
-        {errorMessage}<button class="btn btn-sm" onclick={() => void reload()}>{retryLabel}</button>
+        {errorMessage}<button class="btn btn-sm min-h-11" onclick={() => void reload()}
+          >{retryLabel}</button
+        >
       </div>
     </div>
   {:else}
@@ -395,7 +397,7 @@
     {#if errorMessage}
       <div class="archive-list-error mx-auto max-w-xl rounded-2xl border p-3">
         <div class="alert alert-error">
-          {errorMessage}<button class="btn btn-sm" onclick={() => void loadNextPage()}
+          {errorMessage}<button class="btn btn-sm min-h-11" onclick={() => void loadNextPage()}
             >{retryLabel}</button
           >
         </div>
@@ -441,7 +443,7 @@
       <label class="flex w-full flex-col" data-filter-guide="name">
         <span class="mb-1 text-sm font-medium">{nameLabel}</span>
         <input
-          class="input w-full"
+          class="input min-h-12 w-full"
           type="search"
           bind:value={filterName}
           placeholder={namePlaceholder}
@@ -450,7 +452,7 @@
       <label class="flex w-full flex-col" data-filter-guide="id">
         <span class="mb-1 text-sm font-medium">{filterIdLabel}</span>
         <input
-          class="input w-full"
+          class="input min-h-12 w-full"
           inputmode="numeric"
           bind:value={filterId}
           placeholder={filterIdPlaceholder}

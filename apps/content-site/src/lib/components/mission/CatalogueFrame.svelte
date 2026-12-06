@@ -209,7 +209,7 @@
       >
         <Icon icon="mdi:alert-circle-outline" class="size-8 text-error" aria-hidden="true" />
         <p>{labels.error}</p>
-        {#if onRetry}<button type="button" class="btn touch-target" onclick={onRetry}
+        {#if onRetry}<button type="button" class="btn min-h-11" onclick={onRetry}
             >{labels.retry}</button
           >{/if}
       </div>
@@ -229,7 +229,7 @@
     <nav class="flex flex-wrap items-center justify-center gap-3" aria-label={labels.title}>
       <button
         type="button"
-        class="btn touch-target"
+        class="btn min-h-11"
         disabled={!onPrevious || status === "loading"}
         onclick={onPrevious}
       >
@@ -241,7 +241,7 @@
         >{/if}
       <button
         type="button"
-        class="btn touch-target"
+        class="btn min-h-11"
         disabled={!onNext || status === "loading"}
         onclick={onNext}
       >

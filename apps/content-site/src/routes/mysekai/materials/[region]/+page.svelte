@@ -104,7 +104,7 @@
         {@const selected = selectedTab === tab.key}
         <button
           type="button"
-          class="btn touch-target max-w-full rounded-xl whitespace-normal wrap-break-word {selected
+          class="btn h-auto min-h-11 max-w-full rounded-xl whitespace-normal wrap-break-word {selected
             ? 'btn-primary'
             : 'btn-ghost'}"
           aria-pressed={selected}

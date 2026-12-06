@@ -22,14 +22,14 @@
 {#if href}
   <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
   <a
-    class={`btn btn-ghost btn-sm touch-target shrink-0 text-primary ${className}`}
+    class={`btn btn-ghost btn-sm min-h-11 shrink-0 text-primary ${className}`}
     {href}
     aria-label={ariaLabel ?? undefined}>{label}</a
   >
 {:else}
   <button
     type="button"
-    class={`btn btn-ghost btn-sm touch-target shrink-0 text-primary ${className}`}
+    class={`btn btn-ghost btn-sm min-h-11 shrink-0 text-primary ${className}`}
     aria-label={ariaLabel ?? undefined}
     {onclick}>{label}</button
   >

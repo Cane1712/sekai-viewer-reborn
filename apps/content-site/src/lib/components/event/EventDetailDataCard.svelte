@@ -1191,7 +1191,7 @@
         {#if shouldShowRankingRewardToggle(displayRelatedData)}
           <button
             type="button"
-            class="btn btn-outline btn-sm border-(--archive-border-default) bg-(--archive-surface-raised) text-primary [@media(hover:hover)]:hover:border-primary/45 [@media(hover:hover)]:hover:bg-primary/10"
+            class="btn btn-outline btn-sm min-h-11 border-(--archive-border-default) bg-(--archive-surface-raised) text-primary [@media(hover:hover)]:hover:border-primary/45 [@media(hover:hover)]:hover:bg-primary/10"
             disabled={rewardsLoading}
             onclick={() =>
               areAllRankingRewardsVisible

@@ -192,7 +192,7 @@
       aria-controls={panelId(index)}
       aria-label={tabAccessibleLabel(group)}
       tabindex={group.key === activeKey ? 0 : -1}
-      class={`btn btn-sm h-auto min-h-10 shrink-0 rounded-xl px-3 py-2 outline-offset-2 transition-colors focus-visible:outline-2 focus-visible:outline-primary ${
+      class={`btn btn-sm h-auto min-h-11 shrink-0 rounded-xl px-3 py-2 outline-offset-2 transition-colors focus-visible:outline-2 focus-visible:outline-primary ${
         group.key === activeKey
           ? "btn-primary shadow-sm"
           : "border-base-content/10 bg-base-200/55 hover:border-primary/30 hover:bg-base-200"

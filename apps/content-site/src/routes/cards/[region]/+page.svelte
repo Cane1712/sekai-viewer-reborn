@@ -1174,7 +1174,7 @@
         <div class="alert alert-error max-w-xl flex-1">{errorMessage}</div>
         <button
           type="button"
-          class="btn btn-outline btn-sm min-h-12! sm:min-h-8!"
+          class="btn btn-outline btn-sm min-h-12! sm:min-h-11!"
           onclick={() => void loadNextPage()}
         >
           {listRetry}
@@ -1229,7 +1229,7 @@
         <span class="mb-1 text-sm font-medium">{cardListFilterNameLabel}</span>
         <input
           type="text"
-          class="input w-full"
+          class="input min-h-12 w-full"
           bind:value={filterNameDraft}
           placeholder={cardListFilterNamePlaceholder}
         />

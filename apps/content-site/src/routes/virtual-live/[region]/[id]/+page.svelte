@@ -284,7 +284,7 @@
       {#snippet actions()}
         {#if dev && payload.debugVirtualLiveJson}<button
             type="button"
-            class="btn btn-outline btn-sm"
+            class="btn btn-outline btn-sm min-h-11"
             onclick={() => debugDialog?.showModal()}>{t("debugJsonButton")}</button
           >{/if}
         {#await data.availableRegions then available}<RegionBadgeSwitch

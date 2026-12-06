@@ -312,7 +312,7 @@
 <div class="mt-1 flex w-full items-center justify-between gap-2">
   <button
     type="button"
-    class="btn btn-outline btn-primary btn-sm gap-1.5 shadow-sm transition-[background-color,box-shadow,transform] duration-200 hover-lift hover:shadow-md"
+    class="btn btn-outline btn-primary btn-sm min-h-11 gap-1.5 shadow-sm transition-[background-color,box-shadow,transform] duration-200 hover-lift hover:shadow-md"
     onclick={open}
   >
     <Icon icon="mdi:chart-box-outline" class="size-4" aria-hidden="true" />{openLabel}
@@ -328,7 +328,7 @@
     >
       <button
         type="button"
-        class="btn btn-circle btn-ghost btn-sm size-8 min-h-8 touch-target p-0 text-base-content/65 transition-colors hover:text-primary focus-visible:text-primary"
+        class="btn btn-circle btn-ghost btn-sm size-11 p-0 text-base-content/65 transition-colors hover:text-primary focus-visible:text-primary"
         aria-label={infoLabel}
         aria-controls={getProbabilityInfoId()}
         aria-expanded={infoVisible}
@@ -368,7 +368,7 @@
       </div>
       <button
         type="button"
-        class="btn btn-circle btn-ghost btn-sm"
+        class="btn btn-circle btn-ghost btn-sm size-11"
         aria-label={closeLabel}
         onclick={close}
       >
@@ -385,7 +385,7 @@
     {:else if loadState === "failure"}
       <div class="content-card-inset rounded-xl p-6 text-center text-sm text-error/80">
         <p>{loadFailedLabel}</p>
-        <button type="button" class="btn btn-outline btn-sm mt-3" onclick={retry}
+        <button type="button" class="btn btn-outline btn-sm mt-3 min-h-11" onclick={retry}
           >{retryLabel}</button
         >
       </div>
@@ -410,7 +410,7 @@
             aria-selected={activeRarity === rarity}
             aria-controls={panelId}
             tabindex={activeRarity === rarity ? 0 : -1}
-            class={`tab min-w-0 whitespace-nowrap rounded-lg px-2 py-1.5 text-xs sm:text-sm ${activeRarity === rarity ? "bg-primary text-primary-content" : ""}`}
+            class={`tab min-h-11 min-w-0 whitespace-nowrap rounded-lg px-2 py-1.5 text-xs sm:text-sm ${activeRarity === rarity ? "bg-primary text-primary-content" : ""}`}
             onclick={() => (activeRarity = rarity)}
             onkeydown={(event) => {
               if (event.key === "ArrowRight" || event.key === "ArrowDown") {

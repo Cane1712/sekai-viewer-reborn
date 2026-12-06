@@ -420,7 +420,7 @@
           ariaLabel={`${sortOrderLabel}: ${sortOrder === "asc" ? sortDescendingLabel : sortAscendingLabel}`}
           title={`${sortOrderLabel}: ${sortOrder === "asc" ? sortDescendingLabel : sortAscendingLabel}`}
           sortIndicatorIcon={sortOrder === "asc" ? "mdi:arrow-up" : "mdi:arrow-down"}
-          class="join-item btn-primary size-11"
+          class="join-item btn-primary"
           onclick={() => onSortOrderChange?.(sortOrder === "asc" ? "desc" : "asc")}
         />
       </div>
@@ -484,7 +484,7 @@
         >
           <p class="text-sm text-error">{loadMoreError}</p>
           {#if onRetryLoadMore}
-            <button type="button" class="btn touch-target" onclick={onRetryLoadMore}>
+            <button type="button" class="btn min-h-11" onclick={onRetryLoadMore}>
               {frame.labels.retry}
             </button>
           {/if}
@@ -539,7 +539,7 @@
               </div>
               <button
                 type="button"
-                class="btn btn-circle btn-ghost btn-sm touch-target shrink-0"
+                class="btn btn-circle btn-ghost btn-sm size-11 shrink-0"
                 aria-label={closeLabel}
                 title={closeLabel}
                 onclick={closeDialog}

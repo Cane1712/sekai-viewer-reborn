@@ -245,14 +245,14 @@
       </ul>
       <nav class="flex items-center justify-center gap-3" aria-label={t("gameNews.pagination")}>
         <button
-          class="btn touch-target"
+          class="btn min-h-11"
           disabled={currentPage === 1}
           onclick={() => (page = currentPage - 1)}
           ><Icon icon="mdi:chevron-left" class="size-5 rtl:-scale-x-100" aria-hidden="true" />{t(
             "gameNews.previous"
           )}</button
         ><span class="text-sm text-(--archive-text-muted) tabular-nums">{pageLabel}</span><button
-          class="btn touch-target"
+          class="btn min-h-11"
           disabled={currentPage >= totalPages}
           onclick={() => (page = currentPage + 1)}
           >{t("gameNews.next")}<Icon

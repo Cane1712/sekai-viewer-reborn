@@ -148,7 +148,7 @@
             </p>
             <button
               type="button"
-              class="btn btn-link touch-target px-0"
+              class="btn btn-link min-h-11 px-0"
               onclick={() => void retrySongs()}
             >
               {t("unitRetry", "Try again")}

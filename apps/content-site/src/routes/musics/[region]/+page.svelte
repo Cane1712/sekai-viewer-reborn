@@ -1093,7 +1093,7 @@
         <span class="mb-1 text-sm font-medium">{musicListFilterNameLabel}</span>
         <div class="relative">
           <input
-            class="input w-full pr-10"
+            class="input min-h-12 w-full pr-10"
             bind:value={nameDraft}
             placeholder={musicListFilterNamePlaceholder}
           />
@@ -1224,7 +1224,7 @@
           <div class="relative">
             <input
               type="text"
-              class="input w-full pr-10"
+              class="input min-h-12 w-full pr-10"
               list={filter.listId}
               autocomplete="off"
               value={filter.value}

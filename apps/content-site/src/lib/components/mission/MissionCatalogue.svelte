@@ -354,7 +354,7 @@
                   {#if frame.onRetry}
                     <button
                       type="button"
-                      class="btn btn-link touch-target px-0"
+                      class="btn btn-link min-h-11 px-0"
                       onclick={frame.onRetry}
                     >
                       {frame.labels.retry}
@@ -380,7 +380,7 @@
             >
               <p class="text-sm text-error">{loadMoreError}</p>
               {#if onRetryLoadMore}
-                <button type="button" class="btn touch-target" onclick={onRetryLoadMore}>
+                <button type="button" class="btn min-h-11" onclick={onRetryLoadMore}>
                   {frame.labels.retry}
                 </button>
               {/if}
@@ -396,7 +396,7 @@
                 <span class="loading loading-spinner loading-sm" aria-hidden="true"></span>
                 <span>{loadingMoreLabel}</span>
               {:else if onLoadMore}
-                <button type="button" class="btn touch-target" onclick={onLoadMore}>
+                <button type="button" class="btn min-h-11" onclick={onLoadMore}>
                   {loadMoreLabel}
                 </button>
               {:else}

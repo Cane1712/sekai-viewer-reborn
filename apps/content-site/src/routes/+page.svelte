@@ -462,7 +462,7 @@
 {/snippet}
 
 {#snippet subHeader(title: string, href: string)}
-  <div class="mb-2 flex min-h-8 items-center justify-between gap-2">
+  <div class="mb-2 flex min-h-11 items-center justify-between gap-2">
     <h3 class="text-base font-bold text-(--archive-text-strong)">{title}</h3>
     <ViewAllLink {href} label={latestDataViewAll} ariaLabel={viewAllSectionLabel(title)} />
   </div>
@@ -599,7 +599,7 @@
         <div role="status" aria-busy="true" aria-label={latestDataLoading}>
           <div class="flex flex-col gap-7" aria-hidden="true">
             <div>
-              <div class="mb-2 h-8 w-20 animate-pulse rounded bg-base-300"></div>
+              <div class="mb-2 h-11 w-20 animate-pulse rounded bg-base-300"></div>
               <div class="flex gap-3 overflow-hidden md:grid md:grid-cols-4 md:gap-4">
                 {#each [1, 2, 3, 4] as skeleton (skeleton)}
                   <div class="w-[68%] shrink-0 md:w-auto">
@@ -612,7 +612,7 @@
             </div>
             <div class={LATEST_DUO_CLASS}>
               <div class="min-w-0">
-                <div class="mb-2 h-8 w-20 animate-pulse rounded bg-base-300"></div>
+                <div class="mb-2 h-11 w-20 animate-pulse rounded bg-base-300"></div>
                 {#each [1, 2, 3] as skeleton (skeleton)}
                   <div class="flex items-center gap-3 py-3">
                     <div class="size-14 shrink-0 animate-pulse rounded-lg bg-base-300"></div>
@@ -621,7 +621,7 @@
                 {/each}
               </div>
               <div class="min-w-0">
-                <div class="mb-2 h-8 w-20 animate-pulse rounded bg-base-300"></div>
+                <div class="mb-2 h-11 w-20 animate-pulse rounded bg-base-300"></div>
                 <div class="grid grid-cols-2 gap-3 md:gap-4">
                   {#each [1, 2] as skeleton (skeleton)}
                     <div class="aspect-488/208 animate-pulse rounded-xl bg-base-300"></div>
@@ -861,7 +861,7 @@
                       <span class="line-clamp-2 sm:block sm:truncate">{item.title}</span>
                     </button>
                     <a
-                      class="btn btn-square btn-sm btn-ghost touch-target col-start-3 row-start-1 justify-self-end sm:col-start-4"
+                      class="btn btn-square btn-sm btn-ghost size-11 col-start-3 row-start-1 justify-self-end sm:col-start-4"
                       href={item.target.url}
                       target="_blank"
                       rel="noreferrer"

@@ -46,7 +46,7 @@
 {#if error}
   <div class="mt-5 flex flex-col items-center justify-center gap-3 p-4 text-center" role="status">
     <p class="text-sm text-error">{errorLabel}</p>
-    <button type="button" class="btn touch-target" onclick={onLoadMore}>{retryLabel}</button>
+    <button type="button" class="btn min-h-11" onclick={onLoadMore}>{retryLabel}</button>
   </div>
 {:else if hasNext}
   <div
@@ -59,9 +59,7 @@
       <span class="loading loading-spinner loading-sm" aria-hidden="true"></span>
       <span>{loadingLabel}</span>
     {:else}
-      <button type="button" class="btn btn-ghost touch-target" onclick={onLoadMore}
-        >{idleLabel}</button
-      >
+      <button type="button" class="btn btn-ghost min-h-11" onclick={onLoadMore}>{idleLabel}</button>
     {/if}
   </div>
 {/if}
