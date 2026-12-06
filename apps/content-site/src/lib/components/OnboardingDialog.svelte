@@ -1,16 +1,21 @@
 <script lang="ts">
   import Icon from "@iconify/svelte";
-  import { onDestroy, tick } from "svelte";
+  import { onDestroy, tick, untrack } from "svelte";
   import "#lib/icons/mdi.js";
+  import { isOnboardingMotionReduced } from "#lib/onboarding.js";
 
   type OnboardingStep = {
     icon: string;
     title: string;
     description: string;
-    target: string;
+    /** Omit for a centred step without a highlight, such as a closing summary. */
+    target?: string;
+    /** Optional link shown beside the primary action; following it completes the tour. */
+    link?: { label: string; href: string };
   };
 
   type TargetResolution = HTMLElement | readonly HTMLElement[];
+  type Box = { left: number; top: number; right: number; bottom: number };
 
   let {
     open,
@@ -20,25 +25,45 @@
     nextLabel,
     finishLabel,
     closeLabel,
+    spotlightLabel,
+    skipLabel,
     steps,
     onComplete,
     onClose,
     onStepChange,
-    resolveTarget
+    resolveTarget,
+    fallbackFocus,
+    bottomReserve
   }: {
     open: boolean;
     title: string;
+    /** Template with `{current}` and `{total}`, read out on every step. */
     progressLabel: string;
     previousLabel: string;
     nextLabel: string;
     finishLabel: string;
     closeLabel: string;
+    /** Template with `{title}` naming the highlight that moves to the next step. */
+    spotlightLabel: string;
+    /** Shows a Skip action before the last step when set. */
+    skipLabel?: string;
     steps: readonly OnboardingStep[];
     onComplete: () => void;
     onClose: () => void;
     onStepChange?: (stepIndex: number) => void | Promise<void>;
     resolveTarget?: (target: string) => TargetResolution | null;
+    /** Receives focus after a user closes the tour when its opener is gone. */
+    fallbackFocus?: () => HTMLElement | null;
+    /** Viewport pixels a fixed bottom bar covers; the coach stays above them on narrow screens. */
+    bottomReserve?: () => number;
   } = $props();
+
+  const CLOSE_DURATION_MS = 150;
+  const VIEWPORT_PADDING = 8;
+  // Separate highlights closer than this read as one control group.
+  const GROUP_GAP = 48;
+  const COACH_MARGIN = 12;
+  const COACH_GAP = 16;
 
   const instanceId = $props.id();
   const dialogTitleId = `${instanceId}-title`;
@@ -49,18 +74,29 @@
   let spotlight: HTMLButtonElement | null = $state(null);
   let coach: HTMLElement | null = $state(null);
   let currentStep = $state(0);
-  let spotlightStyle = $state("");
+  let spotlightStyles = $state<string[]>([]);
   let maskPanels = $state<string[]>([]);
   let coachStyle = $state("");
+  let coachTracking = $state(false);
   let hasTarget = $state(false);
+  let closing = $state(false);
+  let closeOutcome: "complete" | "dismiss" | null = null;
+  let closeTimer: ReturnType<typeof setTimeout> | undefined;
   let suppressCloseNotification = false;
   let restoreFocusElement: HTMLElement | null = null;
   let measurementRequest = 0;
   let preparingTarget = $state(false);
   let geometryFrame = 0;
+  let resizeFrame = 0;
+  let preparedStep = -1;
   let stopGeometryTracking: (() => void) | null = null;
   const activeStep = $derived(steps[currentStep]);
   const isLastStep = $derived(currentStep >= steps.length - 1);
+  const progressText = $derived(
+    progressLabel
+      .replace("{current}", String(currentStep + 1))
+      .replace("{total}", String(steps.length))
+  );
 
   const getVisibleTargets = (targetName: string): HTMLElement[] => {
     const targets = document.querySelectorAll<HTMLElement>(
@@ -86,120 +122,198 @@
   const clamp = (value: number, minimum: number, maximum: number): number =>
     Math.min(Math.max(value, minimum), Math.max(minimum, maximum));
 
+  const isRtl = (): boolean =>
+    window.getComputedStyle(dialog ?? document.documentElement).direction === "rtl";
+
+  // Scrollable menus can clip a target: measure only its visible real area.
+  const measureVisibleBox = (target: HTMLElement): Box | null => {
+    const rect = target.getBoundingClientRect();
+    let visibleLeft = rect.left;
+    let visibleTop = rect.top;
+    let visibleRight = rect.right;
+    let visibleBottom = rect.bottom;
+    for (let parent = target.parentElement; parent; parent = parent.parentElement) {
+      const style = window.getComputedStyle(parent);
+      if (/auto|scroll|hidden|clip/.test(style.overflowX)) {
+        const parentRect = parent.getBoundingClientRect();
+        visibleLeft = Math.max(visibleLeft, parentRect.left);
+        visibleRight = Math.min(visibleRight, parentRect.right);
+      }
+      if (/auto|scroll|hidden|clip/.test(style.overflowY)) {
+        const parentRect = parent.getBoundingClientRect();
+        visibleTop = Math.max(visibleTop, parentRect.top);
+        visibleBottom = Math.min(visibleBottom, parentRect.bottom);
+      }
+    }
+    if (
+      visibleRight <= visibleLeft ||
+      visibleBottom <= visibleTop ||
+      visibleRight <= 0 ||
+      visibleLeft >= window.innerWidth ||
+      visibleBottom <= 0 ||
+      visibleTop >= window.innerHeight
+    ) {
+      return null;
+    }
+    return {
+      left: Math.max(0, visibleLeft),
+      top: Math.max(0, visibleTop),
+      right: Math.min(window.innerWidth, visibleRight),
+      bottom: Math.min(window.innerHeight, visibleBottom)
+    };
+  };
+
+  const padBox = (box: Box): Box => ({
+    left: clamp(box.left - VIEWPORT_PADDING, 4, window.innerWidth - 4),
+    top: clamp(box.top - VIEWPORT_PADDING, 4, window.innerHeight - 4),
+    right: clamp(box.right + VIEWPORT_PADDING, 4, window.innerWidth - 4),
+    bottom: clamp(box.bottom + VIEWPORT_PADDING, 4, window.innerHeight - 4)
+  });
+
+  const near = (first: Box, second: Box): boolean =>
+    first.left - GROUP_GAP < second.right &&
+    second.left - GROUP_GAP < first.right &&
+    first.top - GROUP_GAP < second.bottom &&
+    second.top - GROUP_GAP < first.bottom;
+
+  // Neighbouring controls share one highlight; distant ones (a top menu button and a
+  // bottom bar) keep separate cutouts so the scrim still covers the page between them.
+  const groupBoxes = (boxes: Box[]): Box[] => {
+    const groups = [...boxes];
+    for (let merged = true; merged;) {
+      merged = false;
+      for (let first = 0; first < groups.length && !merged; first += 1) {
+        for (let second = first + 1; second < groups.length; second += 1) {
+          if (!near(groups[first]!, groups[second]!)) continue;
+          const [a, b] = [groups[first]!, groups[second]!];
+          groups[first] = {
+            left: Math.min(a.left, b.left),
+            top: Math.min(a.top, b.top),
+            right: Math.max(a.right, b.right),
+            bottom: Math.max(a.bottom, b.bottom)
+          };
+          groups.splice(second, 1);
+          merged = true;
+          break;
+        }
+      }
+    }
+    return groups;
+  };
+
+  const boxStyle = ({ left, top, right, bottom }: Box): string =>
+    `left:${left}px;top:${top}px;width:${Math.max(1, right - left)}px;height:${Math.max(1, bottom - top)}px`;
+
+  // Flat scrim panels form the cutouts without a giant shadow or filter.
+  const getMaskPanels = (holes: Box[]): string[] => {
+    if (holes.length === 1) {
+      const { left, top, right, bottom } = holes[0]!;
+      const height = Math.max(1, bottom - top);
+      return [
+        `left:0;top:0;width:100%;height:${top}px`,
+        `left:0;top:${bottom}px;width:100%;bottom:0`,
+        `left:0;top:${top}px;width:${left}px;height:${height}px`,
+        `left:${right}px;right:0;top:${top}px;height:${height}px`
+      ];
+    }
+    const edges = [
+      ...new Set([0, window.innerHeight, ...holes.flatMap((hole) => [hole.top, hole.bottom])])
+    ].sort((first, second) => first - second);
+    const panels: string[] = [];
+    for (let index = 0; index < edges.length - 1; index += 1) {
+      const top = edges[index]!;
+      const bottom = edges[index + 1]!;
+      const rowHoles = holes
+        .filter((hole) => hole.top <= top && hole.bottom >= bottom)
+        .sort((first, second) => first.left - second.left);
+      let left = 0;
+      for (const hole of rowHoles) {
+        if (hole.left > left) panels.push(boxStyle({ left, top, right: hole.left, bottom }));
+        left = Math.max(left, hole.right);
+      }
+      if (left < window.innerWidth) {
+        panels.push(boxStyle({ left, top, right: window.innerWidth, bottom }));
+      }
+    }
+    return panels;
+  };
+
+  const placeCoach = (holes: Box[]): void => {
+    const viewportWidth = window.innerWidth;
+    const viewportHeight = window.innerHeight;
+    const width = Math.min(320, viewportWidth - COACH_MARGIN * 2);
+    const height = coach?.getBoundingClientRect().height || 240;
+    const maxTop = viewportHeight - height - COACH_MARGIN;
+    const place = (x: number, y: number): void => {
+      coachStyle = `width:${width}px;transform:translate(${Math.round(x)}px,${Math.round(clamp(y, COACH_MARGIN, maxTop))}px)`;
+    };
+
+    if (holes.length === 0) {
+      place((viewportWidth - width) / 2, (viewportHeight - height) / 2);
+      return;
+    }
+
+    const covers = (x: number, y: number): boolean =>
+      holes.some(
+        (hole) =>
+          x < hole.right && x + width > hole.left && y < hole.bottom && y + height > hole.top
+      );
+    if (viewportWidth < 640 || holes.length > 1) {
+      // Narrow screens and split highlights: a card above the bottom bar, or at the top
+      // if that covers a target.
+      const x = (viewportWidth - width) / 2;
+      const bottomY = viewportHeight - (bottomReserve?.() ?? 0) - COACH_MARGIN - height;
+      if (!covers(x, bottomY)) return place(x, bottomY);
+      if (!covers(x, COACH_MARGIN)) return place(x, COACH_MARGIN);
+    }
+
+    const union = {
+      left: Math.min(...holes.map((hole) => hole.left)),
+      top: Math.min(...holes.map((hole) => hole.top)),
+      right: Math.max(...holes.map((hole) => hole.right)),
+      bottom: Math.max(...holes.map((hole) => hole.bottom))
+    };
+    const fitsLeft = union.left >= width + COACH_GAP + COACH_MARGIN;
+    const fitsRight = viewportWidth - union.right >= width + COACH_GAP + COACH_MARGIN;
+    // Prefer the inline-start side, then the inline-end side, then below or above.
+    for (const side of isRtl() ? ["right", "left"] : ["left", "right"]) {
+      if (side === "left" && fitsLeft) return place(union.left - COACH_GAP - width, union.top);
+      if (side === "right" && fitsRight) return place(union.right + COACH_GAP, union.top);
+    }
+    const x = clamp(
+      (union.left + union.right) / 2 - width / 2,
+      COACH_MARGIN,
+      viewportWidth - width - COACH_MARGIN
+    );
+    place(
+      x,
+      viewportHeight - union.bottom >= height + COACH_GAP
+        ? union.bottom + COACH_GAP
+        : union.top - height - COACH_GAP
+    );
+  };
+
   const updateGeometry = (): void => {
     const step = steps[currentStep];
     if (!step || typeof window === "undefined") {
       hasTarget = false;
-      spotlightStyle = "";
+      spotlightStyles = [];
+      maskPanels = [];
       coachStyle = "";
       return;
     }
 
-    const resolvedTargets = resolveTarget
-      ? asTargetArray(resolveTarget(step.target))
-      : getVisibleTargets(step.target);
-    if (resolvedTargets.length === 0) {
-      hasTarget = false;
-      spotlightStyle = "";
-      coachStyle = "";
-      return;
-    }
-
-    const visibleRects = resolvedTargets.flatMap((target) => {
-      const rect = target.getBoundingClientRect();
-      // Scrollable menus can clip a section: highlight only the visible real area.
-      let visibleLeft = rect.left;
-      let visibleTop = rect.top;
-      let visibleRight = rect.right;
-      let visibleBottom = rect.bottom;
-      for (let parent = target.parentElement; parent; parent = parent.parentElement) {
-        const style = window.getComputedStyle(parent);
-        if (/auto|scroll|hidden|clip/.test(style.overflowX)) {
-          const parentRect = parent.getBoundingClientRect();
-          visibleLeft = Math.max(visibleLeft, parentRect.left);
-          visibleRight = Math.min(visibleRight, parentRect.right);
-        }
-        if (/auto|scroll|hidden|clip/.test(style.overflowY)) {
-          const parentRect = parent.getBoundingClientRect();
-          visibleTop = Math.max(visibleTop, parentRect.top);
-          visibleBottom = Math.min(visibleBottom, parentRect.bottom);
-        }
-      }
-      if (
-        visibleRight <= visibleLeft ||
-        visibleBottom <= visibleTop ||
-        visibleRight <= 0 ||
-        visibleLeft >= window.innerWidth ||
-        visibleBottom <= 0 ||
-        visibleTop >= window.innerHeight
-      ) {
-        return [];
-      }
-      return [
-        {
-          left: Math.max(0, visibleLeft),
-          top: Math.max(0, visibleTop),
-          right: Math.min(window.innerWidth, visibleRight),
-          bottom: Math.min(window.innerHeight, visibleBottom)
-        }
-      ];
-    });
-    if (visibleRects.length === 0) {
-      hasTarget = false;
-      spotlightStyle = "";
-      coachStyle = "";
-      return;
-    }
-
-    const rect = {
-      left: Math.min(...visibleRects.map((item) => item.left)),
-      top: Math.min(...visibleRects.map((item) => item.top)),
-      right: Math.max(...visibleRects.map((item) => item.right)),
-      bottom: Math.max(...visibleRects.map((item) => item.bottom))
-    };
-    const visibleTop = rect.top;
-    const visibleBottom = rect.bottom;
-    if (visibleBottom <= visibleTop || rect.right <= rect.left) {
-      hasTarget = false;
-      spotlightStyle = "";
-      coachStyle = "";
-      return;
-    }
-    const viewportPadding = 8;
-    const left = clamp(rect.left - viewportPadding, 4, window.innerWidth - 4);
-    const top = clamp(visibleTop - viewportPadding, 4, window.innerHeight - 4);
-    const right = clamp(rect.right + viewportPadding, 4, window.innerWidth - 4);
-    const bottom = clamp(visibleBottom + viewportPadding, 4, window.innerHeight - 4);
-    const spotlightWidth = Math.max(1, right - left);
-    const spotlightHeight = Math.max(1, bottom - top);
-    const coachWidth = Math.min(320, window.innerWidth - 24);
-    const coachHeight = coach?.getBoundingClientRect().height ?? 240;
-    const coachLeft = clamp(
-      rect.left + (rect.right - rect.left) / 2 - coachWidth / 2,
-      12,
-      window.innerWidth - coachWidth - 12
-    );
-    const spaceBelow = window.innerHeight - bottom;
-    // Prefer beside the control on desktop; on narrow screens use below or above.
-    const beside = left >= coachWidth + 28;
-    const placedLeft = beside ? left - coachWidth - 16 : coachLeft;
-    const preferredTop = beside
-      ? top
-      : spaceBelow >= coachHeight + 16
-        ? bottom + 16
-        : top - coachHeight - 16;
-    const coachTop = clamp(preferredTop, 12, window.innerHeight - coachHeight - 12);
-
-    spotlightStyle = `left:${left}px;top:${top}px;width:${spotlightWidth}px;height:${spotlightHeight}px`;
-    // Four flat scrim panels form the cutout without a giant shadow or filter.
-    maskPanels = [
-      `left:0;top:0;width:100%;height:${top}px`,
-      `left:0;top:${bottom}px;width:100%;bottom:0`,
-      `left:0;top:${top}px;width:${left}px;height:${spotlightHeight}px`,
-      `left:${right}px;right:0;top:${top}px;height:${spotlightHeight}px`
-    ];
-    coachStyle = `left:${placedLeft}px;top:${coachTop}px;width:${coachWidth}px`;
-    hasTarget = true;
+    const resolvedTargets = step.target
+      ? resolveTarget
+        ? asTargetArray(resolveTarget(step.target))
+        : getVisibleTargets(step.target)
+      : [];
+    const boxes = resolvedTargets.flatMap((target) => measureVisibleBox(target) ?? []);
+    const holes = groupBoxes(boxes.map(padBox));
+    hasTarget = holes.length > 0;
+    spotlightStyles = holes.map(boxStyle);
+    maskPanels = hasTarget ? getMaskPanels(holes) : [];
+    placeCoach(holes);
   };
 
   const scheduleGeometryUpdate = (): void => {
@@ -207,23 +321,28 @@
     window.cancelAnimationFrame(geometryFrame);
     geometryFrame = window.requestAnimationFrame(() => {
       geometryFrame = 0;
-      if (open && !preparingTarget) updateGeometry();
+      if (open && !preparingTarget && !closing) updateGeometry();
     });
   };
 
+  // Resizes can change which target is visible, so re-prepare the step once per frame.
   const handleResize = (): void => {
-    void syncStep(currentStep);
+    if (resizeFrame) return;
+    resizeFrame = window.requestAnimationFrame(() => {
+      resizeFrame = 0;
+      if (open && !closing) void syncStep(currentStep);
+    });
   };
 
-  const getFocusableTourButtons = (): HTMLButtonElement[] => {
+  const getFocusableTourControls = (): HTMLElement[] => {
     if (!dialog) return [];
 
-    return [...dialog.querySelectorAll<HTMLButtonElement>("button")].filter((button) => {
-      const style = window.getComputedStyle(button);
+    return [...dialog.querySelectorAll<HTMLElement>("button, a[href]")].filter((control) => {
+      const style = window.getComputedStyle(control);
       return (
-        !button.disabled &&
-        button.tabIndex >= 0 &&
-        !button.closest("[hidden], [inert], [aria-hidden='true']") &&
+        !(control instanceof HTMLButtonElement && control.disabled) &&
+        control.tabIndex >= 0 &&
+        !control.closest("[hidden], [inert], [aria-hidden='true']") &&
         style.display !== "none" &&
         style.visibility !== "hidden"
       );
@@ -235,23 +354,38 @@
     if (event.key === "Escape") {
       event.preventDefault();
       event.stopImmediatePropagation();
+      requestClose("dismiss");
+      return;
+    }
+    if (
+      (event.key === "ArrowRight" || event.key === "ArrowLeft") &&
+      !event.altKey &&
+      !event.ctrlKey &&
+      !event.metaKey &&
+      !event.shiftKey
+    ) {
+      event.preventDefault();
+      // Arrows follow the reading direction: in RTL, the left arrow moves forward.
+      const forward = (event.key === "ArrowRight") !== isRtl();
+      if (forward && !isLastStep) selectStep(currentStep + 1);
+      else if (!forward) selectStep(currentStep - 1);
       return;
     }
     if (event.key !== "Tab" || !coach) return;
 
-    const buttons = getFocusableTourButtons();
-    if (buttons.length === 0) return;
+    const controls = getFocusableTourControls();
+    if (controls.length === 0) return;
 
-    const activeIndex = buttons.indexOf(document.activeElement as HTMLButtonElement);
+    const activeIndex = controls.indexOf(document.activeElement as HTMLElement);
     const nextIndex =
       activeIndex === -1
         ? event.shiftKey
-          ? buttons.length - 1
+          ? controls.length - 1
           : 0
-        : (activeIndex + (event.shiftKey ? -1 : 1) + buttons.length) % buttons.length;
+        : (activeIndex + (event.shiftKey ? -1 : 1) + controls.length) % controls.length;
 
     event.preventDefault();
-    buttons[nextIndex]?.focus();
+    controls[nextIndex]?.focus();
   };
 
   const startGeometryTracking = (): void => {
@@ -276,21 +410,36 @@
       window.removeEventListener("scroll", scheduleGeometryUpdate, true);
       document.removeEventListener("keydown", handleTourKeydown, true);
       window.cancelAnimationFrame(geometryFrame);
+      window.cancelAnimationFrame(resizeFrame);
+      resizeFrame = 0;
       stopGeometryTracking = null;
     };
   };
 
   const syncStep = async (stepIndex: number): Promise<void> => {
     const request = ++measurementRequest;
-    // Keep the previous cutout until the new target is ready, including drawer/scroll setup.
-    preparingTarget = true;
-    await onStepChange?.(stepIndex);
-    await tick();
-    if (!open || request !== measurementRequest) return;
-    await new Promise<void>((resolve) => window.requestAnimationFrame(() => resolve()));
-    if (open && request === measurementRequest) {
-      preparingTarget = false;
-      updateGeometry();
+    // Keep the previous cutout until the new target is ready, including menu/scroll setup.
+    // Re-preparing the same step (after a resize) leaves its highlight usable.
+    if (stepIndex !== preparedStep) preparingTarget = true;
+    try {
+      try {
+        await onStepChange?.(stepIndex);
+      } catch (error) {
+        // A failed preparation still measures whatever target is on screen.
+        console.error(error);
+      }
+      await tick();
+      if (!open || request !== measurementRequest) return;
+      await new Promise<void>((resolve) => window.requestAnimationFrame(() => resolve()));
+      if (open && request === measurementRequest) {
+        preparedStep = stepIndex;
+        const firstPlacement = coachStyle === "";
+        updateGeometry();
+        // Glide between steps only after the first position is on screen.
+        if (firstPlacement) window.requestAnimationFrame(() => (coachTracking = coachStyle !== ""));
+      }
+    } finally {
+      if (request === measurementRequest) preparingTarget = false;
     }
   };
 
@@ -302,39 +451,71 @@
     dialog.close();
   };
 
-  const restoreFocus = (): void => {
+  // The one focus-restore path: the opener when it is still usable, else the
+  // caller's fallback after a user close.
+  const restoreFocus = (useFallback: boolean): void => {
     const element = restoreFocusElement;
     restoreFocusElement = null;
-    if (element?.isConnected && element.getClientRects().length > 0 && !dialog?.contains(element)) {
-      void tick().then(() => element.focus({ preventScroll: true }));
-    }
+    void tick().then(() => {
+      const opener =
+        element &&
+        element !== document.body &&
+        element.isConnected &&
+        element.getClientRects().length > 0 &&
+        !element.closest("[inert]") &&
+        !dialog?.contains(element)
+          ? element
+          : null;
+      (opener ?? (useFallback ? fallbackFocus?.() : null))?.focus({ preventScroll: true });
+    });
   };
 
-  const closeByUser = (): void => {
-    if (dialog?.open) dialog.close();
+  // User closes fade out first; the native close then notifies the caller.
+  const requestClose = (outcome: "complete" | "dismiss"): void => {
+    if (!open || !dialog?.open || closing) return;
+    closing = true;
+    closeOutcome = outcome;
+    measurementRequest += 1;
+    if (isOnboardingMotionReduced()) {
+      dialog.close();
+      return;
+    }
+    closeTimer = setTimeout(() => dialog?.close(), CLOSE_DURATION_MS);
   };
 
   const handleClose = (): void => {
+    clearTimeout(closeTimer);
+    const outcome = closeOutcome;
+    closeOutcome = null;
+    closing = false;
     measurementRequest += 1;
     stopGeometryTracking?.();
     currentStep = 0;
     preparingTarget = false;
-    spotlightStyle = "";
+    preparedStep = -1;
+    spotlightStyles = [];
+    maskPanels = [];
     coachStyle = "";
+    coachTracking = false;
     hasTarget = false;
     if (suppressCloseNotification) {
       suppressCloseNotification = false;
-      restoreFocus();
+      // A parent close during the fade still reports the user's choice, once.
+      if (outcome === "complete") onComplete();
+      else if (outcome === "dismiss") onClose();
+      restoreFocus(false);
       return;
     }
-    onClose();
-    restoreFocus();
+    if (outcome === "complete") onComplete();
+    else onClose();
+    restoreFocus(true);
   };
 
   const selectStep = (stepIndex: number): void => {
     if (
       !open ||
       !dialog?.open ||
+      closing ||
       stepIndex < 0 ||
       stepIndex >= steps.length ||
       stepIndex === currentStep
@@ -354,28 +535,29 @@
     selectStep(currentStep + 1);
   };
 
-  const finish = (callback: () => void): void => {
-    if (!open || !dialog?.open) return;
-    callback();
-    closeWithoutNotification();
-  };
-
   $effect(() => {
-    if (!dialog) return;
-    if (open && !dialog.open) {
-      restoreFocusElement =
-        document.activeElement instanceof HTMLElement ? document.activeElement : null;
-      currentStep = 0;
-      dialog.showModal();
-      startGeometryTracking();
-      void syncStep(0);
-      void tick().then(() => closeButton?.focus());
-    } else if (!open && dialog.open) {
-      closeWithoutNotification();
-    }
+    const element = dialog;
+    const shouldOpen = open;
+    if (!element) return;
+    // Only `dialog` and `open` drive this effect; state read while opening must not re-run it.
+    untrack(() => {
+      if (shouldOpen && !element.open) {
+        restoreFocusElement =
+          document.activeElement instanceof HTMLElement ? document.activeElement : null;
+        currentStep = 0;
+        element.showModal();
+        startGeometryTracking();
+        void syncStep(0);
+        void tick().then(() => closeButton?.focus());
+      } else if (!shouldOpen && element.open) {
+        closeWithoutNotification();
+      }
+    });
   });
 
   onDestroy(() => {
+    clearTimeout(closeTimer);
+    if (typeof window !== "undefined") window.cancelAnimationFrame(resizeFrame);
     measurementRequest += 1;
     stopGeometryTracking?.();
   });
@@ -384,114 +566,154 @@
 <dialog
   bind:this={dialog}
   class="onboarding-tour"
+  data-closing={closing ? "" : undefined}
   aria-labelledby={dialogTitleId}
   aria-describedby={dialogDescriptionId}
   onclose={handleClose}
   oncancel={(event) => {
+    // Escape is handled by the keydown listener so the close can fade out first.
     event.preventDefault();
     event.stopPropagation();
+    requestClose("dismiss");
   }}
 >
-  <div
-    class="onboarding-tour-background"
-    class:onboarding-tour-background-fallback={!hasTarget}
-    aria-hidden="true"
-  ></div>
+  <div class="onboarding-tour-stage">
+    <div
+      class="onboarding-tour-background"
+      class:onboarding-tour-background-fallback={!hasTarget}
+      aria-hidden="true"
+    ></div>
 
-  {#if hasTarget}
-    {#each maskPanels as panel, index (index)}
-      <div class="onboarding-tour-scrim" style={panel} aria-hidden="true"></div>
-    {/each}
-    <button
-      bind:this={spotlight}
-      type="button"
-      class="onboarding-tour-spotlight"
-      style={spotlightStyle}
-      aria-label={isLastStep ? activeStep?.title : `${nextLabel}: ${activeStep?.title}`}
-      disabled={preparingTarget || isLastStep}
-      onclick={advanceHighlight}
-    ></button>
-  {/if}
+    {#if hasTarget}
+      {#each maskPanels as panel, index (index)}
+        <div class="onboarding-tour-scrim" style={panel} aria-hidden="true"></div>
+      {/each}
+      <button
+        bind:this={spotlight}
+        type="button"
+        class="onboarding-tour-spotlight"
+        style={spotlightStyles[0]}
+        aria-label={isLastStep
+          ? activeStep?.title
+          : spotlightLabel.replace("{title}", activeStep?.title ?? "")}
+        disabled={preparingTarget || isLastStep}
+        onclick={advanceHighlight}
+      ></button>
+      {#each spotlightStyles.slice(1) as style, index (index)}
+        <div
+          class="onboarding-tour-spotlight onboarding-tour-spotlight-secondary"
+          {style}
+          aria-hidden="true"
+        ></div>
+      {/each}
+    {/if}
+  </div>
 
   {#if activeStep}
-    <aside
+    <div
       bind:this={coach}
-      class:onboarding-tour-coach-fallback={!hasTarget}
       class="onboarding-tour-coach"
-      style={hasTarget ? coachStyle : undefined}
+      class:onboarding-tour-coach-pending={coachStyle === ""}
+      class:onboarding-tour-coach-tracking={coachTracking}
+      style={coachStyle || undefined}
     >
       <div class="mb-2 flex shrink-0 items-center justify-between gap-2">
-        <span class="text-xs text-(--archive-text-muted)">{title}</span>
+        <div class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+          <span class="text-xs text-(--archive-text-muted)">{title}</span>
+          <span class="flex items-center gap-1" aria-hidden="true">
+            {#each steps as _, index (index)}
+              <!-- The current step is a wider pill, not only a different colour. -->
+              <span
+                class={`onboarding-tour-dot h-1.5 rounded-full ${index === currentStep ? "w-4 bg-primary" : "w-1.5 bg-(--archive-text-muted)"}`}
+              ></span>
+            {/each}
+          </span>
+        </div>
         <button
           bind:this={closeButton}
           type="button"
           class="btn btn-ghost btn-square min-h-11 min-w-11 shrink-0"
           aria-label={closeLabel}
-          onclick={closeByUser}
+          onclick={() => requestClose("dismiss")}
         >
           <Icon icon="mdi:close" class="size-5" aria-hidden="true" />
         </button>
       </div>
-      <div
-        class="flex min-h-0 items-start gap-3 overflow-y-auto"
-        aria-live="polite"
-        aria-atomic="true"
-      >
-        <span
-          class="grid size-10 shrink-0 place-items-center rounded-lg bg-(--archive-surface-raised) text-primary"
-          aria-hidden="true"
-        >
-          <Icon icon={activeStep.icon} class="size-5" />
-        </span>
-        <div class="min-w-0">
-          <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <h2 id={dialogTitleId} class="wrap-break-word font-semibold">{activeStep.title}</h2>
+      <div class="flex min-h-0 overflow-y-auto" aria-live="polite" aria-atomic="true">
+        {#key currentStep}
+          <div class="onboarding-tour-step flex min-w-0 items-start gap-3">
             <span
-              aria-label={progressLabel}
-              class="shrink-0 text-xs font-semibold tabular-nums text-(--archive-text-muted)"
+              class="grid size-10 shrink-0 place-items-center rounded-lg bg-(--archive-surface-raised) text-primary"
+              aria-hidden="true"
             >
-              {currentStep + 1} / {steps.length}
+              <Icon icon={activeStep.icon} class="size-5" />
             </span>
+            <div class="min-w-0">
+              <h2 id={dialogTitleId} class="wrap-break-word font-semibold">{activeStep.title}</h2>
+              <p class="sr-only">{progressText}</p>
+              <p
+                id={dialogDescriptionId}
+                class="mt-1 wrap-break-word text-sm/5 text-(--archive-text-muted)"
+              >
+                {activeStep.description}
+              </p>
+              {#if isLastStep && activeStep.link}
+                <a
+                  href={activeStep.link.href}
+                  class="link link-primary mt-1 inline-flex min-h-11 items-center text-sm"
+                  onclick={() => requestClose("complete")}
+                >
+                  {activeStep.link.label}
+                </a>
+              {/if}
+            </div>
           </div>
-          <p
-            id={dialogDescriptionId}
-            class="mt-1 wrap-break-word text-sm/5 text-(--archive-text-muted)"
-          >
-            {activeStep.description}
-          </p>
-        </div>
+        {/key}
       </div>
 
+      {#snippet previousButton()}
+        <button
+          type="button"
+          class="btn btn-ghost h-auto min-h-11 min-w-11 gap-1 px-2 whitespace-normal"
+          onclick={() => selectStep(currentStep - 1)}
+        >
+          <Icon icon="mdi:chevron-left" class="size-5 rtl:-scale-x-100" aria-hidden="true" />
+          {previousLabel}
+        </button>
+      {/snippet}
+      <!-- One row at every width: Skip or Previous at the start, the primary action at the
+           end. Long labels wrap inside their buttons instead of breaking the row. -->
       <div
-        class="mt-4 flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-(--archive-border-subtle) pt-3"
+        class="mt-4 flex shrink-0 items-center gap-2 border-t border-(--archive-border-subtle) pt-3"
       >
-        <div class="ml-auto flex flex-wrap justify-end gap-2">
-          {#if currentStep > 0}
-            <button
-              type="button"
-              class="btn btn-ghost min-h-11 min-w-11 gap-1 px-2"
-              onclick={() => selectStep(currentStep - 1)}
-            >
-              <Icon icon="mdi:chevron-left" class="size-5" aria-hidden="true" />
-              {previousLabel}
-            </button>
-          {/if}
+        {#if isLastStep}
+          {#if currentStep > 0}{@render previousButton()}{/if}
+        {:else if skipLabel}
           <button
-            bind:this={primaryButton}
             type="button"
-            class="btn btn-primary min-h-11 min-w-11 gap-1 px-2"
-            onclick={() => (isLastStep ? finish(onComplete) : selectStep(currentStep + 1))}
+            class="btn btn-ghost h-auto min-h-11 min-w-11 px-2 whitespace-normal"
+            onclick={() => requestClose("dismiss")}
           >
-            {#if isLastStep}
-              {finishLabel}
-            {:else}
-              {nextLabel}
-              <Icon icon="mdi:chevron-right" class="size-5" aria-hidden="true" />
-            {/if}
+            {skipLabel}
           </button>
-        </div>
+        {/if}
+        <span class="min-w-0 flex-1" aria-hidden="true"></span>
+        {#if !isLastStep && currentStep > 0}{@render previousButton()}{/if}
+        <button
+          bind:this={primaryButton}
+          type="button"
+          class="btn btn-primary h-auto min-h-11 min-w-11 gap-1 px-2 whitespace-normal"
+          onclick={() => (isLastStep ? requestClose("complete") : selectStep(currentStep + 1))}
+        >
+          {#if isLastStep}
+            {finishLabel}
+          {:else}
+            {nextLabel}
+            <Icon icon="mdi:chevron-right" class="size-5 rtl:-scale-x-100" aria-hidden="true" />
+          {/if}
+        </button>
       </div>
-    </aside>
+    </div>
   {/if}
 </dialog>
 
@@ -509,10 +731,22 @@
     border: 0;
     background: transparent;
     color: var(--archive-text-default);
+    transition: opacity 150ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .onboarding-tour[data-closing] {
+    opacity: 0;
   }
 
   .onboarding-tour::backdrop {
     background: transparent;
+  }
+
+  .onboarding-tour-stage {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    animation: onboarding-tour-fade-in 180ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   .onboarding-tour-background {
@@ -536,8 +770,13 @@
     cursor: pointer;
   }
 
-  .onboarding-tour-spotlight:disabled {
+  .onboarding-tour-spotlight:disabled,
+  .onboarding-tour-spotlight-secondary {
     cursor: default;
+  }
+
+  .onboarding-tour-spotlight-secondary {
+    pointer-events: none;
   }
 
   .onboarding-tour-spotlight:focus-visible {
@@ -566,6 +805,8 @@
 
   .onboarding-tour-coach {
     position: fixed;
+    top: 0;
+    left: 0;
     z-index: 2;
     display: flex;
     flex-direction: column;
@@ -578,28 +819,62 @@
     padding: 0.875rem;
     box-shadow: 0 8px 20px color-mix(in oklab, var(--archive-text-default) 12%, transparent);
     pointer-events: auto;
+    animation: onboarding-tour-coach-in 180ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 
-  .onboarding-tour-coach-fallback {
-    top: auto !important;
-    right: 0.75rem;
-    bottom: 0.75rem;
-    left: 0.75rem !important;
-    width: auto;
-    max-width: none !important;
+  /* Hidden but focusable until the first measured position is applied. */
+  .onboarding-tour-coach-pending {
+    opacity: 0;
+    animation: none;
+  }
+
+  /* Position changes use transform so moving between steps causes no layout work. */
+  .onboarding-tour-coach-tracking {
+    transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .onboarding-tour-step {
+    animation: onboarding-tour-fade-in 150ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  @keyframes onboarding-tour-fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes onboarding-tour-coach-in {
+    from {
+      opacity: 0;
+      scale: 0.96;
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {
+    .onboarding-tour,
     .onboarding-tour-spotlight,
     .onboarding-tour-scrim,
     .onboarding-tour-coach {
       transition: none;
     }
+
+    .onboarding-tour-stage,
+    .onboarding-tour-coach,
+    .onboarding-tour-step {
+      animation: none;
+    }
   }
 
+  :global(:root[data-low-motion]) .onboarding-tour,
   :global(:root[data-low-motion]) .onboarding-tour-spotlight,
   :global(:root[data-low-motion]) .onboarding-tour-scrim,
   :global(:root[data-low-motion]) .onboarding-tour-coach {
     transition: none;
+  }
+
+  :global(:root[data-low-motion]) .onboarding-tour-stage,
+  :global(:root[data-low-motion]) .onboarding-tour-coach,
+  :global(:root[data-low-motion]) .onboarding-tour-step {
+    animation: none;
   }
 </style>

@@ -17,7 +17,11 @@
   let { items, navigationLabel }: Props = $props();
 </script>
 
-<nav class="content-site-quick-nav lg:hidden" aria-label={navigationLabel}>
+<nav
+  class="content-site-quick-nav lg:hidden"
+  aria-label={navigationLabel}
+  data-onboarding-target="quick-navigation"
+>
   <div class="content-site-quick-nav-inner">
     {#each items as item (item.href)}
       <a

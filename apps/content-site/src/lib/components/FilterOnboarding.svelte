@@ -186,11 +186,12 @@
 <OnboardingDialog
   open={tourOpen}
   title={translate("filterGuide.title")}
-  progressLabel={translate("onboarding.progressLabel")}
+  progressLabel={translate("onboarding.stepProgress")}
   previousLabel={translate("onboarding.previousLabel")}
   nextLabel={translate("onboarding.nextLabel")}
   finishLabel={translate("onboarding.finishLabel")}
   closeLabel={translate("closeLabel")}
+  spotlightLabel={translate("onboarding.spotlightLabel")}
   {steps}
   {resolveTarget}
   onStepChange={prepareStep}

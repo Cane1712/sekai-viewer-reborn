@@ -55,6 +55,10 @@ These notes were checked against `@sveltejs/kit` 3.1.1
   That notice describes the old version. After a reload, the curated notice for
   the new version follows its own rules. The prompt waits while the onboarding
   dialog is open.
+- **After onboarding:** "has been seen" means seen before this page load: the
+  curated notice reads the onboarding-seen flag once per page load. Finishing or dismissing the tour, or dismissing its invitation,
+  does not show the notice in the same page session; it can appear from the
+  next page load.
 - **Dismissal:** dismissal is remembered for each build name. Other tabs that
   show the prompt for the same build hide it through the `storage` event. A
   dismissal of a different build in another tab is ignored, so a dismissal made

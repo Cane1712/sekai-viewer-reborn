@@ -34,6 +34,14 @@ export const writeOnboardingSeen = (storage: StorageLike | null = getBrowserStor
   }
 };
 
+// Onboarding motion is optional: skip it under the site low-motion setting, the
+// system preference, or when the preference cannot be read.
+export const isOnboardingMotionReduced = (): boolean =>
+  typeof window === "undefined" ||
+  typeof window.matchMedia !== "function" ||
+  document.documentElement.hasAttribute("data-low-motion") ||
+  window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
 export const readSeenSiteVersion = (
   storage: StorageLike | null = getBrowserStorage()
 ): string | null => {

@@ -24,6 +24,7 @@
   import { getCardListViewFromSearchParams, withCardListView } from "#lib/card-list-view.js";
   import MobileQuickNavigation from "#lib/components/MobileQuickNavigation.svelte";
   import OnboardingDialog from "#lib/components/OnboardingDialog.svelte";
+  import OnboardingInvitation from "#lib/components/OnboardingInvitation.svelte";
   import SiteUpdateNotice from "#lib/components/SiteUpdateNotice.svelte";
   import {
     GlobalNotificationBanner,
@@ -101,6 +102,7 @@
   const LOCALE_MENU_ID = "content-site-locale-menu";
   const MOBILE_SETTINGS_MENU_ID = "content-site-mobile-settings-menu";
   const CONTENT_SITE_DRAWER_ID = "content-site-drawer";
+  const ONBOARDING_INVITATION_DELAY_MS = 1500;
   const languagePickerOptions = supportedUiLocales.map((code) => ({
     code,
     name: uiLocaleNameByCode[code]
@@ -229,9 +231,16 @@
     mint: getInitialI18nText("themeName.mint")
   });
   let showBackToTop = $state(false);
-  let hasSeenOnboarding = $state(false);
+  // Read once per page load: the curated notice never follows the tour in the same session.
+  let onboardingSeenAtLoad = $state(false);
   let isOnboardingDialogOpen = $state(false);
-  let onboardingMosaicStepEnabled = $state(false);
+  let showOnboardingInvitation = $state(false);
+  // Also covers a dismissal that browser storage could not persist.
+  let onboardingDismissed = false;
+  let invitationRegion: HTMLDivElement | null = null;
+  let isRailLayout = $state(false);
+  let isQuickNavigationLayout = $state(true);
+  let isNarrowLayout = $state(false);
   let seenSiteVersion = $state<string | null>(null);
   let backToTopAnimationFrame = 0;
   let contentDisplaySettings = $state<ContentDisplaySettingsState>({
@@ -531,7 +540,7 @@
   // after reloading, the curated notice describes the new version instead.
   const showDeploymentUpdateNotice = $derived(deploymentUpdate.visible && !isOnboardingDialogOpen);
   const showSiteUpdateNotice = $derived(
-    hasSeenOnboarding &&
+    onboardingSeenAtLoad &&
       !isOnboardingDialogOpen &&
       seenSiteVersion !== siteVersion &&
       deploymentUpdate.deployedVersion === null
@@ -556,77 +565,19 @@
     filterUiLocales(query, { displayNames: uiLocaleDisplayNames });
   const suggestLanguagePickerLocales = (tags: readonly string[]): SupportedUiLocale[] =>
     suggestUiLocales(tags, { exclude: [uiLocale] });
+  // The same five steps on every route; only targets and copy follow the layout.
   const onboardingSteps = $derived([
-    ...(isHomeRoute
-      ? [
-          {
-            icon: "mdi:calendar-star",
-            target: "home-current-events",
-            title: layoutTranslate("onboarding.steps.home.currentEvents.title"),
-            description: layoutTranslate("onboarding.steps.home.currentEvents.description")
-          },
-          {
-            icon: "mdi:view-grid-outline",
-            target: "home-catalogue-directory",
-            title: layoutTranslate("onboarding.steps.home.catalogueDirectory.title"),
-            description: layoutTranslate("onboarding.steps.home.catalogueDirectory.description")
-          },
-          {
-            icon: "mdi:clock-outline",
-            target: "home-latest-data",
-            title: layoutTranslate("onboarding.steps.home.latestData.title"),
-            description: layoutTranslate("onboarding.steps.home.latestData.description")
-          },
-          {
-            icon: "mdi:information-outline",
-            target: "home-game-news",
-            title: layoutTranslate("onboarding.steps.home.gameNews.title"),
-            description: layoutTranslate("onboarding.steps.home.gameNews.description")
-          }
-        ]
-      : [
-          {
-            icon: "mdi:home-variant-outline",
-            target: "home-entry",
-            title: layoutTranslate("onboarding.steps.home.entryTitle"),
-            description: layoutTranslate("onboarding.steps.home.entryDescription")
-          }
-        ]),
     {
-      icon: "mdi:cards-outline",
-      target: "sidebar-library",
-      title: layoutTranslate("onboarding.steps.sidebar.library.title"),
-      description: layoutTranslate("onboarding.steps.sidebar.library.description")
-    },
-    {
-      icon: "mdi:calendar-star",
-      target: "sidebar-activities",
-      title: layoutTranslate("onboarding.steps.sidebar.activities.title"),
-      description: layoutTranslate("onboarding.steps.sidebar.activities.description")
-    },
-    {
-      icon: "mdi:playlist-check",
-      target: "sidebar-progression",
-      title: layoutTranslate("onboarding.steps.sidebar.progression.title"),
-      description: layoutTranslate("onboarding.steps.sidebar.progression.description")
-    },
-    {
-      icon: "mdi:map-search-outline",
-      target: "sidebar-mysekai",
-      title: layoutTranslate("onboarding.steps.sidebar.mysekai.title"),
-      description: layoutTranslate("onboarding.steps.sidebar.mysekai.description")
-    },
-    {
-      icon: "mdi:hand-heart",
-      target: "sidebar-project",
-      title: layoutTranslate("onboarding.steps.sidebar.project.title"),
-      description: layoutTranslate("onboarding.steps.sidebar.project.description")
-    },
-    {
-      icon: "mdi:cog-outline",
-      target: "settings",
-      title: layoutTranslate("onboarding.steps.settings.title"),
-      description: layoutTranslate("onboarding.steps.settings.description")
+      icon: "mdi:menu",
+      target: "navigation",
+      title: layoutTranslate("onboarding.steps.navigation.title"),
+      description: layoutTranslate(
+        isRailLayout
+          ? "onboarding.steps.navigation.sidebarDescription"
+          : isQuickNavigationLayout
+            ? "onboarding.steps.navigation.bottomBarDescription"
+            : "onboarding.steps.navigation.menuDescription"
+      )
     },
     {
       icon: "mdi:earth",
@@ -635,56 +586,28 @@
       description: layoutTranslate("onboarding.steps.region.description")
     },
     {
-      icon: "mdi:cog-outline",
+      icon: "mdi:eye-outline",
       target: "content-display-spoiler",
       title: showSpoilerContentLabel,
       description: layoutTranslate("onboarding.steps.contentDisplay.showSpoilerContent.description")
     },
-    ...(onboardingMosaicStepEnabled
-      ? [
-          {
-            icon: "mdi:cog-outline",
-            target: "content-display-mosaic",
-            title: mosaickedSpoilerContentLabel,
-            description: layoutTranslate("settings.mosaickedSpoilerContentDescription")
-          }
-        ]
-      : []),
-    {
-      icon: "mdi:cog-outline",
-      target: "content-display-low-motion",
-      title: lowMotionModeLabel,
-      description: layoutTranslate("settings.lowMotionModeDescription")
-    },
-    {
-      icon: "mdi:cog-outline",
-      target: "content-display-ongoing-first",
-      title: ongoingFirstLabel,
-      description: layoutTranslate("settings.ongoingFirstDescription")
-    },
     {
       icon: "mdi:palette-outline",
-      target: "theme-trigger",
-      title: layoutTranslate("onboarding.steps.theme.triggerTitle"),
-      description: layoutTranslate("onboarding.steps.theme.triggerDescription")
+      target: "appearance",
+      title: layoutTranslate("onboarding.steps.appearance.title"),
+      description: layoutTranslate(
+        isNarrowLayout
+          ? "onboarding.steps.appearance.settingsDescription"
+          : "onboarding.steps.appearance.buttonsDescription"
+      )
     },
     {
-      icon: "mdi:palette-outline",
-      target: "theme",
-      title: layoutTranslate("onboarding.steps.theme.title"),
-      description: layoutTranslate("onboarding.steps.theme.description")
-    },
-    {
-      icon: "mdi:translate",
-      target: "language-trigger",
-      title: layoutTranslate("onboarding.steps.language.triggerTitle"),
-      description: layoutTranslate("onboarding.steps.language.triggerDescription")
-    },
-    {
-      icon: "mdi:translate",
-      target: "language",
-      title: layoutTranslate("onboarding.steps.language.title"),
-      description: layoutTranslate("onboarding.steps.language.description")
+      icon: "mdi:check",
+      title: layoutTranslate("onboarding.steps.finish.title"),
+      description: layoutTranslate("onboarding.steps.finish.description"),
+      link: isHomeRoute
+        ? undefined
+        : { label: layoutTranslate("onboarding.steps.finish.homeLink"), href: resolve("/") }
     }
   ]);
 
@@ -1028,27 +951,11 @@
 
   const openOnboarding = (): void => {
     closeSettingsMenus();
-    onboardingMosaicStepEnabled = contentDisplaySettings.showSpoilerContent;
+    showOnboardingInvitation = false;
     isOnboardingDialogOpen = true;
   };
 
-  let onboardingSession: {
-    drawerOpen: boolean;
-    scrollX: number;
-    scrollY: number;
-    drawerScrollTop: number;
-  } | null = null;
   let onboardingPreparation = 0;
-
-  const getOnboardingDrawer = (): HTMLInputElement | null =>
-    document.getElementById(CONTENT_SITE_DRAWER_ID) as HTMLInputElement | null;
-
-  const setOnboardingDrawer = (checked: boolean): void => {
-    const drawer = getOnboardingDrawer();
-    if (!drawer || drawer.checked === checked) return;
-    drawer.checked = checked;
-    drawer.dispatchEvent(new Event("change", { bubbles: true }));
-  };
 
   const isOnboardingTargetVisible = (target: HTMLElement): boolean => {
     const rect = target.getBoundingClientRect();
@@ -1067,43 +974,33 @@
     );
   };
 
-  const getOnboardingSidebarGroupId = (target: string): SidebarGroupId | null => {
-    const groupId = target.startsWith("sidebar-") ? target.slice("sidebar-".length) : "";
-
-    return ["library", "activities", "progression", "mysekai", "project"].includes(groupId)
-      ? (groupId as SidebarGroupId)
-      : null;
+  const visibleOnboardingTargets = (
+    targets: readonly (HTMLElement | null)[]
+  ): readonly HTMLElement[] | null => {
+    const visible = targets.filter(
+      (target): target is HTMLElement => target !== null && isOnboardingTargetVisible(target)
+    );
+    return visible.length > 0 ? visible : null;
   };
 
-  // Resolve shared shell targets by its stable panel ID and real group markers.
-  // No translated labels, DOM indexes, or temporary mutations are needed.
+  // Resolve shell targets by stable IDs and real controls; no translated labels or
+  // DOM indexes are needed.
   const resolveOnboardingTarget = (target: string): HTMLElement | readonly HTMLElement[] | null => {
-    if (target === "theme-trigger" || target === "language-trigger") {
-      const mobile = window.matchMedia("(max-width: 639px)").matches;
-      const trigger = mobile
-        ? mobileSettingsButton
-        : target === "theme-trigger"
-          ? desktopThemeButton
-          : localeButton;
-      return trigger && isOnboardingTargetVisible(trigger) ? trigger : null;
+    if (target === "navigation") {
+      const panelId = `${CONTENT_SITE_DRAWER_ID}-panel`;
+      // The whole rail at xl; below it the menu button plus the bottom bar when shown.
+      if (window.matchMedia("(min-width: 1280px)").matches) {
+        return visibleOnboardingTargets([document.getElementById(panelId)]);
+      }
+      return visibleOnboardingTargets([
+        document.querySelector<HTMLElement>(`header button[aria-controls="${panelId}"]`),
+        document.querySelector<HTMLElement>('[data-onboarding-target="quick-navigation"]')
+      ]);
     }
-    if (target === "home-entry") {
-      const panel = document.getElementById(`${CONTENT_SITE_DRAWER_ID}-panel`);
-
-      return (
-        [...(panel?.querySelectorAll<HTMLElement>("a[href]") ?? [])].find(
-          (link) => link.getAttribute("href") === resolve("/") && isOnboardingTargetVisible(link)
-        ) ?? null
-      );
-    }
-
-    const groupId = getOnboardingSidebarGroupId(target);
-    if (groupId) {
-      const panel = document.getElementById(`${CONTENT_SITE_DRAWER_ID}-panel`);
-      const groupTargets = [
-        ...(panel?.querySelectorAll<HTMLElement>(`[data-sidebar-group="${groupId}"]`) ?? [])
-      ];
-      return groupTargets.length > 0 ? groupTargets : null;
+    if (target === "appearance") {
+      return window.matchMedia("(max-width: 639px)").matches
+        ? visibleOnboardingTargets([mobileSettingsButton])
+        : visibleOnboardingTargets([desktopThemeButton, localeButton]);
     }
 
     return (
@@ -1113,94 +1010,29 @@
     );
   };
 
-  const cleanupOnboarding = (): void => {
-    onboardingPreparation += 1;
-    const session = onboardingSession;
-    onboardingSession = null;
-    if (!session) return;
-    setOnboardingDrawer(session.drawerOpen);
-    const drawerScroller = document.getElementById(
-      `${CONTENT_SITE_DRAWER_ID}-panel`
-    )?.parentElement;
-    if (drawerScroller) drawerScroller.scrollTop = session.drawerScrollTop;
-    window.scrollTo({ left: session.scrollX, top: session.scrollY, behavior: "instant" });
-  };
-
-  // Tour-owned menus and drawer never change saved preferences or navigate.
+  // The tour opens only the settings panel it points into; it never changes saved
+  // preferences, opens the drawer, or navigates.
   const prepareOnboardingStep = async (stepIndex: number): Promise<void> => {
     if (!isOnboardingDialogOpen) return;
     const preparation = ++onboardingPreparation;
-    const panel = document.getElementById(`${CONTENT_SITE_DRAWER_ID}-panel`);
-    onboardingSession ??= {
-      drawerOpen: getOnboardingDrawer()?.checked ?? false,
-      scrollX: window.scrollX,
-      scrollY: window.scrollY,
-      drawerScrollTop: panel?.parentElement?.scrollTop ?? 0
-    };
     const targetName = onboardingSteps[stepIndex]?.target;
-    closeSettingsMenus();
     const rail = window.matchMedia("(min-width: 1280px)").matches;
     const mobile = window.matchMedia("(max-width: 639px)").matches;
-    const needsDrawer =
-      getOnboardingSidebarGroupId(targetName ?? "") !== null ||
-      (targetName === "home-entry" && !rail);
+    const needsSettingsPanel = targetName === "region" || targetName === "content-display-spoiler";
 
-    if (!rail) setOnboardingDrawer(needsDrawer);
-    const needsSettingsPanel =
-      targetName === "region" || targetName?.startsWith("content-display-") === true;
-    if (needsSettingsPanel || targetName === "theme" || targetName === "language") {
-      if (mobile) isMobileSettingsMenuOpen = true;
-      else if (needsSettingsPanel) isDesktopSettingsMenuOpen = true;
-      else if (targetName === "theme") isDesktopThemeMenuOpen = true;
-      else isLocaleMenuOpen = true;
-    }
+    isDesktopThemeMenuOpen = false;
+    isLocaleMenuOpen = false;
+    isMobileSettingsMenuOpen = needsSettingsPanel && mobile;
+    isDesktopSettingsMenuOpen = needsSettingsPanel && !mobile;
     await tick();
-    // Measure the final drawer position, not its off-screen transition frame.
-    // On the desktop rail, the tour expands a collapsed rail; wait for its width change.
-    if (panel && (rail || needsDrawer) && typeof panel.getAnimations === "function") {
+    // The tour expands a collapsed rail: measure it after its width change settles.
+    const panel = document.getElementById(`${CONTENT_SITE_DRAWER_ID}-panel`);
+    if (targetName === "navigation" && rail && typeof panel?.getAnimations === "function") {
       await Promise.allSettled(panel.getAnimations().map((animation) => animation.finished));
     }
     if (!isOnboardingDialogOpen || preparation !== onboardingPreparation) return;
-    if (targetName?.startsWith("home-")) {
-      const home = document.querySelector<HTMLElement>(`[data-onboarding-target="${targetName}"]`);
-      const rect = home?.getBoundingClientRect();
-      if (
-        home &&
-        rect &&
-        (rect.top < 100 || rect.bottom > window.innerHeight - 100) &&
-        typeof home.scrollIntoView === "function"
-      ) {
-        home.scrollIntoView({ block: "center", behavior: "instant" });
-      }
-    }
-    const groupId = getOnboardingSidebarGroupId(targetName ?? "");
-    if (needsDrawer && groupId && panel) {
-      const groupTargets = [
-        ...panel.querySelectorAll<HTMLElement>(`[data-sidebar-group="${groupId}"]`)
-      ];
-      const scroller = panel.parentElement;
-      if (groupTargets.length > 0 && scroller) {
-        const scrollerRect = scroller.getBoundingClientRect();
-        const firstTop = Math.min(...groupTargets.map((item) => item.getBoundingClientRect().top));
-        const lastBottom = Math.max(
-          ...groupTargets.map((item) => item.getBoundingClientRect().bottom)
-        );
-        const groupHeight = lastBottom - firstTop;
-        const viewportHeight = scroller.clientHeight || scrollerRect.height;
-        const groupFits = groupHeight <= viewportHeight - 32;
-        const targetTop = scrollerRect.top + 16;
-        const targetBottom = scrollerRect.bottom - 16;
-        if (groupFits && firstTop < targetTop) {
-          scroller.scrollTop += firstTop - targetTop;
-        } else if (groupFits && lastBottom > targetBottom) {
-          scroller.scrollTop += lastBottom - targetBottom;
-        } else if (!groupFits && firstTop < targetTop) {
-          scroller.scrollTop += firstTop - targetTop;
-        }
-      }
-    }
 
-    if (needsSettingsPanel || (mobile && (targetName === "theme" || targetName === "language"))) {
+    if (needsSettingsPanel) {
       const menu = document.getElementById(
         mobile ? MOBILE_SETTINGS_MENU_ID : DESKTOP_SETTINGS_MENU_ID
       );
@@ -1213,26 +1045,49 @@
     }
   };
 
-  const restoreOnboardingFocus = (): void => {
-    void tick().then(() => {
-      const mobile = window.matchMedia("(max-width: 639px)").matches;
-      (mobile ? mobileSettingsButton : desktopSettingsButton)?.focus({ preventScroll: true });
-    });
+  // The quick navigation bar covers the bottom of narrow screens; keep the coach above it.
+  const getOnboardingBottomReserve = (): number => {
+    const rect = document
+      .querySelector<HTMLElement>('[data-onboarding-target="quick-navigation"]')
+      ?.getBoundingClientRect();
+    return rect && rect.height > 0 && rect.top < window.innerHeight
+      ? window.innerHeight - rect.top
+      : 0;
   };
+
+  const getOnboardingFallbackFocus = (): HTMLElement | null =>
+    window.matchMedia("(max-width: 639px)").matches ? mobileSettingsButton : desktopSettingsButton;
 
   const markCurrentSiteVersionSeen = (): void => {
     writeSeenSiteVersion(siteVersion);
     seenSiteVersion = siteVersion;
   };
 
+  // Every way out (finish, skip, close, Escape, route change) marks the tour as seen.
+  // OnboardingDialog restores focus after its close transition.
   const handleOnboardingDismiss = (): void => {
     writeOnboardingSeen();
-    hasSeenOnboarding = true;
+    onboardingDismissed = true;
+    showOnboardingInvitation = false;
     isOnboardingDialogOpen = false;
+    onboardingPreparation += 1;
     closeSettingsMenus();
-    cleanupOnboarding();
-    restoreOnboardingFocus();
   };
+
+  const dismissOnboardingInvitation = (): void => {
+    const hadFocus = invitationRegion?.contains(document.activeElement) ?? false;
+    writeOnboardingSeen();
+    onboardingDismissed = true;
+    showOnboardingInvitation = false;
+    // The settings menu is where the tour can be replayed later.
+    if (hadFocus) void tick().then(() => getOnboardingFallbackFocus()?.focus());
+  };
+
+  beforeNavigate(({ shallow, type }) => {
+    if (shallow && type === "goto") return;
+    // Leaving the page mid-tour ends it; the next page keeps its own scroll position.
+    if (isOnboardingDialogOpen) handleOnboardingDismiss();
+  });
 
   const navigateToUpdates = (): void => {
     closeSettingsMenus();
@@ -1378,7 +1233,7 @@
   });
 
   onMount(() => {
-    hasSeenOnboarding = readOnboardingSeen();
+    onboardingSeenAtLoad = readOnboardingSeen();
     seenSiteVersion = readSeenSiteVersion();
 
     systemThemeMediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
@@ -1402,12 +1257,29 @@
       preferredContentDisplaySettings.mosaickedSpoilerContent;
     contentDisplaySettings.lowMotionMode = preferredContentDisplaySettings.lowMotionMode;
     contentDisplaySettings.ongoingFirst = preferredContentDisplaySettings.ongoingFirst;
-    onboardingMosaicStepEnabled = contentDisplaySettings.showSpoilerContent;
-    isOnboardingDialogOpen = !hasSeenOnboarding;
     applyMotionPreference();
     persistContentDisplaySettings();
     updateBackToTopVisibility();
     window.addEventListener("scroll", updateBackToTopVisibility, { passive: true });
+
+    const railQuery = window.matchMedia("(min-width: 1280px)");
+    const wideQuery = window.matchMedia("(min-width: 64rem)");
+    const narrowQuery = window.matchMedia("(max-width: 639px)");
+    const syncLayoutQueries = (): void => {
+      isRailLayout = railQuery.matches;
+      isQuickNavigationLayout = !wideQuery.matches;
+      isNarrowLayout = narrowQuery.matches;
+    };
+    syncLayoutQueries();
+    for (const query of [railQuery, wideQuery, narrowQuery]) {
+      query.addEventListener("change", syncLayoutQueries);
+    }
+    // A first visit gets a quiet invitation instead of a tour that blocks the page.
+    const invitationTimer = onboardingSeenAtLoad
+      ? undefined
+      : setTimeout(() => {
+          if (!onboardingDismissed && !isOnboardingDialogOpen) showOnboardingInvitation = true;
+        }, ONBOARDING_INVITATION_DELAY_MS);
 
     const handlePreferredRegionChange = (event: Event): void => {
       preferredRegion = normalizeRegion(
@@ -1470,7 +1342,11 @@
 
     return () => {
       stopDeploymentUpdate();
-      cleanupOnboarding();
+      clearTimeout(invitationTimer);
+      onboardingPreparation += 1;
+      for (const query of [railQuery, wideQuery, narrowQuery]) {
+        query.removeEventListener("change", syncLayoutQueries);
+      }
       stopLocaleProgressTimers();
       if (backToTopAnimationFrame) {
         window.cancelAnimationFrame(backToTopAnimationFrame);
@@ -1561,7 +1437,6 @@
     </label>
     {#if contentDisplaySettings.showSpoilerContent}
       <label
-        data-onboarding-target="content-display-mosaic"
         class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-xl border border-base-content/12 bg-base-100/65 px-3 py-2"
       >
         <span class="flex min-w-0 flex-col gap-1 whitespace-normal wrap-break-word">
@@ -1577,7 +1452,6 @@
       </label>
     {/if}
     <label
-      data-onboarding-target="content-display-low-motion"
       class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-xl border border-base-content/12 bg-base-100/65 px-3 py-2"
     >
       <span class="flex min-w-0 flex-col gap-1 whitespace-normal wrap-break-word">
@@ -1592,7 +1466,6 @@
       />
     </label>
     <label
-      data-onboarding-target="content-display-ongoing-first"
       class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-xl border border-base-content/12 bg-base-100/65 px-3 py-2"
     >
       <span class="flex min-w-0 flex-col gap-1 whitespace-normal wrap-break-word">
@@ -1677,7 +1550,6 @@
       >
         <button
           bind:this={desktopSettingsButton}
-          data-onboarding-target="settings"
           type="button"
           class="btn btn-circle btn-sm touch-target btn-outline border-base-content/20 bg-base-100/65 hover:bg-base-100"
           aria-label={settingsLabel}
@@ -1727,7 +1599,6 @@
       >
         <button
           bind:this={desktopThemeButton}
-          data-onboarding-target="theme-trigger"
           type="button"
           class="btn btn-circle btn-sm touch-target btn-outline border-base-content/20 bg-base-100/65 hover:bg-base-100"
           aria-label={switchThemeAriaLabel}
@@ -1744,7 +1615,6 @@
         {#if isDesktopThemeMenuOpen}
           <ul
             id={DESKTOP_THEME_MENU_ID}
-            data-onboarding-target="theme"
             class="menu dropdown-content z-120 mt-3 min-w-max rounded-box border border-base-content/15 bg-(--archive-surface-overlay) p-1 shadow-md"
           >
             <li class="menu-title px-2 py-1 text-xs font-semibold opacity-60">
@@ -1805,7 +1675,6 @@
       >
         <button
           bind:this={localeButton}
-          data-onboarding-target="language-trigger"
           type="button"
           class="btn btn-circle btn-sm touch-target btn-outline border-base-content/20 bg-base-100/65 hover:bg-base-100 disabled:opacity-75"
           aria-label={`${switchUiLanguageCurrentLabel}: ${uiLocale}`}
@@ -1829,7 +1698,6 @@
             id={LOCALE_MENU_ID}
             role="dialog"
             aria-label={interfaceLanguageLabel}
-            data-onboarding-target="language"
             class="dropdown-content z-120 mt-3 w-[min(40rem,calc(100vw-2rem))] max-h-[calc(100dvh-6rem)] overflow-x-hidden overflow-y-auto rounded-box border border-base-content/15 bg-(--archive-surface-overlay) p-2 shadow-md"
           >
             <LanguagePicker
@@ -1839,7 +1707,7 @@
               filterLocales={filterLanguagePickerLocales}
               suggestLocales={suggestLanguagePickerLocales}
               disabled={$isLocaleLoading}
-              autofocus={!isOnboardingDialogOpen}
+              autofocus
               onselect={async (code) => {
                 await switchUiLocale(code);
                 isLocaleMenuOpen = false;
@@ -1859,7 +1727,6 @@
       >
         <button
           bind:this={mobileSettingsButton}
-          data-onboarding-target="settings"
           type="button"
           class="btn btn-circle btn-sm size-11! min-h-11! btn-outline border-base-content/20 bg-base-100/65 hover:bg-base-100"
           aria-label={settingsLabel}
@@ -1888,7 +1755,7 @@
 
             <div class="my-2 h-px bg-base-content/12"></div>
 
-            <div data-onboarding-target="theme">
+            <div>
               <div class="flex flex-col gap-1">
                 <span class="px-1 text-xs font-semibold opacity-70">
                   {themePaletteLabel}
@@ -1945,7 +1812,6 @@
               <button
                 bind:this={languageRowButton}
                 type="button"
-                data-onboarding-target="language"
                 class="btn btn-ghost h-auto min-h-11 justify-between gap-2 p-1 text-start font-normal"
                 aria-haspopup="dialog"
                 aria-expanded={isLanguageDialogOpen}
@@ -2034,17 +1900,34 @@
 <OnboardingDialog
   open={isOnboardingDialogOpen}
   title={layoutTranslate("onboarding.title")}
-  progressLabel={layoutTranslate("onboarding.progressLabel")}
+  progressLabel={layoutTranslate("onboarding.stepProgress")}
   previousLabel={layoutTranslate("onboarding.previousLabel")}
   nextLabel={layoutTranslate("onboarding.nextLabel")}
-  finishLabel={layoutTranslate("onboarding.finishLabel")}
+  finishLabel={layoutTranslate("onboarding.doneLabel")}
   closeLabel={layoutTranslate("onboarding.closeLabel")}
+  spotlightLabel={layoutTranslate("onboarding.spotlightLabel")}
+  skipLabel={layoutTranslate("onboarding.skipLabel")}
   steps={onboardingSteps}
   onStepChange={prepareOnboardingStep}
   resolveTarget={resolveOnboardingTarget}
+  fallbackFocus={getOnboardingFallbackFocus}
+  bottomReserve={getOnboardingBottomReserve}
   onComplete={handleOnboardingDismiss}
   onClose={handleOnboardingDismiss}
 />
+
+<div bind:this={invitationRegion} data-onboarding-invitation-region>
+  <OnboardingInvitation
+    open={showOnboardingInvitation && !isOnboardingDialogOpen}
+    title={layoutTranslate("onboarding.invitation.title")}
+    message={layoutTranslate("onboarding.invitation.message")}
+    startLabel={layoutTranslate("onboarding.invitation.startLabel")}
+    laterLabel={layoutTranslate("onboarding.invitation.laterLabel")}
+    closeLabel={layoutTranslate("onboarding.invitation.closeLabel")}
+    onStart={openOnboarding}
+    onDismiss={dismissOnboardingInvitation}
+  />
+</div>
 
 {#if showBackToTop}
   <button

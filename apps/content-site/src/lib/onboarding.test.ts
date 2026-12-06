@@ -1,7 +1,8 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   ONBOARDING_SEEN_STORAGE_KEY,
   SEEN_SITE_VERSION_STORAGE_KEY,
+  isOnboardingMotionReduced,
   readOnboardingSeen,
   readSeenSiteVersion,
   writeOnboardingSeen,
@@ -61,5 +62,36 @@ describe("onboarding storage helpers", () => {
     expect(readSeenSiteVersion(storage)).toBeNull();
     expect(() => writeOnboardingSeen(storage)).not.toThrow();
     expect(() => writeSeenSiteVersion("0.0.2", storage)).not.toThrow();
+  });
+});
+
+describe("onboarding motion preference", () => {
+  afterEach(() => {
+    document.documentElement.removeAttribute("data-low-motion");
+    vi.unstubAllGlobals();
+  });
+
+  const stubReducedMotion = (reduce: boolean) =>
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: reduce && query === "(prefers-reduced-motion: reduce)",
+      media: query
+    }));
+
+  it("allows motion only when the preference is readable and not reduced", () => {
+    stubReducedMotion(false);
+    expect(isOnboardingMotionReduced()).toBe(false);
+
+    stubReducedMotion(true);
+    expect(isOnboardingMotionReduced()).toBe(true);
+  });
+
+  it("follows the site low-motion setting and an unreadable preference", () => {
+    stubReducedMotion(false);
+    document.documentElement.setAttribute("data-low-motion", "");
+    expect(isOnboardingMotionReduced()).toBe(true);
+
+    document.documentElement.removeAttribute("data-low-motion");
+    vi.stubGlobal("matchMedia", undefined);
+    expect(isOnboardingMotionReduced()).toBe(true);
   });
 });

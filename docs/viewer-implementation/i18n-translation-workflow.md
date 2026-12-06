@@ -82,8 +82,8 @@ restoration is not enough). Each layout renders the dialog outside the
 `sm:hidden` settings subtree, so an open dialog stays visible and usable when
 the viewport grows past the `sm` breakpoint (for example on rotation); focus
 then falls back to a visible settings trigger. The picker focuses its search
-field only when `autofocus` is set; the `content-site` onboarding tour leaves it
-off so the tour keeps focus.
+field only when `autofocus` is set; the `content-site` desktop language popover
+sets it.
 Picker labels are the `settings.*` keys `searchLanguages`,
 `searchLanguagesPlaceholder`, `suggestedLanguages`, `allLanguages`, and
 `noMatchingLanguage` (plus `closeLanguageDialog` in `tools-site` and

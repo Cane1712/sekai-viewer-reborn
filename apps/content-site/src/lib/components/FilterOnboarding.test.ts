@@ -380,13 +380,15 @@ describe("first-use filter guide", () => {
     await waitFor(() => expect(tour.open).toBe(true));
     expect(tour.querySelector(".onboarding-tour-background-fallback")).not.toBeNull();
     await fireEvent.click(
-      within(tour.querySelector("aside")!).getByRole("button", { name: "Close" })
+      within(tour.querySelector<HTMLElement>(".onboarding-tour-coach")!).getByRole("button", {
+        name: "Close"
+      })
     );
     await waitFor(() => expect(tour.open).toBe(false));
     expect(filter.open).toBe(true);
   });
 
-  it("closes a tour only through its close control while leaving its filter dialog usable", async () => {
+  it("closes a tour from its close control, with no Skip action, leaving its filter dialog usable", async () => {
     const { prompt, tour, filter, open } = setup();
     open();
     await fireEvent.click(within(prompt).getByRole("button", { name: "Show guide" }));
@@ -395,5 +397,37 @@ describe("first-use filter guide", () => {
     await fireEvent.click(within(tour).getByRole("button", { name: "Close" }));
     expect(tour.open).toBe(false);
     expect(filter.open).toBe(true);
+  });
+
+  it("fades the guide out on Escape and keeps its filter dialog open", async () => {
+    // Motion allowed: the guide fades for 150ms before it closes.
+    vi.stubGlobal("matchMedia", (query: string) => ({ matches: false, media: query }));
+    const { prompt, tour, filter, open } = setup();
+    // Stands in for the native Escape handling of a modal filter dialog.
+    const filterEscape = vi.fn((event: KeyboardEvent) => {
+      if (event.key === "Escape") filter.close();
+    });
+    filter.addEventListener("keydown", filterEscape);
+    open();
+    await fireEvent.click(within(prompt).getByRole("button", { name: "Show guide" }));
+    await waitFor(() => expect(tour.open).toBe(true));
+
+    filter.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true })
+    );
+    await tick();
+    expect(tour.hasAttribute("data-closing")).toBe(true);
+    expect(tour.open).toBe(true);
+    expect(filterEscape).not.toHaveBeenCalled();
+
+    await waitFor(() => expect(tour.open).toBe(false));
+    expect(tour.hasAttribute("data-closing")).toBe(false);
+    expect(filter.open).toBe(true);
+    // finishTour already ran: a later navigation finds no tour to end and leaves the filter.
+    triggerBeforeNavigate({ shallow: false, type: "goto" });
+    expect(filter.open).toBe(true);
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    expect(tour.open).toBe(false);
+    expect(writeFilterGuideSeen).toHaveBeenCalledTimes(1);
   });
 });

@@ -8,17 +8,35 @@ import type { LayoutData } from "./$types";
 
 type TourProps = {
   open: boolean;
-  steps: readonly { target: string }[];
+  steps: readonly {
+    target?: string;
+    title: string;
+    description: string;
+    link?: { label: string; href: string };
+  }[];
+  finishLabel: string;
+  progressLabel: string;
+  spotlightLabel: string;
+  skipLabel?: string;
   onStepChange: (index: number) => Promise<void>;
   resolveTarget: (target: string) => HTMLElement | readonly HTMLElement[] | null;
+  fallbackFocus: () => HTMLElement | null;
+  bottomReserve: () => number;
   onClose: () => void;
+  onComplete: () => void;
 };
+type NavigationDetails = { type: string; shallow: boolean; willUnload: boolean };
 const tour = vi.hoisted(() => ({ props: null as TourProps | null }));
 const appState = vi.hoisted(() => ({
   updated: { current: false },
   page: { url: new URL("http://localhost/cards/jp"), error: null as Error | null }
 }));
-const onboardingState = vi.hoisted(() => ({ seen: false, seenVersion: null as string | null }));
+const navigationCallbacks = vi.hoisted(() => [] as ((navigation: NavigationDetails) => void)[]);
+const onboardingState = vi.hoisted(() => ({
+  seen: false,
+  seenVersion: null as string | null,
+  writeSeen: (() => {}) as () => void
+}));
 const publicEnv = vi.hoisted(() => ({
   PUBLIC_MEDIA_LAB_SITE_BASE_URL: "",
   PUBLIC_TOOLS_SITE_BASE_URL: ""
@@ -49,7 +67,8 @@ vi.mock("$app/state", () => ({
   updated: appState.updated
 }));
 vi.mock("$app/navigation", () => ({
-  beforeNavigate: vi.fn(),
+  beforeNavigate: (callback: (navigation: NavigationDetails) => void) =>
+    navigationCallbacks.push(callback),
   goto: vi.fn(),
   refreshAll: vi.fn()
 }));
@@ -57,8 +76,9 @@ vi.mock("$app/paths", () => ({ asset: (path: string) => path, resolve: (path: st
 vi.mock("#lib/onboarding.js", () => ({
   readOnboardingSeen: () => onboardingState.seen,
   readSeenSiteVersion: () => onboardingState.seenVersion,
-  writeOnboardingSeen: vi.fn(),
-  writeSeenSiteVersion: vi.fn()
+  writeOnboardingSeen: () => onboardingState.writeSeen(),
+  writeSeenSiteVersion: vi.fn(),
+  isOnboardingMotionReduced: () => true
 }));
 vi.mock("#lib/i18n/runtime.js", async () => {
   const { readable } = await import("svelte/store");
@@ -78,13 +98,17 @@ const originalShowModal = Object.getOwnPropertyDescriptor(HTMLDialogElement.prot
 const originalClose = Object.getOwnPropertyDescriptor(HTMLDialogElement.prototype, "close");
 let originalRootLanguage: string | null = null;
 let originalRootDirection: string | null = null;
+let writeSeen = vi.fn();
 beforeEach(() => {
   tour.props = null;
   appState.updated.current = false;
   appState.page.url = new URL("http://localhost/cards/jp");
   appState.page.error = null;
+  navigationCallbacks.length = 0;
   onboardingState.seen = false;
   onboardingState.seenVersion = null;
+  writeSeen = vi.fn();
+  onboardingState.writeSeen = writeSeen;
   publicEnv.PUBLIC_MEDIA_LAB_SITE_BASE_URL = "";
   publicEnv.PUBLIC_TOOLS_SITE_BASE_URL = "";
   originalRootLanguage = document.documentElement.getAttribute("lang");
@@ -108,7 +132,9 @@ beforeEach(() => {
   vi.stubGlobal("matchMedia", (query: string) => ({
     matches: query.includes("max-width: 639px")
       ? viewport < 640
-      : query.includes("min-width: 1280px") && viewport >= 1280,
+      : query.includes("min-width: 64rem")
+        ? viewport >= 1024
+        : query.includes("min-width: 1280px") && viewport >= 1280,
     media: query,
     addEventListener: vi.fn(),
     removeEventListener: vi.fn()
@@ -159,7 +185,7 @@ const setup = async (
     } satisfies LayoutData,
     children: createRawSnippet(() => ({ render: () => "<div></div>" }))
   });
-  await waitFor(() => expect(tour.props?.open).toBe(true));
+  await waitFor(() => expect(tour.props).not.toBeNull());
   const props = tour.props!;
   const prepare = (target: string) => {
     const index = props.steps.findIndex((step) => step.target === target);
@@ -168,7 +194,17 @@ const setup = async (
   };
   const button = (id: string) =>
     result.container.querySelector<HTMLButtonElement>(`button[aria-controls="${id}"]`)!;
-  return { ...result, props, prepare, button };
+  // The settings entry restarts the tour directly.
+  const openTour = async () => {
+    button(
+      width < 640 ? "content-site-mobile-settings-menu" : "content-site-desktop-settings-menu"
+    ).click();
+    await tick();
+    screen.getByRole("button", { name: "settings.openOnboarding" }).click();
+    await tick();
+    expect(props.open).toBe(true);
+  };
+  return { ...result, props, prepare, button, openTour };
 };
 
 it("sets the document language and direction for an RTL locale", async () => {
@@ -181,10 +217,12 @@ it("sets the document language and direction for an RTL locale", async () => {
 });
 
 it("renders the saved collapsed rail and shows the full rail during the tour", async () => {
-  const { props, container } = await setup(1440, "en", true);
+  const { props, container, openTour } = await setup(1440, "en", true);
   const rail = container.querySelector<HTMLElement>("#content-site-drawer-panel")!;
+  expect(rail.hasAttribute("data-collapsed")).toBe(true);
 
-  // The tour opens on a first visit and points at sidebar groups, so it gets labels.
+  // The tour points at the whole sidebar, so it shows its labels.
+  await openTour();
   expect(rail.hasAttribute("data-collapsed")).toBe(false);
   expect(screen.getByRole("button", { name: "aria.collapseSidebar" })).toBeTruthy();
 
@@ -198,7 +236,8 @@ it("renders the saved collapsed rail and shows the full rail during the tour", a
 });
 
 it("measures a desktop tour step only after the expanding rail settles", async () => {
-  const { prepare, container } = await setup(1440, "en", true);
+  const { prepare, container, openTour } = await setup(1440, "en", true);
+  await openTour();
   const panel = container.querySelector<HTMLElement>("#content-site-drawer-panel")!;
   let finishWidth = () => {};
   const finished = new Promise<void>((resolve) => {
@@ -207,7 +246,7 @@ it("measures a desktop tour step only after the expanding rail settles", async (
   Object.defineProperty(panel, "getAnimations", { value: () => [{ finished }] });
   let prepared = false;
 
-  const step = prepare("sidebar-library").then(() => {
+  const step = prepare("navigation").then(() => {
     prepared = true;
   });
   await new Promise((resolve) => setTimeout(resolve, 20));
@@ -223,9 +262,7 @@ it("saves the rail choice in the content-site cookie", async () => {
   vi.spyOn(document, "cookie", "set").mockImplementation((value: string) => {
     cookieWrites.push(value);
   });
-  const { props } = await setup(1440);
-  props.onClose();
-  await tick();
+  await setup(1440);
 
   screen.getByRole("button", { name: "aria.collapseSidebar" }).click();
   await tick();
@@ -236,9 +273,7 @@ it("saves the rail choice in the content-site cookie", async () => {
 });
 
 it("hosts the searchable language picker in a bounded desktop popover", async () => {
-  const { props, button, container } = await setup(1440);
-  props.onClose();
-  await tick();
+  const { button, container } = await setup(1440);
   const trigger = button("content-site-locale-menu");
   trigger.click();
   await tick();
@@ -264,9 +299,7 @@ it("hosts the searchable language picker in a bounded desktop popover", async ()
 });
 
 it("applies a language chosen in the desktop picker and closes it", async () => {
-  const { props, button, container } = await setup(1440);
-  props.onClose();
-  await tick();
+  const { button, container } = await setup(1440);
   button("content-site-locale-menu").click();
   await tick();
 
@@ -282,15 +315,15 @@ it("applies a language chosen in the desktop picker and closes it", async () => 
 });
 
 it("opens the mobile language dialog from one settings row and closes it on selection", async () => {
-  const { props, button, container } = await setup(390);
-  props.onClose();
-  await tick();
+  const { button, container } = await setup(390);
   button("content-site-mobile-settings-menu").click();
   await tick();
 
   const panel = container.querySelector<HTMLElement>("#content-site-mobile-settings-menu")!;
   expect(within(panel).queryAllByRole("option")).toHaveLength(0);
-  const row = panel.querySelector<HTMLButtonElement>('[data-onboarding-target="language"]')!;
+  const row = within(panel).getByRole<HTMLButtonElement>("button", {
+    name: /settings\.interfaceLanguage/
+  });
   expect(row.textContent).toContain("settings.interfaceLanguage");
   expect(row.textContent).toContain("English");
   row.click();
@@ -313,14 +346,12 @@ it("opens the mobile language dialog from one settings row and closes it on sele
 });
 
 it("keeps the mobile settings open and refocuses the row after a tapped language", async () => {
-  const { props, button, container } = await setup(390);
-  props.onClose();
-  await tick();
+  const { button, container } = await setup(390);
   button("content-site-mobile-settings-menu").click();
   await tick();
-  const row = container.querySelector<HTMLButtonElement>(
-    '#content-site-mobile-settings-menu [data-onboarding-target="language"]'
-  )!;
+  const row = within(
+    container.querySelector<HTMLElement>("#content-site-mobile-settings-menu")!
+  ).getByRole<HTMLButtonElement>("button", { name: /settings\.interfaceLanguage/ });
   row.click();
   await tick();
   const option = within(container.querySelector("dialog")!).getAllByRole("option", {
@@ -340,9 +371,7 @@ it("keeps the mobile settings open and refocuses the row after a tapped language
 });
 
 it("refreshes every settings label, including ongoing-first, after a language switch", async () => {
-  const { props, button, container } = await setup(1440);
-  props.onClose();
-  await tick();
+  const { button, container } = await setup(1440);
   button("content-site-locale-menu").click();
   await tick();
   within(container.querySelector<HTMLElement>("#content-site-locale-menu")!)
@@ -364,9 +393,7 @@ it("refreshes every settings label, including ongoing-first, after a language sw
 it("reports a failed language switch without leaving the desktop picker stuck", async () => {
   vi.mocked(refreshAll).mockRejectedValueOnce(new Error("offline"));
   const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
-  const { props, button, container } = await setup(1440);
-  props.onClose();
-  await tick();
+  const { button, container } = await setup(1440);
   button("content-site-locale-menu").click();
   await tick();
 
@@ -382,90 +409,269 @@ it("reports a failed language switch without leaving the desktop picker stuck", 
   document.cookie = "content_site_ui_locale=; Max-Age=0; Path=/";
 });
 
-describe.each([1440, 390])("layout appearance/language tour at %spx", (width) => {
-  it("orders real closed triggers before their open option groups, in both directions", async () => {
-    const { props, prepare, button, container } = await setup(width);
-    const mobile = width < 640;
-    const mobileId = "content-site-mobile-settings-menu";
-    const themeId = "content-site-desktop-theme-menu";
-    const languageId = "content-site-locale-menu";
-    const sequence = props.steps.map((step) => step.target);
-    const start = sequence.indexOf("content-display-ongoing-first");
-    expect(sequence.slice(start, start + 5)).toEqual([
-      "content-display-ongoing-first",
-      "theme-trigger",
-      "theme",
-      "language-trigger",
-      "language"
+describe("getting-started tour", () => {
+  it.each(["/", "/event/jp/120"])("uses the same five steps on %s", async (pathname) => {
+    appState.page.url = new URL(`http://localhost${pathname}`);
+    const { props } = await setup(1440);
+    expect(props.steps.map((step) => step.target)).toEqual([
+      "navigation",
+      "region",
+      "content-display-spoiler",
+      "appearance",
+      undefined
     ]);
-    const savedPreferences = JSON.stringify({ ...localStorage });
-
-    for (const kind of ["theme", "language"]) {
-      const menuId = mobile ? mobileId : kind === "theme" ? themeId : languageId;
-      const trigger = button(menuId);
-      await prepare(`${kind}-trigger`);
-      expect(props.resolveTarget(`${kind}-trigger`)).toBe(trigger);
-      expect(trigger.getAttribute("aria-expanded")).toBe("false");
-      expect(container.querySelector(`[id="${menuId}"]`)).toBeNull();
-      await prepare(kind);
-      expect(trigger.getAttribute("aria-expanded")).toBe("true");
-      const menu = container.querySelector(`[id="${menuId}"]`)!;
-      const options = props.resolveTarget(kind) as HTMLElement;
-      expect(menu === options || menu.contains(options)).toBe(true);
-      if (kind === "theme") {
-        expect(options.querySelectorAll("button:not(:disabled)").length).toBeGreaterThan(1);
-      } else if (mobile) {
-        // One settings row opens the language dialog.
-        expect(options.matches("button[aria-haspopup='dialog']:not(:disabled)")).toBe(true);
-      } else {
-        expect(options.querySelectorAll('[role="option"]').length).toBeGreaterThan(1);
-        // The tour highlights the open picker without moving focus into it.
-        expect(options.contains(document.activeElement)).toBe(false);
-      }
-      await prepare(`${kind}-trigger`);
-      expect(trigger.getAttribute("aria-expanded")).toBe("false");
-      expect(container.querySelector(`[id="${menuId}"]`)).toBeNull();
-    }
-
-    // Back from the language entry restores appearance options, not language options.
-    await prepare("language-trigger");
-    await prepare("theme");
-    expect(button(mobile ? mobileId : themeId).getAttribute("aria-expanded")).toBe("true");
-    if (!mobile) expect(button(languageId).getAttribute("aria-expanded")).toBe("false");
-    props.onClose();
-    await tick();
-    expect(button(mobile ? mobileId : themeId).getAttribute("aria-expanded")).toBe("false");
-    expect(JSON.stringify({ ...localStorage })).toBe(savedPreferences);
+    const finish = props.steps[4]!;
+    expect(finish.title).toBe("onboarding.steps.finish.title");
+    // Home already shows what is on now, so only other pages offer the way there.
+    expect(finish.link).toEqual(
+      pathname === "/" ? undefined : { label: "onboarding.steps.finish.homeLink", href: "/" }
+    );
+    expect(props.finishLabel).toBe("onboarding.doneLabel");
+    expect(props.skipLabel).toBe("onboarding.skipLabel");
   });
 
-  it("keeps the last requested open/closed state during fast next/back preparation", async () => {
-    const { prepare, button } = await setup(width);
-    const trigger = button(
-      width < 640 ? "content-site-mobile-settings-menu" : "content-site-desktop-theme-menu"
+  it("points at the whole sidebar and both header buttons on a wide screen", async () => {
+    const { props, prepare, openTour, container, button } = await setup(1440);
+    await openTour();
+    expect(props.steps[0]!.description).toBe("onboarding.steps.navigation.sidebarDescription");
+    expect(props.steps[3]!.description).toBe("onboarding.steps.appearance.buttonsDescription");
+
+    await prepare("navigation");
+    expect(props.resolveTarget("navigation")).toEqual([
+      container.querySelector("#content-site-drawer-panel")
+    ]);
+    await prepare("appearance");
+    expect(props.resolveTarget("appearance")).toEqual([
+      button("content-site-desktop-theme-menu"),
+      button("content-site-locale-menu")
+    ]);
+    // The tour highlights the closed triggers without opening their menus.
+    expect(container.querySelector("#content-site-desktop-theme-menu")).toBeNull();
+    expect(container.querySelector("#content-site-locale-menu")).toBeNull();
+    expect(props.fallbackFocus()).toBe(button("content-site-desktop-settings-menu"));
+  });
+
+  it("points at the menu button and bottom bar on a phone without opening the drawer", async () => {
+    const { props, prepare, openTour, container, button } = await setup(390);
+    await openTour();
+    expect(props.steps[0]!.description).toBe("onboarding.steps.navigation.bottomBarDescription");
+    expect(props.steps[3]!.description).toBe("onboarding.steps.appearance.settingsDescription");
+    const drawer = container.querySelector<HTMLInputElement>("#content-site-drawer")!;
+
+    await prepare("navigation");
+    expect(props.resolveTarget("navigation")).toEqual([
+      container.querySelector('header button[aria-controls="content-site-drawer-panel"]'),
+      container.querySelector('[data-onboarding-target="quick-navigation"]')
+    ]);
+    expect(drawer.checked).toBe(false);
+    // The coach stays above the bottom bar the layout reports.
+    const bar = container.querySelector<HTMLElement>(
+      '[data-onboarding-target="quick-navigation"]'
+    )!;
+    vi.spyOn(bar, "getBoundingClientRect").mockReturnValue(
+      new DOMRect(0, window.innerHeight - 64, 390, 64)
     );
-    await Promise.all([prepare("theme"), prepare("theme-trigger")]);
+    expect(props.bottomReserve()).toBe(64);
+    expect(props.progressLabel).toBe("onboarding.stepProgress");
+    expect(props.spotlightLabel).toBe("onboarding.spotlightLabel");
+
+    await prepare("appearance");
+    const settings = button("content-site-mobile-settings-menu");
+    expect(props.resolveTarget("appearance")).toEqual([settings]);
+    expect(settings.getAttribute("aria-expanded")).toBe("false");
+    expect(props.fallbackFocus()).toBe(settings);
+  });
+
+  it("uses menu-only navigation copy between the bottom bar and the rail", async () => {
+    const { props } = await setup(1100);
+    expect(props.steps[0]!.description).toBe("onboarding.steps.navigation.menuDescription");
+  });
+
+  it.each([1440, 390])(
+    "opens the settings panel only for the region and spoiler steps at %spx",
+    async (width) => {
+      const { prepare, openTour, button, props } = await setup(width);
+      await openTour();
+      const menuId =
+        width < 640 ? "content-site-mobile-settings-menu" : "content-site-desktop-settings-menu";
+      const savedPreferences = JSON.stringify({ ...localStorage });
+
+      for (const target of ["region", "content-display-spoiler"]) {
+        await prepare(target);
+        expect(button(menuId).getAttribute("aria-expanded")).toBe("true");
+        const resolved = props.resolveTarget(target) as HTMLElement;
+        expect(document.getElementById(menuId)?.contains(resolved)).toBe(true);
+      }
+      await prepare("appearance");
+      expect(button(menuId).getAttribute("aria-expanded")).toBe("false");
+      await prepare("content-display-spoiler");
+      props.onClose();
+      await tick();
+      expect(button(menuId).getAttribute("aria-expanded")).toBe("false");
+      expect(JSON.stringify({ ...localStorage })).toBe(savedPreferences);
+    }
+  );
+
+  it("keeps the last requested open/closed state during fast next/back preparation", async () => {
+    const { prepare, button, openTour } = await setup(1440);
+    await openTour();
+    const trigger = button("content-site-desktop-settings-menu");
+    await Promise.all([prepare("region"), prepare("appearance")]);
     expect(trigger.getAttribute("aria-expanded")).toBe("false");
-    await Promise.all([prepare("theme-trigger"), prepare("theme")]);
+    await Promise.all([prepare("appearance"), prepare("region")]);
     expect(trigger.getAttribute("aria-expanded")).toBe("true");
+  });
+
+  it("closes and marks the tour seen when the route changes mid-tour", async () => {
+    const { props, openTour } = await setup(1440);
+    await openTour();
+    const scrollTo = vi.mocked(window.scrollTo);
+    scrollTo.mockClear();
+
+    navigationCallbacks.forEach((callback) =>
+      callback({ type: "popstate", shallow: false, willUnload: false })
+    );
+    await tick();
+
+    expect(props.open).toBe(false);
+    expect(writeSeen).toHaveBeenCalledTimes(1);
+    // The previous page's scroll position is not pushed onto the next page.
+    expect(scrollTo).not.toHaveBeenCalled();
+  });
+
+  it("ignores a shallow goto while the tour is open", async () => {
+    const { props, openTour } = await setup(1440);
+    await openTour();
+    navigationCallbacks.forEach((callback) =>
+      callback({ type: "goto", shallow: true, willUnload: false })
+    );
+    await tick();
+    expect(props.open).toBe(true);
+    expect(writeSeen).not.toHaveBeenCalled();
   });
 });
 
-it("does not resume stale drawer scrolling after a later trigger step", async () => {
-  const { prepare, container } = await setup(390);
-  const panel = container.querySelector<HTMLElement>("#content-site-drawer-panel")!;
-  let finishEntry = () => {};
-  const finished = new Promise<void>((resolve) => {
-    finishEntry = resolve;
+describe("getting-started invitation", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
   });
-  Object.defineProperty(panel, "getAnimations", { value: () => [{ finished }] });
-  const earlierStep = prepare("sidebar-library");
-  await tick();
-  await prepare("theme-trigger");
-  const scroller = panel.parentElement!;
-  scroller.scrollTop = 37;
-  finishEntry();
-  await earlierStep;
-  expect(scroller.scrollTop).toBe(37);
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const invitationRegion = () =>
+    document.querySelector<HTMLElement>("[data-onboarding-invitation-region]")!;
+  const showInvitation = async () => {
+    await vi.advanceTimersByTimeAsync(1500);
+    return screen.findByRole("region", { name: "onboarding.invitation.title" });
+  };
+
+  it("appears after a short delay in a polite live region without taking focus", async () => {
+    const { props } = await setup(1440);
+    const live = invitationRegion().querySelector<HTMLElement>('[aria-live="polite"]')!;
+    expect(live).not.toBeNull();
+    expect(live.textContent?.trim()).toBe("");
+    const focused = document.activeElement;
+
+    await vi.advanceTimersByTimeAsync(1400);
+    expect(live.textContent?.trim()).toBe("");
+    const invitation = await showInvitation();
+
+    // The live region announces only the text; the card and its buttons sit outside it.
+    expect(live.textContent).toContain("onboarding.invitation.title");
+    expect(live.textContent).toContain("onboarding.invitation.message");
+    expect(live.querySelector("button")).toBeNull();
+    expect(live.contains(invitation)).toBe(false);
+    expect(invitation.textContent).toContain("onboarding.invitation.message");
+    expect(document.activeElement).toBe(focused);
+    expect(props.open).toBe(false);
+  });
+
+  it("never appears once the tour was seen", async () => {
+    onboardingState.seen = true;
+    await setup(1440);
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(screen.queryByRole("region", { name: "onboarding.invitation.title" })).toBeNull();
+  });
+
+  it("starts the tour at the first step from Start", async () => {
+    const { props } = await setup(390);
+    const invitation = await showInvitation();
+    within(invitation).getByRole("button", { name: "onboarding.invitation.startLabel" }).click();
+    await tick();
+
+    expect(props.open).toBe(true);
+    expect(screen.queryByRole("region", { name: "onboarding.invitation.title" })).toBeNull();
+    expect(writeSeen).not.toHaveBeenCalled();
+  });
+
+  it.each(["onboarding.invitation.laterLabel", "onboarding.invitation.closeLabel"])(
+    "remembers the choice and hides through %s",
+    async (name) => {
+      const { props, button } = await setup(1440);
+      const invitation = await showInvitation();
+      const control = within(invitation).getByRole("button", { name });
+      control.focus();
+      control.click();
+      await tick();
+
+      expect(writeSeen).toHaveBeenCalledTimes(1);
+      expect(screen.queryByRole("region", { name: "onboarding.invitation.title" })).toBeNull();
+      expect(props.open).toBe(false);
+      // Focus moves to where the tour can be replayed instead of being lost.
+      await waitFor(() =>
+        expect(document.activeElement).toBe(button("content-site-desktop-settings-menu"))
+      );
+    }
+  );
+
+  it("does not appear while the tour is open or after it ends", async () => {
+    const { props, openTour } = await setup(1440);
+    await openTour();
+    await vi.advanceTimersByTimeAsync(1500);
+    expect(screen.queryByRole("region", { name: "onboarding.invitation.title" })).toBeNull();
+    props.onComplete();
+    await tick();
+    expect(writeSeen).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(1500);
+    expect(screen.queryByRole("region", { name: "onboarding.invitation.title" })).toBeNull();
+  });
+});
+
+describe("site update notice after onboarding", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it.each(["tour", "invitation"])(
+    "waits for the next page load after the %s is dismissed",
+    async (path) => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      onboardingState.seenVersion = "0.0.1";
+      const { props, openTour } = await setup(1440);
+      if (path === "tour") {
+        await openTour();
+        props.onComplete();
+      } else {
+        await vi.advanceTimersByTimeAsync(1500);
+        const invitation = await screen.findByRole("region", {
+          name: "onboarding.invitation.title"
+        });
+        within(invitation)
+          .getByRole("button", { name: "onboarding.invitation.laterLabel" })
+          .click();
+      }
+      await tick();
+      expect(writeSeen).toHaveBeenCalledTimes(1);
+      expect(screen.queryByText("updates.notice.title")).toBeNull();
+
+      // The next page load reads the stored flag and shows the notice.
+      cleanup();
+      onboardingState.seen = true;
+      await setup(1440);
+      expect(await screen.findByText("updates.notice.title")).toBeTruthy();
+    }
+  );
 });
 
 describe("deployment update prompt", () => {

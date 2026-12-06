@@ -1,4 +1,5 @@
 import { cleanup, configure, fireEvent, render, waitFor, within } from "@testing-library/svelte";
+import { flushSync } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import OnboardingDialog from "./OnboardingDialog.svelte";
 
@@ -44,8 +45,24 @@ afterEach(() => {
   else Reflect.deleteProperty(HTMLDialogElement.prototype, "close");
 });
 
+type TourStep = {
+  icon: string;
+  title: string;
+  description: string;
+  target?: string;
+  link?: { label: string; href: string };
+};
+
 const createTour = (
-  resolveTarget?: (target: string) => HTMLElement | readonly HTMLElement[] | null
+  resolveTarget?: (target: string) => HTMLElement | readonly HTMLElement[] | null,
+  overrides: {
+    steps?: TourStep[];
+    skipLabel?: string;
+    progressLabel?: string;
+    fallbackFocus?: () => HTMLElement | null;
+    bottomReserve?: () => number;
+    onStepChange?: (stepIndex: number) => void | Promise<void>;
+  } = {}
 ) => {
   const callbacks = {
     onComplete: vi.fn(),
@@ -55,11 +72,12 @@ const createTour = (
   const result = render(OnboardingDialog, {
     open: true,
     title: "Tour",
-    progressLabel: "Progress",
+    progressLabel: "Step {current} of {total}",
     previousLabel: "Previous",
     nextLabel: "Next",
     finishLabel: "Finish",
     closeLabel: "Close",
+    spotlightLabel: "Next: {title}",
     steps: ["home", "navigation", "settings", "region", "theme", "language"].map((target) => ({
       icon: "mdi:cog-outline",
       title: target,
@@ -67,13 +85,21 @@ const createTour = (
       target
     })),
     ...callbacks,
-    resolveTarget
+    resolveTarget,
+    ...overrides
   });
   const dialog = result.container.querySelector("dialog")!;
   return { ...result, callbacks, dialog, controls: within(dialog) };
 };
 
-const createMeasuredTour = () => {
+const coachPosition = (dialog: HTMLDialogElement) => {
+  const coach = dialog.querySelector<HTMLElement>(".onboarding-tour-coach")!;
+  const match = /translate\((-?[\d.]+)px,\s*(-?[\d.]+)px\)/.exec(coach.style.transform);
+  expect(match).not.toBeNull();
+  return { x: Number(match![1]), y: Number(match![2]), width: parseFloat(coach.style.width) };
+};
+
+const createMeasuredTourTarget = () => {
   const target = document.createElement("input");
   target.type = "checkbox";
   target.dataset.onboardingTarget = "home";
@@ -83,6 +109,11 @@ const createMeasuredTour = () => {
   ) {
     return this === target ? new DOMRect(40, 60, 180, 44) : new DOMRect(0, 0, 320, 220);
   });
+  return target;
+};
+
+const createMeasuredTour = () => {
+  const target = createMeasuredTourTarget();
   return { ...createTour(() => target), target };
 };
 
@@ -112,8 +143,8 @@ describe("spotlight onboarding", () => {
       dialog,
       dialog.querySelector(".onboarding-tour-background")!,
       ...dialog.querySelectorAll(".onboarding-tour-scrim"),
-      dialog.querySelector("aside")!,
-      dialog.querySelector("aside p")!
+      dialog.querySelector<HTMLElement>(".onboarding-tour-coach")!,
+      dialog.querySelector(".onboarding-tour-coach p")!
     ];
     for (const surface of surfaces) await fireEvent.click(surface);
     expect(callbacks.onStepChange.mock.calls.map(([index]) => index)).toEqual([0]);
@@ -182,7 +213,7 @@ describe("spotlight onboarding", () => {
     expect(callbacks.onStepChange).toHaveBeenLastCalledWith(1);
   });
 
-  it("blocks Escape and native cancel without dismissing or letting other Escape handlers run", async () => {
+  it("closes on Escape exactly once without letting other Escape handlers run", async () => {
     const { dialog, callbacks } = createTour();
     await waitFor(() => expect(dialog.open).toBe(true));
     const lowerEscape = vi.fn();
@@ -191,11 +222,13 @@ describe("spotlight onboarding", () => {
     dialog.dispatchEvent(escape);
     expect(escape.defaultPrevented).toBe(true);
     expect(lowerEscape).not.toHaveBeenCalled();
+    // A native cancel that still arrives is absorbed by the same close.
     const cancel = new Event("cancel", { cancelable: true });
     dialog.dispatchEvent(cancel);
     expect(cancel.defaultPrevented).toBe(true);
-    expect(dialog.open).toBe(true);
-    expect(callbacks.onClose).not.toHaveBeenCalled();
+    await waitFor(() => expect(callbacks.onClose).toHaveBeenCalledTimes(1));
+    expect(dialog.open).toBe(false);
+    expect(callbacks.onComplete).not.toHaveBeenCalled();
     document.removeEventListener("keydown", lowerEscape);
   });
 
@@ -203,7 +236,7 @@ describe("spotlight onboarding", () => {
     const { dialog, callbacks } = createTour();
     await waitFor(() => expect(dialog.open).toBe(true));
     await fireEvent.click(dialog.querySelector(".onboarding-tour-background-fallback")!);
-    await fireEvent.click(dialog.querySelector("aside p")!);
+    await fireEvent.click(dialog.querySelector(".onboarding-tour-coach p")!);
     await fireEvent.click(dialog);
     expect(callbacks.onStepChange.mock.calls.map(([index]) => index)).toEqual([0]);
     expect(callbacks.onClose).not.toHaveBeenCalled();
@@ -256,7 +289,10 @@ describe("spotlight onboarding", () => {
 
   it("keeps focus on the primary button when Next becomes Finish", async () => {
     const { dialog, controls } = createTour();
-    const close = within(dialog.querySelector("aside")!).getByRole("button", { name: "Close" });
+    const close = within(dialog.querySelector<HTMLElement>(".onboarding-tour-coach")!).getByRole(
+      "button",
+      { name: "Close" }
+    );
     await waitFor(() => expect(document.activeElement).toBe(close));
     const primary = controls.getByRole("button", { name: "Next" });
     primary.focus();
@@ -383,14 +419,14 @@ describe("spotlight onboarding", () => {
     const { dialog } = createTour();
     await waitFor(() => expect(dialog.querySelector(".onboarding-tour-spotlight")).not.toBeNull());
     const spotlight = dialog.querySelector<HTMLElement>(".onboarding-tour-spotlight")!;
-    const coach = dialog.querySelector<HTMLElement>(".onboarding-tour-coach")!;
+    const coach = coachPosition(dialog);
     expect(parseFloat(spotlight.style.left)).toBe(width - 80);
     expect(parseFloat(spotlight.style.top)).toBe(24);
-    expect(parseFloat(coach.style.left)).toBeGreaterThanOrEqual(12);
-    expect(parseFloat(coach.style.left) + parseFloat(coach.style.width)).toBeLessThanOrEqual(
-      width - 12
-    );
-    expect(parseFloat(coach.style.top) + 220).toBeLessThanOrEqual(832);
+    expect(coach.x).toBeGreaterThanOrEqual(12);
+    expect(coach.x + coach.width).toBeLessThanOrEqual(width - 12);
+    expect(coach.y + 220).toBeLessThanOrEqual(832);
+    // The card never covers the highlighted control.
+    expect(coach.y >= 24 + 60 || coach.x + coach.width <= width - 80).toBe(true);
     expect(dialog.querySelectorAll(".onboarding-tour-scrim")).toHaveLength(4);
   });
 
@@ -437,11 +473,21 @@ describe("spotlight onboarding", () => {
     }
   );
 
-  it("uses a closable fallback, never a fabricated highlight, for missing targets", async () => {
+  it("uses a centred, closable card, never a fabricated highlight, for missing targets", async () => {
+    vi.stubGlobal("innerWidth", 1000);
+    vi.stubGlobal("innerHeight", 800);
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(
+      new DOMRect(0, 0, 320, 220)
+    );
     const { dialog, controls } = createTour();
-    await waitFor(() => expect(dialog.open).toBe(true));
+    await waitFor(() =>
+      expect(dialog.querySelector<HTMLElement>(".onboarding-tour-coach")!.style.transform).not.toBe(
+        ""
+      )
+    );
     expect(dialog.querySelector(".onboarding-tour-spotlight")).toBeNull();
-    expect(dialog.querySelector(".onboarding-tour-coach-fallback")).not.toBeNull();
+    expect(dialog.querySelector(".onboarding-tour-background-fallback")).not.toBeNull();
+    expect(coachPosition(dialog)).toEqual({ x: 340, y: 290, width: 320 });
     expect(controls.getAllByRole("button", { name: "Close" })).toHaveLength(1);
   });
 
@@ -640,5 +686,331 @@ describe("spotlight onboarding", () => {
     document.dispatchEvent(event);
 
     expect(event.defaultPrevented).toBe(false);
+  });
+});
+
+const stubMotion = (reduce: boolean) =>
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: reduce && query === "(prefers-reduced-motion: reduce)",
+    media: query
+  }));
+
+const pressKey = (key: string) => {
+  const event = new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true });
+  document.dispatchEvent(event);
+  flushSync();
+  return event;
+};
+
+describe("tour flow controls", () => {
+  afterEach(() => {
+    document.documentElement.removeAttribute("dir");
+  });
+
+  it("offers Skip before the last step and dismisses through it", async () => {
+    const { dialog, controls, callbacks } = createTour(undefined, { skipLabel: "Skip guide" });
+    await waitFor(() => expect(dialog.open).toBe(true));
+    for (let index = 1; index < 6; index += 1) {
+      expect(controls.getByRole("button", { name: "Skip guide" })).toBeTruthy();
+      await fireEvent.click(controls.getByRole("button", { name: "Next" }));
+    }
+    expect(controls.queryByRole("button", { name: "Skip guide" })).toBeNull();
+    await fireEvent.click(controls.getByRole("button", { name: "Previous" }));
+    await fireEvent.click(controls.getByRole("button", { name: "Skip guide" }));
+    await waitFor(() => expect(callbacks.onClose).toHaveBeenCalledTimes(1));
+    expect(callbacks.onComplete).not.toHaveBeenCalled();
+    expect(dialog.open).toBe(false);
+  });
+
+  it("moves with the arrow keys and never past either end", async () => {
+    const { dialog, controls, callbacks } = createTour();
+    await waitFor(() => expect(dialog.open).toBe(true));
+    expect(pressKey("ArrowLeft").defaultPrevented).toBe(true);
+    expect(controls.getByRole("heading").textContent).toBe("home");
+    pressKey("ArrowRight");
+    pressKey("ArrowRight");
+    expect(controls.getByRole("heading").textContent).toBe("settings");
+    pressKey("ArrowLeft");
+    expect(controls.getByRole("heading").textContent).toBe("navigation");
+    for (let index = 0; index < 8; index += 1) pressKey("ArrowRight");
+    expect(controls.getByRole("heading").textContent).toBe("language");
+    expect(callbacks.onComplete).not.toHaveBeenCalled();
+    expect(dialog.open).toBe(true);
+  });
+
+  it("swaps the arrow keys in a right-to-left document", async () => {
+    document.documentElement.setAttribute("dir", "rtl");
+    const { dialog, controls } = createTour();
+    await waitFor(() => expect(dialog.open).toBe(true));
+    pressKey("ArrowLeft");
+    expect(controls.getByRole("heading").textContent).toBe("navigation");
+    pressKey("ArrowRight");
+    expect(controls.getByRole("heading").textContent).toBe("home");
+  });
+
+  it("names the progress with the step numbers and keeps the dots decorative", async () => {
+    const { dialog, controls } = createTour();
+    await waitFor(() => expect(dialog.open).toBe(true));
+    expect(controls.getByText("Step 1 of 6")).toBeTruthy();
+    const dots = dialog.querySelectorAll(".onboarding-tour-dot");
+    expect(dots).toHaveLength(6);
+    expect(dots[0]!.parentElement!.getAttribute("aria-hidden")).toBe("true");
+    await fireEvent.click(controls.getByRole("button", { name: "Next" }));
+    expect(controls.getByText("Step 2 of 6")).toBeTruthy();
+  });
+
+  it("marks the current dot by shape as well as colour", async () => {
+    const { dialog, controls } = createTour();
+    await waitFor(() => expect(dialog.open).toBe(true));
+    const widths = () =>
+      [...dialog.querySelectorAll(".onboarding-tour-dot")].map((dot) =>
+        dot.classList.contains("w-4") ? "pill" : "dot"
+      );
+    expect(widths()).toEqual(["pill", "dot", "dot", "dot", "dot", "dot"]);
+    await fireEvent.click(controls.getByRole("button", { name: "Next" }));
+    expect(widths()).toEqual(["dot", "pill", "dot", "dot", "dot", "dot"]);
+  });
+
+  it("ends on a centred summary whose link completes the tour", async () => {
+    const steps: TourStep[] = [
+      { icon: "mdi:menu", title: "First", description: "One", target: "home" },
+      {
+        icon: "mdi:check",
+        title: "Done here",
+        description: "All set",
+        link: { label: "Go home", href: "/" }
+      }
+    ];
+    const { dialog, controls, callbacks, target } = (() => {
+      const measured = createMeasuredTourTarget();
+      return { ...createTour(() => measured, { steps }), target: measured };
+    })();
+    await waitFor(() => expect(dialog.querySelector(".onboarding-tour-spotlight")).not.toBeNull());
+    expect(controls.queryByRole("link", { name: "Go home" })).toBeNull();
+    await fireEvent.click(controls.getByRole("button", { name: "Next" }));
+    await waitFor(() => expect(dialog.querySelector(".onboarding-tour-spotlight")).toBeNull());
+    expect(dialog.querySelector(".onboarding-tour-background-fallback")).not.toBeNull();
+    const link = controls.getByRole("link", { name: "Go home" });
+    expect(link.getAttribute("href")).toBe("/");
+    link.addEventListener("click", (event) => event.preventDefault());
+    await fireEvent.click(link);
+    await waitFor(() => expect(callbacks.onComplete).toHaveBeenCalledTimes(1));
+    expect(callbacks.onClose).not.toHaveBeenCalled();
+    expect(target.isConnected).toBe(true);
+  });
+
+  it("splits distant targets into separate cutouts and keeps the scrim between them", async () => {
+    vi.stubGlobal("innerWidth", 390);
+    vi.stubGlobal("innerHeight", 800);
+    const top = document.createElement("button");
+    const bottom = document.createElement("nav");
+    document.body.append(top, bottom);
+    const rects = new Map<Element, DOMRect>([
+      [top, new DOMRect(20, 20, 44, 44)],
+      [bottom, new DOMRect(40, 720, 330, 68)]
+    ]);
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (
+      this: HTMLElement
+    ) {
+      return rects.get(this) ?? new DOMRect(0, 0, 320, 220);
+    });
+    const { dialog } = createTour(() => [top, bottom]);
+    await waitFor(() => expect(dialog.querySelector(".onboarding-tour-spotlight")).not.toBeNull());
+    const rings = dialog.querySelectorAll<HTMLElement>(".onboarding-tour-spotlight");
+    expect(rings).toHaveLength(2);
+    expect(rings[1]!.getAttribute("aria-hidden")).toBe("true");
+    expect(rings[1]!.style.top).toBe("712px");
+    const panels = [...dialog.querySelectorAll<HTMLElement>(".onboarding-tour-scrim")];
+    // A full-width band covers the page between the two cutouts.
+    expect(
+      panels.some(
+        (panel) =>
+          panel.style.left === "0px" && panel.style.top === "72px" && panel.style.width === "390px"
+      )
+    ).toBe(true);
+    top.remove();
+    bottom.remove();
+  });
+
+  it("places the card on the inline-end side when the inline-start side has no room", async () => {
+    vi.stubGlobal("innerWidth", 1440);
+    vi.stubGlobal("innerHeight", 900);
+    const rail = document.createElement("nav");
+    document.body.append(rail);
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (
+      this: HTMLElement
+    ) {
+      return this === rail ? new DOMRect(0, 0, 272, 900) : new DOMRect(0, 0, 320, 220);
+    });
+    const { dialog } = createTour(() => rail);
+    await waitFor(() => expect(dialog.querySelector(".onboarding-tour-spotlight")).not.toBeNull());
+    const coach = coachPosition(dialog);
+    expect(coach.x).toBe(280 + 16);
+    expect(coach.y).toBe(12);
+    rail.remove();
+  });
+
+  it("anchors a narrow-screen card above the bottom bar unless that covers the target", async () => {
+    vi.stubGlobal("innerWidth", 390);
+    vi.stubGlobal("innerHeight", 800);
+    const control = document.createElement("button");
+    document.body.append(control);
+    let controlRect = new DOMRect(300, 16, 44, 44);
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (
+      this: HTMLElement
+    ) {
+      return this === control ? controlRect : new DOMRect(0, 0, 320, 220);
+    });
+    // The caller reports the bar covering the bottom 80px.
+    const { dialog, controls } = createTour(() => control, { bottomReserve: () => 80 });
+    await waitFor(() => expect(dialog.querySelector(".onboarding-tour-spotlight")).not.toBeNull());
+    // Above the bar with a 12px gap: 720 - 12 - 220.
+    expect(coachPosition(dialog)).toEqual({ x: 35, y: 488, width: 320 });
+
+    controlRect = new DOMRect(20, 560, 200, 44);
+    await fireEvent.click(controls.getByRole("button", { name: "Next" }));
+    await waitFor(() => expect(coachPosition(dialog).y).toBe(12));
+    control.remove();
+  });
+});
+
+describe("tour motion and focus restoration", () => {
+  it("fades out before closing and restores focus to the fallback afterwards", async () => {
+    stubMotion(false);
+    const fallback = document.createElement("button");
+    document.body.append(fallback);
+    vi.spyOn(fallback, "getClientRects").mockReturnValue([
+      new DOMRect(0, 0, 44, 44)
+    ] as unknown as DOMRectList);
+    const opener = document.createElement("button");
+    document.body.append(opener);
+    opener.focus();
+    const { dialog, controls, callbacks } = createTour(undefined, {
+      fallbackFocus: () => fallback
+    });
+    await waitFor(() => expect(dialog.open).toBe(true));
+    // The opener disappears while the tour is open, as a settings menu item does.
+    opener.remove();
+
+    await fireEvent.click(controls.getByRole("button", { name: "Close" }));
+    expect(dialog.hasAttribute("data-closing")).toBe(true);
+    expect(dialog.open).toBe(true);
+    expect(callbacks.onClose).not.toHaveBeenCalled();
+
+    await waitFor(() => expect(dialog.open).toBe(false));
+    await waitFor(() => expect(callbacks.onClose).toHaveBeenCalledTimes(1));
+    expect(dialog.hasAttribute("data-closing")).toBe(false);
+    await waitFor(() => expect(document.activeElement).toBe(fallback));
+    fallback.remove();
+  });
+
+  it("closes immediately without a fade under reduced motion", async () => {
+    stubMotion(true);
+    const { dialog, controls, callbacks } = createTour();
+    await waitFor(() => expect(dialog.open).toBe(true));
+    await fireEvent.click(controls.getByRole("button", { name: "Close" }));
+    expect(dialog.open).toBe(false);
+    expect(dialog.hasAttribute("data-closing")).toBe(false);
+    await waitFor(() => expect(callbacks.onClose).toHaveBeenCalledTimes(1));
+  });
+
+  it("closes immediately under the site low-motion setting", async () => {
+    stubMotion(false);
+    document.documentElement.setAttribute("data-low-motion", "");
+    const { dialog, controls } = createTour();
+    await waitFor(() => expect(dialog.open).toBe(true));
+    await fireEvent.click(controls.getByRole("button", { name: "Close" }));
+    expect(dialog.open).toBe(false);
+    document.documentElement.removeAttribute("data-low-motion");
+  });
+
+  it("does not move focus to the fallback when the parent closes the tour", async () => {
+    const fallbackFocus = vi.fn(() => null);
+    const { dialog, rerender } = createTour(undefined, { fallbackFocus });
+    await waitFor(() => expect(dialog.open).toBe(true));
+    await rerender({ open: false });
+    await waitFor(() => expect(dialog.open).toBe(false));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(fallbackFocus).not.toHaveBeenCalled();
+  });
+
+  it("still reports a user close once when the parent closes the tour during the fade", async () => {
+    stubMotion(false);
+    const { dialog, controls, callbacks, rerender } = createTour();
+    await waitFor(() => expect(dialog.open).toBe(true));
+    await fireEvent.click(controls.getByRole("button", { name: "Close" }));
+    expect(dialog.hasAttribute("data-closing")).toBe(true);
+    await rerender({ open: false });
+    await waitFor(() => expect(dialog.open).toBe(false));
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    expect(callbacks.onClose).toHaveBeenCalledTimes(1);
+    expect(callbacks.onComplete).not.toHaveBeenCalled();
+  });
+
+  it("does not return focus to an opener inside an inert region", async () => {
+    stubMotion(true);
+    const fallback = document.createElement("button");
+    const region = document.createElement("div");
+    const opener = document.createElement("button");
+    region.append(opener);
+    document.body.append(fallback, region);
+    for (const element of [fallback, opener]) {
+      vi.spyOn(element, "getClientRects").mockReturnValue([
+        new DOMRect(0, 0, 44, 44)
+      ] as unknown as DOMRectList);
+    }
+    opener.focus();
+    const { dialog, controls } = createTour(undefined, { fallbackFocus: () => fallback });
+    await waitFor(() => expect(dialog.open).toBe(true));
+    region.inert = true;
+    region.setAttribute("inert", "");
+    await fireEvent.click(controls.getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(document.activeElement).toBe(fallback));
+    fallback.remove();
+    region.remove();
+  });
+});
+
+describe("tour step preparation", () => {
+  it("measures the step and keeps working when its preparation rejects", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const target = createMeasuredTourTarget();
+    const onStepChange = vi.fn(() => Promise.reject(new Error("menu failed")));
+    const { dialog, controls } = createTour(() => target, { onStepChange });
+    await waitFor(() => expect(dialog.querySelector(".onboarding-tour-spotlight")).not.toBeNull());
+    expect(error).toHaveBeenCalledWith(expect.objectContaining({ message: "menu failed" }));
+    const spotlight = dialog.querySelector<HTMLButtonElement>(".onboarding-tour-spotlight")!;
+    expect(spotlight.disabled).toBe(false);
+    await fireEvent.click(controls.getByRole("button", { name: "Next" }));
+    await waitFor(() => expect(controls.getByRole("heading").textContent).toBe("navigation"));
+    expect(onStepChange).toHaveBeenLastCalledWith(1);
+    await waitFor(() =>
+      expect(dialog.querySelector<HTMLButtonElement>(".onboarding-tour-spotlight")!.disabled).toBe(
+        false
+      )
+    );
+  });
+
+  it("keeps the highlight usable while a resize re-measures the same step", async () => {
+    const { dialog, callbacks } = createMeasuredTour();
+    await waitFor(() => expect(dialog.querySelector(".onboarding-tour-spotlight")).not.toBeNull());
+    await waitFor(() =>
+      expect(dialog.querySelector<HTMLButtonElement>(".onboarding-tour-spotlight")!.disabled).toBe(
+        false
+      )
+    );
+    const calls = callbacks.onStepChange.mock.calls.length;
+    window.dispatchEvent(new Event("resize"));
+    window.dispatchEvent(new Event("resize"));
+    window.dispatchEvent(new Event("resize"));
+    flushSync();
+    expect(dialog.querySelector<HTMLButtonElement>(".onboarding-tour-spotlight")!.disabled).toBe(
+      false
+    );
+    // Several resize events in one frame prepare the step once.
+    await waitFor(() => expect(callbacks.onStepChange).toHaveBeenCalledTimes(calls + 1));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(callbacks.onStepChange).toHaveBeenCalledTimes(calls + 1);
+    expect(callbacks.onStepChange).toHaveBeenLastCalledWith(0);
   });
 });
