@@ -4,6 +4,8 @@
   import { toTimestampMs } from "#lib/time/date-time.js";
   import AssetImage from "#lib/components/shared/AssetImage.svelte";
   import type { SupportedRegion } from "#lib/domain/regions.js";
+  import { formatShortDate } from "#lib/domain/home-latest.js";
+  import { getMusicDifficultyClass, sortByMusicDifficulty } from "#lib/domain/music-difficulty.js";
 
   type MusicListItem = {
     id: string;
@@ -21,23 +23,25 @@
     region,
     item,
     viewMode,
+    uiLocale,
     idLabel,
     jacketAltSuffix,
-    creatorLabel,
     spoilerContentLabel,
     getCategoryLabel,
-    getTagLabel
+    getTagLabel,
+    getDifficultyLabel
   }: {
     href: string;
     region: SupportedRegion;
     item: MusicListItem;
     viewMode: "grid" | "agenda";
+    uiLocale: string;
     idLabel: string;
     jacketAltSuffix: string;
-    creatorLabel: string;
     spoilerContentLabel: string;
     getCategoryLabel: (value: string) => string;
     getTagLabel: (value: string) => string;
+    getDifficultyLabel: (value: string) => string;
   } = $props();
 
   const contentDisplaySettings = getContentDisplaySettings();
@@ -106,28 +110,12 @@
     revealSpoiler();
   };
 
-  const difficultyOrder = ["easy", "normal", "hard", "expert", "master", "append"];
-  const difficultyClassByType: Record<string, string> = {
-    easy: "music-difficulty-easy",
-    normal: "music-difficulty-normal",
-    hard: "music-difficulty-hard",
-    expert: "music-difficulty-expert",
-    master: "music-difficulty-master",
-    append: "music-difficulty-append"
-  };
-
-  const getDifficultyClass = (difficulty: string): string =>
-    difficultyClassByType[difficulty] ?? "bg-base-300 text-base-content";
-
-  const sortedDifficultyLevels = $derived.by(() =>
-    [...item.difficultyLevels].sort((left, right) => {
-      const leftIndex = difficultyOrder.indexOf(left.difficulty);
-      const rightIndex = difficultyOrder.indexOf(right.difficulty);
-      return (
-        (leftIndex === -1 ? difficultyOrder.length : leftIndex) -
-        (rightIndex === -1 ? difficultyOrder.length : rightIndex)
-      );
-    })
+  const sortedDifficultyLevels = $derived(sortByMusicDifficulty(item.difficultyLevels));
+  // `#id · release date`, like the other catalogue cards' meta line.
+  const metaLine = $derived(
+    [`${idLabel}${item.id}`, formatShortDate(item.publishedAt, uiLocale)]
+      .filter(Boolean)
+      .join(" · ")
   );
 </script>
 
@@ -145,14 +133,16 @@
   </div>
 {/snippet}
 
-{#snippet musicTagBadges(sizeClass: string)}
-  {#if item.tags.length > 0}
-    <div class="flex flex-wrap gap-1">
-      {#each item.tags as tag (`music-tag:${tag}`)}
+{#snippet difficultyPills()}
+  {#if sortedDifficultyLevels.length > 0}
+    <div class="flex flex-wrap gap-1" data-testid="music-list-levels">
+      {#each sortedDifficultyLevels as difficultyLevel (difficultyLevel.difficulty)}
+        <!-- The title names the difficulty, so the level does not rely on its colour alone. -->
         <span
-          class={`badge border-base-content/25 bg-base-100/80 font-semibold text-base-content ${sizeClass}`}
+          title={`${getDifficultyLabel(difficultyLevel.difficulty)} ${difficultyLevel.level}`}
+          class={`music-difficulty-badge badge badge-sm h-5 min-w-6 rounded-md border-0 px-1 text-xs font-extrabold tabular-nums ${getMusicDifficultyClass(difficultyLevel.difficulty)}`}
         >
-          {getTagLabel(tag)}
+          {difficultyLevel.level}
         </span>
       {/each}
     </div>
@@ -180,53 +170,47 @@
             src={getMusicJacketAssetURL(item.assetBundleName, region)}
             alt={`${item.title} ${jacketAltSuffix}`}
             imageClass="h-full w-full object-cover"
-            buttonClass="block aspect-square w-full overflow-hidden rounded-xl"
+            buttonClass="block aspect-square w-full overflow-hidden rounded-xl bg-(--archive-surface-sunken)"
             loadMode="visible"
           />
         {:else}
-          <div class="aspect-square rounded-xl bg-base-200"></div>
+          <div class="aspect-square rounded-xl bg-(--archive-surface-sunken)"></div>
         {/if}
-        <div class="flex min-w-0 flex-col justify-center gap-2">
+        <div class="flex min-w-0 flex-col justify-center gap-1.5">
           {#if isSpoilerPlaceholderVisible()}
-            <div class="h-5 w-16 rounded-full bg-base-200/60"></div>
             <div class="h-11 rounded-lg bg-base-200/60"></div>
             <div class="h-4 rounded bg-base-200/60"></div>
+            <div class="h-5 w-24 rounded-full bg-base-200/60"></div>
           {:else}
-            <span
-              class="badge badge-sm border-base-content/25 bg-base-100/80 font-semibold text-base-content"
-            >
-              {idLabel}{item.id}
-            </span>
-            {@render musicTagBadges("badge-sm")}
-            <h2 class="line-clamp-2 font-semibold leading-snug">{item.title}</h2>
+            <h2 class="line-clamp-2 font-bold leading-snug text-(--archive-text-strong)">
+              {item.title}
+            </h2>
             {#if item.composer}
-              <p class="truncate text-sm opacity-70">{creatorLabel}: {item.composer}</p>
+              <p class="truncate text-sm text-(--archive-text-muted)">{item.composer}</p>
             {/if}
-            {#if sortedDifficultyLevels.length > 0}
+            <p class="truncate text-xs text-(--archive-text-muted) tabular-nums">{metaLine}</p>
+            {@render difficultyPills()}
+            {#if item.tags.length > 0 || item.categories.length > 0}
               <div class="flex flex-wrap gap-1">
-                {#each sortedDifficultyLevels as difficultyLevel (`agenda-difficulty:${difficultyLevel.difficulty}`)}
+                {#each item.tags as tag (`music-tag:${tag}`)}
+                  <span class="badge badge-sm badge-soft badge-primary font-semibold">
+                    {getTagLabel(tag)}
+                  </span>
+                {/each}
+                {#each item.categories as category (`music-category:${category}`)}
                   <span
-                    class={`music-difficulty-badge badge badge-sm h-5 min-w-5 border-0 px-1.5 text-xs font-bold ${getDifficultyClass(difficultyLevel.difficulty)}`}
+                    class="badge badge-sm border-base-content/25 bg-base-100/80 font-semibold text-base-content"
                   >
-                    {difficultyLevel.level}
+                    {getCategoryLabel(category)}
                   </span>
                 {/each}
               </div>
             {/if}
-            <div class="flex flex-wrap gap-1">
-              {#each item.categories as category (category)}
-                <span
-                  class="badge badge-sm border-base-content/25 bg-base-100/80 font-semibold text-base-content"
-                >
-                  {getCategoryLabel(category)}
-                </span>
-              {/each}
-            </div>
           {/if}
         </div>
       </div>
     {:else}
-      <div class="relative aspect-square overflow-hidden">
+      <div class="relative aspect-square overflow-hidden bg-(--archive-surface-sunken)">
         {#if isSpoilerPlaceholderVisible()}
           <div class="size-full bg-base-200/60"></div>
         {:else if item.assetBundleName}
@@ -237,52 +221,20 @@
             buttonClass="block h-full w-full overflow-hidden"
             loadMode="visible"
           />
-        {:else}
-          <div class="size-full bg-base-200"></div>
         {/if}
       </div>
       {#if !isSpoilerPlaceholderVisible()}
-        <div class="flex flex-wrap items-center gap-1.5 px-3 pt-3 sm:px-4 sm:pt-4">
-          <span class="badge border-base-content/25 bg-base-100/80 font-semibold text-base-content">
-            {idLabel}{item.id}
-          </span>
-          {#each item.categories as category (category)}
-            <span
-              class="badge border-base-content/25 bg-base-100/80 font-semibold text-base-content"
-            >
-              {getCategoryLabel(category)}
-            </span>
-          {/each}
-        </div>
-      {/if}
-      {#if !isSpoilerPlaceholderVisible()}
-        <div class="card-body gap-2 p-3 sm:p-4">
-          {@render musicTagBadges("badge-xs")}
-          <h2 class="line-clamp-2 text-sm/snug font-semibold">{item.title}</h2>
+        <div class="flex min-w-0 flex-col gap-1 p-2.5 sm:p-3">
+          <h2 class="truncate text-sm/snug font-bold text-(--archive-text-strong)">
+            {item.title}
+          </h2>
           {#if item.composer}
-            <p class="truncate text-xs opacity-70">{item.composer}</p>
+            <p class="truncate text-xs text-(--archive-text-muted)">{item.composer}</p>
           {/if}
-          {#if sortedDifficultyLevels.length > 0}
-            <div class="flex flex-wrap gap-1">
-              {#each sortedDifficultyLevels as difficultyLevel (`grid-difficulty:${difficultyLevel.difficulty}`)}
-                <span
-                  class={`music-difficulty-badge badge badge-sm h-5 min-w-5 border-0 px-1.5 text-xs font-bold ${getDifficultyClass(difficultyLevel.difficulty)}`}
-                >
-                  {difficultyLevel.level}
-                </span>
-              {/each}
-            </div>
-          {/if}
+          <p class="truncate text-xs text-(--archive-text-muted) tabular-nums">{metaLine}</p>
+          <div class="mt-1">{@render difficultyPills()}</div>
         </div>
       {/if}
     {/if}
   </article>
-  <div></div>
-  <div></div>
-  <div></div>
-  <div></div>
-  <div></div>
-  <div></div>
-  <div></div>
-  <div></div>
 </a>

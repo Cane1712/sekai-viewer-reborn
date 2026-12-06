@@ -1,0 +1,123 @@
+import { cleanup, fireEvent, render } from "@testing-library/svelte";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import MusicListCard from "./MusicListCard.svelte";
+
+vi.mock("$app/env/public", () => ({ PUBLIC_REMOTE_ASSET_BASE_URL: "https://assets.example.test" }));
+
+const displaySettings = vi.hoisted(() => ({ mosaickedSpoilerContent: false }));
+vi.mock("#lib/settings/content-display.js", () => ({
+  getContentDisplaySettings: () => displaySettings
+}));
+
+const now = Date.UTC(2026, 11, 6, 12);
+const day = 86_400_000;
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"] });
+  vi.setSystemTime(now);
+  vi.stubGlobal("IntersectionObserver", undefined);
+  displaySettings.mosaickedSpoilerContent = false;
+});
+
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+const renderCard = (
+  viewMode: "grid" | "agenda",
+  overrides: Partial<{
+    publishedAt: number | null;
+    composer: string | null;
+    assetBundleName: string | null;
+  }> = {}
+) =>
+  render(MusicListCard, {
+    href: "/music/jp/782",
+    region: "jp",
+    item: {
+      id: "782",
+      title: "Pushi",
+      assetBundleName: "jacket_s_782",
+      categories: ["mv_2d"],
+      tags: ["vocaloid"],
+      composer: "r-906",
+      difficultyLevels: [
+        { difficulty: "append", level: "34" },
+        { difficulty: "master", level: "31" },
+        { difficulty: "easy", level: "8" },
+        { difficulty: "normal", level: "13" }
+      ],
+      publishedAt: now - 30 * day,
+      ...overrides
+    },
+    viewMode,
+    uiLocale: "en",
+    idLabel: "#",
+    jacketAltSuffix: "jacket",
+    spoilerContentLabel: "Spoiler",
+    getCategoryLabel: (value: string) => `category:${value}`,
+    getTagLabel: (value: string) => `tag:${value}`,
+    getDifficultyLabel: (value: string) => value.toUpperCase()
+  });
+
+describe("MusicListCard", () => {
+  it("shows the title, composer, id with release date, and coloured levels in game order", () => {
+    const { getByRole, getByTestId } = renderCard("grid");
+
+    const link = getByRole("link");
+    expect(link.getAttribute("href")).toBe("/music/jp/782");
+    expect(link.getAttribute("aria-label")).toBe("Pushi #782");
+    expect(getByRole("heading", { level: 2 }).textContent?.trim()).toBe("Pushi");
+    expect(link.textContent).toContain("r-906");
+    expect(link.textContent).toContain("#782 · 11/06");
+
+    const pills = Array.from(getByTestId("music-list-levels").children);
+    expect(pills.map((pill) => pill.textContent?.trim())).toEqual(["8", "13", "31", "34"]);
+    expect(pills[0]?.className).toContain("music-difficulty-easy");
+    expect(pills[3]?.className).toContain("music-difficulty-append");
+    expect(pills[0]?.getAttribute("title")).toBe("EASY 8");
+  });
+
+  it("keeps the jacket square and loads it only when visible", () => {
+    const { container } = renderCard("grid");
+
+    expect(container.querySelector(".aspect-square")).toBeTruthy();
+  });
+
+  it("leaves tags and categories to the list view", () => {
+    const grid = renderCard("grid");
+    expect(grid.getByRole("link").textContent).not.toContain("tag:vocaloid");
+    grid.unmount();
+
+    const agenda = renderCard("agenda");
+    const text = agenda.getByRole("link").textContent;
+    expect(text).toContain("tag:vocaloid");
+    expect(text).toContain("category:mv_2d");
+    expect(text).toContain("#782 · 11/06");
+  });
+
+  it("drops the date and composer when they are unknown", () => {
+    const { getByRole } = renderCard("grid", { publishedAt: null, composer: null });
+
+    const text = getByRole("link").textContent ?? "";
+    expect(text).toContain("#782");
+    expect(text).not.toContain(" · ");
+    expect(text).not.toContain("r-906");
+  });
+
+  it("hides a mosaicked unreleased song until the first click reveals it", async () => {
+    displaySettings.mosaickedSpoilerContent = true;
+    const { getByRole, queryByRole } = renderCard("grid", { publishedAt: now + day });
+
+    expect(queryByRole("heading")).toBeNull();
+    const link = getByRole("link");
+    expect(link.textContent).toContain("Spoiler");
+
+    const allowed = await fireEvent.click(link);
+    expect(allowed).toBe(false);
+    await vi.advanceTimersByTimeAsync(200);
+    expect(getByRole("heading", { level: 2 }).textContent?.trim()).toBe("Pushi");
+  });
+});

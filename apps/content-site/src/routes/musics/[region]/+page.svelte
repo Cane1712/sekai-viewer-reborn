@@ -153,7 +153,6 @@
   let listSortByReleaseAt = $state(getInitialI18nText("listSortByReleaseAt"));
   let listViewGrid = $state(getInitialI18nText("listViewGrid"));
   let listViewAgenda = $state(getInitialI18nText("listViewAgenda"));
-  let musicListCreatorLabel = $state(getInitialI18nText("musicDetailComposerLabel"));
   let musicJacketAltSuffix = $state(getInitialI18nText("musicJacketAltSuffix"));
   let spoilerContentLabel = $state(getInitialI18nText("spoilerContent"));
   const gameCharacterValues = Array.from({ length: 26 }, (_, index) => String(index + 1));
@@ -205,6 +204,11 @@
 
   const getCategoryLabel = (category: string): string =>
     createI18nTranslator(data.uiLocale, currentMessages)(`musicListCategory.${category}`, category);
+  const getDifficultyLabel = (difficulty: string): string =>
+    createI18nTranslator(data.uiLocale, currentMessages)(
+      `musicDifficulty.${difficulty}`,
+      difficulty
+    );
   const formatOptionLabel = (value: string): string =>
     value
       .replaceAll("_", " ")
@@ -626,7 +630,6 @@
     listSortByReleaseAt = translate("listSortByReleaseAt");
     listViewGrid = translate("listViewGrid");
     listViewAgenda = translate("listViewAgenda");
-    musicListCreatorLabel = translate("musicDetailComposerLabel");
     musicJacketAltSuffix = translate("musicJacketAltSuffix");
     spoilerContentLabel = translate("spoilerContent");
   };
@@ -1002,10 +1005,13 @@
       class="archive-results-field grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6"
     >
       {#each Array.from({ length: 12 }, (_, index) => index) as index (index)}
-        <div class="archive-card-skeleton rounded-2xl border p-4" aria-hidden="true">
-          <div class="skeleton aspect-square w-full rounded-xl"></div>
-          <div class="mt-3 skeleton h-4 w-3/4 rounded"></div>
-          <div class="mt-2 skeleton h-3 w-1/2 rounded"></div>
+        <div class="archive-card-skeleton overflow-hidden rounded-2xl border" aria-hidden="true">
+          <div class="skeleton aspect-square w-full rounded-none"></div>
+          <div class="flex flex-col gap-2 p-2.5 sm:p-3">
+            <div class="skeleton h-4 w-3/4 rounded"></div>
+            <div class="skeleton h-3 w-1/2 rounded"></div>
+            <div class="skeleton h-5 w-4/5 rounded-md"></div>
+          </div>
         </div>
       {/each}
     </div>
@@ -1027,12 +1033,13 @@
           region={data.region}
           {item}
           {viewMode}
+          uiLocale={data.uiLocale}
           {idLabel}
           jacketAltSuffix={musicJacketAltSuffix}
-          creatorLabel={musicListCreatorLabel}
           {spoilerContentLabel}
           {getCategoryLabel}
           getTagLabel={getMusicTagLabel}
+          {getDifficultyLabel}
         />
       {/each}
     </div>

@@ -11,7 +11,7 @@
   import MusicDetailInfoCard from "#lib/components/music/MusicDetailInfoCard.svelte";
   import MusicDifficultyCard from "#lib/components/music/MusicDifficultyCard.svelte";
   import MusicPlaybackCard from "#lib/components/music/MusicPlaybackCard.svelte";
-  import MusicJacketHero from "#lib/components/music/MusicJacketHero.svelte";
+  import MusicDetailHero from "#lib/components/music/MusicDetailHero.svelte";
   import { createI18nTranslator, resolveStreamingMessages } from "#lib/i18n/runtime.js";
   import { formatUnitFallbackLabel, unitCodeByMusicTag } from "#lib/domain/unit-profile.js";
   import { getMusicAssetServer, getMusicJacketAssetURL } from "#lib/assets/index.js";
@@ -39,12 +39,9 @@
   const getInitialI18nText = (key: string): string =>
     createI18nTranslator(data.uiLocale, getInitialMessages())(key);
 
-  let displayLocale = $state<string>("");
-
   let homeLabel = $state(getInitialI18nText("home"));
   let musicListTitle = $state(getInitialI18nText("navigation.songs"));
   let idLabel = $state(getInitialI18nText("idLabel"));
-  let nameLabel = $state(getInitialI18nText("nameLabel"));
   let musicTitlePrefix = $state(getInitialI18nText("pageTitle.musicPrefix"));
   let musicDetailInfoTitle = $state(getInitialI18nText("musicDetailInfoTitle"));
   let internalResourceCodeLabel = $state(getInitialI18nText("internalResourceCodeLabel"));
@@ -54,15 +51,16 @@
   let difficultyLabel = $state(getInitialI18nText("musicDetailDifficultyLabel"));
   let levelLabel = $state(getInitialI18nText("levelLabel"));
   let noteCountLabel = $state(getInitialI18nText("musicDetailNoteCountLabel"));
-  let categoryLabel = $state(getInitialI18nText("musicDetailCategoryLabel"));
-  let tagLabel = $state(getInitialI18nText("musicDetailTagLabel"));
   let publishedAtLabel = $state(getInitialI18nText("musicDetailPublishedAtLabel"));
+  let fillerSecLabel = $state(getInitialI18nText("musicDetailFillerSecLabel"));
   let vocalLabel = $state(getInitialI18nText("musicDetailVocalLabel"));
   let vocalTypeLabel = $state(getInitialI18nText("typeLabel"));
   let vocalCharacterLabel = $state(getInitialI18nText("musicDetailVocalCharacterLabel"));
   let noVocals = $state(getInitialI18nText("musicDetailNoVocals"));
   let noDifficulties = $state(getInitialI18nText("musicDetailNoDifficulties"));
   let chartPreviewLabel = $state(getInitialI18nText("musicDetailChartPreviewLabel"));
+  let chartPreviewLinkLabel = $state(getInitialI18nText("musicDetailChartPreviewLinkLabel"));
+  let opensInNewWindowLabel = $state(getInitialI18nText("notification.opensInNewWindow"));
   let jacketAltSuffix = $state(getInitialI18nText("musicJacketAltSuffix"));
   let imageUnavailableLabel = $state(getInitialI18nText("imageUnavailable"));
   let closeLabel = $state(getInitialI18nText("closeLabel"));
@@ -102,7 +100,6 @@
   });
 
   $effect(() => {
-    displayLocale = data.uiLocale;
     const translate = createI18nTranslator(data.uiLocale, currentMessages);
     applyTranslations(translate);
   });
@@ -121,7 +118,6 @@
     homeLabel = translate("home");
     musicListTitle = translate("navigation.songs");
     idLabel = translate("idLabel");
-    nameLabel = translate("nameLabel");
     musicTitlePrefix = translate("pageTitle.musicPrefix");
     musicDetailInfoTitle = translate("musicDetailInfoTitle");
     internalResourceCodeLabel = translate("internalResourceCodeLabel");
@@ -131,15 +127,16 @@
     difficultyLabel = translate("musicDetailDifficultyLabel");
     levelLabel = translate("levelLabel");
     noteCountLabel = translate("musicDetailNoteCountLabel");
-    categoryLabel = translate("musicDetailCategoryLabel");
-    tagLabel = translate("musicDetailTagLabel");
     publishedAtLabel = translate("musicDetailPublishedAtLabel");
+    fillerSecLabel = translate("musicDetailFillerSecLabel");
     vocalLabel = translate("musicDetailVocalLabel");
     vocalTypeLabel = translate("typeLabel");
     vocalCharacterLabel = translate("musicDetailVocalCharacterLabel");
     noVocals = translate("musicDetailNoVocals");
     noDifficulties = translate("musicDetailNoDifficulties");
     chartPreviewLabel = translate("musicDetailChartPreviewLabel");
+    chartPreviewLinkLabel = translate("musicDetailChartPreviewLinkLabel");
+    opensInNewWindowLabel = translate("notification.opensInNewWindow");
     jacketAltSuffix = translate("musicJacketAltSuffix");
     imageUnavailableLabel = translate("imageUnavailable");
     closeLabel = translate("closeLabel");
@@ -304,105 +301,104 @@
     {#if payload.music}
       {@const music = payload.music}
       {#await data.availableRegions then availableRegions}
+        <MusicDetailHero
+          {music}
+          region={data.region}
+          {availableRegions}
+          displayLocale={data.uiLocale}
+          labels={{
+            id: idLabel,
+            composer: composerLabel,
+            arranger: arrangerLabel,
+            lyricist: lyricistLabel,
+            publishedAt: publishedAtLabel,
+            jacketAltSuffix,
+            imageUnavailable: imageUnavailableLabel,
+            close: closeLabel
+          }}
+          {getCategoryLabel}
+          {getTagLabel}
+        />
+        <MusicPlaybackCard
+          {music}
+          audioLabel={musicPlaybackAudioLabel}
+          lockedVocalLabel={musicPlaybackVocalLocked}
+          musicVideoLabel={musicMvTitle}
+          pauseToken={localPauseToken}
+          onPlayback={() => {
+            videoLinksUnloadToken += 1;
+          }}
+          region={data.region}
+          {availableRegions}
+          musicId={data.musicId}
+          title={music.title}
+          jacketUrl={music.assetBundleName
+            ? getMusicJacketAssetURL(
+                music.assetBundleName,
+                getMusicAssetServer(data.region, availableRegions)
+              )
+            : undefined}
+          artist={music.composer ?? undefined}
+          {vocalLabel}
+          {vocalTypeLabel}
+          {vocalCharacterLabel}
+          noVocalsLabel={noVocals}
+          shortPreviewLabel={musicPreviewShortLabel}
+          longPreviewLabel={musicPreviewLongLabel}
+          noPreviewAvailableLabel={musicPreviewNoPreviewAvailable}
+          downloadProgressMessages={audioDownloadProgressMessages}
+          playLabel={musicPreviewPlayLabel}
+          pauseLabel={musicPreviewPauseLabel}
+          downloadLabel={audioDownloadLabel}
+          downloadCloseLabel={audioDownloadCloseLabel}
+          volumeLabel={audioVolumeLabel}
+          seekLabel={audioSeekLabel}
+          unavailableLabel={audioUnavailableLabel}
+          errorLabel={audioLoadFailedLabel}
+          variantLabel={musicMvVariantLabel}
+          originalLabel={musicMvOriginalLabel}
+          mv2dLabel={musicMv2dLabel}
+          duplicateLabel={musicMvDuplicateLabel}
+          loadingLabel={musicMvLoadingLabel}
+          retryLabel={musicMvRetryLabel}
+          noVideoLabel={musicMvNoVideoLabel}
+          unsupportedLabel={musicMvUnsupportedLabel}
+          audioUnavailableLabel={musicMvAudioUnavailableLabel}
+        />
         <div
-          class="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,min(33%,400px))_minmax(0,1fr)] lg:items-start"
+          class="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:items-start"
         >
-          <div class="flex flex-col gap-4">
-            <MusicJacketHero
-              {music}
-              region={data.region}
-              {availableRegions}
-              {jacketAltSuffix}
-              {imageUnavailableLabel}
-              {closeLabel}
-            />
-            <MusicDetailInfoCard
-              {music}
-              {displayLocale}
-              region={data.region}
-              title={musicDetailInfoTitle}
-              {idLabel}
-              {internalResourceCodeLabel}
-              {nameLabel}
-              {composerLabel}
-              {arrangerLabel}
-              {lyricistLabel}
-              {categoryLabel}
-              {tagLabel}
-              {publishedAtLabel}
-              {getCategoryLabel}
-              {getTagLabel}
-              videoLinks={{
-                originals: music.musicOriginals ?? [],
-                songKey: `${data.region}:${data.musicId}`,
-                songTitle: music.title,
-                ...videoLinksText,
-                closeLabel,
-                unloadToken: videoLinksUnloadToken,
-                onEmbedOpen: () => {
-                  localPauseToken += 1;
-                }
-              }}
-            />
-          </div>
-          <div class="flex flex-col gap-4">
-            <MusicPlaybackCard
-              {music}
-              audioLabel={musicPlaybackAudioLabel}
-              lockedVocalLabel={musicPlaybackVocalLocked}
-              musicVideoLabel={musicMvTitle}
-              pauseToken={localPauseToken}
-              onPlayback={() => {
-                videoLinksUnloadToken += 1;
-              }}
-              region={data.region}
-              {availableRegions}
-              musicId={data.musicId}
-              title={music.title}
-              jacketUrl={music.assetBundleName
-                ? getMusicJacketAssetURL(
-                    music.assetBundleName,
-                    getMusicAssetServer(data.region, availableRegions)
-                  )
-                : undefined}
-              artist={music.composer ?? undefined}
-              {vocalLabel}
-              {vocalTypeLabel}
-              {vocalCharacterLabel}
-              noVocalsLabel={noVocals}
-              shortPreviewLabel={musicPreviewShortLabel}
-              longPreviewLabel={musicPreviewLongLabel}
-              noPreviewAvailableLabel={musicPreviewNoPreviewAvailable}
-              downloadProgressMessages={audioDownloadProgressMessages}
-              playLabel={musicPreviewPlayLabel}
-              pauseLabel={musicPreviewPauseLabel}
-              downloadLabel={audioDownloadLabel}
-              downloadCloseLabel={audioDownloadCloseLabel}
-              volumeLabel={audioVolumeLabel}
-              seekLabel={audioSeekLabel}
-              unavailableLabel={audioUnavailableLabel}
-              errorLabel={audioLoadFailedLabel}
-              variantLabel={musicMvVariantLabel}
-              originalLabel={musicMvOriginalLabel}
-              mv2dLabel={musicMv2dLabel}
-              duplicateLabel={musicMvDuplicateLabel}
-              loadingLabel={musicMvLoadingLabel}
-              retryLabel={musicMvRetryLabel}
-              noVideoLabel={musicMvNoVideoLabel}
-              unsupportedLabel={musicMvUnsupportedLabel}
-              audioUnavailableLabel={musicMvAudioUnavailableLabel}
-            />
-            <MusicDifficultyCard
-              {music}
-              region={data.region}
-              {difficultyLabel}
-              {levelLabel}
-              {noteCountLabel}
-              {chartPreviewLabel}
-              {noDifficulties}
-              {getDifficultyLabel}
-            />
-          </div>
+          <MusicDifficultyCard
+            {music}
+            region={data.region}
+            displayLocale={data.uiLocale}
+            {difficultyLabel}
+            {levelLabel}
+            {noteCountLabel}
+            {chartPreviewLabel}
+            {chartPreviewLinkLabel}
+            {opensInNewWindowLabel}
+            {noDifficulties}
+            {getDifficultyLabel}
+          />
+          <MusicDetailInfoCard
+            {music}
+            displayLocale={data.uiLocale}
+            title={musicDetailInfoTitle}
+            {internalResourceCodeLabel}
+            {fillerSecLabel}
+            videoLinks={{
+              originals: music.musicOriginals ?? [],
+              songKey: `${data.region}:${data.musicId}`,
+              songTitle: music.title,
+              ...videoLinksText,
+              closeLabel,
+              unloadToken: videoLinksUnloadToken,
+              onEmbedOpen: () => {
+                localPauseToken += 1;
+              }
+            }}
+          />
         </div>
       {/await}
     {:else if !payload.error}

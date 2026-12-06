@@ -277,6 +277,7 @@
   "updates.release.0.5.0.change.latest": "Shortcuts into the database sit right under the event, followed by new cards with their artwork, new songs, and new gachas.",
   "updates.release.0.5.0.change.layout": "The latest five news items sit beside the game versions, the region switch sits at the top of the page, and the update notice is a slim strip.",
   "updates.release.0.5.0.change.quickNav": "The bottom navigation bar on phones is slimmer, sits closer to the screen edge, and shows every section without scrolling.",
+  "updates.release.0.5.0.change.songs": "Song tiles are more compact with each difficulty level in its colour, and each song page opens with its jacket, title, and credits above the player, with the difficulties beside the song info.",
   "updates.release.0.5.0.summary": "A redesigned home page that puts the current event first, a slimmer navigation bar on phones, and a shorter getting-started tour.",
   "updates.release.0.5.0.title": "New home page, navigation bar, and tour",
   "updates.title": "Update log",

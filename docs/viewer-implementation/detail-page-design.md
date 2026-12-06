@@ -81,8 +81,9 @@ markup.
 
 The shared component mirrors the final responsive column structure and varies the
 media ratio, tab rail, metadata-row count, and right-column content density by
-detail type. Music keeps its square jacket and switches to two columns at `lg`;
-the other details use the standard `md` two-column breakpoint. This reserves a
+detail type. Gacha, event, and music open with a hero, and music follows it with
+the full-width player and two columns from `lg`; the other details use the
+standard `md` two-column breakpoint. This reserves a
 closer approximation of the loaded page height and reduces layout movement.
 
 Skeletons remain decorative (`aria-hidden="true"`); the surrounding streamed

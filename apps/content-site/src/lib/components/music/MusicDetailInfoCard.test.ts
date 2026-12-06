@@ -25,19 +25,9 @@ const props = {
     musicOriginals: originals
   },
   displayLocale: "en-US",
-  region: "jp",
   title: "Song Info",
-  idLabel: "ID: ",
   internalResourceCodeLabel: "Resource code",
-  nameLabel: "Name",
-  composerLabel: "Composer",
-  arrangerLabel: "Arranger",
-  lyricistLabel: "Lyricist",
-  categoryLabel: "MV Type",
-  tagLabel: "Tags",
-  publishedAtLabel: "Release date",
-  getCategoryLabel: (value: string) => value,
-  getTagLabel: (value: string) => value,
+  fillerSecLabel: "Audio lead-in",
   videoLinks: {
     originals,
     songKey: "jp:8",
@@ -69,7 +59,7 @@ describe("MusicDetailInfoCard video links", () => {
     expect(entry.querySelectorAll("dd")).toHaveLength(1);
     expect(entry.querySelector("dd a")).toBeTruthy();
     expect(entry.querySelector("dd button")).toBeTruthy();
-    expect(container.querySelectorAll(".content-card-inset")).toHaveLength(3);
+    expect(container.querySelectorAll(".content-card-inset")).toHaveLength(2);
     expect(screen.queryByText(/connects to/i)).toBeNull();
     expect(screen.getByRole("link", { name: /Open video source/ }).getAttribute("href")).toBe(
       "https://www.youtube.com/watch?v=EgOWe9ByNaE"
@@ -118,8 +108,8 @@ describe("MusicDetailInfoCard video links", () => {
     expect(screen.queryByText("Video links")).toBeNull();
   });
 
-  it("keeps video links alongside all song metadata", () => {
-    render(MusicDetailInfoCard, {
+  it("keeps only the facts the page hero does not show", () => {
+    const { container } = render(MusicDetailInfoCard, {
       ...props,
       music: {
         ...props.music,
@@ -128,27 +118,27 @@ describe("MusicDetailInfoCard video links", () => {
         lyricist: "Lyricist name",
         assetBundleName: "0008",
         publishedAt: 1700000000000,
+        fillerSec: 9,
         categories: ["mv_2d"],
         tags: ["light_music_club", "other"]
       }
     });
-    for (const label of [
-      "Name",
-      "Composer",
-      "Arranger",
-      "Lyricist",
-      "MV Type",
-      "Tags",
-      "Release date",
-      "Resource code",
-      "Video links"
-    ]) {
-      expect(screen.getByText(label).tagName).toBe("DT");
+    expect(screen.getByRole("heading", { level: 2, name: "Song Info" })).toBeTruthy();
+    expect(
+      Array.from(container.querySelectorAll("dt")).map((term) => term.textContent?.trim())
+    ).toEqual(["Audio lead-in", "Video links", "Resource code"]);
+    for (const heroValue of ["Song", "Composer name", "Arranger name", "Lyricist name", "mv_2d"]) {
+      expect(screen.queryByText(heroValue)).toBeNull();
     }
-    expect(screen.getByRole("link", { name: "light_music_club" }).getAttribute("href")).toMatch(
-      /^\/unit\/jp\//
-    );
+    expect(screen.queryByRole("link", { name: "light_music_club" })).toBeNull();
+    expect(container.textContent).not.toContain("#8");
     expect(screen.getByText("0008")).toBeTruthy();
+    expect(screen.getByText("Audio lead-in").nextElementSibling?.textContent).toBe("9 sec");
+  });
+
+  it("omits the audio lead-in row without a value", () => {
+    render(MusicDetailInfoCard, props);
+    expect(screen.queryByText("Audio lead-in")).toBeNull();
   });
 
   it("omits the data entry when video-links props are absent", () => {
