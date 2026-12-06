@@ -33,5 +33,6 @@
   "costume.sortDescending": "Descending",
   "costume.sortOrder": "ID order",
   "costume.wearerCount": "Worn by {count}",
-  "costume.wearerOnly": "{name} only"
+  "costume.wearerOnly": "{name} only",
+  "costume.wornBy": "Worn by"
 }

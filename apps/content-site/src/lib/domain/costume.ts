@@ -76,6 +76,33 @@ export const getCostumeColors = (outfit: CostumeOutfitDetail): CostumeColor[] =>
     return [{ id: color.id, name: color.name ?? null, parts }];
   });
 
+export type CostumeVariant = { thumbnail: string; colorId: number; colorName: string | null };
+export type CostumePartGroup = { partType: string; variants: CostumeVariant[] };
+
+/**
+ * The colors' parts grouped by part type (body, head, hair, then others in order of
+ * appearance). A thumbnail shows once per part, with the first color that uses it.
+ */
+export const getCostumePartGroups = (colors: readonly CostumeColor[]): CostumePartGroup[] => {
+  const groups = new Map<string, CostumePartGroup>();
+  for (const color of colors) {
+    for (const part of color.parts) {
+      const group = groups.get(part.partType) ?? { partType: part.partType, variants: [] };
+      groups.set(part.partType, group);
+      if (!group.variants.some((variant) => variant.thumbnail === part.thumbnail)) {
+        group.variants.push({
+          thumbnail: part.thumbnail,
+          colorId: color.id,
+          colorName: color.name
+        });
+      }
+    }
+  }
+  return [...groups.values()].sort(
+    (left, right) => partRank(left.partType) - partRank(right.partType)
+  );
+};
+
 /** The different ways to obtain the outfit, in costume order. */
 export const getCostumeObtainMethods = (outfit: CostumeOutfitDetail): string[] => [
   ...new Set((outfit.costumes ?? []).flatMap((costume) => costume.howToObtain ?? []))

@@ -2,6 +2,7 @@
   import { goto, refreshAll } from "$app/navigation";
   import { resolve } from "$app/paths";
   import { page } from "$app/state";
+  import { getTablistTargetIndex } from "#lib/a11y/tablist.js";
   import CatalogueFrame from "#lib/components/mission/CatalogueFrame.svelte";
   import { getMysekaiMaterialIconURL } from "#lib/assets/index.js";
   import {
@@ -89,31 +90,62 @@
     { key: null, label: t("mysekai.all") },
     ...mysekaiMaterialTabs.map((tab) => ({ key: tab, label: t(`mysekai.materialType.${tab}`) }))
   ]);
+  const typeTabId = (key: MysekaiMaterialTab | null): string => `material-type-tab-${key ?? "all"}`;
+  // Arrow keys, Home, and End choose the neighbouring type at once; the navigation keeps
+  // focus, so focus follows the chosen tab.
+  const handleTypeKeydown = (event: KeyboardEvent, index: number): void => {
+    const nextIndex = getTablistTargetIndex(event.key, index, tabs.length);
+    if (nextIndex === null) return;
+    event.preventDefault();
+    const next = tabs[nextIndex]!;
+    navigate(next.key, name);
+    document.getElementById(typeTabId(next.key))?.focus();
+  };
+  const formatNumber = (value: number): string =>
+    new Intl.NumberFormat(data.uiLocale).format(value);
+  const countLabel = $derived(
+    status === "ready"
+      ? t("mysekai.material.count", "{count} materials").replace(
+          "{count}",
+          formatNumber(visibleMaterials.length)
+        )
+      : null
+  );
+  const siteNames = (material: MysekaiMaterial): string =>
+    material.sites.map((site) => site.name).join(" · ");
 </script>
 
 <svelte:head><title>{createPageTitle(`${title} ${regionLabels[data.region]}`)}</title></svelte:head>
 
 {#snippet pageIdentity()}
-  <h1 class="text-2xl font-bold text-(--archive-text-strong)">{title}</h1>
-{/snippet}
-
-{#snippet controls()}
-  <div class="min-w-0" data-swipe-region-skip>
-    <div class="flex min-w-0 flex-wrap gap-2" role="group" aria-label={t("mysekai.materialType")}>
-      {#each tabs as tab (tab.key ?? "all")}
-        {@const selected = selectedTab === tab.key}
-        <button
-          type="button"
-          class="btn h-auto min-h-11 max-w-full rounded-xl whitespace-normal wrap-break-word {selected
-            ? 'btn-primary'
-            : 'btn-ghost'}"
-          aria-pressed={selected}
-          onclick={() => navigate(tab.key, name)}
-        >
-          {tab.label}
-        </button>
-      {/each}
-    </div>
+  <div class="flex flex-col gap-1">
+    <h1 class="text-2xl font-bold text-(--archive-text-strong)">{title}</h1>
+    {#if countLabel}
+      <p class="text-sm text-(--archive-text-muted) tabular-nums">{countLabel}</p>
+    {/if}
+  </div>
+  <div
+    role="tablist"
+    aria-label={t("mysekai.materialType")}
+    class="tabs tabs-border flex-nowrap overflow-x-auto border-b border-(--archive-border-subtle)"
+    data-swipe-region-skip
+  >
+    {#each tabs as tab, index (tab.key ?? "all")}
+      {@const active = selectedTab === tab.key}
+      <button
+        id={typeTabId(tab.key)}
+        type="button"
+        role="tab"
+        aria-selected={active}
+        aria-controls="material-results"
+        tabindex={active ? 0 : -1}
+        class={`tab min-h-11 shrink-0 px-4 font-semibold ${active ? "tab-active text-(--archive-text-strong)" : "text-(--archive-text-muted)"}`}
+        onclick={() => navigate(tab.key, name)}
+        onkeydown={(event) => handleTypeKeydown(event, index)}
+      >
+        {tab.label}
+      </button>
+    {/each}
   </div>
 {/snippet}
 
@@ -126,24 +158,27 @@
   query={name}
   resetKey={`${data.region}:${selectedTab ?? "all"}`}
   {pageIdentity}
-  {controls}
-  resultsLabel={t("mysekai.results")}
+  resultsId="material-results"
+  resultsLabelledBy={typeTabId(selectedTab)}
   onSearch={(query) => navigate(selectedTab, query)}
   onRetry={() => void refreshAll()}
 >
-  <ul class="grid items-stretch gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+  <ul class="grid items-stretch gap-3 sm:grid-cols-2 lg:grid-cols-3">
     {#each visibleMaterials as material (material.id)}
       {@const iconSrc = getMysekaiMaterialIconURL(material.iconAssetbundleName)}
       {@const rarity = getMysekaiMaterialRarity(material.mysekaiMaterialRarityType)}
+      {@const sites = siteNames(material)}
       <li class="min-w-0">
         <a
           href={resolve("/mysekai/material/[region]/[id]", {
             region: data.region,
             id: String(material.id)
           })}
-          class="content-card-shell flex h-full min-w-0 items-center gap-3 rounded-2xl p-3 outline-none transition-[transform,border-color,background-color] duration-180 hover-lift hover:border-primary/35 hover:bg-(--archive-surface-raised) focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 motion-reduce:transition-none"
+          class="content-card-shell grid h-full min-w-0 grid-cols-[3.5rem_minmax(0,1fr)] items-center gap-3 rounded-2xl p-3 outline-none transition-[transform,border-color,background-color] duration-180 hover-lift hover:border-primary/35 hover:bg-(--archive-surface-raised) focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 motion-reduce:transition-none"
         >
-          <span class="flex size-14 shrink-0 items-center justify-center">
+          <span
+            class="flex size-14 items-center justify-center overflow-hidden rounded-xl bg-(--archive-surface-sunken)"
+          >
             {#if iconSrc}
               <img
                 src={iconSrc}
@@ -156,17 +191,22 @@
             {/if}
           </span>
           <span class="min-w-0">
-            <span class="block font-semibold wrap-anywhere text-(--archive-text-strong)"
-              >{material.name}</span
-            >
-            <span class="mt-0.5 block text-xs text-(--archive-text-muted)">
-              {[
-                rarity === null ? null : `${t("rarityLabel")} ${rarity}`,
-                material.sites.map((site) => site.name).join(" / ") || null
-              ]
-                .filter((part) => part !== null)
-                .join(" · ")}
+            <span class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
+              <span class="min-w-0 text-sm font-semibold wrap-anywhere text-(--archive-text-strong)"
+                >{material.name}</span
+              >
+              {#if rarity !== null}
+                <span
+                  class="shrink-0 rounded-full bg-(--archive-surface-sunken) px-2 py-px text-xs font-bold whitespace-nowrap text-(--archive-text-muted) tabular-nums"
+                  >{`${t("rarityLabel")} ${formatNumber(rarity)}`}</span
+                >
+              {/if}
             </span>
+            {#if sites}
+              <span class="mt-0.5 block truncate text-xs text-(--archive-text-muted)" title={sites}
+                >{sites}</span
+              >
+            {/if}
           </span>
         </a>
       </li>

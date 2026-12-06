@@ -6,15 +6,24 @@
   import PageHeader from "#lib/components/shared/PageHeader.svelte";
   import RegionBadgeSwitch from "#lib/components/shared/RegionBadgeSwitch.svelte";
   import MysekaiDetailSection from "#lib/components/mysekai/MysekaiDetailSection.svelte";
+  import MysekaiDetailHero from "#lib/components/mysekai/MysekaiDetailHero.svelte";
   import MysekaiDetailStatus from "#lib/components/mysekai/MysekaiDetailStatus.svelte";
   import MysekaiInfoRow from "#lib/components/mysekai/MysekaiInfoRow.svelte";
-  import MysekaiMaterialChip from "#lib/components/mysekai/MysekaiMaterialChip.svelte";
   import { getMysekaiFixtureThumbnailURL, getMysekaiMaterialIconURL } from "#lib/assets/index.js";
   import { getLocalCharacterThumbnailAssetURL } from "#lib/assets/characters.js";
-  import type { MysekaiDetailPayload, MysekaiFixtureDetail } from "#lib/domain/mysekai.js";
+  import {
+    getMysekaiMaterialTab,
+    type MysekaiDetailPayload,
+    type MysekaiFixtureDetail
+  } from "#lib/domain/mysekai.js";
   import { regionLabels, supportedRegions } from "#lib/domain/regions.js";
   import { createStreamedTranslator } from "#lib/i18n/streamed-translator.svelte.js";
   import { createPageTitle } from "#lib/page-title.js";
+  import {
+    DETAIL_HERO_IMAGE_CLASS,
+    DETAIL_PRIMARY_TAG_CHIP_CLASS,
+    DETAIL_TAG_CHIP_CLASS
+  } from "#lib/styles/mysekai-detail.js";
   import type { PageProps } from "./$types";
 
   let { data }: PageProps = $props();
@@ -68,6 +77,43 @@
     fixture?.tags.find(
       (tag) => tag.mysekaiFixtureTagType === "game_character" && tag.externalId === characterId
     )?.name ?? t("mysekai.characterLabel");
+  const genreLabel = $derived(
+    fixture?.mainGenre
+      ? fixture.subGenre && fixture.subGenre.name !== fixture.mainGenre.name
+        ? `${fixture.mainGenre.name} / ${fixture.subGenre.name}`
+        : fixture.mainGenre.name
+      : null
+  );
+  const facts = $derived.by((): { key: string; label: string; value: string }[] => {
+    if (!fixture) return [];
+    const layout = fixture.mysekaiSettableLayoutType;
+    const site = fixture.mysekaiSettableSiteType;
+    const limit = fixture.blueprint?.craftCountLimit;
+    return [
+      fixture.gridSize && {
+        key: "size",
+        label: t("mysekai.gridSize"),
+        value: t("mysekai.gridSizeValue")
+          .replace("{width}", formatNumber(fixture.gridSize.width))
+          .replace("{depth}", formatNumber(fixture.gridSize.depth))
+          .replace("{height}", formatNumber(fixture.gridSize.height))
+      },
+      layout &&
+        knownLayouts.has(layout) && {
+          key: "layout",
+          label: t("mysekai.layoutType"),
+          value: t(`mysekai.layout.${layout}`)
+        },
+      site &&
+        knownSites.has(site) && {
+          key: "site",
+          label: t("mysekai.settableSite"),
+          value: t(`mysekai.site.${site}`)
+        },
+      limit && { key: "limit", label: t("mysekai.craftCountLimit"), value: formatNumber(limit) }
+    ].filter((fact): fact is { key: string; label: string; value: string } => Boolean(fact));
+  });
+  const materialCosts = $derived(fixture?.blueprint?.materialCosts ?? []);
   const colors = $derived(
     fixture
       ? [
@@ -78,12 +124,68 @@
         ]
       : []
   );
+  // Crafting facts, disassembly, character bonus, and colours share the narrower column.
+  const hasRightColumn = $derived(
+    Boolean(fixture?.blueprint) ||
+      (fixture?.disassembleMaterials.length ?? 0) > 0 ||
+      (fixture?.characterBonus?.gameCharacterIds.length ?? 0) > 0 ||
+      colors.length > 1
+  );
 </script>
 
 <svelte:head>
   <title>{pageTitle}</title>
   {#if payload && payload.status !== "ready"}<meta name="robots" content="noindex" />{/if}
 </svelte:head>
+
+{#snippet assetCode(code: string)}
+  <p class="text-xs text-(--archive-text-muted)">
+    {t("internalResourceCodeLabel")}
+    <code class="ms-1 font-mono wrap-anywhere">{code}</code>
+  </p>
+{/snippet}
+
+{#snippet materialRows(entries: MysekaiFixtureDetail["disassembleMaterials"])}
+  <ul class="-my-1 divide-y divide-(--archive-border-subtle)">
+    {#each entries as entry, index (index)}
+      {@const iconSrc = getMysekaiMaterialIconURL(entry.material.iconAssetbundleName)}
+      <li>
+        <a
+          href={materialHref(entry.material.id)}
+          class="-mx-2 grid min-h-14 grid-cols-[2.75rem_minmax(0,1fr)_auto] items-center gap-3 rounded-xl px-2 py-1.5 outline-none transition-colors duration-150 hover:bg-(--archive-surface-raised) focus-visible:ring-2 focus-visible:ring-primary motion-reduce:transition-none"
+        >
+          <span
+            class="flex size-11 items-center justify-center overflow-hidden rounded-lg bg-(--archive-surface-sunken)"
+          >
+            {#if iconSrc}
+              <img
+                src={iconSrc}
+                alt=""
+                class="size-9 object-contain"
+                loading="lazy"
+                decoding="async"
+                onerror={(event) => ((event.currentTarget as HTMLImageElement).hidden = true)}
+              />
+            {/if}
+          </span>
+          <span class="min-w-0">
+            <span class="block text-sm font-semibold wrap-anywhere text-(--archive-text-strong)"
+              >{entry.material.name}</span
+            >
+            <span class="block text-xs text-(--archive-text-muted)"
+              >{t(
+                `mysekai.materialType.${getMysekaiMaterialTab(entry.material.mysekaiMaterialType)}`
+              )}</span
+            >
+          </span>
+          <span class="text-sm font-bold text-(--archive-text-strong) tabular-nums"
+            >{quantityLabel(entry.quantity)}</span
+          >
+        </a>
+      </li>
+    {/each}
+  </ul>
+{/snippet}
 
 <section use:swipeRegion class="content-page-shell gap-4 pb-6">
   <PageHeader
@@ -105,182 +207,123 @@
       loadingLabel={t("detailLoading")}
       notFoundLabel={t("mysekai.fixture.notFound")}
       errorLabel={t("mysekai.fixture.error")}
+      kind="fixture"
     />
   {:else}
-    <div
-      class="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,min(33%,400px))_minmax(0,1fr)]"
-    >
-      <article class="card content-card-shell shadow-sm">
-        <div class="card-body gap-4 p-3 sm:p-5">
-          <div class="mx-auto aspect-square w-1/2 overflow-hidden rounded-xl">
-            <AssetImage
-              buttonClass="block size-full overflow-hidden"
-              src={getMysekaiFixtureThumbnailURL(fixture) ?? ""}
-              alt={fixture.name}
-              fallbackLabel={t("imageUnavailable")}
-              imageClass="size-full object-contain p-3"
-            />
-          </div>
-          <h1 class="text-2xl font-bold wrap-anywhere text-(--archive-text-strong)">
-            {fixture.name}
-          </h1>
-          {#if fixture.flavorText && fixture.flavorText !== fixture.name}
-            <p class="whitespace-pre-line text-sm text-(--archive-text-muted)">
-              {fixture.flavorText}
-            </p>
-          {/if}
-          {#if colors.length > 1}
-            <div>
-              <p class="text-xs font-semibold tracking-[0.16em] uppercase opacity-60">
-                {t("mysekai.colorVariants")}
-              </p>
-              <ul class="mt-2 flex flex-wrap gap-2">
-                {#each colors as color, index (index)}
-                  <li
-                    class="size-7 rounded-full border border-(--archive-border-default)"
-                    style:background-color={color}
-                    title={color}
-                  ></li>
-                {/each}
-              </ul>
-            </div>
-          {/if}
-        </div>
-      </article>
+    <MysekaiDetailHero title={fixture.name}>
+      {#snippet media()}
+        <AssetImage
+          buttonClass="block size-full overflow-hidden"
+          src={getMysekaiFixtureThumbnailURL(fixture) ?? ""}
+          alt={fixture.name}
+          fallbackLabel={t("imageUnavailable")}
+          imageClass={DETAIL_HERO_IMAGE_CLASS}
+        />
+      {/snippet}
+      {#snippet tags()}
+        {#if genreLabel}
+          <span class={DETAIL_PRIMARY_TAG_CHIP_CLASS}>
+            <span class="sr-only">{t("mysekai.genre")}:</span>
+            {genreLabel}
+          </span>
+        {/if}
+        <span class={DETAIL_TAG_CHIP_CLASS}>{`${t("idLabel")}${fixture.id}`}</span>
+      {/snippet}
+      {#if fixture.flavorText && fixture.flavorText !== fixture.name}
+        <p class="max-w-prose text-sm/relaxed whitespace-pre-line text-(--archive-text-muted)">
+          {fixture.flavorText}
+        </p>
+      {/if}
+      {#if fixture.tags.length > 0}
+        <ul class="flex flex-wrap gap-1.5" aria-label={t("mysekai.tags")}>
+          {#each fixture.tags as tag (tag.id)}
+            <li class="badge badge-outline border-(--archive-border-default)">{tag.name}</li>
+          {/each}
+        </ul>
+      {/if}
+      {#if facts.length > 0}
+        <dl class="grid grid-cols-2 gap-2.5 md:grid-cols-4" data-testid="fixture-facts">
+          {#each facts as fact (fact.key)}
+            <MysekaiInfoRow label={fact.label}>{fact.value}</MysekaiInfoRow>
+          {/each}
+        </dl>
+      {/if}
+      {#if !fixture.blueprint && fixture.assetbundleName}
+        {@render assetCode(fixture.assetbundleName)}
+      {/if}
+    </MysekaiDetailHero>
 
-      <div class="flex min-w-0 flex-col gap-4">
-        <MysekaiDetailSection
-          title={t("mysekai.fixtureInfo")}
-          icon="mdi:information-outline"
-          aside={`${t("idLabel")}${fixture.id}`}
-        >
-          <dl class="grid gap-2 sm:grid-cols-2">
-            {#if fixture.mainGenre}
-              <MysekaiInfoRow label={t("mysekai.genre")}>
-                {#if fixture.subGenre && fixture.subGenre.name !== fixture.mainGenre.name}
-                  {`${fixture.mainGenre.name} / ${fixture.subGenre.name}`}
-                {:else}
-                  {fixture.mainGenre.name}
-                {/if}
-              </MysekaiInfoRow>
-            {/if}
-            {#if fixture.gridSize}
-              <MysekaiInfoRow label={t("mysekai.gridSize")}>
-                {t("mysekai.gridSizeValue")
-                  .replace("{width}", formatNumber(fixture.gridSize.width))
-                  .replace("{depth}", formatNumber(fixture.gridSize.depth))
-                  .replace("{height}", formatNumber(fixture.gridSize.height))}
-              </MysekaiInfoRow>
-            {/if}
-            {#if fixture.mysekaiSettableLayoutType && knownLayouts.has(fixture.mysekaiSettableLayoutType)}
-              <MysekaiInfoRow label={t("mysekai.layoutType")}>
-                {t(`mysekai.layout.${fixture.mysekaiSettableLayoutType}`)}
-              </MysekaiInfoRow>
-            {/if}
-            {#if fixture.mysekaiSettableSiteType && knownSites.has(fixture.mysekaiSettableSiteType)}
-              <MysekaiInfoRow label={t("mysekai.settableSite")}>
-                {t(`mysekai.site.${fixture.mysekaiSettableSiteType}`)}
-              </MysekaiInfoRow>
-            {/if}
-            {#if fixture.tags.length > 0}
-              <div class="sm:col-span-2">
-                <MysekaiInfoRow label={t("mysekai.tags")}>
-                  <span class="flex flex-wrap gap-1.5">
-                    {#each fixture.tags as tag (tag.id)}
-                      <span class="badge badge-outline border-(--archive-border-default)"
-                        >{tag.name}</span
-                      >
-                    {/each}
-                  </span>
-                </MysekaiInfoRow>
-              </div>
-            {/if}
-            {#if fixture.assetbundleName}
-              <div class="sm:col-span-2">
-                <MysekaiInfoRow label={t("internalResourceCodeLabel")}>
-                  {fixture.assetbundleName}
-                </MysekaiInfoRow>
-              </div>
-            {/if}
-          </dl>
-        </MysekaiDetailSection>
+    {#if materialCosts.length > 0 || hasRightColumn}
+      <div
+        class={`grid grid-cols-1 items-start gap-4 ${materialCosts.length > 0 && hasRightColumn ? "lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]" : ""}`}
+      >
+        {#if materialCosts.length > 0}
+          <MysekaiDetailSection title={t("mysekai.materialCosts")}>
+            {@render materialRows(materialCosts)}
+          </MysekaiDetailSection>
+        {/if}
 
-        {#if fixture.blueprint}
-          <MysekaiDetailSection title={t("mysekai.crafting")} icon="mdi:hammer-wrench">
-            <dl class="grid gap-2 sm:grid-cols-3">
-              <MysekaiInfoRow label={t("mysekai.sketchable")}>
-                {yesNo(fixture.blueprint.isEnableSketch)}
-              </MysekaiInfoRow>
-              <MysekaiInfoRow label={t("mysekai.obtainedByConvert")}>
-                {yesNo(fixture.blueprint.isObtainedByConvert)}
-              </MysekaiInfoRow>
-              {#if fixture.blueprint.craftCountLimit}
-                <MysekaiInfoRow label={t("mysekai.craftCountLimit")}>
-                  {formatNumber(fixture.blueprint.craftCountLimit)}
-                </MysekaiInfoRow>
-              {/if}
-            </dl>
-            {#if fixture.blueprint.materialCosts.length > 0}
-              <div>
-                <h3 class="text-sm font-semibold text-(--archive-text-default)">
-                  {t("mysekai.materialCosts")}
-                </h3>
-                <div class="mt-2 flex flex-wrap gap-2">
-                  {#each fixture.blueprint.materialCosts as cost, index (index)}
-                    <MysekaiMaterialChip
-                      name={cost.material.name}
-                      iconSrc={getMysekaiMaterialIconURL(cost.material.iconAssetbundleName)}
-                      quantityLabel={quantityLabel(cost.quantity)}
-                      href={materialHref(cost.material.id)}
+        {#if hasRightColumn}
+          <div class="flex min-w-0 flex-col gap-4">
+            {#if fixture.blueprint}
+              <MysekaiDetailSection title={t("mysekai.howToObtain", "How to obtain")}>
+                <dl class="grid grid-cols-2 gap-2.5">
+                  <MysekaiInfoRow label={t("mysekai.sketchable")}>
+                    {yesNo(fixture.blueprint.isEnableSketch)}
+                  </MysekaiInfoRow>
+                  <MysekaiInfoRow label={t("mysekai.obtainedByConvert")}>
+                    {yesNo(fixture.blueprint.isObtainedByConvert)}
+                  </MysekaiInfoRow>
+                </dl>
+                {#if fixture.assetbundleName}{@render assetCode(fixture.assetbundleName)}{/if}
+              </MysekaiDetailSection>
+            {/if}
+
+            {#if fixture.disassembleMaterials.length > 0}
+              <MysekaiDetailSection title={t("mysekai.disassembleMaterials")}>
+                {@render materialRows(fixture.disassembleMaterials)}
+              </MysekaiDetailSection>
+            {/if}
+
+            {#if fixture.characterBonus && fixture.characterBonus.gameCharacterIds.length > 0}
+              <MysekaiDetailSection title={t("mysekai.characterBonus")}>
+                <div class="flex flex-wrap items-center gap-3">
+                  {#each fixture.characterBonus.gameCharacterIds as characterId (characterId)}
+                    <CharacterAvatar
+                      src={getLocalCharacterThumbnailAssetURL(characterId)}
+                      label={characterName(characterId)}
+                      {characterId}
+                      variant="lg"
                     />
                   {/each}
+                  {#if fixture.characterBonus.bonusRate !== undefined}
+                    <span class="text-sm text-(--archive-text-muted)">
+                      {t("mysekai.bonusRate")}:
+                      <span class="font-semibold tabular-nums text-(--archive-text-strong)"
+                        >{formatNumber(fixture.characterBonus.bonusRate)}</span
+                      >
+                    </span>
+                  {/if}
                 </div>
-              </div>
+              </MysekaiDetailSection>
             {/if}
-          </MysekaiDetailSection>
-        {/if}
 
-        {#if fixture.disassembleMaterials.length > 0}
-          <MysekaiDetailSection
-            title={t("mysekai.disassembleMaterials")}
-            icon="mdi:package-variant-closed"
-          >
-            <div class="flex flex-wrap gap-2">
-              {#each fixture.disassembleMaterials as entry, index (index)}
-                <MysekaiMaterialChip
-                  name={entry.material.name}
-                  iconSrc={getMysekaiMaterialIconURL(entry.material.iconAssetbundleName)}
-                  quantityLabel={quantityLabel(entry.quantity)}
-                  href={materialHref(entry.material.id)}
-                />
-              {/each}
-            </div>
-          </MysekaiDetailSection>
-        {/if}
-
-        {#if fixture.characterBonus && fixture.characterBonus.gameCharacterIds.length > 0}
-          <MysekaiDetailSection title={t("mysekai.characterBonus")} icon="mdi:account-group">
-            <div class="flex flex-wrap items-center gap-3">
-              {#each fixture.characterBonus.gameCharacterIds as characterId (characterId)}
-                <CharacterAvatar
-                  src={getLocalCharacterThumbnailAssetURL(characterId)}
-                  label={characterName(characterId)}
-                  {characterId}
-                  variant="sm"
-                />
-              {/each}
-              {#if fixture.characterBonus.bonusRate !== undefined}
-                <span class="text-sm text-(--archive-text-muted)">
-                  {t("mysekai.bonusRate")}:
-                  <span class="font-semibold tabular-nums text-(--archive-text-strong)"
-                    >{formatNumber(fixture.characterBonus.bonusRate)}</span
-                  >
-                </span>
-              {/if}
-            </div>
-          </MysekaiDetailSection>
+            {#if colors.length > 1}
+              <MysekaiDetailSection title={t("mysekai.colorVariants")}>
+                <ul class="flex flex-wrap gap-2">
+                  {#each colors as color, index (index)}
+                    <li
+                      class="size-7 rounded-full border border-(--archive-border-default)"
+                      style:background-color={color}
+                      title={color}
+                    ></li>
+                  {/each}
+                </ul>
+              </MysekaiDetailSection>
+            {/if}
+          </div>
         {/if}
       </div>
-    </div>
+    {/if}
   {/if}
 </section>

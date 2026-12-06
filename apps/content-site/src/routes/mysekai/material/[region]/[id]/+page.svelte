@@ -4,9 +4,9 @@
   import PageHeader from "#lib/components/shared/PageHeader.svelte";
   import RegionBadgeSwitch from "#lib/components/shared/RegionBadgeSwitch.svelte";
   import MysekaiDetailSection from "#lib/components/mysekai/MysekaiDetailSection.svelte";
+  import MysekaiDetailHero from "#lib/components/mysekai/MysekaiDetailHero.svelte";
   import MysekaiDetailStatus from "#lib/components/mysekai/MysekaiDetailStatus.svelte";
   import MysekaiFixtureTile from "#lib/components/mysekai/MysekaiFixtureTile.svelte";
-  import MysekaiInfoRow from "#lib/components/mysekai/MysekaiInfoRow.svelte";
   import { getMysekaiFixtureThumbnailURL, getMysekaiMaterialIconURL } from "#lib/assets/index.js";
   import {
     getMysekaiMaterialRarity,
@@ -17,6 +17,11 @@
   import { regionLabels, supportedRegions } from "#lib/domain/regions.js";
   import { createStreamedTranslator } from "#lib/i18n/streamed-translator.svelte.js";
   import { createPageTitle } from "#lib/page-title.js";
+  import {
+    DETAIL_HERO_IMAGE_CLASS,
+    DETAIL_PRIMARY_TAG_CHIP_CLASS,
+    DETAIL_TAG_CHIP_CLASS
+  } from "#lib/styles/mysekai-detail.js";
   import type { PageProps } from "./$types";
 
   let { data }: PageProps = $props();
@@ -88,87 +93,81 @@
       loadingLabel={t("detailLoading")}
       notFoundLabel={t("mysekai.material.notFound")}
       errorLabel={t("mysekai.material.error")}
+      kind="material"
     />
   {:else}
-    <div
-      class="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,min(33%,400px))_minmax(0,1fr)]"
-    >
-      <div class="flex min-w-0 flex-col gap-4">
-        <article class="card content-card-shell shadow-sm">
-          <div class="card-body items-start gap-4 p-3 sm:p-5">
-            <div class="flex items-center gap-4">
-              <span class="flex size-20 shrink-0 items-center justify-center">
-                {#if iconSrc}
-                  <img
-                    src={iconSrc}
-                    alt=""
-                    class="size-16 object-contain"
-                    onerror={() => (iconFailed = true)}
-                  />
-                {/if}
-              </span>
-              <h1 class="text-2xl font-bold wrap-anywhere text-(--archive-text-strong)">
-                {material.name}
-              </h1>
-            </div>
-            {#if material.description}
-              <p class="whitespace-pre-line text-sm text-(--archive-text-muted)">
-                {material.description}
-              </p>
-            {/if}
-          </div>
-        </article>
-
-        <MysekaiDetailSection
-          title={t("mysekai.materialInfo")}
-          icon="mdi:information-outline"
-          aside={`${t("idLabel")}${material.id}`}
-        >
-          <dl class="grid gap-2">
-            <MysekaiInfoRow label={t("mysekai.materialType")}>
-              {t(`mysekai.materialType.${getMysekaiMaterialTab(material.mysekaiMaterialType)}`)}
-            </MysekaiInfoRow>
-            {#if rarity !== null}
-              <MysekaiInfoRow label={t("rarityLabel")}>{formatNumber(rarity)}</MysekaiInfoRow>
-            {/if}
-            {#if material.sites.length > 0}
-              <MysekaiInfoRow label={t("mysekai.gatheredAt")}>
-                {material.sites.map((site) => site.name).join(" / ")}
-              </MysekaiInfoRow>
-            {/if}
-            {#if material.iconAssetbundleName}
-              <MysekaiInfoRow label={t("internalResourceCodeLabel")}>
-                {material.iconAssetbundleName}
-              </MysekaiInfoRow>
-            {/if}
-          </dl>
-        </MysekaiDetailSection>
-      </div>
-
-      <MysekaiDetailSection title={t("mysekai.usedBy")} icon="mdi:hammer-wrench">
-        {#if material.usedBy.length === 0}
-          <p class="text-sm text-(--archive-text-muted)">{t("mysekai.usedByEmpty")}</p>
-        {:else}
-          <ul
-            class="grid grid-cols-4 items-stretch gap-2 sm:grid-cols-6 xl:grid-cols-8 2xl:grid-cols-10"
-          >
-            {#each material.usedBy as use (use.fixture.id)}
-              <li class="min-w-0">
-                <MysekaiFixtureTile
-                  href={resolve("/mysekai/fixture/[region]/[id]", {
-                    region: data.region,
-                    id: String(use.fixture.id)
-                  })}
-                  name={use.fixture.name}
-                  imageSrc={getMysekaiFixtureThumbnailURL(use.fixture)}
-                  imageUnavailableLabel={t("imageUnavailable")}
-                  badge={t("mysekai.quantity").replace("{quantity}", formatNumber(use.quantity))}
-                />
-              </li>
+    <MysekaiDetailHero title={material.name}>
+      {#snippet media()}
+        {#if iconSrc}
+          <img
+            src={iconSrc}
+            alt=""
+            class={DETAIL_HERO_IMAGE_CLASS}
+            onerror={() => (iconFailed = true)}
+          />
+        {/if}
+      {/snippet}
+      {#snippet tags()}
+        <span class={DETAIL_PRIMARY_TAG_CHIP_CLASS}>
+          <span class="sr-only">{t("mysekai.materialType")}:</span>
+          {t(`mysekai.materialType.${getMysekaiMaterialTab(material.mysekaiMaterialType)}`)}
+        </span>
+        {#if rarity !== null}
+          <span class={DETAIL_TAG_CHIP_CLASS}>{`${t("rarityLabel")} ${formatNumber(rarity)}`}</span>
+        {/if}
+        <span class={DETAIL_TAG_CHIP_CLASS}>{`${t("idLabel")}${material.id}`}</span>
+      {/snippet}
+      {#if material.description}
+        <p class="max-w-prose text-sm/relaxed whitespace-pre-line text-(--archive-text-muted)">
+          {material.description}
+        </p>
+      {/if}
+      {#if material.sites.length > 0}
+        <div class="flex flex-col gap-1.5">
+          <p id="material-sites" class="text-xs font-semibold text-(--archive-text-muted)">
+            {t("mysekai.gatheredAt")}
+          </p>
+          <ul class="flex flex-wrap gap-1.5" aria-labelledby="material-sites">
+            {#each material.sites as site (site.id)}
+              <li class="badge badge-outline border-(--archive-border-default)">{site.name}</li>
             {/each}
           </ul>
-        {/if}
-      </MysekaiDetailSection>
-    </div>
+        </div>
+      {/if}
+      {#if material.iconAssetbundleName}
+        <p class="text-xs text-(--archive-text-muted)">
+          {t("internalResourceCodeLabel")}
+          <code class="ms-1 font-mono wrap-anywhere">{material.iconAssetbundleName}</code>
+        </p>
+      {/if}
+    </MysekaiDetailHero>
+
+    <MysekaiDetailSection
+      title={t("mysekai.usedBy")}
+      count={material.usedBy.length > 0
+        ? t("mysekai.fixture.count").replace("{count}", formatNumber(material.usedBy.length))
+        : null}
+    >
+      {#if material.usedBy.length === 0}
+        <p class="text-sm text-(--archive-text-muted)">{t("mysekai.usedByEmpty")}</p>
+      {:else}
+        <ul class="grid grid-cols-3 items-stretch gap-2 sm:grid-cols-4 sm:gap-3 lg:grid-cols-6">
+          {#each material.usedBy as use (use.fixture.id)}
+            <li class="min-w-0">
+              <MysekaiFixtureTile
+                href={resolve("/mysekai/fixture/[region]/[id]", {
+                  region: data.region,
+                  id: String(use.fixture.id)
+                })}
+                name={use.fixture.name}
+                imageSrc={getMysekaiFixtureThumbnailURL(use.fixture)}
+                imageUnavailableLabel={t("imageUnavailable")}
+                badge={t("mysekai.quantity").replace("{quantity}", formatNumber(use.quantity))}
+              />
+            </li>
+          {/each}
+        </ul>
+      {/if}
+    </MysekaiDetailSection>
   {/if}
 </section>

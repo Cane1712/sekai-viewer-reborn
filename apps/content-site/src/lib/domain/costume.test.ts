@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   getCostumeColors,
   getCostumeObtainMethods,
+  getCostumePartGroups,
   getCostumeWearers,
   parseCostumeListQuery,
   toCostumeSearchParams,
@@ -97,6 +98,60 @@ describe("getCostumeColors", () => {
 
   it("handles an outfit without colors", () => {
     expect(getCostumeColors({ id: 1 } as CostumeOutfitDetail)).toEqual([]);
+  });
+});
+
+describe("getCostumePartGroups", () => {
+  it("groups each color's parts by part, known parts first, each thumbnail once", () => {
+    const colors = getCostumeColors({
+      ...outfit,
+      costumes: [
+        ...(outfit.costumes ?? []),
+        { id: 7, colorId: 2, partType: "hair", thumbnailAssetbundleName: "cos_hair" },
+        // A part that does not change with the color shows once, under its first color.
+        { id: 8, colorId: 2, partType: "head", thumbnailAssetbundleName: "cos_head" }
+      ]
+    });
+
+    expect(getCostumePartGroups(colors)).toEqual([
+      {
+        partType: "body",
+        variants: [
+          { thumbnail: "cos_body", colorId: 1, colorName: "Original" },
+          { thumbnail: "cos_body_01", colorId: 2, colorName: null }
+        ]
+      },
+      {
+        partType: "head",
+        variants: [{ thumbnail: "cos_head", colorId: 1, colorName: "Original" }]
+      },
+      { partType: "hair", variants: [{ thumbnail: "cos_hair", colorId: 2, colorName: null }] },
+      {
+        partType: "cape",
+        variants: [{ thumbnail: "cos_cape", colorId: 1, colorName: "Original" }]
+      }
+    ]);
+    expect(getCostumePartGroups([])).toEqual([]);
+  });
+});
+
+describe("getCostumePartGroups ordering", () => {
+  it("puts known parts first and unknown ones after, in order of appearance", () => {
+    const groups = getCostumePartGroups([
+      {
+        id: 1,
+        name: "A",
+        parts: [
+          { partType: "body", thumbnail: "body_a" },
+          { partType: "cape", thumbnail: "cape_a" },
+          { partType: "hair", thumbnail: "hair_a" },
+          { partType: "bag", thumbnail: "bag_a" }
+        ]
+      },
+      { id: 2, name: null, parts: [{ partType: "head", thumbnail: "head_b" }] }
+    ]);
+
+    expect(groups.map((group) => group.partType)).toEqual(["body", "head", "hair", "cape", "bag"]);
   });
 });
 

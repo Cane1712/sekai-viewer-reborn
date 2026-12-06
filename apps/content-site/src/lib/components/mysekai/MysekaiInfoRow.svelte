@@ -1,10 +1,17 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
 
-  let { label, children }: { label: string; children: Snippet } = $props();
+  let {
+    label,
+    class: className = "",
+    children
+  }: { label: string; class?: string; children: Snippet } = $props();
 </script>
 
-<div class="content-card-inset rounded-xl p-3 sm:px-4">
-  <dt class="text-xs font-semibold tracking-[0.16em] uppercase opacity-60">{label}</dt>
-  <dd class="mt-1 text-sm font-medium wrap-anywhere">{@render children()}</dd>
+<!-- One fact cell of a detail page's fact row: a muted label above a bold value. -->
+<div class={`min-w-0 rounded-xl bg-(--archive-surface-sunken) px-3 py-2.5 ${className}`}>
+  <dt class="text-xs text-(--archive-text-muted)">{label}</dt>
+  <dd class="mt-0.5 text-sm font-bold wrap-anywhere text-(--archive-text-strong)">
+    {@render children()}
+  </dd>
 </div>

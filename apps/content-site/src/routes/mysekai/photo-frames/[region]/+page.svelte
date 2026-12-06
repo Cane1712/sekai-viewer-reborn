@@ -65,12 +65,25 @@
     previous: "",
     next: ""
   });
+  const countLabel = $derived(
+    status === "ready"
+      ? t("mysekai.photoFrame.count", "{count} photo frames").replace(
+          "{count}",
+          new Intl.NumberFormat(data.uiLocale).format(visibleFrames.length)
+        )
+      : null
+  );
 </script>
 
 <svelte:head><title>{createPageTitle(`${title} ${regionLabels[data.region]}`)}</title></svelte:head>
 
 {#snippet pageIdentity()}
-  <h1 class="text-2xl font-bold text-(--archive-text-strong)">{title}</h1>
+  <div class="flex flex-col gap-1">
+    <h1 class="text-2xl font-bold text-(--archive-text-strong)">{title}</h1>
+    {#if countLabel}
+      <p class="text-sm text-(--archive-text-muted) tabular-nums">{countLabel}</p>
+    {/if}
+  </div>
 {/snippet}
 
 <CatalogueFrame
@@ -86,13 +99,15 @@
   onSearch={(query) => void goto(listHref(data.region, query), { reset: false })}
   onRetry={() => void refreshAll()}
 >
-  <ul class="grid items-stretch gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+  <ul class="grid grid-cols-2 items-stretch gap-3 md:grid-cols-3 lg:grid-cols-4">
     {#each visibleFrames as frame (frame.id)}
       {@const previewSrc = getMysekaiPhotoFrameURL(frame.assetbundleName)}
       <li class="min-w-0">
-        <figure class="content-card-shell flex h-full min-w-0 flex-col gap-3 rounded-2xl p-3">
+        <figure
+          class="content-card-shell flex h-full min-w-0 flex-col gap-2 rounded-2xl p-2 sm:p-2.5"
+        >
           <span
-            class="flex aspect-988/950 w-full items-center justify-center overflow-hidden rounded-xl bg-(--archive-surface-raised)"
+            class="flex aspect-988/950 w-full items-center justify-center overflow-hidden rounded-xl bg-(--archive-surface-sunken)"
           >
             {#if previewSrc}
               <img
@@ -105,13 +120,15 @@
               />
             {/if}
           </span>
-          <figcaption class="min-w-0">
-            <span class="block font-semibold wrap-anywhere text-(--archive-text-strong)"
-              >{frame.name}</span
+          <figcaption class="min-w-0 px-0.5">
+            <span
+              class="block truncate text-sm font-semibold text-(--archive-text-strong)"
+              title={frame.name}>{frame.name}</span
             >
             {#if frame.description && frame.description !== frame.name}
-              <span class="mt-0.5 block text-xs text-(--archive-text-muted)"
-                >{frame.description}</span
+              <span
+                class="mt-0.5 line-clamp-2 text-xs text-(--archive-text-muted)"
+                title={frame.description}>{frame.description}</span
               >
             {/if}
           </figcaption>

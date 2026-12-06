@@ -15,7 +15,7 @@
     imageUnavailableLabel: string;
     /** A short secondary line, such as the genre. */
     meta?: string | null;
-    /** Shown over the image's corner, such as a material quantity. */
+    /** A pill over the image's top end corner, such as a material quantity. */
     badge?: string | null;
   } = $props();
 </script>
@@ -42,7 +42,7 @@
     {/if}
     {#if badge}
       <span
-        class="badge badge-sm absolute right-1 bottom-1 border-(--archive-border-default) bg-(--archive-surface-raised) font-semibold tabular-nums text-primary"
+        class="badge badge-sm absolute inset-e-1 top-1 border-(--archive-border-default) bg-(--archive-surface-raised) font-bold tabular-nums text-(--archive-text-strong)"
         >{badge}</span
       >
     {/if}
