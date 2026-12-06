@@ -10,6 +10,8 @@
   "failedToLoadVirtualLiveData": "Failed to load virtual live data.",
   "virtualLiveBannerAltSuffix": "virtual live banner",
   "virtualLiveStatus.ongoing": "Ongoing",
+  "virtualLiveStatus.upcoming": "Upcoming",
+  "virtualLivePermanent": "Permanent",
   "virtualLiveType.normal": "Normal",
   "virtualLiveType.archive": "Archive",
   "virtualLiveType.beginner": "Beginner",

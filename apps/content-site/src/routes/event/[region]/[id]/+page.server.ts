@@ -117,7 +117,6 @@ type EventAggregateLookup = {
   relatedData: EventRelatedData | null;
   loadFailed: boolean;
   availableRegions: SupportedRegion[];
-  isCurrentEvent: boolean;
   exists: boolean;
   rawPayloadJson: string | null;
 };
@@ -170,7 +169,6 @@ const fetchEventAggregate = async (
         relatedData: null,
         loadFailed: true,
         availableRegions: [],
-        isCurrentEvent: false,
         exists: false,
         rawPayloadJson: null
       };
@@ -193,7 +191,6 @@ const fetchEventAggregate = async (
       relatedData,
       loadFailed: false,
       availableRegions: normalizeAvailableRegions(response.data),
-      isCurrentEvent: getObject(response.data)?.["isCurrentEvent"] === true,
       exists: event !== null,
       rawPayloadJson: JSON.stringify(response.data, null, 2)
     };
@@ -204,7 +201,6 @@ const fetchEventAggregate = async (
       relatedData: null,
       loadFailed: true,
       availableRegions: [],
-      isCurrentEvent: false,
       exists: false,
       rawPayloadJson: null
     };
@@ -268,14 +264,6 @@ const fetchEventPayload = async ({
       error: failedToLoadEventDataMessage
     };
   }
-};
-
-const fetchIsCurrentEvent = async ({
-  aggregatePromise
-}: {
-  aggregatePromise: Promise<EventAggregateLookup>;
-}): Promise<boolean> => {
-  return (await aggregatePromise).isCurrentEvent;
 };
 
 export const load: PageServerLoad = async ({ params, url, request, cookies, fetch }) => {
@@ -344,9 +332,6 @@ export const load: PageServerLoad = async ({ params, url, request, cookies, fetc
       aggregatePromise,
       failedToLoadEventDataMessage
     }),
-    unitProfiles: fetchUnitProfiles(baseUrl, region).then(toUnitProfileMap),
-    isCurrentEvent: fetchIsCurrentEvent({
-      aggregatePromise
-    })
+    unitProfiles: fetchUnitProfiles(baseUrl, region).then(toUnitProfileMap)
   };
 };

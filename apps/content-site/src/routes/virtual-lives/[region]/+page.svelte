@@ -64,7 +64,6 @@
   let retryLabel = $state(getInitialText("listRetry"));
   let sortIdLabel = $state(getInitialText("listSortById"));
   let sortStartLabel = $state(getInitialText("virtualLiveListSortByStartAt"));
-  let bannerAltSuffix = $state(getInitialText("virtualLiveBannerAltSuffix"));
   let spoilerLabel = $state(getInitialText("spoilerContent"));
   let nameLabel = $state(getInitialText("virtualLiveListFilterNameLabel"));
   let namePlaceholder = $state(getInitialText("virtualLiveListFilterNamePlaceholder"));
@@ -79,6 +78,9 @@
   let filterName = $state("");
   let appliedName = $state("");
   let ongoingLabel = $state(getInitialText("virtualLiveStatus.ongoing"));
+  let upcomingLabel = $state(getInitialText("virtualLiveStatus.upcoming"));
+  let permanentLabel = $state(getInitialText("virtualLivePermanent"));
+  let idLabel = $state(getInitialText("idLabel"));
   const typeValues = [
     "normal",
     "beginner",
@@ -126,7 +128,6 @@
     retryLabel = translate("listRetry");
     sortIdLabel = translate("listSortById");
     sortStartLabel = translate("virtualLiveListSortByStartAt");
-    bannerAltSuffix = translate("virtualLiveBannerAltSuffix");
     spoilerLabel = translate("spoilerContent");
     nameLabel = translate("virtualLiveListFilterNameLabel");
     namePlaceholder = translate("virtualLiveListFilterNamePlaceholder");
@@ -139,6 +140,9 @@
     filtersTitle = translate("listFiltersTitle");
     closeLabel = translate("closeLabel");
     ongoingLabel = translate("virtualLiveStatus.ongoing");
+    upcomingLabel = translate("virtualLiveStatus.upcoming");
+    permanentLabel = translate("virtualLivePermanent");
+    idLabel = translate("idLabel");
   };
 
   $effect(() => {
@@ -347,16 +351,15 @@
       role="status"
       aria-busy="true"
       aria-label={loadingLabel}
-      class="archive-results-field grid grid-cols-1 items-stretch gap-4 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5"
+      class="archive-results-field grid grid-cols-1 items-stretch gap-3 sm:gap-4 lg:grid-cols-2"
     >
       {#each Array.from({ length: 12 }, (_, index) => index) as index (index)}
         <div
-          class="archive-card-skeleton flex flex-col gap-3 rounded-2xl border p-4"
+          class="archive-card-skeleton flex aspect-33/10 flex-col justify-end gap-2 rounded-2xl border px-3.5 pb-2.5"
           aria-hidden="true"
         >
-          <div class="skeleton h-32 rounded-xl"></div>
           <div class="skeleton h-4 w-3/4 rounded"></div>
-          <div class="skeleton h-4 w-1/2 rounded"></div>
+          <div class="skeleton h-3 w-1/2 rounded"></div>
         </div>
       {/each}
     </div>
@@ -367,18 +370,18 @@
       </div>
     </div>
   {:else}
-    <div
-      class="archive-results-field grid grid-cols-1 items-stretch gap-4 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5"
-    >
+    <div class="archive-results-field grid grid-cols-1 items-stretch gap-3 sm:gap-4 lg:grid-cols-2">
       {#each visibleItems as item (item.id)}
         <VirtualLiveListCard
           region={data.region}
           {item}
           uiLocale={data.uiLocale}
-          {bannerAltSuffix}
           spoilerContentLabel={spoilerLabel}
           {ongoingLabel}
+          {upcomingLabel}
+          {permanentLabel}
           typeLabel={typeLabel(item.virtualLiveType)}
+          {idLabel}
         />
       {/each}
     </div>

@@ -6,8 +6,10 @@
   import EventDebugDialog from "#lib/components/shared/EventDebugDialog.svelte";
   import EventDetailAssetCard from "#lib/components/event/EventDetailAssetCard.svelte";
   import EventDetailBgmCard from "#lib/components/event/EventDetailBgmCard.svelte";
-  import EventDetailCountdownCard from "#lib/components/event/EventDetailCountdownCard.svelte";
-  import EventDetailDataCard from "#lib/components/event/EventDetailDataCard.svelte";
+  import EventDetailDataCard, {
+    type EventDetailDataSection
+  } from "#lib/components/event/EventDetailDataCard.svelte";
+  import EventDetailHero from "#lib/components/event/EventDetailHero.svelte";
   import EventDetailInfoCard from "#lib/components/event/EventDetailInfoCard.svelte";
   import PageHeader from "#lib/components/shared/PageHeader.svelte";
   import DetailPageSkeleton from "#lib/components/shared/DetailPageSkeleton.svelte";
@@ -15,6 +17,8 @@
     type RegionBadgeOption
   } from "#lib/components/shared/RegionBadgeSwitch.svelte";
   import { createI18nTranslator, resolveStreamingMessages } from "#lib/i18n/runtime.js";
+  import { getTablistTargetIndex } from "#lib/a11y/tablist.js";
+  import type { CountdownUnit, CurrentEventPhase } from "#lib/domain/current-event-stage.js";
   import { formatUnitFallbackLabel } from "#lib/domain/unit-profile.js";
   import { getEventTrackerHref } from "#lib/tools-site.js";
   import { getEventStoryReaderHref } from "#lib/media-lab-site.js";
@@ -23,6 +27,8 @@
   import type { PageProps } from "./$types";
 
   type EventAssetTab = "banner" | "title" | "background" | "characters";
+  type EventDetailTab = "overview" | "cards" | "musics" | "rewards" | "images";
+  const detailTabs: EventDetailTab[] = ["overview", "cards", "musics", "rewards", "images"];
 
   let { data }: PageProps = $props();
   const getInitialMessages = (): Record<string, string> =>
@@ -35,6 +41,7 @@
   let debugDialog: HTMLDialogElement | null = $state(null);
   let displayLocale = $state<string>("");
   let activeAssetTab = $state<EventAssetTab>("banner");
+  let activeDetailTab = $state<EventDetailTab>("overview");
   let homeLabel = $state(getInitialI18nText("home"));
   let eventListTitle = $state(getInitialI18nText("navigation.events"));
   let startAtLabel = $state(getInitialI18nText("startAt"));
@@ -84,7 +91,17 @@
   let backgroundTabLabel = $state(getInitialI18nText("assetTab.background"));
   let charactersTabLabel = $state(getInitialI18nText("eventAssetTabs.characters"));
   let eventInfoTitle = $state(getInitialI18nText("eventInfoTitle"));
-  let eventCountdownTitle = $state(getInitialI18nText("eventCountdownTitle"));
+  let eventTabOverviewLabel = $state(getInitialI18nText("eventTab.overview"));
+  let eventTabImagesLabel = $state(getInitialI18nText("eventTab.images"));
+  let currentEventLabel = $state(getInitialI18nText("eventListCurrentEvent"));
+  let upcomingEventLabel = $state(getInitialI18nText("eventStatus.upcoming"));
+  let endedEventLabel = $state(getInitialI18nText("eventEnded"));
+  let countdownEndsInLabel = $state(getInitialI18nText("countdownEndsIn"));
+  let countdownStartsInLabel = $state(getInitialI18nText("countdownStartsIn"));
+  let dayLabel = $state(getInitialI18nText("labels.timeUnit.day"));
+  let hourLabel = $state(getInitialI18nText("labels.timeUnit.hour"));
+  let minuteLabel = $state(getInitialI18nText("labels.timeUnit.minute"));
+  let secondLabel = $state(getInitialI18nText("labels.timeUnit.second"));
   let debugEventJsonButtonLabel = $state(getInitialI18nText("debugJsonButton"));
   let debugEventJsonTitle = $state(getInitialI18nText("debugEventJsonTitle"));
   let closeLabel = $state(getInitialI18nText("closeLabel"));
@@ -177,7 +194,17 @@
     backgroundTabLabel = translate("assetTab.background");
     charactersTabLabel = translate("eventAssetTabs.characters");
     eventInfoTitle = translate("eventInfoTitle");
-    eventCountdownTitle = translate("eventCountdownTitle");
+    eventTabOverviewLabel = translate("eventTab.overview");
+    eventTabImagesLabel = translate("eventTab.images");
+    currentEventLabel = translate("eventListCurrentEvent");
+    upcomingEventLabel = translate("eventStatus.upcoming");
+    endedEventLabel = translate("eventEnded");
+    countdownEndsInLabel = translate("countdownEndsIn");
+    countdownStartsInLabel = translate("countdownStartsIn");
+    dayLabel = translate("labels.timeUnit.day");
+    hourLabel = translate("labels.timeUnit.hour");
+    minuteLabel = translate("labels.timeUnit.minute");
+    secondLabel = translate("labels.timeUnit.second");
     debugEventJsonButtonLabel = translate("debugJsonButton");
     debugEventJsonTitle = translate("debugEventJsonTitle");
     closeLabel = translate("closeLabel");
@@ -226,6 +253,44 @@
     const locale = localeValue;
     applyTranslations(createI18nTranslator(locale, messages));
     currentMessages = messages;
+  };
+
+  // The page component is reused when navigating to another event: start it on Overview.
+  $effect.pre(() => {
+    void data.eventId;
+    activeDetailTab = "overview";
+  });
+
+  const getStatusLabels = (): Record<CurrentEventPhase, string> => ({
+    ongoing: currentEventLabel,
+    upcoming: upcomingEventLabel,
+    ended: endedEventLabel
+  });
+  const getTimeUnitLabels = (): Record<CountdownUnit, string> => ({
+    day: dayLabel,
+    hour: hourLabel,
+    minute: minuteLabel,
+    second: secondLabel
+  });
+  const getDetailTabLabel = (tab: EventDetailTab): string =>
+    tab === "overview"
+      ? eventTabOverviewLabel
+      : tab === "cards"
+        ? eventFeaturedCardsTitle
+        : tab === "musics"
+          ? eventMusicsLabel
+          : tab === "rewards"
+            ? eventRankingRewardsTitle
+            : eventTabImagesLabel;
+  const detailTabId = (tab: EventDetailTab): string => `event-detail-tab-${tab}`;
+  const detailPanelId = (tab: EventDetailTab): string => `event-detail-panel-${tab}`;
+  const handleDetailTabKeydown = (event: KeyboardEvent, index: number): void => {
+    const nextIndex = getTablistTargetIndex(event.key, index, detailTabs.length);
+    if (nextIndex === null) return;
+    event.preventDefault();
+    const nextTab = detailTabs[nextIndex]!;
+    activeDetailTab = nextTab;
+    document.getElementById(detailTabId(nextTab))?.focus();
   };
 
   const openDebugDialog = (): void => {
@@ -317,7 +382,7 @@
   {/if}
 </svelte:head>
 
-<section use:swipeRegion class="content-page-shell gap-5 px-2 pb-6 sm:px-4">
+<section use:swipeRegion class="content-page-shell gap-4 px-2 pb-6 sm:px-4">
   {#await data.eventPayload}
     <PageHeader
       breadcrumbs={getEventBreadcrumbItems(`${eventTitlePrefix} ${data.eventId}`)}
@@ -353,23 +418,99 @@
     {/if}
 
     {#if payload.event}
-      <div
-        class="grid grid-cols-1 gap-5 md:grid-cols-[minmax(17rem,30%)_minmax(0,1fr)] md:items-start xl:grid-cols-[minmax(19rem,28%)_minmax(0,1fr)]"
-      >
-        <aside class="flex flex-col gap-4">
-          <EventDetailAssetCard
-            event={payload.event}
-            region={data.region}
-            bind:activeTab={activeAssetTab}
-            bannerLabel={bannerTabLabel}
-            titleLabel={titleTabLabel}
-            backgroundLabel={backgroundTabLabel}
-            charactersLabel={charactersTabLabel}
-            {bannerAltSuffix}
-            {imageUnavailableLabel}
-            {closeLabel}
-          />
+      {@const event = payload.event}
+      {#snippet eventData(sections: EventDetailDataSection[], hideTitle = false)}
+        <EventDetailDataCard
+          {sections}
+          {hideTitle}
+          {event}
+          region={data.region}
+          relatedData={payload.relatedData}
+          {displayLocale}
+          bonusCharacterLabel={eventBonusCharacterLabel}
+          anyCharacterLabel={eventAnyCharacterLabel}
+          rarityBonusLabel={eventRarityBonusLabel}
+          rarityLabel={eventRarityLabel}
+          featuredCardsTitle={eventFeaturedCardsTitle}
+          featuredCardBonusLabel={eventFeaturedCardBonusLabel}
+          featuredCardBonusShortLabel={eventFeaturedCardBonusShortLabel}
+          leaderBonusLabel={eventLeaderBonusLabel}
+          leaderBonusShortLabel={eventLeaderBonusShortLabel}
+          cardIdLabel={eventCardIdLabel}
+          {imageUnavailableLabel}
+          cardImageAltSuffix={eventCardImageAltSuffix}
+          musicJacketAltSuffix={eventMusicJacketAltSuffix}
+          masterRankLabel={eventMasterRankLabel}
+          cardAttrAnyLabel={eventCardAttrAnyLabel}
+          bonusRateLabel={eventBonusRateLabel}
+          {eventMusicsLabel}
+          rankingRewardsTitle={eventRankingRewardsTitle}
+          honorBonusesTitle={currentTranslate("eventHonorBonusesTitle")}
+          honorBonusesLoadFailed={payload.relatedData?.honorBonusesLoadFailed ?? false}
+          honorBonusesUnavailableLabel={currentTranslate("eventHonorBonusesUnavailable")}
+          honorBonusHonorLabel={currentTranslate("eventHonorBonusHonorLabel")}
+          honorRewardLabel={currentTranslate("eventHonorRewardLabel")}
+          bondsHonorRewardLabel={currentTranslate("eventBondsHonorRewardLabel")}
+          rankingRewardTopLabel={eventRankingRewardTopLabel}
+          rankingRewardBorderLabel={eventRankingRewardBorderLabel}
+          rankingRewardsShowMoreLabel={eventRankingRewardsShowMoreLabel}
+          rankingRewardsShowLessLabel={eventRankingRewardsShowLessLabel}
+          virtualLiveTitle={eventVirtualLiveTitle}
+          noDataLabel={eventNoDataLabel}
+          {rankingRewardsLoadingLabel}
+          {rankingRewardsLoadErrorLabel}
+        />
+      {/snippet}
 
+      <EventDetailHero
+        {event}
+        region={data.region}
+        uiLocale={displayLocale || data.uiLocale}
+        labels={{
+          status: getStatusLabels(),
+          endsIn: countdownEndsInLabel,
+          startsIn: countdownStartsInLabel,
+          timeUnits: getTimeUnitLabels()
+        }}
+      />
+
+      <div
+        role="tablist"
+        aria-label={event.title}
+        class="tabs tabs-border flex-nowrap overflow-x-auto border-b border-(--archive-border-subtle)"
+        data-swipe-region-skip
+      >
+        {#each detailTabs as tab, index (tab)}
+          <button
+            id={detailTabId(tab)}
+            type="button"
+            role="tab"
+            aria-selected={activeDetailTab === tab}
+            aria-controls={detailPanelId(tab)}
+            tabindex={activeDetailTab === tab ? 0 : -1}
+            class={`tab min-h-11 shrink-0 px-4 font-semibold ${activeDetailTab === tab ? "tab-active text-(--archive-text-strong)" : "text-(--archive-text-muted)"}`}
+            onclick={() => (activeDetailTab = tab)}
+            onkeydown={(keyEvent) => handleDetailTabKeydown(keyEvent, index)}
+          >
+            {getDetailTabLabel(tab)}
+          </button>
+        {/each}
+      </div>
+
+      <!-- Panels stay mounted while hidden, so loaded rewards and the BGM player survive a tab switch. -->
+      <div
+        id={detailPanelId("overview")}
+        role="tabpanel"
+        aria-labelledby={detailTabId("overview")}
+        tabindex="0"
+        hidden={activeDetailTab !== "overview"}
+        class="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:items-start"
+      >
+        <div class="flex min-w-0 flex-col gap-4">
+          {@render eventData(["bonuses"])}
+        </div>
+
+        <div class="flex min-w-0 flex-col gap-4">
           {#await data.unitProfiles}
             <div
               class="card content-card-shell animate-pulse shadow-sm motion-reduce:animate-none"
@@ -390,7 +531,7 @@
           {:then unitProfiles}
             <EventDetailInfoCard
               translate={currentTranslate}
-              event={payload.event}
+              {event}
               region={data.region}
               {displayLocale}
               title={eventInfoTitle}
@@ -410,31 +551,6 @@
               {eventStoryReaderLabel}
             />
           {/await}
-
-          {#await data.isCurrentEvent}
-            <div
-              class="card content-card-shell animate-pulse shadow-sm motion-reduce:animate-none"
-              role="status"
-              aria-busy="true"
-              aria-label={detailLoadingLabel}
-            >
-              <div class="card-body gap-4 p-3 sm:p-5">
-                <div class="h-4 w-2/5 rounded bg-base-300"></div>
-                <div class="h-20 rounded-xl bg-base-300"></div>
-              </div>
-            </div>
-          {:then isCurrentEvent}
-            <EventDetailCountdownCard
-              messages={currentMessages}
-              event={payload.event}
-              {isCurrentEvent}
-              uiLocale={data.uiLocale}
-              title={eventCountdownTitle}
-            />
-          {/await}
-        </aside>
-
-        <div class="flex min-w-0 flex-col gap-5">
           {#await data.unitProfiles}
             <div
               class="card content-card-shell animate-pulse shadow-sm motion-reduce:animate-none"
@@ -449,10 +565,10 @@
             </div>
           {:then unitProfiles}
             <EventDetailBgmCard
-              event={payload.event}
+              {event}
               region={data.region}
               title={eventBgmTitle}
-              unitName={getDisplayUnitName(unitProfiles, payload.event.unit) ?? ""}
+              unitName={getDisplayUnitName(unitProfiles, event.unit) ?? ""}
               bgmDownloadHref={getEventBgmDownloadHref}
               bgmProgressHref={getEventBgmProgressHref()}
               downloadProgressMessages={{
@@ -475,46 +591,60 @@
               errorLabel={audioLoadFailedLabel}
             />
           {/await}
-
-          <EventDetailDataCard
-            event={payload.event}
-            region={data.region}
-            relatedData={payload.relatedData}
-            {displayLocale}
-            bonusCharacterLabel={eventBonusCharacterLabel}
-            anyCharacterLabel={eventAnyCharacterLabel}
-            rarityBonusLabel={eventRarityBonusLabel}
-            rarityLabel={eventRarityLabel}
-            featuredCardsTitle={eventFeaturedCardsTitle}
-            featuredCardBonusLabel={eventFeaturedCardBonusLabel}
-            featuredCardBonusShortLabel={eventFeaturedCardBonusShortLabel}
-            leaderBonusLabel={eventLeaderBonusLabel}
-            leaderBonusShortLabel={eventLeaderBonusShortLabel}
-            cardIdLabel={eventCardIdLabel}
-            {imageUnavailableLabel}
-            cardImageAltSuffix={eventCardImageAltSuffix}
-            musicJacketAltSuffix={eventMusicJacketAltSuffix}
-            masterRankLabel={eventMasterRankLabel}
-            cardAttrAnyLabel={eventCardAttrAnyLabel}
-            bonusRateLabel={eventBonusRateLabel}
-            {eventMusicsLabel}
-            rankingRewardsTitle={eventRankingRewardsTitle}
-            honorBonusesTitle={currentTranslate("eventHonorBonusesTitle")}
-            honorBonusesLoadFailed={payload.relatedData?.honorBonusesLoadFailed ?? false}
-            honorBonusesUnavailableLabel={currentTranslate("eventHonorBonusesUnavailable")}
-            honorBonusHonorLabel={currentTranslate("eventHonorBonusHonorLabel")}
-            honorRewardLabel={currentTranslate("eventHonorRewardLabel")}
-            bondsHonorRewardLabel={currentTranslate("eventBondsHonorRewardLabel")}
-            rankingRewardTopLabel={eventRankingRewardTopLabel}
-            rankingRewardBorderLabel={eventRankingRewardBorderLabel}
-            rankingRewardsShowMoreLabel={eventRankingRewardsShowMoreLabel}
-            rankingRewardsShowLessLabel={eventRankingRewardsShowLessLabel}
-            virtualLiveTitle={eventVirtualLiveTitle}
-            noDataLabel={eventNoDataLabel}
-            {rankingRewardsLoadingLabel}
-            {rankingRewardsLoadErrorLabel}
-          />
+          {@render eventData(["virtualLive"])}
         </div>
+      </div>
+
+      <div
+        id={detailPanelId("cards")}
+        role="tabpanel"
+        aria-labelledby={detailTabId("cards")}
+        tabindex="0"
+        hidden={activeDetailTab !== "cards"}
+      >
+        {@render eventData(["cards"], true)}
+      </div>
+
+      <div
+        id={detailPanelId("musics")}
+        role="tabpanel"
+        aria-labelledby={detailTabId("musics")}
+        tabindex="0"
+        hidden={activeDetailTab !== "musics"}
+      >
+        {@render eventData(["musics"], true)}
+      </div>
+
+      <div
+        id={detailPanelId("rewards")}
+        role="tabpanel"
+        aria-labelledby={detailTabId("rewards")}
+        tabindex="0"
+        hidden={activeDetailTab !== "rewards"}
+      >
+        {@render eventData(["rewards"], true)}
+      </div>
+
+      <div
+        id={detailPanelId("images")}
+        role="tabpanel"
+        aria-labelledby={detailTabId("images")}
+        tabindex="0"
+        hidden={activeDetailTab !== "images"}
+        class="max-w-3xl"
+      >
+        <EventDetailAssetCard
+          {event}
+          region={data.region}
+          bind:activeTab={activeAssetTab}
+          bannerLabel={bannerTabLabel}
+          titleLabel={titleTabLabel}
+          backgroundLabel={backgroundTabLabel}
+          charactersLabel={charactersTabLabel}
+          {bannerAltSuffix}
+          {imageUnavailableLabel}
+          {closeLabel}
+        />
       </div>
     {:else if !payload.error}
       {#await data.availableRegions}

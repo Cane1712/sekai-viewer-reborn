@@ -23,6 +23,7 @@
     title,
     metaLines = [],
     concealed = false,
+    cornerEnd,
     overlay,
     onclick
   }: {
@@ -39,6 +40,8 @@
     metaLines?: string[];
     /** Hides artwork, chip, and text, e.g. behind a spoiler overlay. */
     concealed?: boolean;
+    /** Optional content at the top inline-end corner, mirroring the chip (e.g. a unit icon). */
+    cornerEnd?: Snippet;
     overlay?: Snippet;
     onclick?: (event: MouseEvent) => void;
   } = $props();
@@ -76,6 +79,9 @@
           ><span class="size-1.5 rounded-full bg-current" aria-hidden="true"
           ></span>{chip.label}</span
         >
+      {/if}
+      {#if cornerEnd}
+        <div class="absolute inset-e-2.5 top-2.5 z-10">{@render cornerEnd()}</div>
       {/if}
       <div class="absolute inset-x-0 bottom-0 z-10 flex flex-col gap-0.5 px-3.5 pt-6 pb-2.5">
         <h2 class="truncate text-base/snug font-bold text-neutral-content">{title}</h2>

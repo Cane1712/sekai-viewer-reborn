@@ -1,3 +1,7 @@
+<script lang="ts" module>
+  export type EventDetailDataSection = "bonuses" | "cards" | "musics" | "rewards" | "virtualLive";
+</script>
+
 <script lang="ts">
   import { asset, resolve } from "$app/paths";
   import { page } from "$app/state";
@@ -45,6 +49,8 @@
   };
 
   let {
+    sections = ["bonuses", "cards", "musics", "rewards", "virtualLive"],
+    hideTitle = false,
     event,
     region,
     relatedData,
@@ -82,6 +88,10 @@
     rankingRewardsLoadingLabel,
     rankingRewardsLoadErrorLabel
   }: {
+    /** The sections to render, so a page can place each one on its own tab. */
+    sections?: EventDetailDataSection[];
+    /** Keeps the featured card, song, and reward headings for assistive technology only, e.g. under a tab of the same name. */
+    hideTitle?: boolean;
     event: EventDetail;
     region: SupportedRegion;
     relatedData: EventRelatedData | null;
@@ -981,220 +991,234 @@
   </div>
 {/snippet}
 
-<article class="card content-card-shell shadow-sm">
-  <div class="card-body gap-4 p-3 sm:p-5">
-    {#if honorBonusesLoadFailed || honorBonuses.length > 0}
-      <section class="space-y-3" aria-labelledby="event-honor-bonuses-title">
-        <h2
-          id="event-honor-bonuses-title"
-          class="flex items-center gap-2 text-sm font-semibold text-(--archive-text-strong)"
-        >
-          <Icon icon="mdi:percent-outline" class="size-4 text-primary" aria-hidden="true" />
-          {honorBonusesTitle}
-        </h2>
-        {#if honorBonusesLoadFailed}
-          <p
-            role="status"
-            class="content-card-inset rounded-xl p-3 text-sm/6 text-(--archive-text-default)"
+{#if sections.includes("bonuses")}
+  <article class="card content-card-shell shadow-sm">
+    <div class="card-body gap-4 p-3 sm:p-5">
+      {#if honorBonusesLoadFailed || honorBonuses.length > 0}
+        <section class="space-y-3" aria-labelledby="event-honor-bonuses-title">
+          <h2
+            id="event-honor-bonuses-title"
+            class="flex items-center gap-2 text-sm font-semibold text-(--archive-text-strong)"
           >
-            {honorBonusesUnavailableLabel}
-          </p>
-        {:else}
-          <div class="grid gap-3 sm:grid-cols-2">
-            {#each honorBonuses as bonus, index (`${bonus.honorId}-${index}`)}
-              <div
-                class="content-card-inset flex min-w-0 flex-col justify-between gap-3 rounded-xl p-3"
-              >
-                <HonorSummary
-                  name={bonus.honor?.name ?? honorBonusHonorLabel}
-                  groupName={bonus.honor?.group?.name}
-                  imageSrc={getHonorBonusImageSrc(bonus)}
-                  {imageUnavailableLabel}
-                />
-                <dl
-                  class="flex items-center justify-between gap-3 border-t border-(--archive-border-subtle) pt-3 text-sm"
+            <Icon icon="mdi:percent-outline" class="size-4 text-primary" aria-hidden="true" />
+            {honorBonusesTitle}
+          </h2>
+          {#if honorBonusesLoadFailed}
+            <p
+              role="status"
+              class="content-card-inset rounded-xl p-3 text-sm/6 text-(--archive-text-default)"
+            >
+              {honorBonusesUnavailableLabel}
+            </p>
+          {:else}
+            <div class="grid gap-3 sm:grid-cols-2">
+              {#each honorBonuses as bonus, index (`${bonus.honorId}-${index}`)}
+                <div
+                  class="content-card-inset flex min-w-0 flex-col justify-between gap-3 rounded-xl p-3"
                 >
-                  <dt class="text-(--archive-text-muted)">{bonusRateLabel}</dt>
-                  <dd class="font-semibold tabular-nums text-primary">
-                    {formatPercent(bonus.bonusRate)}
-                  </dd>
-                </dl>
-              </div>
+                  <HonorSummary
+                    name={bonus.honor?.name ?? honorBonusHonorLabel}
+                    groupName={bonus.honor?.group?.name}
+                    imageSrc={getHonorBonusImageSrc(bonus)}
+                    {imageUnavailableLabel}
+                  />
+                  <dl
+                    class="flex items-center justify-between gap-3 border-t border-(--archive-border-subtle) pt-3 text-sm"
+                  >
+                    <dt class="text-(--archive-text-muted)">{bonusRateLabel}</dt>
+                    <dd class="font-semibold tabular-nums text-primary">
+                      {formatPercent(bonus.bonusRate)}
+                    </dd>
+                  </dl>
+                </div>
+              {/each}
+            </div>
+          {/if}
+        </section>
+      {/if}
+      <section class="space-y-2" aria-labelledby="event-bonus-character-title">
+        <h2
+          id="event-bonus-character-title"
+          class="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.18em] opacity-60"
+        >
+          <Icon
+            icon="mdi:cards-outline"
+            class="size-4 shrink-0 translate-y-[0.5px]"
+            aria-hidden="true"
+          />
+          <span>{bonusCharacterLabel}</span>
+        </h2>
+        {#if getBonusCharacterItems(relatedData).length > 0}
+          <div class="grid gap-2 sm:grid-cols-2">
+            {#each getBonusCharacterItems(relatedData) as item (getBonusCharacterKey(item))}
+              {@render bonusCharacterPanel(item)}
             {/each}
           </div>
+        {:else}
+          <p class="content-card-inset rounded-xl p-3 text-sm opacity-70">{noDataLabel}</p>
         {/if}
       </section>
-    {/if}
-    <section class="space-y-2" aria-labelledby="event-bonus-character-title">
+
+      <section class="space-y-2" aria-labelledby="event-rarity-bonus-title">
+        <h2
+          id="event-rarity-bonus-title"
+          class="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.18em] opacity-60"
+        >
+          <Icon
+            icon="mdi:chart-box-outline"
+            class="size-4 shrink-0 translate-y-[0.5px]"
+            aria-hidden="true"
+          />
+          <span>{rarityBonusLabel}</span>
+        </h2>
+        {#if (relatedData?.bonuses?.rarityBonusRates.length ?? 0) > 0}
+          <div
+            data-swipe-region-skip
+            class="content-card-inset overflow-x-auto rounded-xl border-(--archive-border-subtle)"
+          >
+            <table class="table table-sm">
+              <thead>
+                <tr>
+                  <th class="w-20">{rarityLabel}</th>
+                  {#each getMasterRankColumns(relatedData) as masterRank (masterRank)}
+                    <th class="text-right">{masterRankLabel} {formatNumber(masterRank)}</th>
+                  {/each}
+                </tr>
+              </thead>
+              <tbody>
+                {#each getRarityRows(relatedData) as rarityType (rarityType)}
+                  <tr>
+                    <th>{@render rarityIconLabel(rarityType)}</th>
+                    {#each getMasterRankColumns(relatedData) as masterRank (masterRank)}
+                      <td class="text-right font-semibold text-primary">
+                        {formatPercent(getRarityBonusRate(relatedData, rarityType, masterRank)) ??
+                          "—"}
+                      </td>
+                    {/each}
+                  </tr>
+                {/each}
+              </tbody>
+            </table>
+          </div>
+        {:else}
+          <p class="content-card-inset rounded-xl p-3 text-sm opacity-70">{noDataLabel}</p>
+        {/if}
+      </section>
+    </div>
+  </article>
+{/if}
+
+{#if sections.includes("cards")}
+  <article class="card content-card-shell shadow-sm">
+    <section class="card-body gap-4 p-3 sm:p-5" aria-labelledby="event-featured-cards-title">
       <h2
-        id="event-bonus-character-title"
-        class="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.18em] opacity-60"
+        id="event-featured-cards-title"
+        class={hideTitle
+          ? "sr-only"
+          : "flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.18em] opacity-60"}
       >
         <Icon
           icon="mdi:cards-outline"
           class="size-4 shrink-0 translate-y-[0.5px]"
           aria-hidden="true"
         />
-        <span>{bonusCharacterLabel}</span>
+        <span>{featuredCardsTitle}</span>
       </h2>
-      {#if getBonusCharacterItems(relatedData).length > 0}
-        <div class="grid gap-2 sm:grid-cols-2">
-          {#each getBonusCharacterItems(relatedData) as item (getBonusCharacterKey(item))}
-            {@render bonusCharacterPanel(item)}
+      {#if (relatedData?.cards.length ?? 0) > 0}
+        <div class="grid gap-2 lg:grid-cols-2 2xl:grid-cols-3">
+          {#each relatedData?.cards ?? [] as card, cardIndex (getFeaturedCardKey(card, cardIndex))}
+            {@render featuredCardPanel(card)}
           {/each}
         </div>
       {:else}
         <p class="content-card-inset rounded-xl p-3 text-sm opacity-70">{noDataLabel}</p>
       {/if}
     </section>
+  </article>
+{/if}
 
-    <section class="space-y-2" aria-labelledby="event-rarity-bonus-title">
+{#if sections.includes("musics")}
+  <article class="card content-card-shell shadow-sm">
+    <section class="card-body gap-4 p-3 sm:p-5" aria-labelledby="event-musics-title">
       <h2
-        id="event-rarity-bonus-title"
-        class="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.18em] opacity-60"
+        id="event-musics-title"
+        class={hideTitle
+          ? "sr-only"
+          : "flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.18em] opacity-60"}
       >
         <Icon
-          icon="mdi:chart-box-outline"
+          icon="mdi:music-note-outline"
           class="size-4 shrink-0 translate-y-[0.5px]"
           aria-hidden="true"
         />
-        <span>{rarityBonusLabel}</span>
+        <span>{eventMusicsLabel}</span>
       </h2>
-      {#if (relatedData?.bonuses?.rarityBonusRates.length ?? 0) > 0}
-        <div
-          data-swipe-region-skip
-          class="content-card-inset overflow-x-auto rounded-xl border-(--archive-border-subtle)"
-        >
-          <table class="table table-sm">
-            <thead>
-              <tr>
-                <th class="w-20">{rarityLabel}</th>
-                {#each getMasterRankColumns(relatedData) as masterRank (masterRank)}
-                  <th class="text-right">{masterRankLabel} {formatNumber(masterRank)}</th>
-                {/each}
-              </tr>
-            </thead>
-            <tbody>
-              {#each getRarityRows(relatedData) as rarityType (rarityType)}
-                <tr>
-                  <th>{@render rarityIconLabel(rarityType)}</th>
-                  {#each getMasterRankColumns(relatedData) as masterRank (masterRank)}
-                    <td class="text-right font-semibold text-primary">
-                      {formatPercent(getRarityBonusRate(relatedData, rarityType, masterRank)) ??
-                        "—"}
-                    </td>
-                  {/each}
-                </tr>
-              {/each}
-            </tbody>
-          </table>
+      {#if (relatedData?.musics.length ?? 0) > 0}
+        <div class="grid gap-2">
+          {#each relatedData?.musics ?? [] as music, musicIndex (getMusicKey(music, musicIndex))}
+            {@render musicPanel(music)}
+          {/each}
         </div>
       {:else}
         <p class="content-card-inset rounded-xl p-3 text-sm opacity-70">{noDataLabel}</p>
       {/if}
     </section>
-  </div>
-</article>
+  </article>
+{/if}
 
-<article class="card content-card-shell shadow-sm">
-  <section class="card-body gap-4 p-3 sm:p-5" aria-labelledby="event-featured-cards-title">
-    <h2
-      id="event-featured-cards-title"
-      class="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.18em] opacity-60"
-    >
-      <Icon
-        icon="mdi:cards-outline"
-        class="size-4 shrink-0 translate-y-[0.5px]"
-        aria-hidden="true"
-      />
-      <span>{featuredCardsTitle}</span>
-    </h2>
-    {#if (relatedData?.cards.length ?? 0) > 0}
-      <div class="grid gap-2 lg:grid-cols-2 2xl:grid-cols-3">
-        {#each relatedData?.cards ?? [] as card, cardIndex (getFeaturedCardKey(card, cardIndex))}
-          {@render featuredCardPanel(card)}
-        {/each}
-      </div>
-    {:else}
-      <p class="content-card-inset rounded-xl p-3 text-sm opacity-70">{noDataLabel}</p>
-    {/if}
-  </section>
-</article>
-
-<article class="card content-card-shell shadow-sm">
-  <section class="card-body gap-4 p-3 sm:p-5" aria-labelledby="event-musics-title">
-    <h2
-      id="event-musics-title"
-      class="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.18em] opacity-60"
-    >
-      <Icon
-        icon="mdi:music-note-outline"
-        class="size-4 shrink-0 translate-y-[0.5px]"
-        aria-hidden="true"
-      />
-      <span>{eventMusicsLabel}</span>
-    </h2>
-    {#if (relatedData?.musics.length ?? 0) > 0}
-      <div class="grid gap-2">
-        {#each relatedData?.musics ?? [] as music, musicIndex (getMusicKey(music, musicIndex))}
-          {@render musicPanel(music)}
-        {/each}
-      </div>
-    {:else}
-      <p class="content-card-inset rounded-xl p-3 text-sm opacity-70">{noDataLabel}</p>
-    {/if}
-  </section>
-</article>
-
-<article class="card content-card-shell shadow-sm">
-  <section class="card-body gap-4 p-3 sm:p-5" aria-labelledby="event-ranking-rewards-title">
-    <h2
-      id="event-ranking-rewards-title"
-      class="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.18em] opacity-60"
-    >
-      <Icon
-        icon="mdi:gift-outline"
-        class="size-4 shrink-0 translate-y-[0.5px]"
-        aria-hidden="true"
-      />
-      <span>{rankingRewardsTitle}</span>
-    </h2>
-    {#if (displayRelatedData?.rewardRanges.length ?? 0) > 0}
-      <div class="grid gap-2">
-        {#each getVisibleRewardRanges(displayRelatedData) as range, rangeIndex (getRewardRangeKey(range, rangeIndex))}
-          {@render rankingRewardRangePanel(range)}
-        {/each}
-      </div>
-      {#if shouldShowRankingRewardToggle(displayRelatedData)}
-        <button
-          type="button"
-          class="btn btn-outline btn-sm border-(--archive-border-default) bg-(--archive-surface-raised) text-primary [@media(hover:hover)]:hover:border-primary/45 [@media(hover:hover)]:hover:bg-primary/10"
-          disabled={rewardsLoading}
-          onclick={() =>
-            areAllRankingRewardsVisible
-              ? (areAllRankingRewardsVisible = false)
-              : void loadAllRewards()}
-        >
-          {#if rewardsLoading}
-            <span class="loading loading-spinner loading-xs"></span>
-            {rankingRewardsLoadingLabel}
-          {:else}
-            {areAllRankingRewardsVisible
-              ? rankingRewardsShowLessLabel
-              : rankingRewardsShowMoreLabel}
-          {/if}
-        </button>
+{#if sections.includes("rewards")}
+  <article class="card content-card-shell shadow-sm">
+    <section class="card-body gap-4 p-3 sm:p-5" aria-labelledby="event-ranking-rewards-title">
+      <h2
+        id="event-ranking-rewards-title"
+        class={hideTitle
+          ? "sr-only"
+          : "flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.18em] opacity-60"}
+      >
+        <Icon
+          icon="mdi:gift-outline"
+          class="size-4 shrink-0 translate-y-[0.5px]"
+          aria-hidden="true"
+        />
+        <span>{rankingRewardsTitle}</span>
+      </h2>
+      {#if (displayRelatedData?.rewardRanges.length ?? 0) > 0}
+        <div class="grid gap-2">
+          {#each getVisibleRewardRanges(displayRelatedData) as range, rangeIndex (getRewardRangeKey(range, rangeIndex))}
+            {@render rankingRewardRangePanel(range)}
+          {/each}
+        </div>
+        {#if shouldShowRankingRewardToggle(displayRelatedData)}
+          <button
+            type="button"
+            class="btn btn-outline btn-sm border-(--archive-border-default) bg-(--archive-surface-raised) text-primary [@media(hover:hover)]:hover:border-primary/45 [@media(hover:hover)]:hover:bg-primary/10"
+            disabled={rewardsLoading}
+            onclick={() =>
+              areAllRankingRewardsVisible
+                ? (areAllRankingRewardsVisible = false)
+                : void loadAllRewards()}
+          >
+            {#if rewardsLoading}
+              <span class="loading loading-spinner loading-xs"></span>
+              {rankingRewardsLoadingLabel}
+            {:else}
+              {areAllRankingRewardsVisible
+                ? rankingRewardsShowLessLabel
+                : rankingRewardsShowMoreLabel}
+            {/if}
+          </button>
+        {/if}
+        {#if rewardsLoadError}
+          <p class="text-sm text-error">{rankingRewardsLoadErrorLabel}</p>
+        {/if}
+      {:else}
+        <p class="content-card-inset rounded-xl p-3 text-sm opacity-70">{noDataLabel}</p>
       {/if}
-      {#if rewardsLoadError}
-        <p class="text-sm text-error">{rankingRewardsLoadErrorLabel}</p>
-      {/if}
-    {:else}
-      <p class="content-card-inset rounded-xl p-3 text-sm opacity-70">{noDataLabel}</p>
-    {/if}
-  </section>
-</article>
+    </section>
+  </article>
+{/if}
 
-{#if event.virtualLive}
+{#if sections.includes("virtualLive") && event.virtualLive}
   {@const virtualLive = event.virtualLive}
   {@const virtualLiveBannerSrc = getVirtualLiveBannerSrc(virtualLive.assetBundleName)}
   <article class="card content-card-shell shadow-sm">

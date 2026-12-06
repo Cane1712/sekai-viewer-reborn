@@ -1,40 +1,36 @@
 <script lang="ts">
   import { resolve } from "$app/paths";
   import { getVirtualLiveBannerAssetURL } from "#lib/assets/index.js";
-  import AssetImage from "#lib/components/shared/AssetImage.svelte";
-  import EventCardFrame from "#lib/components/shared/EventCardFrame.svelte";
+  import OverlayCard, { type OverlayCardChip } from "#lib/components/shared/OverlayCard.svelte";
+  import { formatShortDateRange } from "#lib/domain/home-latest.js";
   import type { SupportedRegion } from "#lib/domain/regions.js";
   import {
     getVirtualLiveBannerBundle,
     type VirtualLiveListItem
   } from "#lib/domain/virtual-live.js";
   import { getContentDisplaySettings } from "#lib/settings/content-display.js";
-  import {
-    EVENT_LIST_CARD_FRAME_CLASS,
-    EVENT_LIST_CARD_IMAGE_CLASS,
-    EVENT_LIST_CARD_TITLE_CLASS
-  } from "#lib/styles/event-card.js";
-
-  const VIRTUAL_LIVE_CARD_MEDIA_CLASS =
-    "relative flex h-32 items-center justify-center overflow-hidden bg-transparent px-4 pb-1.5 pt-4 sm:h-36 sm:pb-2";
-  import { formatDisplayDateTime, toTimestampMs } from "#lib/time/date-time.js";
+  import { toTimestampMs } from "#lib/time/date-time.js";
 
   let {
     region,
     item,
     uiLocale,
-    bannerAltSuffix,
     spoilerContentLabel,
     ongoingLabel,
-    typeLabel
+    upcomingLabel,
+    permanentLabel,
+    typeLabel,
+    idLabel
   }: {
     region: SupportedRegion;
     item: VirtualLiveListItem;
     uiLocale: string;
-    bannerAltSuffix: string;
     spoilerContentLabel: string;
     ongoingLabel: string;
+    upcomingLabel: string;
+    permanentLabel: string;
     typeLabel: string;
+    idLabel: string;
   } = $props();
 
   const contentDisplaySettings = getContentDisplaySettings();
@@ -44,6 +40,23 @@
   let spoilerRevealAnimating = $state(false);
   let lastIdentity = $state("");
   let revealTimeout: ReturnType<typeof setTimeout> | null = null;
+
+  // Ended lives carry no chip, so the few running or upcoming ones stand out.
+  const getChip = (): OverlayCardChip | null => {
+    if (item.status === "ongoing") return { label: ongoingLabel, tone: "current" };
+    if (item.status === "upcoming") return { label: upcomingLabel, tone: "upcoming" };
+    return null;
+  };
+
+  // The live type goes last, so a narrow card truncates it before the period.
+  const getMetaLine = (): string =>
+    [
+      `${idLabel}${item.id}`,
+      formatShortDateRange(item.startAt, item.endAt, uiLocale, permanentLabel),
+      typeLabel
+    ]
+      .filter(Boolean)
+      .join(" · ");
 
   const isSpoiler = (): boolean => {
     const startAt = toTimestampMs(item.startAt);
@@ -55,9 +68,6 @@
     isSpoiler() &&
     contentDisplaySettings.mosaickedSpoilerContent &&
     (!spoilerRevealed || spoilerRevealAnimating);
-  const formatDate = (value: string | number | null): string =>
-    formatDisplayDateTime(toTimestampMs(value) ?? value, uiLocale);
-  const timeRange = (): string => `${formatDate(item.startAt)} - ${formatDate(item.endAt)}`;
   const clearRevealTimeout = (): void => {
     if (revealTimeout !== null) clearTimeout(revealTimeout);
     revealTimeout = null;
@@ -99,54 +109,15 @@
   </div>
 {/snippet}
 
-<EventCardFrame
+<!-- Virtual Live banners are 792×240, so the card keeps that 33:10 ratio. -->
+<OverlayCard
   href={resolve("/virtual-live/[region]/[id]", { region, id: item.id })}
-  frameClass={EVENT_LIST_CARD_FRAME_CLASS}
-  useBody={false}
+  imageSrc={bannerBundle ? getVirtualLiveBannerAssetURL(bannerBundle, region) : null}
+  mediaClass="aspect-33/10"
+  chip={getChip()}
+  title={item.name ?? `${idLabel}${item.id}`}
+  metaLines={[getMetaLine()]}
+  concealed={showPlaceholder()}
   overlay={showPlaceholder() ? mosaicOverlay : undefined}
   onclick={handleClick}
->
-  {#if showPlaceholder()}
-    <div class={VIRTUAL_LIVE_CARD_MEDIA_CLASS}>
-      <div class="size-full rounded-xl bg-base-200/60"></div>
-    </div>
-    <div class="px-4 pb-4 pt-3"><div class="h-10 rounded-lg bg-base-200/60"></div></div>
-  {:else}
-    <div class={VIRTUAL_LIVE_CARD_MEDIA_CLASS}>
-      {#if item.status === "ongoing"}
-        <span
-          class="badge absolute right-3 top-3 z-10 border-none bg-primary font-semibold text-primary-content shadow-sm"
-        >
-          {ongoingLabel}
-        </span>
-      {/if}
-      {#if bannerBundle}
-        <AssetImage
-          src={getVirtualLiveBannerAssetURL(bannerBundle, region)}
-          alt={`${item.name ?? item.id} ${bannerAltSuffix}`}
-          imageClass={EVENT_LIST_CARD_IMAGE_CLASS}
-          buttonClass="block h-full w-full overflow-hidden"
-          loadMode="visible"
-        />
-      {:else}
-        <div class="flex size-full items-center justify-center px-6 text-center text-sm opacity-70">
-          {item.name ?? item.id}
-        </div>
-      {/if}
-    </div>
-
-    <div class="flex flex-wrap items-center gap-1.5 px-4 pt-3">
-      <span class="badge border-none bg-base-200 font-semibold text-base-content">#{item.id}</span>
-      {#if item.virtualLiveType}
-        <span class="badge border-none bg-base-200 font-semibold text-base-content"
-          >{typeLabel}</span
-        >
-      {/if}
-    </div>
-
-    <div class="px-4 pb-4 pt-3">
-      <h2 class={EVENT_LIST_CARD_TITLE_CLASS}>{item.name ?? item.id}</h2>
-      <p class="mt-1 text-xs/relaxed opacity-65">{timeRange()}</p>
-    </div>
-  {/if}
-</EventCardFrame>
+/>

@@ -7,20 +7,17 @@
   let { kind }: { kind: DetailSkeletonKind } = $props();
 
   const isMusic = $derived(kind === "music");
-  const usesTabs = $derived(kind === "card" || kind === "event");
+  const usesTabs = $derived(kind === "card");
   const infoRowCount = $derived(kind === "virtual-live" ? 7 : kind === "music" ? 6 : 5);
-  const rightCardCount = $derived(kind === "event" ? 3 : 2);
-  const mediaAspectClass = $derived(
-    kind === "card" ? "aspect-21/10" : kind === "event" ? "aspect-5/2" : "aspect-16/7"
-  );
+  const mediaAspectClass = $derived(kind === "card" ? "aspect-21/10" : "aspect-16/7");
   const loadingLabel = $derived(
     tCommon(String(page.data.uiLocale ?? ""), "detailLoading", "Loading details...")
   );
 </script>
 
 <div role="status" aria-busy="true" aria-label={loadingLabel}>
-  {#if kind === "gacha"}
-    <!-- Gacha detail: hero, tab row, then the two Overview columns. -->
+  {#if kind === "gacha" || kind === "event"}
+    <!-- Gacha and event detail: hero, tab row, then the two Overview columns. -->
     <div class="flex flex-col gap-4">
       <div aria-hidden="true" class="card content-card-shell shadow-sm">
         <div
@@ -46,11 +43,20 @@
         <div class="card content-card-shell shadow-sm">
           <div class="card-body gap-4 p-3 sm:p-5">
             <div class="skeleton h-3 w-28 rounded"></div>
-            <div class="grid grid-cols-3 gap-2.5 sm:grid-cols-4 md:grid-cols-6">
-              {#each Array(6) as _, index (index)}
-                <div class="skeleton aspect-square rounded-lg"></div>
-              {/each}
-            </div>
+            {#if kind === "event"}
+              <!-- Bonus character rows. -->
+              <div class="grid gap-2 sm:grid-cols-2">
+                {#each Array(6) as _, index (index)}
+                  <div class="skeleton h-16 rounded-xl"></div>
+                {/each}
+              </div>
+            {:else}
+              <div class="grid grid-cols-3 gap-2.5 sm:grid-cols-4 md:grid-cols-6">
+                {#each Array(6) as _, index (index)}
+                  <div class="skeleton aspect-square rounded-lg"></div>
+                {/each}
+              </div>
+            {/if}
           </div>
         </div>
         <div class="card content-card-shell shadow-sm">
@@ -80,11 +86,6 @@
                 <div class="flex h-9 gap-1 rounded-xl bg-base-200/70 p-1">
                   <div class="skeleton h-7 min-w-20 flex-1 rounded-lg"></div>
                   <div class="skeleton h-7 min-w-16 flex-1 rounded-lg opacity-70"></div>
-                  {#if kind === "event"}
-                    <div
-                      class="skeleton hidden h-7 min-w-16 flex-1 rounded-lg opacity-50 sm:block"
-                    ></div>
-                  {/if}
                 </div>
               {/if}
               <div class={`skeleton w-full rounded-2xl ${mediaAspectClass}`}></div>
@@ -113,25 +114,10 @@
             </div>
           </div>
         </article>
-
-        {#if kind === "event"}
-          <article class="card content-card-shell shadow-sm">
-            <div class="card-body gap-4 p-3 sm:p-5">
-              <div class="flex items-center gap-2">
-                <div class="skeleton size-4 rounded"></div>
-                <div class="skeleton h-3 w-28 rounded"></div>
-              </div>
-              <div class="content-card-inset rounded-xl p-4">
-                <div class="skeleton h-7 w-2/3 rounded"></div>
-                <div class="skeleton mt-3 h-3 w-full rounded-full"></div>
-              </div>
-            </div>
-          </article>
-        {/if}
       </div>
 
       <div class="flex min-w-0 flex-col gap-4">
-        {#each Array(rightCardCount) as _, cardIndex (cardIndex)}
+        {#each Array(2) as _, cardIndex (cardIndex)}
           <article class="card content-card-shell shadow-sm">
             <div class="card-body gap-4 p-3 sm:p-5">
               <div class="flex items-center gap-2">

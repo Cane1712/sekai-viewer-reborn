@@ -447,7 +447,7 @@ Each right-column content category is its own card. Information, Schedules, Setl
 
 ### Canonical Detail-Section Title
 
-All small section titles on detail pages use one canonical style. The reference implementation is `EventDetailInfoCard.svelte`; `EventDetailDataCard.svelte`, `EventDetailBgmCard.svelte`, `EventDetailCountdownCard.svelte`, and the Virtual Live detail sections must match it exactly.
+All small section titles on detail pages use one canonical style. The reference implementation is `EventDetailInfoCard.svelte`; `EventDetailDataCard.svelte`, `EventDetailBgmCard.svelte`, and the Virtual Live detail sections must match it exactly.
 
 ```svelte
 <h2

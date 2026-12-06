@@ -2,8 +2,9 @@
   import { browser } from "$app/env";
   import { goto } from "$app/navigation";
   import { resolve } from "$app/paths";
-  import { SvelteSet, SvelteURLSearchParams } from "svelte/reactivity";
-  import { toTimestampMs } from "#lib/time/date-time.js";
+  import { SvelteURLSearchParams } from "svelte/reactivity";
+  import { getCurrentEventTiming } from "#lib/domain/current-event-stage.js";
+  import { orderEventsOngoingFirst } from "#lib/domain/event-list-order.js";
   import { swipeRegion } from "#lib/actions/swipe-region.js";
   import { getContentDisplaySettings } from "#lib/settings/content-display.js";
   import { createI18nTranslator, resolveStreamingMessages } from "#lib/i18n/runtime.js";
@@ -78,6 +79,7 @@
   let listRetry = $state(getInitialI18nText("listRetry"));
   let eventListEnd = $state(getInitialI18nText("eventListEnd"));
   let eventListCurrentEvent = $state(getInitialI18nText("eventListCurrentEvent"));
+  let upcomingEventLabel = $state(getInitialI18nText("eventStatus.upcoming"));
   let listSortById = $state(getInitialI18nText("listSortById"));
   let eventListSortByStartAt = $state(getInitialI18nText("eventListSortByStartAt"));
   let listOpenFilters = $state(getInitialI18nText("listOpenFilters"));
@@ -89,7 +91,6 @@
   let listFilterReset = $state(getInitialI18nText("listFilterReset"));
   let listFilterApply = $state(getInitialI18nText("listFilterApply"));
   let spoilerContentLabel = $state(getInitialI18nText("spoilerContent"));
-  let bannerAltSuffix = $state(getInitialI18nText("bannerAltSuffix"));
   const contentDisplaySettings = getContentDisplaySettings();
 
   const unitFilterValues = [...UNIT_CODE_ORDER, "mixed"] as const;
@@ -100,6 +101,15 @@
     }
 
     return unitProfiles[value] ?? formatUnitFallbackLabel(value);
+  };
+
+  // The list API reports mixed-unit events as "none" (or "-"), like the event detail page.
+  const getItemUnitLabel = (unit: string | null): string | null => {
+    if (!unit) return null;
+    const normalizedUnit = unit.trim().toLowerCase();
+    return normalizedUnit === "none" || normalizedUnit === "-"
+      ? mixedUnitLabel
+      : formatUnitLabel(normalizedUnit);
   };
 
   const marathonFallback = "marathon";
@@ -132,10 +142,8 @@
     ...unitFilterValues.map((value) => ({ value, label: formatUnitLabel(value) }))
   ];
 
-  const isSpoilerEvent = (item: EventListItem): boolean => {
-    const startAtMs = toTimestampMs(item.startAt);
-    return startAtMs !== null && startAtMs > Date.now();
-  };
+  const isSpoilerEvent = (item: EventListItem): boolean =>
+    getCurrentEventTiming(item.startAt, item.endAt, Date.now()).phase === "upcoming";
 
   const getCurrentListIdentity = (): string =>
     JSON.stringify({
@@ -170,38 +178,12 @@
 
   const getEventItemKey = (item: EventListItem): string => `${data.region}:${item.id}`;
 
-  const ongoingEventIds = $derived.by(() => {
-    const now = Date.now();
-    const ids = new SvelteSet<string>();
-    for (const item of items) {
-      const startMs = toTimestampMs(item.startAt);
-      const endMs = toTimestampMs(item.endAt);
-      if (startMs !== null && endMs !== null && startMs <= now && now <= endMs) {
-        ids.add(item.id);
-      }
-    }
-    return ids;
-  });
-
   const visibleItems = $derived.by(() => {
     const base = contentDisplaySettings.showSpoilerContent
       ? items
       : items.filter((item) => !isSpoilerEvent(item));
 
-    if (!contentDisplaySettings.ongoingFirst) {
-      return base;
-    }
-
-    const ongoing: EventListItem[] = [];
-    const rest: EventListItem[] = [];
-    for (const item of base) {
-      if (ongoingEventIds.has(item.id)) {
-        ongoing.push(item);
-      } else {
-        rest.push(item);
-      }
-    }
-    return [...ongoing, ...rest];
+    return contentDisplaySettings.ongoingFirst ? orderEventsOngoingFirst(base, Date.now()) : base;
   });
 
   const syncDraftFiltersFromCurrent = (): void => {
@@ -227,8 +209,6 @@
   };
 
   const getFilterStorageKey = (): string => `content-site:event-list-filters:${data.region}`;
-
-  // currentEventId is no longer used; ongoing events are detected from item timestamps via ongoingEventIds
 
   const persistAppliedFilters = (): void => {
     if (!browser) {
@@ -501,6 +481,7 @@
     listRetry = translate("listRetry");
     eventListEnd = translate("eventListEnd");
     eventListCurrentEvent = translate("eventListCurrentEvent");
+    upcomingEventLabel = translate("eventStatus.upcoming");
     listSortById = translate("listSortById");
     eventListSortByStartAt = translate("eventListSortByStartAt");
     listOpenFilters = translate("listOpenFilters");
@@ -512,7 +493,6 @@
     listFilterReset = translate("listFilterReset");
     listFilterApply = translate("listFilterApply");
     spoilerContentLabel = translate("spoilerContent");
-    bannerAltSuffix = translate("bannerAltSuffix");
   };
 
   const refreshPageTranslations = async (
@@ -802,13 +782,15 @@
       role="status"
       aria-busy="true"
       aria-label={eventListLoading}
-      class="archive-results-field grid grid-cols-1 items-stretch gap-4 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5"
+      class="archive-results-field grid grid-cols-1 items-stretch gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3"
     >
       {#each Array.from({ length: 12 }, (_, index) => index) as index (index)}
-        <div class="archive-card-skeleton rounded-2xl border p-4" aria-hidden="true">
-          <div class="skeleton h-36 w-full rounded-xl"></div>
-          <div class="mt-3 skeleton h-4 w-3/4 rounded"></div>
-          <div class="mt-2 skeleton h-3 w-1/2 rounded"></div>
+        <div
+          class="archive-card-skeleton flex aspect-488/208 flex-col justify-end gap-2 rounded-2xl border px-3.5 pb-2.5"
+          aria-hidden="true"
+        >
+          <div class="skeleton h-4 w-3/4 rounded"></div>
+          <div class="skeleton h-3 w-1/2 rounded"></div>
         </div>
       {/each}
     </div>
@@ -818,19 +800,19 @@
     </div>
   {:else}
     <div
-      class="archive-results-field grid grid-cols-1 items-stretch gap-4 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5"
+      class="archive-results-field grid grid-cols-1 items-stretch gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3"
     >
       {#each visibleItems as item (getEventItemKey(item))}
         <EventListCard
           translate={currentTranslate}
           region={data.region}
           {item}
-          {ongoingEventIds}
           currentEventLabel={eventListCurrentEvent}
+          {upcomingEventLabel}
+          unitLabel={getItemUnitLabel(item.unit)}
           {spoilerContentLabel}
           uiLocale={data.uiLocale}
           {idLabel}
-          {bannerAltSuffix}
         />
       {/each}
     </div>

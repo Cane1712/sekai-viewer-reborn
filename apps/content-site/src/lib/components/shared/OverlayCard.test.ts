@@ -1,5 +1,6 @@
 import { cleanup, render } from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createRawSnippet } from "svelte";
 import OverlayCard from "./OverlayCard.svelte";
 
 beforeEach(() => {
@@ -82,5 +83,21 @@ describe("OverlayCard", () => {
     expect(container.querySelector("img")).toBeNull();
     expect(container.querySelector(".badge")).toBeNull();
     expect(queryByRole("heading")).toBeNull();
+  });
+
+  it("renders the corner snippet at the top inline-end above the artwork", () => {
+    const cornerEnd = createRawSnippet(() => ({ render: () => "<span>Unit</span>" }));
+    const { container } = render(OverlayCard, { ...baseProps, cornerEnd });
+
+    const corner = container.querySelector(".inset-e-2\\.5.top-2\\.5");
+    expect(corner?.textContent).toBe("Unit");
+    expect(corner?.className).toContain("z-10");
+  });
+
+  it("drops the corner snippet while concealed", () => {
+    const cornerEnd = createRawSnippet(() => ({ render: () => "<span>Unit</span>" }));
+    const { container } = render(OverlayCard, { ...baseProps, cornerEnd, concealed: true });
+
+    expect(container.textContent).not.toContain("Unit");
   });
 });
