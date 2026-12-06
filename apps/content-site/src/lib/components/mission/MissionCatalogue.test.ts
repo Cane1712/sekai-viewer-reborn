@@ -4,7 +4,19 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import "#lib/icons/mdi.js";
 import MissionCatalogue, { type MissionCatalogueGroup } from "./MissionCatalogue.svelte";
 
-afterEach(cleanup);
+// Reward icons need the asset server; tests that check icons turn it on.
+const assetEnv = vi.hoisted(() => ({ baseUrl: "" }));
+vi.mock("$app/env/public", async (importOriginal) => ({
+  ...(await importOriginal<Record<string, string>>()),
+  get PUBLIC_REMOTE_ASSET_BASE_URL() {
+    return assetEnv.baseUrl;
+  }
+}));
+
+afterEach(() => {
+  cleanup();
+  assetEnv.baseUrl = "";
+});
 
 const groups: MissionCatalogueGroup[] = [
   {
@@ -118,7 +130,7 @@ describe("MissionCatalogue", () => {
         {
           ...groups[0],
           countLabel: "40 missions",
-          browseLabel: "View all (40)",
+          browseLabel: "View all",
           browseAriaLabel: "View all Story missions",
           items: groups[0].items.slice(0, 1)
         }
@@ -126,11 +138,19 @@ describe("MissionCatalogue", () => {
     });
 
     const viewAll = screen.getByRole("button", { name: "View all Story missions" });
-    expect(viewAll.textContent?.trim()).toBe("View all (40)");
+    expect(viewAll.textContent?.trim()).toBe("View all");
     expect(viewAll.className).toContain("btn-ghost");
-    expect(screen.queryByText("40 missions")).toBeNull();
+    // The family heading carries its total beside the name.
+    expect(
+      screen.getByRole("heading", { level: 2, name: "Story missions 40 missions" })
+    ).toBeTruthy();
     expect(screen.getByText("Read a story")).toBeTruthy();
     expect(screen.queryByText("Target: 1")).toBeNull();
+    // Each preview row shows its rewards as chips at the end; without an icon a chip shows the
+    // reward's name, so no names line repeats it under the goal.
+    const rewards = screen.getByRole("list", { name: "Rewards" });
+    expect(rewards.textContent?.replace(/\s+/g, " ").trim()).toBe("Coins ×100");
+    expect(screen.queryByText("Coins", { selector: "p" })).toBeNull();
     expect(
       screen.getByRole("heading", { name: /Story missions/ }).closest("section")?.classList
     ).toContain("content-card-shell");
@@ -143,6 +163,54 @@ describe("MissionCatalogue", () => {
     ).toBe(true);
     await fireEvent.click(viewAll);
     expect(onFamilyChange).toHaveBeenCalledWith("storyMissions");
+    // The link may leave with the overview, so focus moves to the chosen family's tab.
+    expect(document.activeElement).toBe(screen.getByRole("tab", { name: "Story missions" }));
+  });
+
+  it("names only the rewards shown as icons under an overview goal", () => {
+    assetEnv.baseUrl = "https://assets.test";
+    render(MissionCatalogue, {
+      ...props,
+      overview: true,
+      groups: [
+        {
+          ...groups[0],
+          browseLabel: "View all",
+          items: [
+            {
+              key: "story-1",
+              sentence: "Read a story",
+              rewards: [
+                {
+                  detail: { resourceType: "coin", resourceId: null, resourceAssetbundleName: null },
+                  label: "Coins",
+                  quantityLabel: "×100"
+                },
+                {
+                  detail: {
+                    resourceType: "unknown_reward",
+                    resourceId: null,
+                    resourceAssetbundleName: null
+                  },
+                  label: "Mystery box",
+                  quantityLabel: "×1"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    });
+
+    const row = screen.getByText("Read a story").closest("li")!;
+    const names = within(row).getByText("Coins", { selector: "p" });
+    expect(names.textContent?.trim()).toBe("Coins");
+    expect(names.getAttribute("aria-hidden")).toBe("true");
+    const rewards = within(row).getByRole("list", { name: "Rewards" });
+    expect(within(rewards).getByRole("img", { name: "Coins ×100" })).toBeTruthy();
+    // The reward without an icon names itself once, in its chip.
+    expect(within(row).getAllByText("Mystery box")).toHaveLength(1);
+    expect(rewards.textContent).toContain("Mystery box");
   });
 
   it("renders a carded skeleton for an overview family that is still loading", () => {
@@ -166,7 +234,7 @@ describe("MissionCatalogue", () => {
     expect(section.classList).toContain("content-card-shell");
     expect(section.getAttribute("aria-busy")).toBe("true");
     expect(screen.getByRole("status").textContent).toBe("Loading missions...");
-    expect(section.querySelectorAll('[aria-hidden="true"] > div')).toHaveLength(3);
+    expect(section.querySelectorAll('[aria-hidden="true"] > div')).toHaveLength(4);
     expect(
       screen.getByRole("button", { name: "View all Story missions" }).textContent?.trim()
     ).toBe("View all");
@@ -212,6 +280,49 @@ describe("MissionCatalogue", () => {
 
     await fireEvent.click(screen.getByRole("tab", { name: "All missions" }));
     expect(onFamilyChange).toHaveBeenCalledWith(null);
+  });
+
+  it("puts the title, count, and border tabs above a results tabpanel", () => {
+    const { container } = render(MissionCatalogue, {
+      ...props,
+      countLabel: "1,008 missions",
+      selectedFamily: "normalMissions"
+    });
+
+    expect(screen.getByRole("heading", { level: 1, name: "Missions" })).toBeTruthy();
+    expect(screen.getByText("1,008 missions")).toBeTruthy();
+    const tablist = screen.getByRole("tablist", { name: "Mission family" });
+    expect(tablist.classList).toContain("tabs-border");
+    // No control deck: the tabs sit straight under the title.
+    expect(container.querySelector(".content-card-elevated")).toBeNull();
+    const selected = screen.getByRole("tab", { name: "Normal missions" });
+    expect(selected.classList).toContain("tab-active");
+    expect(selected.getAttribute("tabindex")).toBe("0");
+    expect(screen.getByRole("tab", { name: "All missions" }).getAttribute("tabindex")).toBe("-1");
+    const panel = screen.getByRole("tabpanel");
+    expect(selected.getAttribute("aria-controls")).toBe(panel.id);
+    expect(panel.getAttribute("aria-labelledby")).toBe(selected.id);
+  });
+
+  it("chooses a family with the arrow, Home, and End keys and moves focus with it", async () => {
+    const onFamilyChange = vi.fn();
+    render(MissionCatalogue, { ...props, onFamilyChange, selectedFamily: "storyMissions" });
+    const story = screen.getByRole("tab", { name: "Story missions" });
+
+    await fireEvent.keyDown(story, { key: "ArrowRight" });
+    expect(onFamilyChange).toHaveBeenLastCalledWith("characterMissionV2s");
+    expect(document.activeElement).toBe(screen.getByRole("tab", { name: "Character missions" }));
+
+    await fireEvent.keyDown(story, { key: "ArrowLeft" });
+    expect(onFamilyChange).toHaveBeenLastCalledWith(null);
+    await fireEvent.keyDown(story, { key: "End" });
+    expect(onFamilyChange).toHaveBeenLastCalledWith("normalMissions");
+    await fireEvent.keyDown(story, { key: "Home" });
+    expect(onFamilyChange).toHaveBeenLastCalledWith(null);
+    expect(document.activeElement).toBe(screen.getByRole("tab", { name: "All missions" }));
+
+    await fireEvent.keyDown(story, { key: "a" });
+    expect(onFamilyChange).toHaveBeenCalledTimes(4);
   });
 
   it("keeps region links and does not render page navigation", () => {

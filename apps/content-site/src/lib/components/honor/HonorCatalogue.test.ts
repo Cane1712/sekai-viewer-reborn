@@ -38,7 +38,9 @@ const items: HonorCatalogueGroup[] = [
     key: "10",
     name: "Together on stage",
     degree: degree("group"),
-    countLabel: "Honors: 2",
+    countLabel: "2 titles",
+    typeLabel: "Achievements",
+    maxLevelLabel: "Max level 3",
     members: [
       {
         key: "102",
@@ -62,7 +64,7 @@ const items: HonorCatalogueGroup[] = [
     key: "20",
     name: "First steps",
     degree: degree("first"),
-    countLabel: "Honors: 1",
+    countLabel: "1 title",
     members: [
       {
         key: "201",
@@ -130,8 +132,12 @@ describe("HonorCatalogue", () => {
       ]
     });
     expect(container.querySelector("details")).toBeNull();
-    const trigger = screen.getByRole("button", { name: "Together on stage, Honor levels: 4" });
-    expect(within(trigger).getAllByText("Honor levels: 4")).toHaveLength(1);
+    const trigger = screen.getByRole("button", {
+      name: "Together on stage, Achievements, 2 titles, Max level 3"
+    });
+    // The card names the category, the number of titles, and the highest level.
+    expect(within(trigger).getByText("Achievements · 2 titles")).toBeTruthy();
+    expect(within(trigger).getByText("Max level 3")).toBeTruthy();
     expect(within(trigger).queryByText("High")).toBeNull();
     expect(within(trigger).queryByText("Middle")).toBeNull();
     expect(within(trigger).queryByText("Gold performer")).toBeNull();
@@ -152,7 +158,9 @@ describe("HonorCatalogue", () => {
     const { container } = render(HonorCatalogue, props);
     expect(screen.getAllByText("Together on stage")).toHaveLength(1);
     expect(container.querySelectorAll("details")).toHaveLength(0);
-    const trigger = screen.getByRole("button", { name: "Together on stage, Honor levels: 4" });
+    const trigger = screen.getByRole("button", {
+      name: "Together on stage, Achievements, 2 titles, Max level 3"
+    });
     expect(trigger.querySelectorAll('svg[viewBox="0 0 380 80"]')).toHaveLength(1);
     expect(screen.queryByText("Play 300 lives")).toBeNull();
     await fireEvent.click(trigger);
@@ -224,8 +232,9 @@ describe("HonorCatalogue", () => {
   it("shows singleton summaries in the card and full level details in the dialog", async () => {
     const { container } = render(HonorCatalogue, props);
     expect(screen.getAllByText("First steps")).toHaveLength(1);
-    const trigger = screen.getByRole("button", { name: "First steps, Honor levels: 1" });
-    expect(within(trigger).getAllByText("Honor levels: 1")).toHaveLength(1);
+    const trigger = screen.getByRole("button", { name: "First steps, 1 title" });
+    expect(within(trigger).getByText("1 title")).toBeTruthy();
+    expect(within(trigger).queryByText(/Max level/)).toBeNull();
     expect(screen.queryByText("Complete the tutorial")).toBeNull();
     await fireEvent.click(trigger);
     expect(within(screen.getByRole("dialog")).getByText("Complete the tutorial")).toBeTruthy();
@@ -371,23 +380,18 @@ describe("HonorCatalogue", () => {
 
     const deck = container.querySelector(".content-card-elevated");
     expect(deck).toBeTruthy();
-    // Search has its own row, so its width does not depend on the category tabs.
-    expect(deck?.classList).not.toContain("lg:flex-row");
+    expect(container.querySelectorAll(".content-card-elevated")).toHaveLength(1);
+    // Search and the sort toggle share one row on large screens; the categories are tabs
+    // under the title, outside the deck.
+    expect(deck?.classList).toContain("lg:flex-row");
     const search = deck?.querySelector('[role="search"]');
     expect(search?.parentElement).toBe(deck);
-    expect(search?.classList).toContain("sm:max-w-md");
-    expect(search?.querySelector("div.flex")?.classList).not.toContain("flex-wrap");
-    const controlsRow = deck?.querySelector('[role="tablist"]')?.parentElement?.parentElement;
-    expect(controlsRow?.parentElement).toBe(deck);
-    expect(controlsRow?.classList).toContain("lg:flex-row");
-    expect(controlsRow?.querySelector('[role="group"]')).toBeTruthy();
-    expect(deck?.querySelector('[role="search"]')?.classList).not.toContain(
-      "content-card-elevated"
-    );
-    expect(container.querySelectorAll(".content-card-elevated")).toHaveLength(1);
-    expect(deck?.querySelector('[role="tablist"]')).toBeTruthy();
-    expect(deck?.querySelector('[role="group"]')).toBeTruthy();
+    expect(search?.classList).toContain("lg:flex-1");
+    expect(deck?.querySelector('[role="tablist"]')).toBeNull();
+    const tablist = screen.getByRole("tablist", { name: "Honor category" });
+    expect(tablist.classList).toContain("tabs-border");
     const sortGroup = deck?.querySelector('[role="group"]');
+    expect(sortGroup).toBeTruthy();
     expect(sortGroup?.closest("fieldset")?.classList).toContain("flex-row");
     expect(sortGroup?.closest("fieldset")?.getAttribute("aria-label")).toBe("Honor ID order");
     expect(screen.queryByRole("combobox")).toBeNull();
@@ -421,6 +425,95 @@ describe("HonorCatalogue", () => {
 
     await fireEvent.click(ascending);
     expect(onSortOrderChange).toHaveBeenLastCalledWith("asc");
+  });
+
+  it("shows the title, the count, and border category tabs above a results tabpanel", () => {
+    render(HonorCatalogue, {
+      ...props,
+      countLabel: "1,946 title groups",
+      honorTypes: ["achievement", "event"],
+      selectedHonorType: "event",
+      categoryLabel: "Honor category",
+      getHonorTypeLabel: (honorType) =>
+        honorType === null ? "All honors" : honorType === "event" ? "Events" : "Achievements",
+      onHonorTypeChange: vi.fn()
+    });
+
+    expect(screen.getByRole("heading", { level: 1, name: "Honors" })).toBeTruthy();
+    expect(screen.getByText("1,946 title groups")).toBeTruthy();
+    const selected = screen.getByRole("tab", { name: "Events" });
+    expect(selected.classList).toContain("tab-active");
+    expect(selected.getAttribute("tabindex")).toBe("0");
+    expect(screen.getByRole("tab", { name: "All honors" }).getAttribute("tabindex")).toBe("-1");
+    const panel = screen.getByRole("tabpanel");
+    expect(selected.getAttribute("aria-controls")).toBe(panel.id);
+    expect(panel.getAttribute("aria-labelledby")).toBe(selected.id);
+    expect(screen.queryByRole("region", { name: "Honor results" })).toBeNull();
+  });
+
+  it("keeps a tab for the selected category before the category list arrives", () => {
+    render(HonorCatalogue, {
+      ...props,
+      items: [],
+      status: "loading",
+      honorTypes: [],
+      selectedHonorType: "event",
+      categoryLabel: "Honor category",
+      getHonorTypeLabel: (honorType) => (honorType === null ? "All honors" : "Events"),
+      onHonorTypeChange: vi.fn()
+    });
+
+    const selected = screen.getByRole("tab", { name: "Events" });
+    expect(selected.getAttribute("aria-selected")).toBe("true");
+    expect(screen.getByRole("tabpanel").getAttribute("aria-labelledby")).toBe(selected.id);
+  });
+
+  it("drops the tab of a category the loaded list lacks and labels the results itself", () => {
+    render(HonorCatalogue, {
+      ...props,
+      status: "ready",
+      honorTypes: ["event"],
+      selectedHonorType: "retired_category",
+      categoryLabel: "Honor category",
+      getHonorTypeLabel: (honorType) =>
+        honorType === null ? "All honors" : honorType === "event" ? "Events" : "Other honors",
+      onHonorTypeChange: vi.fn()
+    });
+
+    const tabs = screen.getAllByRole("tab");
+    expect(tabs.map((tab) => tab.textContent?.trim())).toEqual(["All honors", "Events"]);
+    expect(tabs.every((tab) => tab.getAttribute("aria-selected") === "false")).toBe(true);
+    // The tablist stays reachable with Tab through its first tab.
+    expect(tabs.map((tab) => tab.getAttribute("tabindex"))).toEqual(["0", "-1"]);
+    expect(screen.queryByRole("tabpanel")).toBeNull();
+    expect(screen.getByRole("region", { name: "Honor results" })).toBeTruthy();
+  });
+
+  it("chooses a category with the arrow, Home, and End keys and moves focus with it", async () => {
+    const onHonorTypeChange = vi.fn();
+    render(HonorCatalogue, {
+      ...props,
+      honorTypes: ["achievement", "event"],
+      selectedHonorType: null,
+      categoryLabel: "Honor category",
+      getHonorTypeLabel: (honorType) =>
+        honorType === null ? "All honors" : honorType === "event" ? "Events" : "Achievements",
+      onHonorTypeChange
+    });
+    const all = screen.getByRole("tab", { name: "All honors" });
+
+    await fireEvent.keyDown(all, { key: "ArrowRight" });
+    expect(onHonorTypeChange).toHaveBeenLastCalledWith("achievement");
+    expect(document.activeElement).toBe(screen.getByRole("tab", { name: "Achievements" }));
+    await fireEvent.keyDown(all, { key: "ArrowLeft" });
+    expect(onHonorTypeChange).toHaveBeenLastCalledWith("event");
+    await fireEvent.keyDown(all, { key: "Home" });
+    expect(onHonorTypeChange).toHaveBeenLastCalledWith(null);
+    await fireEvent.keyDown(all, { key: "End" });
+    expect(onHonorTypeChange).toHaveBeenLastCalledWith("event");
+    expect(document.activeElement).toBe(screen.getByRole("tab", { name: "Events" }));
+    await fireEvent.keyDown(all, { key: "Enter" });
+    expect(onHonorTypeChange).toHaveBeenCalledTimes(4);
   });
 
   describe("Bonds display options", () => {

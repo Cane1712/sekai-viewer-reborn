@@ -17,6 +17,7 @@
     type MissionResourceBoxDetail
   } from "#lib/domain/mission.js";
   import { formatCharacterMissionSentence } from "#lib/domain/character-growth.js";
+  import { getMissionOverviewTotal } from "#lib/domain/mission-overview.js";
   import { regionLabels, supportedRegions } from "#lib/domain/regions.js";
   import { createI18nTranslator, resolveStreamingMessages } from "#lib/i18n/runtime.js";
   import { createPageTitle } from "#lib/page-title.js";
@@ -79,6 +80,8 @@
     previous: "",
     next: ""
   });
+  // Each family on the All tab previews its first few missions.
+  const OVERVIEW_PREVIEW_COUNT = 4;
   const formatNumber = (value: number): string =>
     new Intl.NumberFormat(data.uiLocale).format(value);
   const formatMissionTemplate = (value: string, requirement: number | null): string => {
@@ -124,21 +127,16 @@
         quantityLabel:
           detail.resourceQuantity === null ? null : `×${formatNumber(detail.resourceQuantity)}`
       }));
-  // Story missions carry no text, so their target and rewards stand in for a sentence.
-  const storyMissionText = (item: Mission, rewardLabels: string[]): string =>
+  // Story missions carry no text, so their target stands in for a sentence; the row shows
+  // their rewards beside it.
+  const storyMissionText = (item: Mission): string =>
     item.requirement === null
       ? t("mission.storyUnnamed").replace("{id}", formatNumber(item.id))
-      : [
-          t("mission.storyEpisodeGoal").replace("{count}", formatNumber(item.requirement)),
-          ...rewardLabels
-        ].join(" · ");
+      : t("mission.storyEpisodeGoal").replace("{count}", formatNumber(item.requirement));
   const toItem = (item: Mission) => {
     const rewards = rewardsOf(item);
-    const rewardLabels = rewards.map(({ label, quantityLabel }) =>
-      quantityLabel ? `${label} ${quantityLabel}` : label
-    );
     const fallbackSentence =
-      item.family === "storyMissions" ? storyMissionText(item, rewardLabels) : t("mission.unnamed");
+      item.family === "storyMissions" ? storyMissionText(item) : t("mission.unnamed");
     const hasTargetTemplate =
       item.sentence?.includes("{requirement}") || item.sentence?.includes("{progress}");
     return {
@@ -176,17 +174,19 @@
         status: summary.status,
         statusLabel: summary.status === "error" ? t("mission.error") : t("mission.loading"),
         countLabel: familyCountLabel(summary),
-        browseLabel:
-          summary.total === null
-            ? t("mission.viewAll")
-            : t("mission.viewAllWithCount").replace("{count}", formatNumber(summary.total)),
+        browseLabel: t("mission.viewAll"),
         browseAriaLabel: t("mission.browseFamily").replace(
           "{family}",
           t(`mission.family.${family}`)
         ),
-        items: summary.items.slice(0, 3).map(toItem)
+        items: summary.items.slice(0, OVERVIEW_PREVIEW_COUNT).map(toItem)
       };
     })
+  );
+  const overviewTotal = $derived(
+    data.query.family
+      ? null
+      : getMissionOverviewTotal(missionFamilies.map((family) => familySummaries[family]))
   );
   const overviewFailed = $derived(
     missionFamilies.every((family) => familySummaries[family]?.status === "error")
@@ -429,6 +429,11 @@
 
 <MissionCatalogue
   {labels}
+  countLabel={overviewTotal === null
+    ? null
+    : overviewTotal === 1
+      ? t("mission.totalCountOne")
+      : t("mission.totalCount").replace("{count}", formatNumber(overviewTotal))}
   groupBody={isCharacterFamily ? characterMissionGroup : undefined}
   content={data.storyMissions
     ? storyMissionsContent

@@ -321,6 +321,55 @@ describe("Honors page group contract", () => {
     );
   });
 
+  it("counts the matching groups and summarises each group on its card", async () => {
+    const { rerender } = render(HonorsPage, {
+      data: data({ ...result, items: [{ ...group, honorType: "character" }] }),
+      params: { region: "jp" },
+      form: null
+    });
+
+    expect(await screen.findByText("30 title groups")).toBeTruthy();
+    const card = screen.getByRole("button", {
+      name: "Group identity, Character, 2 titles, Max level 3"
+    });
+    expect(within(card).getByText("Character · 2 titles")).toBeTruthy();
+    expect(within(card).getByText("Max level 3")).toBeTruthy();
+
+    // A category tab already names the category, so the cards leave it out.
+    await rerender({
+      data: data({ ...result, items: [{ ...group, honorType: "character" }] }, "jp", "character")
+    });
+    expect(
+      await screen.findByRole("button", { name: "Group identity, 2 titles, Max level 3" })
+    ).toBeTruthy();
+
+    // The Kizuna list counts titles rather than groups.
+    await rerender({ data: data({ ...result, items: [], bondsItems: [] }, "jp", "bonds") });
+    expect(await screen.findByText("30 titles")).toBeTruthy();
+  });
+
+  it("leaves out the count when the total is unknown", async () => {
+    render(HonorsPage, {
+      data: data({ ...result, pagination: { ...result.pagination, total: null } }),
+      params: { region: "jp" },
+      form: null
+    });
+
+    await screen.findByText("Group identity");
+    expect(screen.queryByText(/title groups/)).toBeNull();
+  });
+
+  it("uses the singular for one matching group", async () => {
+    render(HonorsPage, {
+      data: data({ ...result, pagination: { ...result.pagination, total: 1, hasNext: false } }),
+      params: { region: "jp" },
+      form: null
+    });
+
+    expect(await screen.findByText("1 title group")).toBeTruthy();
+    expect(screen.queryByText("1 title groups")).toBeNull();
+  });
+
   it("keeps handled and rejected stream errors retryable and supports empty groups", async () => {
     const { rerender } = render(HonorsPage, {
       params: { region: "jp" },

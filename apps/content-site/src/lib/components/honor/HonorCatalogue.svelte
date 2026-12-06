@@ -1,6 +1,7 @@
 <script lang="ts">
   import { tick, type ComponentProps } from "svelte";
   import Icon from "@iconify/svelte";
+  import { getTablistTargetIndex } from "#lib/a11y/tablist.js";
   import CatalogueFrame from "#lib/components/mission/CatalogueFrame.svelte";
   import ListToolbarButton from "#lib/components/shared/ListToolbarButton.svelte";
   import HonorSummary from "./HonorSummary.svelte";
@@ -14,6 +15,10 @@
     name: string;
     degree?: CatalogueHonorDegree;
     countLabel: string;
+    /** The group's category, on the All tab only. */
+    typeLabel?: string | null;
+    /** The highest level of the group's titles, such as "Max level 41". */
+    maxLevelLabel?: string | null;
     /** A Bonds pair's display options, which its members' `degreeFor` apply. */
     bondsView?: {
       words: { id: number; name: string; description: string | null }[];
@@ -32,6 +37,7 @@
   let {
     items,
     catalogueKey,
+    countLabel = null,
     imageUnavailableLabel,
     levelsLabel,
     closeLabel = "Close",
@@ -61,10 +67,12 @@
     ...frame
   }: Omit<
     ComponentProps<typeof CatalogueFrame>,
-    "children" | "empty" | "loadingPlaceholder" | "controls"
+    "children" | "empty" | "loadingPlaceholder" | "controls" | "pageIdentity"
   > & {
     items: HonorCatalogueGroup[];
     catalogueKey: string;
+    /** Under the page title, such as the number of matching title groups. */
+    countLabel?: string | null;
     imageUnavailableLabel: string;
     levelsLabel: string;
     closeLabel?: string;
@@ -101,16 +109,43 @@
       activeGroup?.bondsView?.words[0] ??
       null
   );
+  // The selected category keeps its tab until the list of categories arrives, so the results
+  // tabpanel has a tab to name it while it loads. Once loaded, a category the list lacks (a
+  // stale `honor_type` in the URL) loses its tab and the panel goes back to its own label.
   const categoryTypes = $derived([
-    ...new Set(honorTypes.filter((honorType) => honorType.trim().length > 0))
+    ...new Set(
+      [...honorTypes, frame.status === "loading" ? (selectedHonorType ?? "") : ""].filter(
+        (honorType) => honorType.trim().length > 0
+      )
+    )
   ]);
+  const selectedTabShown = $derived(
+    selectedHonorType === null || categoryTypes.includes(selectedHonorType)
+  );
   const dialogId = $derived(`honor-group-dialog-${catalogueKey.replace(/[^a-zA-Z0-9_-]/g, "-")}`);
   const dialogTitleId = $derived(`${dialogId}-title`);
   const resultsId = $derived(`${dialogId}-results`);
-  const getLevelCount = (group: HonorCatalogueGroup): number =>
-    group.members.reduce((count, member) => count + member.levels.length, 0);
-  const getDialogTriggerLabel = (group: HonorCatalogueGroup): string =>
-    `${levelsLabel}: ${getLevelCount(group)}`;
+  const showCategories = $derived(Boolean(categoryLabel && getHonorTypeLabel && onHonorTypeChange));
+  const showSort = $derived(
+    Boolean(onSortOrderChange && sortOrderLabel && sortAscendingLabel && sortDescendingLabel)
+  );
+  const categoryOptions = $derived([null, ...categoryTypes]);
+  const categoryTabId = (honorType: string | null): string =>
+    `honor-category-tab-${(honorType ?? "all").replace(/[^a-zA-Z0-9_-]/g, "-")}`;
+  // Arrow keys, Home, and End choose the neighbouring category at once; the navigation keeps
+  // focus, so focus follows the chosen tab.
+  const handleCategoryKeydown = (event: KeyboardEvent, index: number): void => {
+    const nextIndex = getTablistTargetIndex(event.key, index, categoryOptions.length);
+    if (nextIndex === null) return;
+    event.preventDefault();
+    const next = categoryOptions[nextIndex] ?? null;
+    onHonorTypeChange?.(next);
+    document.getElementById(categoryTabId(next))?.focus();
+  };
+  const getMetaLabels = (group: HonorCatalogueGroup): string[] =>
+    [group.typeLabel, group.countLabel, group.maxLevelLabel].filter((label): label is string =>
+      Boolean(label)
+    );
 
   const restoreFocus = (trigger: HTMLButtonElement | null): void => {
     void tick().then(() => {
@@ -194,17 +229,48 @@
     {imageUnavailableLabel}
     compact
   />
-  {#if group.members.length > 1}
-    <p class="mt-2 text-sm font-normal text-(--archive-text-muted)">{group.countLabel}</p>
-  {/if}
+  <p
+    class="mt-2 flex flex-wrap justify-between gap-x-3 gap-y-1 text-xs text-(--archive-text-muted) tabular-nums"
+  >
+    <span class="min-w-0 wrap-anywhere"
+      >{[group.typeLabel, group.countLabel].filter(Boolean).join(" · ")}</span
+    >
+    {#if group.maxLevelLabel}<span class="shrink-0">{group.maxLevelLabel}</span>{/if}
+  </p>
 {/snippet}
 
 {#snippet pageIdentity()}
-  <h1 class="text-2xl font-bold text-(--archive-text-strong)">{frame.labels.title}</h1>
-{/snippet}
-
-{#snippet levelSummary(group: HonorCatalogueGroup)}
-  <p class="text-sm text-(--archive-text-muted)">{levelsLabel}: {getLevelCount(group)}</p>
+  <div class="flex flex-col gap-1">
+    <h1 class="text-2xl font-bold text-(--archive-text-strong)">{frame.labels.title}</h1>
+    {#if countLabel}
+      <p class="text-sm text-(--archive-text-muted) tabular-nums">{countLabel}</p>
+    {/if}
+  </div>
+  {#if showCategories && getHonorTypeLabel}
+    <div
+      role="tablist"
+      aria-label={categoryLabel}
+      class="tabs tabs-border flex-nowrap overflow-x-auto border-b border-(--archive-border-subtle)"
+      data-swipe-region-skip
+    >
+      {#each categoryOptions as honorType, index (honorType ?? "all")}
+        {@const active = selectedHonorType === honorType}
+        <button
+          id={categoryTabId(honorType)}
+          type="button"
+          role="tab"
+          aria-selected={active}
+          aria-controls={resultsId}
+          tabindex={active || (!selectedTabShown && honorType === null) ? 0 : -1}
+          class={`tab min-h-11 shrink-0 px-4 font-semibold ${active ? "tab-active text-(--archive-text-strong)" : "text-(--archive-text-muted)"}`}
+          onclick={() => onHonorTypeChange?.(honorType)}
+          onkeydown={(event) => handleCategoryKeydown(event, index)}
+        >
+          {getHonorTypeLabel(honorType)}
+        </button>
+      {/each}
+    </div>
+  {/if}
 {/snippet}
 
 {#snippet bondsViewControls(options: NonNullable<HonorCatalogueGroup["bondsView"]>)}
@@ -342,201 +408,164 @@
 {/snippet}
 
 {#snippet controls()}
-  {#if categoryLabel && getHonorTypeLabel && onHonorTypeChange}
-    <div class="min-w-0" data-swipe-region-skip>
-      <div class="flex min-w-0 flex-wrap gap-2" role="tablist" aria-label={categoryLabel}>
-        <button
-          type="button"
-          class:btn-primary={selectedHonorType === null}
-          class:btn-ghost={selectedHonorType !== null}
-          class="btn touch-target max-w-full rounded-xl whitespace-normal wrap-break-word"
-          role="tab"
-          aria-selected={selectedHonorType === null}
-          aria-controls={resultsId}
-          onclick={() => onHonorTypeChange?.(null)}
-        >
-          {getHonorTypeLabel(null)}
-        </button>
-        {#each categoryTypes as honorType (honorType)}
+  <div data-swipe-region-skip>
+    <fieldset
+      aria-label={sortOrderLabel}
+      class="flex min-w-0 flex-row flex-wrap items-center gap-2 text-sm font-semibold"
+    >
+      <div class="join shrink-0" role="group" aria-label={sortOrderLabel}>
+        <ListToolbarButton
+          icon="mdi:numeric"
+          label={sortOrderLabel ?? ""}
+          ariaLabel={`${sortOrderLabel}: ${sortOrder === "asc" ? sortDescendingLabel : sortAscendingLabel}`}
+          title={`${sortOrderLabel}: ${sortOrder === "asc" ? sortDescendingLabel : sortAscendingLabel}`}
+          sortIndicatorIcon={sortOrder === "asc" ? "mdi:arrow-up" : "mdi:arrow-down"}
+          class="join-item btn-primary size-11"
+          onclick={() => onSortOrderChange?.(sortOrder === "asc" ? "desc" : "asc")}
+        />
+      </div>
+    </fieldset>
+  </div>
+{/snippet}
+
+<CatalogueFrame
+  {...frame}
+  resetKey={catalogueKey}
+  empty={false}
+  controls={showSort ? controls : undefined}
+  inlineSearch
+  {pageIdentity}
+  {resultsId}
+  resultsLabelledBy={showCategories && selectedTabShown
+    ? categoryTabId(selectedHonorType)
+    : undefined}
+  resultsLabel={frame.resultsLabel ?? frame.labels.title}
+>
+  {#snippet loadingPlaceholder()}
+    <div class="grid items-start gap-4 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+      {#each Array.from({ length: 12 }) as _, index (index)}
+        <div class="content-card-shell min-h-32 rounded-2xl p-4">
+          <div class="aspect-19/4 w-full max-w-95 rounded-lg bg-(--archive-surface-sunken)"></div>
+          <div class="mt-3 h-4 w-3/4 rounded bg-(--archive-surface-sunken)"></div>
+          <div class="mt-2 h-3 w-1/2 rounded bg-(--archive-surface-sunken)"></div>
+        </div>
+      {/each}
+    </div>
+  {/snippet}
+  {#key catalogueKey}
+    {#if items.length === 0}
+      <p
+        class="flex min-h-48 items-center justify-center p-4 text-center text-(--archive-text-muted)"
+        role="status"
+      >
+        {frame.labels.empty}
+      </p>
+    {:else}
+      <div class="grid min-w-0 items-start gap-4 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+        {#each items as group (group.key)}
           <button
             type="button"
-            class:btn-primary={selectedHonorType === honorType}
-            class:btn-ghost={selectedHonorType !== honorType}
-            class="btn touch-target max-w-full rounded-xl whitespace-normal wrap-break-word"
-            role="tab"
-            aria-selected={selectedHonorType === honorType}
-            aria-controls={resultsId}
-            onclick={() => onHonorTypeChange?.(honorType)}
+            class="content-card-shell block min-w-0 cursor-pointer rounded-2xl p-4 text-start outline-none transition-[transform,border-color,background-color,box-shadow] duration-180 hover-lift hover:border-primary/35 hover:bg-(--archive-surface-raised) hover:shadow-md focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 motion-reduce:transition-none"
+            aria-haspopup="dialog"
+            aria-controls={dialogId}
+            aria-expanded={activeGroupKey === group.key}
+            aria-label={[group.name, ...getMetaLabels(group)].join(", ")}
+            onclick={(event) => void openDialog(event, group)}
           >
-            {getHonorTypeLabel(honorType)}
+            {@render identity(group)}
           </button>
         {/each}
       </div>
-    </div>
-  {/if}
 
-  {#if onSortOrderChange && sortOrderLabel && sortAscendingLabel && sortDescendingLabel}
-    <div
-      class="border-t border-(--archive-border-subtle) pt-4 lg:shrink-0 lg:border-t-0 lg:pt-0"
-      data-swipe-region-skip
-    >
-      <fieldset
-        aria-label={sortOrderLabel}
-        class="flex min-w-0 flex-row flex-wrap items-center gap-2 text-sm font-semibold"
-      >
-        <div class="join shrink-0" role="group" aria-label={sortOrderLabel}>
-          <ListToolbarButton
-            icon="mdi:numeric"
-            label={sortOrderLabel}
-            ariaLabel={`${sortOrderLabel}: ${sortOrder === "asc" ? sortDescendingLabel : sortAscendingLabel}`}
-            title={`${sortOrderLabel}: ${sortOrder === "asc" ? sortDescendingLabel : sortAscendingLabel}`}
-            sortIndicatorIcon={sortOrder === "asc" ? "mdi:arrow-up" : "mdi:arrow-down"}
-            class="join-item btn-primary"
-            onclick={() => onSortOrderChange?.(sortOrder === "asc" ? "desc" : "asc")}
-          />
-        </div>
-      </fieldset>
-    </div>
-  {/if}
-{/snippet}
-
-<div id={resultsId}>
-  <CatalogueFrame
-    {...frame}
-    resetKey={catalogueKey}
-    empty={false}
-    {controls}
-    {pageIdentity}
-    resultsLabel={frame.resultsLabel ?? frame.labels.title}
-  >
-    {#snippet loadingPlaceholder()}
-      <div class="grid items-start gap-4 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
-        {#each Array.from({ length: 12 }) as _, index (index)}
-          <div class="content-card-shell min-h-32 rounded-2xl p-4">
-            <div class="aspect-19/4 w-full max-w-95 rounded-lg bg-(--archive-surface-sunken)"></div>
-            <div class="mt-3 h-4 w-3/4 rounded bg-(--archive-surface-sunken)"></div>
-          </div>
-        {/each}
-      </div>
-    {/snippet}
-    {#key catalogueKey}
-      {#if items.length === 0}
-        <p
-          class="flex min-h-48 items-center justify-center p-4 text-center text-(--archive-text-muted)"
+      {#if loadMoreError}
+        <div
+          class="mt-5 flex flex-col items-center justify-center gap-3 p-4 text-center"
           role="status"
         >
-          {frame.labels.empty}
-        </p>
-      {:else}
-        <div class="grid min-w-0 items-start gap-4 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
-          {#each items as group (group.key)}
-            <button
-              type="button"
-              class="content-card-shell block min-w-0 cursor-pointer rounded-2xl p-4 text-left outline-none transition-[transform,border-color,background-color,box-shadow] duration-180 hover-lift hover:border-primary/35 hover:bg-(--archive-surface-raised) hover:shadow-md focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 motion-reduce:transition-none"
-              aria-haspopup="dialog"
-              aria-controls={dialogId}
-              aria-expanded={activeGroupKey === group.key}
-              aria-label={`${group.name}, ${getDialogTriggerLabel(group)}`}
-              onclick={(event) => void openDialog(event, group)}
-            >
-              {@render identity(group)}
-              <div class="mt-4 border-t border-(--archive-border-subtle) pt-4">
-                {@render levelSummary(group)}
-              </div>
+          <p class="text-sm text-error">{loadMoreError}</p>
+          {#if onRetryLoadMore}
+            <button type="button" class="btn touch-target" onclick={onRetryLoadMore}>
+              {frame.labels.retry}
             </button>
-          {/each}
+          {/if}
         </div>
+      {:else if hasNext}
+        <div
+          bind:this={sentinel}
+          class="flex min-h-20 items-center justify-center gap-3 p-4 text-sm text-(--archive-text-muted)"
+          role="status"
+          aria-live="polite"
+        >
+          {#if isLoadingMore}
+            <span class="loading loading-spinner loading-sm" aria-hidden="true"></span>
+            <span>{loadingMoreLabel}</span>
+          {:else}
+            <span>{loadingMoreLabel}</span>
+          {/if}
+        </div>
+      {/if}
 
-        {#if loadMoreError}
-          <div
-            class="mt-5 flex flex-col items-center justify-center gap-3 p-4 text-center"
-            role="status"
-          >
-            <p class="text-sm text-error">{loadMoreError}</p>
-            {#if onRetryLoadMore}
-              <button type="button" class="btn touch-target" onclick={onRetryLoadMore}>
-                {frame.labels.retry}
+      <dialog
+        bind:this={dialog}
+        id={dialogId}
+        class="modal"
+        aria-labelledby={dialogTitleId}
+        onclose={handleDialogClose}
+        onkeydown={(event) => {
+          if (event.key === "Escape") {
+            event.preventDefault();
+            closeDialog();
+          }
+        }}
+        onclick={(event) => {
+          if (event.target === event.currentTarget) closeDialog();
+        }}
+      >
+        <div
+          class="modal-box flex max-h-[92dvh] w-[calc(100%-1rem)] max-w-lg flex-col overflow-hidden p-0 sm:w-[calc(100%-2rem)]"
+        >
+          {#if activeGroup}
+            <header
+              class="flex shrink-0 items-start justify-between gap-4 border-b border-(--archive-border-subtle) p-4 sm:p-5"
+            >
+              <div class="min-w-0">
+                <h2
+                  id={dialogTitleId}
+                  class="wrap-anywhere text-xl font-bold text-(--archive-text-strong)"
+                >
+                  {activeGroup.name}
+                </h2>
+                <p class="mt-1 text-sm text-(--archive-text-muted)">{activeGroup.countLabel}</p>
+              </div>
+              <button
+                type="button"
+                class="btn btn-circle btn-ghost btn-sm touch-target shrink-0"
+                aria-label={closeLabel}
+                title={closeLabel}
+                onclick={closeDialog}
+              >
+                <Icon icon="mdi:close" class="size-5" aria-hidden="true" />
               </button>
-            {/if}
-          </div>
-        {:else if hasNext}
-          <div
-            bind:this={sentinel}
-            class="flex min-h-20 items-center justify-center gap-3 p-4 text-sm text-(--archive-text-muted)"
-            role="status"
-            aria-live="polite"
-          >
-            {#if isLoadingMore}
-              <span class="loading loading-spinner loading-sm" aria-hidden="true"></span>
-              <span>{loadingMoreLabel}</span>
-            {:else}
-              <span>{loadingMoreLabel}</span>
-            {/if}
-          </div>
-        {/if}
-
-        <dialog
-          bind:this={dialog}
-          id={dialogId}
-          class="modal"
-          aria-labelledby={dialogTitleId}
-          onclose={handleDialogClose}
-          onkeydown={(event) => {
-            if (event.key === "Escape") {
-              event.preventDefault();
-              closeDialog();
-            }
-          }}
-          onclick={(event) => {
-            if (event.target === event.currentTarget) closeDialog();
+            </header>
+            <div class="min-h-0 overflow-y-auto p-4 sm:p-5">
+              {#if activeGroup.bondsView}
+                {@render bondsViewControls(activeGroup.bondsView)}
+              {/if}
+              {@render members(activeGroup)}
+            </div>
+          {/if}
+        </div>
+        <form
+          method="dialog"
+          class="modal-backdrop"
+          onsubmit={(event) => {
+            event.preventDefault();
+            closeDialog();
           }}
         >
-          <div
-            class="modal-box flex max-h-[92dvh] w-[calc(100%-1rem)] max-w-lg flex-col overflow-hidden p-0 sm:w-[calc(100%-2rem)]"
-          >
-            {#if activeGroup}
-              <header
-                class="flex shrink-0 items-start justify-between gap-4 border-b border-(--archive-border-subtle) p-4 sm:p-5"
-              >
-                <div class="min-w-0">
-                  <h2
-                    id={dialogTitleId}
-                    class="wrap-anywhere text-xl font-bold text-(--archive-text-strong)"
-                  >
-                    {activeGroup.name}
-                  </h2>
-                  <p class="mt-1 text-sm text-(--archive-text-muted)">{activeGroup.countLabel}</p>
-                </div>
-                <button
-                  type="button"
-                  class="btn btn-circle btn-ghost btn-sm touch-target shrink-0"
-                  aria-label={closeLabel}
-                  title={closeLabel}
-                  onclick={closeDialog}
-                >
-                  <Icon icon="mdi:close" class="size-5" aria-hidden="true" />
-                </button>
-              </header>
-              <div class="min-h-0 overflow-y-auto p-4 sm:p-5">
-                {#if activeGroup.bondsView}
-                  {@render bondsViewControls(activeGroup.bondsView)}
-                {/if}
-                {@render members(activeGroup)}
-              </div>
-            {/if}
-          </div>
-          <form
-            method="dialog"
-            class="modal-backdrop"
-            onsubmit={(event) => {
-              event.preventDefault();
-              closeDialog();
-            }}
-          >
-            <button type="submit" aria-label={closeLabel}></button>
-          </form>
-        </dialog>
-      {/if}
-    {/key}
-  </CatalogueFrame>
-</div>
+          <button type="submit" aria-label={closeLabel}></button>
+        </form>
+      </dialog>
+    {/if}
+  {/key}
+</CatalogueFrame>

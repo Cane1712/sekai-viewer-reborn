@@ -1,13 +1,14 @@
 <script lang="ts">
   import { type ComponentProps, type Snippet } from "svelte";
+  import { getTablistTargetIndex } from "#lib/a11y/tablist.js";
   import type { MissionFamily, MissionResourceBoxDetail } from "#lib/domain/mission.js";
   import type { SupportedRegion } from "#lib/domain/regions.js";
   import RewardItem from "#lib/components/shared/RewardItem.svelte";
   import ViewAllLink from "#lib/components/shared/ViewAllLink.svelte";
   import { missionFamilies } from "#lib/domain/mission.js";
+  import { getRewardItemIcon } from "#lib/domain/reward-item.js";
   import CatalogueFrame from "./CatalogueFrame.svelte";
   import CharacterAvatar from "#lib/components/shared/CharacterAvatar.svelte";
-  import Icon from "@iconify/svelte";
 
   export type MissionCatalogueItem = {
     key: string;
@@ -39,6 +40,7 @@
   let {
     groups,
     catalogueKey,
+    countLabel = null,
     loadingGroupCount = 3,
     overview = false,
     rewardsLabel,
@@ -60,10 +62,12 @@
     ...frame
   }: Omit<
     ComponentProps<typeof CatalogueFrame>,
-    "children" | "empty" | "loadingPlaceholder" | "controls"
+    "children" | "empty" | "loadingPlaceholder" | "controls" | "pageIdentity"
   > & {
     groups: MissionCatalogueGroup[];
     catalogueKey: string;
+    /** Under the page title, such as the number of missions across every family. */
+    countLabel?: string | null;
     loadingGroupCount?: number;
     overview?: boolean;
     rewardsLabel: string;
@@ -89,7 +93,35 @@
 
   let sentinel: HTMLDivElement | null = $state(null);
   const familyOptions: (MissionFamily | null)[] = [null, ...missionFamilies];
-  const resultsId = $derived(`mission-results-${catalogueKey.replace(/[^a-zA-Z0-9_-]/g, "-")}`);
+  // The results field is the tabpanel of the family tabs.
+  const resultsId = "mission-results";
+  const familyTabId = (family: MissionFamily | null): string =>
+    `mission-family-tab-${family ?? "all"}`;
+  // Arrow keys, Home, and End choose the neighbouring family at once; the navigation keeps
+  // focus, so focus follows the chosen tab.
+  const handleFamilyKeydown = (event: KeyboardEvent, index: number): void => {
+    const nextIndex = getTablistTargetIndex(event.key, index, familyOptions.length);
+    if (nextIndex === null) return;
+    event.preventDefault();
+    const next = familyOptions[nextIndex] ?? null;
+    selectFamily(next);
+  };
+  // Choosing a family from a tab, a key, or a family's "View all" moves focus to its tab,
+  // because the navigation keeps the page and the control that was used may leave it.
+  const selectFamily = (family: MissionFamily | null): void => {
+    onFamilyChange(family);
+    document.getElementById(familyTabId(family))?.focus();
+  };
+  // A reward without an icon already shows its name in its chip.
+  const hasRewardIcon = (
+    detail: NonNullable<MissionCatalogueItem["rewards"]>[number]["detail"]
+  ) => {
+    try {
+      return getRewardItemIcon({ resourceRarity: null, ...detail }, region) !== null;
+    } catch {
+      return false;
+    }
+  };
 
   $effect(() => {
     if (
@@ -117,17 +149,21 @@
 {#snippet heading(group: MissionCatalogueGroup)}
   <div class="flex min-w-0 items-center justify-between gap-3">
     <h2
-      class="flex min-w-0 items-center gap-3 text-base font-semibold text-(--archive-text-strong)"
+      class="flex min-w-0 flex-wrap items-baseline gap-x-2 text-base font-semibold text-(--archive-text-strong)"
     >
-      <Icon icon="mdi:playlist-check" class="size-5 shrink-0 text-primary" aria-hidden="true" />
       <span class="wrap-anywhere">{group.label}</span>
+      {#if overview && group.countLabel}
+        <span class="text-xs font-normal text-(--archive-text-muted) tabular-nums"
+          >{group.countLabel}</span
+        >
+      {/if}
     </h2>
     {#if overview && group.browseLabel}
-      <!-- Stays usable while the family loads; the count appears once it is known. -->
+      <!-- Stays usable while the family loads; it opens the family's tab. -->
       <ViewAllLink
         label={group.browseLabel}
         ariaLabel={group.browseAriaLabel ?? null}
-        onclick={() => onFamilyChange(group.family)}
+        onclick={() => selectFamily(group.family)}
       />
     {:else if group.status === "loading"}
       <span class="h-4 w-20 shrink-0 rounded bg-(--archive-surface-sunken)" aria-hidden="true"
@@ -193,133 +229,183 @@
   </ul>
 {/snippet}
 
-{#snippet controls()}
-  <div class="min-w-0 flex-1" data-swipe-region-skip>
-    <!-- Phones fit the four tabs on one row by trimming their padding and gap. -->
-    <div class="flex min-w-0 flex-wrap gap-1 sm:gap-2" role="tablist" aria-label={familyLabel}>
-      {#each familyOptions as family (family ?? "all")}
-        <button
-          type="button"
-          class:btn-primary={selectedFamily === family}
-          class:btn-ghost={selectedFamily !== family}
-          class="btn touch-target max-w-full flex-auto rounded-xl px-3 whitespace-normal wrap-break-word sm:flex-none sm:px-4"
-          role="tab"
-          aria-selected={selectedFamily === family}
-          aria-controls={resultsId}
-          onclick={() => onFamilyChange(family)}
-        >
-          {getFamilyLabel(family)}
-        </button>
-      {/each}
-    </div>
+<!-- An overview row: the goal, the names of the rewards shown as icons under it, and the
+     reward chips at the end. The icons carry each reward's name and quantity, so the names
+     line is hidden from assistive technology; a reward without an icon shows its name in its
+     chip, so the line leaves it out. -->
+{#snippet previewRows(group: MissionCatalogueGroup)}
+  <ul class="divide-y divide-(--archive-border-subtle) border-t border-(--archive-border-subtle)">
+    {#each group.items as item (item.key)}
+      {@const iconNames = (item.rewards ?? [])
+        .filter((reward) => hasRewardIcon(reward.detail))
+        .map((reward) => reward.label)}
+      <li class="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-2.5 text-sm">
+        <div class="min-w-0">
+          <p class="wrap-anywhere text-(--archive-text-default)">{item.sentence}</p>
+          {#if iconNames.length}
+            <p class="mt-0.5 text-xs wrap-anywhere text-(--archive-text-muted)" aria-hidden="true">
+              {iconNames.join(" · ")}
+            </p>
+          {/if}
+        </div>
+        {#if item.rewards?.length}
+          <ul
+            aria-label={rewardsLabel}
+            class="flex max-w-40 flex-wrap justify-end gap-1 tabular-nums"
+          >
+            {#each item.rewards as reward, index (index)}<li>
+                <RewardItem
+                  detail={reward.detail}
+                  {region}
+                  label={reward.label}
+                  quantityLabel={reward.quantityLabel}
+                />
+              </li>{/each}
+          </ul>
+        {/if}
+      </li>
+    {/each}
+  </ul>
+{/snippet}
+
+{#snippet pageIdentity()}
+  <div class="flex flex-col gap-1">
+    <h1 class="text-2xl font-bold text-(--archive-text-strong)">{frame.labels.title}</h1>
+    {#if countLabel}
+      <p class="text-sm text-(--archive-text-muted) tabular-nums">{countLabel}</p>
+    {/if}
+  </div>
+  <div
+    role="tablist"
+    aria-label={familyLabel}
+    class="tabs tabs-border flex-nowrap overflow-x-auto border-b border-(--archive-border-subtle)"
+    data-swipe-region-skip
+  >
+    {#each familyOptions as family, index (family ?? "all")}
+      {@const active = selectedFamily === family}
+      <button
+        id={familyTabId(family)}
+        type="button"
+        role="tab"
+        aria-selected={active}
+        aria-controls={resultsId}
+        tabindex={active ? 0 : -1}
+        class={`tab min-h-11 shrink-0 px-4 font-semibold ${active ? "tab-active text-(--archive-text-strong)" : "text-(--archive-text-muted)"}`}
+        onclick={() => onFamilyChange(family)}
+        onkeydown={(event) => handleFamilyKeydown(event, index)}
+      >
+        {getFamilyLabel(family)}
+      </button>
+    {/each}
   </div>
 {/snippet}
 
-<div id={resultsId}>
-  <CatalogueFrame {...frame} empty={!content && groups.length === 0} {controls} {filters}>
-    {#snippet loadingPlaceholder()}
-      <div class="flex flex-col gap-4">
-        {#each Array.from({ length: loadingGroupCount }) as _, index (index)}
-          <div
-            class="content-card-shell flex min-h-16 items-center justify-between gap-4 rounded-2xl p-4"
-          >
-            <div class="h-5 w-40 max-w-1/2 rounded bg-(--archive-surface-sunken)"></div>
-            <div class="h-4 w-28 max-w-1/3 rounded bg-(--archive-surface-sunken)"></div>
-          </div>
-        {/each}
-      </div>
-    {/snippet}
-    {#key catalogueKey}
-      {#if content}
-        {@render content()}
-      {:else}
-        <div class={overview ? "grid min-w-0 gap-4 lg:grid-cols-3" : "flex min-w-0 flex-col gap-4"}>
-          {#each groups as group (group.family)}
-            <!-- A group with its own body (the character missions tiles) sits straight in the
-                 results area; every other group keeps its card. -->
-            <section
-              class={!overview && groupBody
-                ? "min-w-0"
-                : "content-card-shell min-w-0 rounded-2xl p-4"}
-              aria-busy={group.status === "loading" ? "true" : undefined}
-            >
-              <div class="pb-4">{@render heading(group)}</div>
-              {#if overview}
-                {#if group.status === "loading"}
-                  <p role="status" class="sr-only">{group.statusLabel}</p>
-                  <div
-                    class="space-y-3 border-t border-(--archive-border-subtle) py-3"
-                    aria-hidden="true"
-                  >
-                    {#each ["w-4/5", "w-3/5", "w-2/3"] as width (width)}
-                      <div class="h-4 rounded bg-(--archive-surface-sunken) {width}"></div>
-                    {/each}
-                  </div>
-                {:else if group.status === "error"}
-                  <div
-                    class="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-(--archive-border-subtle) py-3"
-                  >
-                    <p role="alert" class="text-sm text-error">{group.statusLabel}</p>
-                    {#if frame.onRetry}
-                      <button
-                        type="button"
-                        class="btn btn-link touch-target px-0"
-                        onclick={frame.onRetry}
-                      >
-                        {frame.labels.retry}
-                      </button>
-                    {/if}
-                  </div>
-                {:else if group.items.length}
-                  <ul class="space-y-2 border-t border-(--archive-border-subtle) py-3 text-sm">
-                    {#each group.items as item (item.key)}
-                      <li class="wrap-anywhere text-(--archive-text-muted)">{item.sentence}</li>
-                    {/each}
-                  </ul>
-                {/if}
-              {:else if groupBody}
-                {@render groupBody(group)}
-              {:else}
-                {@render members(group)}
-              {/if}
-            </section>
-          {/each}
-
-          {#if !overview}
-            {#if loadMoreError}
-              <div
-                class="flex flex-col items-center justify-center gap-3 p-4 text-center"
-                role="status"
-              >
-                <p class="text-sm text-error">{loadMoreError}</p>
-                {#if onRetryLoadMore}
-                  <button type="button" class="btn touch-target" onclick={onRetryLoadMore}>
-                    {frame.labels.retry}
-                  </button>
-                {/if}
-              </div>
-            {:else if hasNext}
-              <div
-                bind:this={sentinel}
-                class="flex min-h-20 items-center justify-center gap-3 p-4 text-sm text-(--archive-text-muted)"
-                role="status"
-                aria-live="polite"
-              >
-                {#if isLoadingMore}
-                  <span class="loading loading-spinner loading-sm" aria-hidden="true"></span>
-                  <span>{loadingMoreLabel}</span>
-                {:else if onLoadMore}
-                  <button type="button" class="btn touch-target" onclick={onLoadMore}>
-                    {loadMoreLabel}
-                  </button>
-                {:else}
-                  <span>{loadMoreLabel}</span>
-                {/if}
-              </div>
-            {/if}
-          {/if}
+<CatalogueFrame
+  {...frame}
+  empty={!content && groups.length === 0}
+  {pageIdentity}
+  {filters}
+  {resultsId}
+  resultsLabelledBy={familyTabId(selectedFamily)}
+>
+  {#snippet loadingPlaceholder()}
+    <div class="flex flex-col gap-4">
+      {#each Array.from({ length: loadingGroupCount }) as _, index (index)}
+        <div
+          class="content-card-shell flex min-h-16 items-center justify-between gap-4 rounded-2xl p-4"
+        >
+          <div class="h-5 w-40 max-w-1/2 rounded bg-(--archive-surface-sunken)"></div>
+          <div class="h-4 w-28 max-w-1/3 rounded bg-(--archive-surface-sunken)"></div>
         </div>
-      {/if}
-    {/key}
-  </CatalogueFrame>
-</div>
+      {/each}
+    </div>
+  {/snippet}
+  {#key catalogueKey}
+    {#if content}
+      {@render content()}
+    {:else}
+      <div class={overview ? "grid min-w-0 gap-4 lg:grid-cols-3" : "flex min-w-0 flex-col gap-4"}>
+        {#each groups as group (group.family)}
+          <!-- A group with its own body (the character missions tiles) sits straight in the
+               results area; every other group keeps its card. -->
+          <section
+            class={!overview && groupBody
+              ? "min-w-0"
+              : "content-card-shell min-w-0 rounded-2xl p-4"}
+            aria-busy={group.status === "loading" ? "true" : undefined}
+          >
+            <div class="pb-4">{@render heading(group)}</div>
+            {#if overview}
+              {#if group.status === "loading"}
+                <p role="status" class="sr-only">{group.statusLabel}</p>
+                <div
+                  class="space-y-3 border-t border-(--archive-border-subtle) py-3"
+                  aria-hidden="true"
+                >
+                  {#each ["w-4/5", "w-3/5", "w-2/3", "w-3/4"] as width (width)}
+                    <div class="h-4 rounded bg-(--archive-surface-sunken) {width}"></div>
+                  {/each}
+                </div>
+              {:else if group.status === "error"}
+                <div
+                  class="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-(--archive-border-subtle) py-3"
+                >
+                  <p role="alert" class="text-sm text-error">{group.statusLabel}</p>
+                  {#if frame.onRetry}
+                    <button
+                      type="button"
+                      class="btn btn-link touch-target px-0"
+                      onclick={frame.onRetry}
+                    >
+                      {frame.labels.retry}
+                    </button>
+                  {/if}
+                </div>
+              {:else if group.items.length}
+                {@render previewRows(group)}
+              {/if}
+            {:else if groupBody}
+              {@render groupBody(group)}
+            {:else}
+              {@render members(group)}
+            {/if}
+          </section>
+        {/each}
+
+        {#if !overview}
+          {#if loadMoreError}
+            <div
+              class="flex flex-col items-center justify-center gap-3 p-4 text-center"
+              role="status"
+            >
+              <p class="text-sm text-error">{loadMoreError}</p>
+              {#if onRetryLoadMore}
+                <button type="button" class="btn touch-target" onclick={onRetryLoadMore}>
+                  {frame.labels.retry}
+                </button>
+              {/if}
+            </div>
+          {:else if hasNext}
+            <div
+              bind:this={sentinel}
+              class="flex min-h-20 items-center justify-center gap-3 p-4 text-sm text-(--archive-text-muted)"
+              role="status"
+              aria-live="polite"
+            >
+              {#if isLoadingMore}
+                <span class="loading loading-spinner loading-sm" aria-hidden="true"></span>
+                <span>{loadingMoreLabel}</span>
+              {:else if onLoadMore}
+                <button type="button" class="btn touch-target" onclick={onLoadMore}>
+                  {loadMoreLabel}
+                </button>
+              {:else}
+                <span>{loadMoreLabel}</span>
+              {/if}
+            </div>
+          {/if}
+        {/if}
+      </div>
+    {/if}
+  {/key}
+</CatalogueFrame>

@@ -63,6 +63,5 @@
   "mission.levelExp": "EXP +{count}",
   "mission.characterExtra": "EX",
   "mission.close": "Close",
-  "mission.viewAll": "View all",
-  "mission.viewAllWithCount": "View all ({count})"
+  "mission.viewAll": "View all"
 }

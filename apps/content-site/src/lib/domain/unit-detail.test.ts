@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatUnitMemberName } from "./unit-detail";
+import { formatUnitMemberName, splitUnitMembers } from "./unit-detail";
 
 describe("formatUnitMemberName", () => {
   it("prefers the localized given name parts", () => {
@@ -36,5 +36,24 @@ describe("formatUnitMemberName", () => {
         givenNameEnglish: null
       })
     ).toBe("#21");
+  });
+});
+
+describe("splitUnitMembers", () => {
+  const roster = [1, 2, 21, 26, 27].map((gameCharacterId) => ({ gameCharacterId }));
+
+  it("puts the Virtual Singers of another unit in the support list", () => {
+    expect(splitUnitMembers("light_sound", roster)).toEqual({
+      main: [{ gameCharacterId: 1 }, { gameCharacterId: 2 }, { gameCharacterId: 27 }],
+      support: [{ gameCharacterId: 21 }, { gameCharacterId: 26 }]
+    });
+  });
+
+  it("keeps every Virtual Singer unit member as a main member", () => {
+    expect(splitUnitMembers("piapro", roster)).toEqual({ main: roster, support: [] });
+  });
+
+  it("returns empty lists for an empty roster", () => {
+    expect(splitUnitMembers("idol", [])).toEqual({ main: [], support: [] });
   });
 });

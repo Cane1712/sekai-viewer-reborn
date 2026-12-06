@@ -10,6 +10,7 @@
     BondsHonorViewData,
     HonorGroup
   } from "#lib/domain/honor.js";
+  import { getHonorGroupMaxLevel } from "#lib/domain/honor-summary.js";
   import { formatUnitFallbackLabel } from "#lib/domain/unit-profile.js";
   import { regionLabels, supportedRegions } from "#lib/domain/regions.js";
   import {
@@ -51,6 +52,7 @@
   let initialError = $state(false);
   let loadMoreError = $state(false);
   let availableHonorTypes = $state<string[]>([]);
+  let total = $state<number | null>(null);
   let listRequestId = 0;
   let sortOrder = $state<HonorListSortOrder>("asc");
 
@@ -99,11 +101,33 @@
     }
   };
   const resolveAsset = $derived(createHonorDegreeAssetResolver(data.region));
+  const titleCountLabel = (count: number): string =>
+    count === 1
+      ? t("honor.titleCountOne")
+      : t("honor.titleCount").replace("{count}", formatNumber(count));
+  const maxLevelLabel = (honors: Parameters<typeof getHonorGroupMaxLevel>[0]): string | null => {
+    const level = getHonorGroupMaxLevel(honors);
+    return level === null ? null : t("honor.maxLevel").replace("{level}", formatNumber(level));
+  };
+  // The Bonds list counts titles; every other category counts title groups.
+  const totalLabel = $derived(
+    total === null
+      ? null
+      : data.query.honorType === "bonds"
+        ? titleCountLabel(total)
+        : total === 1
+          ? t("honor.groupTotalOne")
+          : t("honor.groupTotal").replace("{count}", formatNumber(total))
+  );
   const toItem = (item: HonorGroup) => ({
     key: String(item.id),
     name: item.name ?? item.honors[0]?.name ?? t("honor.unnamed"),
     degree: item.honors[0] ? toCatalogueHonorDegree(item.honors[0], item) : undefined,
-    countLabel: t("honor.memberCount").replace("{count}", formatNumber(item.honors.length)),
+    countLabel: titleCountLabel(item.honors.length),
+    // Each card names its category on the All tab; a category tab already names it.
+    typeLabel:
+      data.query.honorType === null && item.honorType ? getHonorTypeLabel(item.honorType) : null,
+    maxLevelLabel: maxLevelLabel(item.honors),
     members: item.honors.map((honor) => ({
       key: String(honor.id),
       name: honor.name ?? t("honor.unnamed"),
@@ -142,7 +166,8 @@
     key: `bonds-${group.id}`,
     name: group.name ?? group.honors[0]?.name ?? t("honor.unnamed"),
     degree: group.honors[0] ? toCatalogueBondsHonorDegree(group.honors[0]) : undefined,
-    countLabel: t("honor.memberCount").replace("{count}", formatNumber(group.honors.length)),
+    countLabel: titleCountLabel(group.honors.length),
+    maxLevelLabel: maxLevelLabel(group.honors),
     bondsView: group.honors[0] ? toBondsView(group.honors[0]) : undefined,
     members: group.honors.map((honor) => ({
       key: String(honor.id),
@@ -233,6 +258,7 @@
     isLoadingMore = false;
     initialError = false;
     loadMoreError = false;
+    total = null;
     sortOrder = data.query.sortOrder;
 
     bondsViewData = null;
@@ -249,6 +275,7 @@
         currentPage = catalogue.pagination.page;
         hasNext = catalogue.pagination.hasNext;
         availableHonorTypes = catalogue.availableHonorTypes;
+        total = catalogue.loadFailed ? null : catalogue.pagination.total;
         initialError = catalogue.loadFailed;
         isInitialLoading = false;
       })
@@ -297,6 +324,7 @@
 
 <HonorCatalogue
   {labels}
+  countLabel={totalLabel}
   homeHref={resolve("/")}
   {regions}
   items={isInitialLoading || initialError

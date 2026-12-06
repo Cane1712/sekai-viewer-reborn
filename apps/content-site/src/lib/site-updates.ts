@@ -121,7 +121,10 @@ const RELEASE_0_5_0: SiteUpdate = {
     "updates.release.0.5.0.change.updates",
     "updates.release.0.5.0.change.comics",
     "updates.release.0.5.0.change.costumes",
-    "updates.release.0.5.0.change.mysekai"
+    "updates.release.0.5.0.change.mysekai",
+    "updates.release.0.5.0.change.unit",
+    "updates.release.0.5.0.change.missions",
+    "updates.release.0.5.0.change.honors"
   ]
 };
 

@@ -383,7 +383,7 @@ describe("Missions page", () => {
   });
 
   it("shows bounded, count-led previews in All mode as each family arrives", async () => {
-    const items = [1, 2, 3, 4].map((id) => makeMission("storyMissions", id, `Story ${id}`));
+    const items = [1, 2, 3, 4, 5].map((id) => makeMission("storyMissions", id, `Story ${id}`));
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
 
@@ -400,15 +400,16 @@ describe("Missions page", () => {
     ]);
 
     expect(await screen.findByRole("button", { name: "View all Story missions" })).toBeTruthy();
-    await waitFor(() =>
-      expect(
-        screen.getByRole("button", { name: "View all Story missions" }).textContent?.trim()
-      ).toBe("View all (120)")
-    );
-    expect(screen.getByText("Story 1")).toBeTruthy();
-    expect(screen.getByText("Story 2")).toBeTruthy();
-    expect(screen.getByText("Story 3")).toBeTruthy();
-    expect(screen.queryByText("Story 4")).toBeNull();
+    expect(
+      screen.getByRole("button", { name: "View all Story missions" }).textContent?.trim()
+    ).toBe("View all");
+    expect(
+      await screen.findByRole("heading", { level: 2, name: "Story missions 120 missions" })
+    ).toBeTruthy();
+    for (const id of [1, 2, 3, 4]) expect(screen.getByText(`Story ${id}`)).toBeTruthy();
+    expect(screen.queryByText("Story 5")).toBeNull();
+    // The page total waits for every family.
+    expect(screen.queryByText(/^[\d,]+ missions$/, { selector: "p" })).toBeNull();
 
     const characterSection = screen
       .getByRole("heading", { name: "Character missions" })
@@ -573,7 +574,30 @@ describe("Missions page", () => {
       }
     ]);
 
-    expect(await screen.findByText("Read 10 episodes · Gacha tickets ×1")).toBeTruthy();
+    const goal = await screen.findByText("Read 10 episodes");
+    const row = goal.closest("li")!;
+    expect(
+      within(row).getByRole("list", { name: "Rewards" }).textContent?.replace(/\s+/g, " ").trim()
+    ).toBe("Gacha tickets ×1");
+  });
+
+  it("shows the number of missions across every family under the title", async () => {
+    renderPage(
+      (
+        [
+          ["storyMissions", 400],
+          ["characterMissionV2s", 580],
+          ["normalMissions", 28]
+        ] as const
+      ).map(([family, total]) => ({
+        family,
+        summary: Promise.resolve({ items: [], total, loadFailed: false })
+      }))
+    );
+
+    expect(await screen.findByText("1,008 missions")).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "Missions" })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: "All" }).getAttribute("aria-selected")).toBe("true");
   });
 
   it("shows the localized loading state while fetching the next page", async () => {
