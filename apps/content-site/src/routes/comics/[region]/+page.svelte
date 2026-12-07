@@ -70,13 +70,13 @@
   const title = $derived(t("navigation.comics"));
   const labels = $derived({
     title,
-    home: t("home"),
+    home: t("shared.shell.home"),
     search: t("comic.search"),
     searchAction: t("comic.searchAction"),
     loading: t("comic.loading"),
     empty: t("comic.empty"),
     error: t("comic.error"),
-    retry: t("comic.retry"),
+    retry: t("shared.action.tryAgain"),
     previous: "",
     next: ""
   });

@@ -80,7 +80,7 @@
 <section use:swipeRegion class="content-page-shell gap-5 px-2">
   <PageHeader
     breadcrumbs={[
-      { label: t("home", "Home"), href: resolve("/") },
+      { label: t("shared.shell.home", "Home"), href: resolve("/") },
       { label: t("navigation.characters", "Characters") }
     ]}
   >

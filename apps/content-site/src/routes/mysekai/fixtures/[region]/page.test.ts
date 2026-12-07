@@ -28,11 +28,11 @@ afterEach(() => {
 });
 
 const messages: Record<string, string> = {
-  home: "Home",
+  "shared.shell.home": "Home",
   imageUnavailable: "Image unavailable",
   "navigation.mysekaiFixtures": "Furniture",
   "mysekai.characterAll": "All characters",
-  "mysekai.characterLabel": "Character",
+  "shared.game.character": "Character",
   "mysekai.empty": "Nothing matches.",
   "mysekai.error": "This list could not be loaded.",
   "mysekai.fixture.count": "{count} furniture items",
@@ -41,7 +41,7 @@ const messages: Record<string, string> = {
   "mysekai.genreAll": "All genres",
   "mysekai.loading": "Loading...",
   "mysekai.results": "Results",
-  "mysekai.retry": "Try again",
+  "shared.action.tryAgain": "Try again",
   "mysekai.searchAction": "Search",
   "mysekai.series": "Series",
   "mysekai.seriesAll": "All series",
@@ -50,7 +50,7 @@ const messages: Record<string, string> = {
   "mysekai.sortOrder": "ID order",
   "mysekai.subGenre": "Sub-genre",
   "mysekai.subGenreAll": "All sub-genres",
-  "mysekai.unit": "Unit",
+  "shared.game.unit": "Unit",
   "mysekai.unitAll": "All units"
 };
 

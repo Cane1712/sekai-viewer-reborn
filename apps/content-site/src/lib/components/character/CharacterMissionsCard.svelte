@@ -100,7 +100,7 @@
           labels={{
             extra: t("characterMissionExtra", "EX"),
             unnamed: t("characterMissionUnnamed", "Mission"),
-            close: t("characterMissionClose", "Close"),
+            close: t("shared.action.close", "Close"),
             goalCount: (count) =>
               tf(
                 "characterMissionGoalCount",
@@ -113,7 +113,7 @@
               "characterMissionUnavailable",
               "Level goals are unavailable in this region."
             ),
-            retry: t("characterMissionRetry", "Try again"),
+            retry: t("shared.action.tryAgain", "Try again"),
             level: t("characterMissionLevel", "Level {level} · {count}"),
             exp: t("characterMissionExp", "EXP +{count}"),
             resourceLabel

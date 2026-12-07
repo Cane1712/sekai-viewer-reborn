@@ -273,10 +273,10 @@
           </div>
           <div class="flex flex-wrap gap-3">
             <a href="/chibi" data-sveltekit-reload class={`btn btn-outline min-h-11 ${focusRing}`}
-              >{translate("errorPage.retryAction")}</a
+              >{translate("shared.action.tryAgain")}</a
             >
             <a href="/" class={`btn btn-ghost min-h-11 ${focusRing}`}
-              >{translate("errorPage.homeAction")}</a
+              >{translate("shared.action.backToHome")}</a
             >
           </div>
         </div>

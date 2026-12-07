@@ -8,7 +8,7 @@ import type { LayoutServerLoad } from "./$types";
 
 export const load: LayoutServerLoad = async ({ cookies, fetch, request }) => {
   const uiLocale = getRequestUiLocale({ cookies, request }).locale;
-  const namespaces = ["common", "tracker", "music-recommender"] as const;
+  const namespaces = ["shared", "common", "tracker", "music-recommender"] as const;
   const localMessages = getLocalI18nMessages(namespaces);
   const [i18nMessages, globalNotices] = await Promise.all([
     resolveI18nMessageBundle(

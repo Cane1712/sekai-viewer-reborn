@@ -162,8 +162,17 @@ plain main text. The script is idempotent and validates its output.
 
 `packages/i18n-source/shared/shared.json` holds strings that mean the same in
 every site, so translators translate them once. It syncs to
-`<locale>/shared/shared.json` in `sekai-i18n-reborn`. **No app reads it yet**:
-the sites keep their own keys until rollout step 3 below.
+`<locale>/shared/shared.json` in `sekai-i18n-reborn`.
+
+All three sites load it as the `shared` namespace: each `runtime.ts` maps it to
+the remote path `shared/shared` (never under the site prefix), it is first in
+every namespace list in `+layout.server.ts`, so it joins the existing parallel
+fetch on every route, and its bundled English is always part of the local
+fallback (`getLocalI18nMessages`) and of the formatter fallback. content-site
+also merges it in `setI18nLocale`, `tCommon`, and `getServerI18nText`. In dev,
+English comes from the local source like every other namespace. Use the
+`shared.*` keys directly in app code; ui-shell stays prop-driven, so apps pass
+the shared strings in.
 
 - **What goes in**: a string with the same meaning in two or more sites, such as
   shell and sidebar labels, the language picker, theme names, common actions
@@ -189,20 +198,21 @@ the sites keep their own keys until rollout step 3 below.
 
 `pnpm i18n:check` runs `scripts/i18n/shared-source.mjs check`, which fails when
 an app key starts with `shared.`, when `shared.json` and the key map disagree,
-when a mapped key is missing, has other English (outside the reworded list), or
-uses other placeholder names, when a reworded key no longer differs, or when a
-shared message is not valid ICU. An app string that repeats a shared English
-value and is neither mapped nor allowlisted is only a warning for now;
-`EQUAL_VALUE_IS_ERROR` in that script turns it into an error once the apps use
-the shared keys.
+when an old key in the map is mapped twice or is still in the viewer source,
+when a shared message is not valid ICU, or when an app string repeats a shared
+English value without being mapped or allowlisted (`EQUAL_VALUE_IS_ERROR`).
+The per-site checks (`<site>-source.mjs check`) also fail when app code uses a
+`shared.*` key that `shared.json` lacks. The key map stays as the migration
+record for the translation repository after the old keys left the viewer
+source.
 
 ### Rollout
 
-1. **Viewer**: add the shared source, sync target, check, key map, and
-   migration script. Apps are unchanged and keep their old keys.
-2. **Translations**: one PR. The source sync alone adds `en/shared/shared.json`
-   and fails the validator with a missing `shared/shared.json` in the 28 other
-   locales, so run the migration in copy mode on the source-sync PR branch and
+1. **Viewer** (done): add the shared source, sync target, check, key map, and
+   migration script.
+2. **Translations** (done): one PR. The source sync alone adds
+   `en/shared/shared.json` and fails the validator with a missing
+   `shared/shared.json` in the 28 other locales, so run the migration in copy mode on the source-sync PR branch and
    merge both together:
 
    ```bash
@@ -231,16 +241,20 @@ the shared keys.
      --site-source-dir shared=<viewer>/packages/i18n-source/shared
    ```
 
-3. **Viewer**: the apps load the `shared` namespace, switch to the shared keys,
-   and drop the old source keys; flip `EQUAL_VALUE_IS_ERROR`. Old keys stay in
-   the translation repository, so deployed older versions keep working.
-4. **Translations**: once no deployed viewer uses the old keys, remove them in
-   every locale with a pruning source sync plus
-   `migrate-shared-keys.mjs --delete-old`. It refuses while this repository's
-   source still has a mapped key, while a locale lacks a complete
-   `shared/shared.json`, and, unless `--force`, while a translated old value
-   would be lost because its shared value is still English. Do not edit the old
-   keys between steps 2 and 4.
+3. **Viewer** (done): the apps load the `shared` namespace, use the shared
+   keys, and no longer have the old source keys; `EQUAL_VALUE_IS_ERROR` is on.
+   Old keys stay in the translation repository, so deployed older versions keep
+   working.
+4. **Translations** (remaining): one release after step 3, once the viewer
+   release that reads the shared keys has replaced the previous release on all
+   three sites, remove the old keys in every locale with a pruning source sync
+   plus `migrate-shared-keys.mjs --delete-old --released`. The source check
+   below already passes once step 3 merges, so `--released` is the explicit
+   confirmation of that release gate; without it the script refuses. It also
+   refuses while this repository's source still has a mapped key, while a
+   locale lacks a complete `shared/shared.json`, and, unless `--force`, while a
+   translated old value would be lost because its shared value is still
+   English. Do not edit the old keys between steps 2 and 4.
 
 ## Lessons Learned
 

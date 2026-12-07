@@ -6,7 +6,7 @@ import {
   formatInvalidPluralMessages,
   messageArgumentNames
 } from "./icu-plural.mjs";
-import { formatOldKey, rewordedSharedKeys, sharedKeyMap } from "./shared-key-map.mjs";
+import { formatOldKey, sharedKeyMap } from "./shared-key-map.mjs";
 
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 const sourceRoot = path.resolve(scriptDir, "../../packages/i18n-source");
@@ -14,10 +14,9 @@ const sourceRoot = path.resolve(scriptDir, "../../packages/i18n-source");
 export const appSites = ["content-site", "tools-site", "media-lab-site"];
 export const sharedPrefix = "shared.";
 
-// The apps do not read the shared catalogue yet, so an app string that repeats a shared
-// English value only warns. Once the apps use the shared keys, set this to true so such a
-// duplicate fails `pnpm i18n:check`.
-export const EQUAL_VALUE_IS_ERROR = false;
+// The apps read the shared catalogue, so an app string that repeats a shared English value
+// fails `pnpm i18n:check` unless it is mapped or allowlisted.
+export const EQUAL_VALUE_IS_ERROR = true;
 
 const readJson = async (filePath) => JSON.parse(await readFile(filePath, "utf8"));
 
@@ -43,14 +42,29 @@ export const loadSharedSource = (root = sourceRoot) =>
 
 export const loadAllowlist = () => readJson(path.join(scriptDir, "shared-allowlist.json"));
 
-const sameArguments = (left, right) => {
-  const leftNames = messageArgumentNames(left);
-  const rightNames = messageArgumentNames(right);
-  return (
-    leftNames !== null &&
-    rightNames !== null &&
-    JSON.stringify(leftNames) === JSON.stringify(rightNames)
-  );
+// Any quoted `shared.*` string in app code is a shared key, wherever it is held: in a
+// translator call, a helper map, or a key passed to another function.
+const sharedLiteralPattern = /["'`](shared\.[A-Za-z0-9_.]+)["'`]/g;
+// A template literal such as `shared.theme.${mode}` is recorded as the prefix "shared.theme.*".
+const sharedTemplatePattern = /`(shared\.[A-Za-z0-9_.]*)\$\{/g;
+
+/** Adds every `shared.*` key literal and template prefix in `content` to `references`. */
+export const collectSharedKeyReferences = (content, references) => {
+  for (const match of content.matchAll(sharedLiteralPattern)) references.add(match[1]);
+  for (const match of content.matchAll(sharedTemplatePattern)) references.add(`${match[1]}*`);
+  return references;
+};
+
+/** References with no shared key: an exact key that is missing, or a prefix no key has. */
+export const findMissingSharedReferences = (references, shared) => {
+  const keys = Object.keys(shared);
+  return [...references]
+    .filter((reference) =>
+      reference.endsWith("*")
+        ? !keys.some((key) => key.startsWith(reference.slice(0, -1)))
+        : !(reference in shared)
+    )
+    .sort();
 };
 
 const sourceEntries = (sources) =>
@@ -92,39 +106,23 @@ const findKeyMapMismatches = (shared, keyMap) => [
     .map((key) => `${key} is in shared-key-map.mjs but not in shared.json.`)
 ];
 
-const findMappedKeyErrors = (shared, keyMap, sources, reworded) => {
+// The key map stays as the migration record for the translations repository, whose
+// `migrate-shared-keys.mjs --delete-old` relies on every mapped old key being gone from here.
+const findMappedKeyErrors = (keyMap, sources) => {
   const errors = [];
-  const rewordedKeys = new Set(reworded);
   const seen = new Map();
   for (const [sharedKey, oldKeys] of Object.entries(keyMap)) {
     for (const oldKey of oldKeys) {
       const id = formatOldKey(oldKey);
-      const value = lookup(sources, oldKey);
       if (seen.has(id)) errors.push(`${id} is mapped to both ${seen.get(id)} and ${sharedKey}.`);
       seen.set(id, sharedKey);
-      if (value === undefined) {
-        errors.push(`${sharedKey} maps ${id}, which is not in the source.`);
-      } else if (sharedKey in shared && !sameArguments(value, shared[sharedKey])) {
-        errors.push(`${sharedKey} and ${id} use different placeholders.`);
-      } else if (
-        sharedKey in shared &&
-        !rewordedKeys.has(sharedKey) &&
-        value !== shared[sharedKey]
-      ) {
-        errors.push(
-          `${id} has other English than ${sharedKey}; list the key as reworded or unmap it.`
-        );
+      if (lookup(sources, oldKey) !== undefined) {
+        errors.push(`${id} is mapped to ${sharedKey} but still in the source; use ${sharedKey}.`);
       }
     }
   }
   return errors;
 };
-
-// A reworded key whose old keys all match the shared English again is no longer reworded.
-const findStaleRewordings = (shared, keyMap, sources, reworded) =>
-  reworded
-    .filter((key) => (keyMap[key] ?? []).every((oldKey) => lookup(sources, oldKey) === shared[key]))
-    .map((key) => `${key} is listed as reworded but every old key has its English.`);
 
 const allowlistId = ({ site, namespace, key }) => `${site}/${namespace}:${key}`;
 
@@ -161,15 +159,13 @@ export const checkSharedCatalogue = ({
   keyMap = sharedKeyMap,
   allowlist,
   sources,
-  reworded = rewordedSharedKeys,
   equalValueIsError = EQUAL_VALUE_IS_ERROR
 }) => {
   const errors = [
     ...findPrefixedAppKeys(sources),
     ...findSharedMessageErrors(shared),
     ...findKeyMapMismatches(shared, keyMap),
-    ...findMappedKeyErrors(shared, keyMap, sources, reworded),
-    ...findStaleRewordings(shared, keyMap, sources, reworded),
+    ...findMappedKeyErrors(keyMap, sources),
     ...findAllowlistErrors(allowlist, sources)
   ];
   const duplicates = findUnmappedEqualValues(shared, keyMap, allowlist, sources);

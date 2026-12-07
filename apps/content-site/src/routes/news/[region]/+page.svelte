@@ -121,7 +121,10 @@
 
 <section use:swipeRegion class="content-page-shell gap-4 pb-6">
   <PageHeader
-    breadcrumbs={[{ label: t("home"), href: resolve("/") }, { label: t("gameNews.title") }]}
+    breadcrumbs={[
+      { label: t("shared.shell.home"), href: resolve("/") },
+      { label: t("gameNews.title") }
+    ]}
   >
     {#snippet actions()}
       <RegionBadgeSwitch options={regionOptions} />
@@ -226,7 +229,7 @@
                 <span class="sr-only"
                   >{item.target.kind === "internal"
                     ? t("gameNews.openInternal")
-                    : `${t("gameNews.openExternal")} (${t("notification.opensInNewWindow", "Opens in a new window")})`}</span
+                    : `${t("gameNews.openExternal")} (${t("shared.shell.opensInNewWindow", "Opens in a new window")})`}</span
                 >
               </button>
               <a
@@ -234,7 +237,7 @@
                 href={item.target.url}
                 target="_blank"
                 rel="noreferrer"
-                aria-label={`${t("gameNews.openExternal")}: ${item.title} (${t("notification.opensInNewWindow", "Opens in a new window")})`}
+                aria-label={`${t("gameNews.openExternal")}: ${item.title} (${t("shared.shell.opensInNewWindow", "Opens in a new window")})`}
                 title={t("gameNews.openExternal")}
               >
                 <Icon icon="mdi:open-in-new" class="size-4" aria-hidden="true" />
@@ -283,7 +286,7 @@
       ></iframe>
       <div class="modal-action">
         <button class="btn min-h-11" type="button" onclick={() => iframeDialog?.close()}
-          >{t("closeLabel")}</button
+          >{t("shared.action.close")}</button
         >
       </div>
     </div>

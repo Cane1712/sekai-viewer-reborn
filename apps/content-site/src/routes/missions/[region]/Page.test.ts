@@ -110,7 +110,7 @@ const data = (
   sidebarCollapsed: false,
   i18nMessages: {
     "navigation.missions": "Missions",
-    home: "Home",
+    "shared.shell.home": "Home",
     "mission.familyLabel": "Mission family",
     "mission.family.all": "All missions",
     "mission.family.storyMissions": "Story missions",
@@ -123,7 +123,7 @@ const data = (
     "mission.loadMoreError": "More missions could not be loaded.",
     "mission.empty": "No missions found. Try another region.",
     "mission.error": "Missions could not be loaded.",
-    "mission.retry": "Try again",
+    "shared.action.tryAgain": "Try again",
     "mission.rewards": "Rewards",
     "mission.reward": "Reward",
     "mission.storyUnnamed": "Story mission #{id}",

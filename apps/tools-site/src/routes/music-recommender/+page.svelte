@@ -318,12 +318,12 @@
 
   function formatNumber(value: number | null): string {
     return value === null
-      ? translate("musicRecommender.notAvailable")
+      ? translate("shared.status.notAvailable")
       : new Intl.NumberFormat(data.uiLocale).format(value);
   }
 
   function formatDuration(value: number | null): string {
-    if (value === null || value < 0) return translate("musicRecommender.notAvailable");
+    if (value === null || value < 0) return translate("shared.status.notAvailable");
     const totalSeconds = Math.floor(value / 1_000);
     return `${Math.floor(totalSeconds / 60)}:${String(totalSeconds % 60).padStart(2, "0")}`;
   }
@@ -509,7 +509,7 @@
         <h3 class="group-heading">{translate("musicRecommender.dataHeading")}</h3>
         <div class="input-grid">
           <div class="field">
-            <label for="music-region">{translate("musicRecommender.region")}</label>
+            <label for="music-region">{translate("shared.game.region")}</label>
             <select
               id="music-region"
               class="select select-bordered min-h-11 w-full"
@@ -746,12 +746,12 @@
       </div>
       <div>
         <dt>{translate("musicRecommender.sourceHash")}</dt>
-        <dd class="provenance-code">{sourceHash ?? translate("musicRecommender.notAvailable")}</dd>
+        <dd class="provenance-code">{sourceHash ?? translate("shared.status.notAvailable")}</dd>
       </div>
       <div>
         <dt>{translate("musicRecommender.lastModified")}</dt>
         <dd class="provenance-code">
-          {sourceLastModifiedAt ?? translate("musicRecommender.notAvailable")}
+          {sourceLastModifiedAt ?? translate("shared.status.notAvailable")}
         </dd>
       </div>
     </dl>

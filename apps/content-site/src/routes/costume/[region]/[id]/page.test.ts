@@ -20,12 +20,12 @@ afterEach(() => {
 });
 
 const messages: Record<string, string> = {
-  home: "Home",
+  "shared.shell.home": "Home",
   idLabel: "#",
   detailLoading: "Loading details...",
   imageUnavailable: "Image unavailable",
   "navigation.costumes": "3D Costumes",
-  "costume.characterTitle": "Character",
+  "shared.game.character": "Character",
   "costume.characters": "Characters",
   "costume.colors": "Colors",
   "costume.designer": "Designer",

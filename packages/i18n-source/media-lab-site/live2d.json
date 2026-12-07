@@ -35,7 +35,6 @@
   "live2d.modelViewer.controls.motion": "Body motion",
   "live2d.modelViewer.controls.motionEmpty": "Select a body motion",
   "live2d.modelViewer.controls.noneLoaded": "No model data loaded yet",
-  "live2d.modelViewer.controls.pause": "Pause",
   "live2d.modelViewer.controls.resume": "Resume",
   "live2d.modelViewer.controls.reload": "Reload model",
   "live2d.modelViewer.controls.reset": "Reset model",

@@ -62,7 +62,7 @@
   let filterDialog: HTMLDialogElement | null = $state(null);
   let hasTriedRestorePersistedSort = $state(false);
   let spoilerContentAppliedState = $state<boolean | null>(null);
-  let homeLabel = $state(getInitialI18nText("home"));
+  let homeLabel = $state(getInitialI18nText("shared.shell.home"));
   let idLabel = $state(getInitialI18nText("idLabel"));
   let gachaListTitle = $state(getInitialI18nText("navigation.gachas"));
   let gachaListEmpty = $state(getInitialI18nText("gachaListEmpty"));
@@ -71,13 +71,13 @@
   let listLoadMoreHintDesktop = $state(getInitialI18nText("listLoadMoreHintDesktop"));
   let listLoadMoreHintMobile = $state(getInitialI18nText("listLoadMoreHintMobile"));
   let gachaListLoadFailed = $state(getInitialI18nText("gachaListLoadFailed"));
-  let listRetry = $state(getInitialI18nText("listRetry"));
+  let listRetry = $state(getInitialI18nText("shared.action.retry"));
   let gachaListEnd = $state(getInitialI18nText("gachaListEnd"));
   let listSortById = $state(getInitialI18nText("listSortById"));
   let gachaListSortByStartAt = $state(getInitialI18nText("gachaListSortByStartAt"));
   let listOpenFilters = $state(getInitialI18nText("listOpenFilters"));
   let listFiltersTitle = $state(getInitialI18nText("listFiltersTitle"));
-  let closeLabel = $state(getInitialI18nText("closeLabel"));
+  let closeLabel = $state(getInitialI18nText("shared.action.close"));
   let listFilterReset = $state(getInitialI18nText("listFilterReset"));
   let listFilterApply = $state(getInitialI18nText("listFilterApply"));
   let gachaListFilterOngoing = $state(getInitialI18nText("gachaListFilterOngoing"));
@@ -369,7 +369,7 @@
   });
 
   const applyTranslations = (translate: (key: string, fallback?: string) => string): void => {
-    homeLabel = translate("home");
+    homeLabel = translate("shared.shell.home");
     idLabel = translate("idLabel");
     gachaListTitle = translate("navigation.gachas");
     gachaListEmpty = translate("gachaListEmpty");
@@ -378,13 +378,13 @@
     listLoadMoreHintDesktop = translate("listLoadMoreHintDesktop");
     listLoadMoreHintMobile = translate("listLoadMoreHintMobile");
     gachaListLoadFailed = translate("gachaListLoadFailed");
-    listRetry = translate("listRetry");
+    listRetry = translate("shared.action.retry");
     gachaListEnd = translate("gachaListEnd");
     listSortById = translate("listSortById");
     gachaListSortByStartAt = translate("gachaListSortByStartAt");
     listOpenFilters = translate("listOpenFilters");
     listFiltersTitle = translate("listFiltersTitle");
-    closeLabel = translate("closeLabel");
+    closeLabel = translate("shared.action.close");
     listFilterReset = translate("listFilterReset");
     listFilterApply = translate("listFilterApply");
     gachaListFilterOngoing = translate("gachaListFilterOngoing");

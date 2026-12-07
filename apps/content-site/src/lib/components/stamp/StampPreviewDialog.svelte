@@ -127,7 +127,7 @@
       src={getStampImageURL(stamp.assetbundleName, region) ?? ""}
       alt={getStampDisplayName(stamp.name)}
       fallbackLabel={t("imageUnavailable")}
-      closeLabel={t("closeLabel")}
+      closeLabel={t("shared.action.close")}
       downloadLabel={t("stamp.previewDownload")}
       openInNewWindowLabel={t("stamp.previewOpenInNewWindow")}
       formatOptions={["webp", "png"]}

@@ -31,7 +31,7 @@ afterEach(() => {
 });
 
 const translate = (key: string, fallback?: string): string =>
-  key === "eventTypeValues.marathon" ? "Marathon" : (fallback ?? key);
+  key === "shared.game.eventType.marathon" ? "Marathon" : (fallback ?? key);
 
 const renderCard = (
   startAt: number,

@@ -17,66 +17,68 @@ import packageJson from "../../package.json";
 const getRouteI18nNamespaces = (pathname: string): readonly I18nNamespace[] => {
   // always include "error" so +error.svelte can resolve its keys on any path
   if (pathname.startsWith("/card/") || pathname.startsWith("/cards/")) {
-    return ["common", "card", "event", "error"];
+    return ["shared", "common", "card", "event", "error"];
   }
 
   if (pathname.startsWith("/music/") || pathname.startsWith("/musics/")) {
-    return ["common", "music", "error"];
+    return ["shared", "common", "music", "error"];
   }
 
   if (pathname.startsWith("/event/") || pathname.startsWith("/events/")) {
-    return ["common", "event", "error"];
+    return ["shared", "common", "event", "error"];
   }
 
   if (pathname.startsWith("/gacha/") || pathname.startsWith("/gachas/")) {
-    return ["common", "gacha", "error"];
+    return ["shared", "common", "gacha", "error"];
   }
 
   if (pathname.startsWith("/virtual-live/") || pathname.startsWith("/virtual-lives/")) {
-    return ["common", "virtual-live", "music", "error"];
+    return ["shared", "common", "virtual-live", "music", "error"];
   }
 
   if (pathname.startsWith("/character/") || pathname.startsWith("/characters/")) {
-    return ["common", "character", "card", "error"];
+    return ["shared", "common", "character", "card", "error"];
   }
 
   if (pathname.startsWith("/unit/")) {
-    return ["common", "unit", "error"];
+    return ["shared", "common", "unit", "error"];
   }
 
   if (pathname.startsWith("/news/")) {
-    return ["common", "home", "error"];
+    return ["shared", "common", "home", "error"];
   }
 
   if (pathname === "/support") {
-    return ["common", "home", "error"];
+    return ["shared", "common", "home", "error"];
   }
 
   if (pathname.startsWith("/missions/")) {
-    return ["common", "mission", "error"];
+    return ["shared", "common", "mission", "error"];
   }
 
   if (pathname.startsWith("/honors/")) {
-    return ["common", "honor", "error"];
+    return ["shared", "common", "honor", "error"];
   }
 
   if (pathname.startsWith("/mysekai/")) {
-    return ["common", "mysekai", "error"];
+    return ["shared", "common", "mysekai", "error"];
   }
 
   if (pathname.startsWith("/stamps/")) {
-    return ["common", "stamp", "error"];
+    return ["shared", "common", "stamp", "error"];
   }
 
   if (pathname.startsWith("/comics/")) {
-    return ["common", "comic", "error"];
+    return ["shared", "common", "comic", "error"];
   }
 
   if (pathname.startsWith("/costumes/") || pathname.startsWith("/costume/")) {
-    return ["common", "costume", "error"];
+    return ["shared", "common", "costume", "error"];
   }
 
-  return pathname === "/" ? ["common", "home", "event", "error"] : ["common", "error"];
+  return pathname === "/"
+    ? ["shared", "common", "home", "event", "error"]
+    : ["shared", "common", "error"];
 };
 
 export const load: LayoutServerLoad = async ({ cookies, fetch, request, url }) => {

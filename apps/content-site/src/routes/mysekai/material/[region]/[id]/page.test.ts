@@ -19,9 +19,9 @@ afterEach(() => {
 });
 
 const messages: Record<string, string> = {
-  home: "Home",
+  "shared.shell.home": "Home",
   idLabel: "#",
-  rarityLabel: "Rarity",
+  "shared.game.rarity": "Rarity",
   detailLoading: "Loading details...",
   imageUnavailable: "Image unavailable",
   internalResourceCodeLabel: "Internal Resource Code",

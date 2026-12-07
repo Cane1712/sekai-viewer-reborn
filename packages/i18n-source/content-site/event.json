@@ -50,10 +50,6 @@
   "eventListSortByStartAt": "Sort by Start Time",
   "eventListTitle": "Event List",
   "eventTypeLabel": "Event Type",
-  "eventTypeValues.cheerfulCarnival": "Cheerful Carnival",
-  "eventTypeValues.marathon": "Marathon",
-  "eventTypeValues.worldLink": "World Link",
-  "world_bloom": "World Link",
   "pageTitle.eventPrefix": "Event",
   "eventStoryReaderLink": "Read event story"
 }

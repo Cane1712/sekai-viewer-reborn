@@ -357,3 +357,11 @@ export type VirtualLiveDetail = VirtualLiveBasic & {
   pamphlet: VirtualLivePamphletDisplay | null;
   ticket: VirtualLiveTicketDisplay | null;
 };
+
+// Live types whose label is a shared catalogue string; the rest use their own key.
+const sharedVirtualLiveTypeKeys: Readonly<Record<string, string>> = {
+  cheerful_carnival: "shared.game.eventType.cheerfulCarnival"
+};
+
+export const virtualLiveTypeLabelKey = (type: string): string =>
+  sharedVirtualLiveTypeKeys[type] ?? `virtualLiveType.${type}`;

@@ -60,13 +60,13 @@
 
   const labels = $derived({
     title: t("navigation.honors"),
-    home: t("home"),
+    home: t("shared.shell.home"),
     search: t("honor.search"),
     searchAction: t("honor.searchAction"),
     loading: t("honor.loading"),
     empty: t("honor.empty"),
     error: t("honor.error"),
-    retry: t("honor.retry"),
+    retry: t("shared.action.tryAgain"),
     previous: "",
     next: ""
   });
@@ -333,7 +333,7 @@
   onSearch={(name) => navigateQuery({ name: name.trim() })}
   imageUnavailableLabel={t("imageUnavailable")}
   levelsLabel={t("honor.levels")}
-  closeLabel={t("closeLabel")}
+  closeLabel={t("shared.action.close")}
   bondsViewLabels={{
     options: t("honor.bonds.display"),
     word: t("honor.bonds.word"),

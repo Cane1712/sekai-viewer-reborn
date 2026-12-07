@@ -266,16 +266,23 @@ const planDeletions = async (read, target, locales) => {
   return { writes, removed };
 };
 
+/** Why `--delete-old` needs `--released`: the source check alone passes as soon as step 3 merges. */
+export const RELEASE_GATE =
+  "pass --released only after the viewer release that reads the shared keys has replaced the " +
+  "previous release everywhere (all three sites), so no deployed viewer still reads the old keys.";
+
 /**
- * Removes every mapped old key from every locale, `en` included. Refuses while the viewer
- * source (`root`) still has a mapped key, while a locale lacks a complete shared file, and,
+ * Removes every mapped old key from every locale, `en` included. Refuses unless `released`
+ * confirms the release gate (`RELEASE_GATE`), while the viewer source (`root`) still has a
+ * mapped key, while a locale lacks a complete shared file, and,
  * unless `force`, while a translated old value would be lost because its shared value is
  * still the English.
  */
 export const deleteOldKeys = async (
   target,
-  { dryRun = false, force = false, root = sourceRoot } = {}
+  { dryRun = false, force = false, released = false, root = sourceRoot } = {}
 ) => {
+  if (!released) throw new Error(`Refusing to delete old keys: ${RELEASE_GATE}`);
   const read = createReader();
   const locales = await listLocales(target);
   const sharedEnglish = await read(sharedPath(target, "en"));
@@ -339,12 +346,13 @@ if (isMainModule) {
       "dry-run": { type: "boolean", default: false },
       "delete-old": { type: "boolean", default: false },
       force: { type: "boolean", default: false },
+      released: { type: "boolean", default: false },
       overrides: { type: "string" }
     }
   });
   if (!values.target) {
     throw new Error(
-      "Usage: migrate-shared-keys.mjs --target <translations dir> [--dry-run] [--overrides <json>] [--delete-old [--force]]"
+      "Usage: migrate-shared-keys.mjs --target <translations dir> [--dry-run] [--overrides <json>] [--delete-old --released [--force]]"
     );
   }
   const target = path.resolve(values.target);
@@ -352,7 +360,8 @@ if (isMainModule) {
   if (values["delete-old"]) {
     const { locales, removed, files } = await deleteOldKeys(target, {
       dryRun,
-      force: values.force
+      force: values.force,
+      released: values.released
     });
     console.log(
       `${dryRun ? "Would remove" : "Removed"} ${removed} old keys from ${files} files in ${locales.length} locales.`

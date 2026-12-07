@@ -10,7 +10,14 @@ const importRuntime = async () => {
 
 describe("media-lab-site i18n runtime", () => {
   it("exposes route-aware namespaces", () => {
-    expect(mediaLabI18nNamespaces).toEqual(["common", "home", "live2d", "chibi", "story-reader"]);
+    expect(mediaLabI18nNamespaces).toEqual([
+      "shared",
+      "common",
+      "home",
+      "live2d",
+      "chibi",
+      "story-reader"
+    ]);
   });
 
   it("merges the requested local namespaces", () => {
@@ -18,7 +25,7 @@ describe("media-lab-site i18n runtime", () => {
       "shell.title": expect.any(String),
       "home.tagline": expect.any(String),
       "live2d.title": expect.any(String),
-      "storyReader.landing.title": expect.any(String)
+      "shared.shell.storyReader": expect.any(String)
     });
   });
 
@@ -26,6 +33,7 @@ describe("media-lab-site i18n runtime", () => {
     const live2dMessages = getLocalI18nMessages(["live2d"]);
 
     expect(live2dMessages).toHaveProperty("live2d.title");
+    expect(live2dMessages).toHaveProperty("shared.action.close");
     expect(live2dMessages).not.toHaveProperty("shell.title");
   });
 
@@ -41,7 +49,7 @@ describe("media-lab-site i18n runtime", () => {
     const { loadI18nMessageBundle } = await importRuntime();
     const fetcher = vi.fn(async () => new Response("Not found", { status: 404 }));
 
-    await expect(loadI18nMessageBundle("en", ["live2d"], fetcher)).resolves.toEqual(
+    await expect(loadI18nMessageBundle("en", ["shared", "live2d"], fetcher)).resolves.toEqual(
       getLocalI18nMessages(["live2d"])
     );
     expect(fetcher).toHaveBeenCalledWith(
@@ -67,5 +75,31 @@ describe("media-lab-site i18n runtime", () => {
     expect(fetcher.mock.calls.some(([url]) => url.endsWith("/ja/common.json"))).toBe(false);
     expect(messages["shell.title"]).toBe("メディアラボ");
     expect(messages["shell.badge"]).toBe(getLocalI18nMessages(["common"])["shell.badge"]);
+  });
+
+  it("requests the shared catalogue without the site prefix, locale over remote and bundled English", async () => {
+    const { loadI18nMessageBundle } = await importRuntime();
+    const fetcher = vi.fn(async (input: string) => {
+      if (input.endsWith("/ja/shared/shared.json")) {
+        return Response.json({ "shared.shell.home": "ホーム" });
+      }
+      if (input.endsWith("/en/shared/shared.json")) {
+        return Response.json({ "shared.shell.home": "Start", "shared.action.close": "Done" });
+      }
+      return new Response("Not found", { status: 404 });
+    });
+
+    const messages = await loadI18nMessageBundle("ja-JP", ["shared", "common"], fetcher);
+
+    expect(fetcher).toHaveBeenCalledWith(
+      "https://sekai-world.github.io/sekai-i18n-reborn/ja/shared/shared.json",
+      expect.anything()
+    );
+    expect(fetcher.mock.calls.some(([url]) => url.includes("media-lab-site/shared"))).toBe(false);
+    expect(messages["shared.shell.home"]).toBe("ホーム");
+    expect(messages["shared.action.close"]).toBe("Done");
+    expect(messages["shared.settings.title"]).toBe(
+      getLocalI18nMessages([])["shared.settings.title"]
+    );
   });
 });

@@ -13,4 +13,13 @@ describe("dev English message loading", () => {
     expect(messages["navigation.characters"]).toBe("Characters & Units");
     expect(fetcher).not.toHaveBeenCalled();
   });
+
+  it("resolves the shared catalogue from its local source file", async () => {
+    const fetcher = vi.fn();
+
+    const messages = await loadI18nMessages("en", "shared", fetcher as unknown as typeof fetch);
+
+    expect(messages["shared.action.close"]).toBe("Close");
+    expect(fetcher).not.toHaveBeenCalled();
+  });
 });

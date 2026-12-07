@@ -9,7 +9,7 @@ describe("media-lab-site dev English message loading", () => {
     const fetcher = vi.fn();
 
     await expect(
-      loadI18nMessageBundle("en", ["common"], fetcher as unknown as typeof fetch)
+      loadI18nMessageBundle("en", ["shared", "common"], fetcher as unknown as typeof fetch)
     ).resolves.toEqual(getLocalI18nMessages(["common"]));
     expect(fetcher).not.toHaveBeenCalled();
   });

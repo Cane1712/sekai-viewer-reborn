@@ -35,7 +35,7 @@ afterEach(() => {
 });
 
 const messages: Record<string, string> = {
-  home: "Home",
+  "shared.shell.home": "Home",
   "navigation.mysekaiShop": "Secret Shop",
   "mysekai.all": "All",
   "mysekai.empty": "Nothing matches.",
@@ -43,7 +43,7 @@ const messages: Record<string, string> = {
   "mysekai.loading": "Loading...",
   "mysekai.quantity": "×{quantity}",
   "mysekai.results": "Results",
-  "mysekai.retry": "Try again",
+  "shared.action.tryAgain": "Try again",
   "mysekai.searchAction": "Search",
   "mysekai.shop.count": "{count, plural, one {# item} other {# items}}",
   "mysekai.shop.limitPerPass": "{count} per World Pass",

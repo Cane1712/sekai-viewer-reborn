@@ -88,7 +88,7 @@
   const formatNumber = (value: number): string =>
     new Intl.NumberFormat(data.uiLocale).format(value);
   const characterName = (id: number): string =>
-    characters.find((character) => character.id === id)?.name ?? t("costume.characterTitle");
+    characters.find((character) => character.id === id)?.name ?? t("shared.game.character");
   const knownParts = new Set(["body", "head", "hair"]);
   const partLabel = (partType: string): string =>
     knownParts.has(partType) ? t(`costume.part.${partType}`) : partType;
@@ -119,7 +119,7 @@
 <section use:swipeRegion class="content-page-shell gap-4 pb-6">
   <PageHeader
     breadcrumbs={[
-      { label: t("home"), href: resolve("/") },
+      { label: t("shared.shell.home"), href: resolve("/") },
       { label: listTitle, href: resolve("/costumes/[region]", { region: data.region }) },
       { label: name }
     ]}

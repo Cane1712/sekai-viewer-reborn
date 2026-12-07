@@ -93,7 +93,7 @@ const createMockServer = (): Server =>
       return;
     }
 
-    if (/^\/en\/(common|home|event|error|server|stamp)\.json$/.test(pathname)) {
+    if (/^\/en\/(common|home|event|error|server|stamp|shared\/shared)\.json$/.test(pathname)) {
       if (pathname === "/en/stamp.json") {
         json(response, {
           "stamp.all": "All",
@@ -104,7 +104,7 @@ const createMockServer = (): Server =>
           "stamp.category.text": "Text",
           "stamp.characterAll": "All characters",
           "stamp.characterChange": "Change character",
-          "stamp.characterTitle": "Character",
+          "shared.game.character": "Character",
           "stamp.empty": "No stamps match these filters.",
           "stamp.error": "The stamps could not be loaded.",
           "stamp.loadMore": "Load more",
@@ -118,7 +118,7 @@ const createMockServer = (): Server =>
           "stamp.previewObtain": "How to obtain",
           "stamp.previewOpenInNewWindow": "Open image in new window",
           "stamp.results": "Results",
-          "stamp.retry": "Try again",
+          "shared.action.tryAgain": "Try again",
           "stamp.search": "Search stamps",
           "stamp.searchAction": "Search",
           "stamp.secondCharacter": "Second character",
@@ -138,19 +138,19 @@ const createMockServer = (): Server =>
       }
 
       json(response, {
-        closeLabel: "Close",
-        home: "Home",
+        "shared.action.close": "Close",
+        "shared.shell.home": "Home",
         imageUnavailable: "Image unavailable",
         "navigation.stamps": "Stamps",
         homeEventDataUnavailable: "Current event data is unavailable.",
         homeEventDataRequestFailed: "Could not load current event data.",
-        countdownEndsIn: "Ends in",
-        countdownStartsIn: "Starts in",
+        "shared.game.countdown.endsIn": "Ends in",
+        "shared.game.countdown.startsIn": "Starts in",
         eventEnded: "Event ended",
-        "labels.timeUnit.day": "Days",
-        "labels.timeUnit.hour": "Hours",
-        "labels.timeUnit.minute": "Minutes",
-        "labels.timeUnit.second": "Seconds",
+        "shared.time.day": "Days",
+        "shared.time.hour": "Hours",
+        "shared.time.minute": "Minutes",
+        "shared.time.second": "Seconds",
         "updates.deployment.dismissLabel": "Dismiss new version notice",
         "updates.deployment.message":
           "Reload the page to start using it. Anything in progress on this page, such as a download, will stop.",

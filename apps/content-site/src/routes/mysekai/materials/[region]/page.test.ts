@@ -35,8 +35,8 @@ afterEach(() => {
 });
 
 const messages: Record<string, string> = {
-  home: "Home",
-  rarityLabel: "Rarity",
+  "shared.shell.home": "Home",
+  "shared.game.rarity": "Rarity",
   "navigation.mysekaiMaterials": "Materials",
   "mysekai.all": "All",
   "mysekai.empty": "Nothing matches.",
@@ -49,7 +49,7 @@ const messages: Record<string, string> = {
   "mysekai.materialType.other": "Other",
   "mysekai.materialType.plant": "Plants",
   "mysekai.materialType.wood": "Wood",
-  "mysekai.retry": "Try again",
+  "shared.action.tryAgain": "Try again",
   "mysekai.searchAction": "Search"
 };
 

@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { messageArgumentNames } from "./icu-plural.mjs";
 import {
   checkSharedCatalogue,
+  collectSharedKeyReferences,
+  EQUAL_VALUE_IS_ERROR,
+  findMissingSharedReferences,
   loadAllowlist,
   loadSharedSource,
   loadSiteSources
@@ -10,6 +12,7 @@ import { formatOldKey, rewordedSharedKeys, sharedKeyMap } from "./shared-key-map
 
 const oldKey = (site: string, namespace: string, key: string) => ({ site, namespace, key });
 
+// The mapped old keys are gone from the source; `other` is an unrelated app string.
 const fixture = () => ({
   shared: { "shared.action.close": "Close", "shared.time.count": "{count} hours" },
   keyMap: {
@@ -18,27 +21,27 @@ const fixture = () => ({
   },
   allowlist: [] as { site: string; namespace: string; key: string; reason: string }[],
   sources: {
-    "content-site": { common: { closeLabel: "Close", other: "Other" } },
-    "tools-site": { tracker: { "tracker.hours": "{count} hours" } },
+    "content-site": { common: { other: "Other" } },
+    "tools-site": { tracker: { "tracker.rank": "Rank" } },
     "media-lab-site": { common: {} }
-  } as Record<string, Record<string, Record<string, string>>>,
-  reworded: [] as string[]
+  } as Record<string, Record<string, Record<string, string>>>
 });
 
 describe("shared key map", () => {
-  it("matches shared.json and the current source with no errors", async () => {
+  it("matches shared.json, and no mapped old key is left in the current source", async () => {
     const shared = await loadSharedSource();
     const sources = await loadSiteSources();
 
     expect(Object.keys(sharedKeyMap).sort()).toEqual(Object.keys(shared).sort());
-    const missing = Object.values(sharedKeyMap)
+    const stillInSource = Object.values(sharedKeyMap)
       .flat()
-      .filter(({ site, namespace, key }) => sources[site]?.[namespace]?.[key] === undefined)
+      .filter(({ site, namespace, key }) => sources[site]?.[namespace]?.[key] !== undefined)
       .map(formatOldKey);
-    expect(missing).toEqual([]);
-    expect(
-      checkSharedCatalogue({ shared, allowlist: await loadAllowlist(), sources }).errors
-    ).toEqual([]);
+    expect(stillInSource).toEqual([]);
+    expect(checkSharedCatalogue({ shared, allowlist: await loadAllowlist(), sources })).toEqual({
+      errors: [],
+      warnings: []
+    });
   });
 
   it("maps every old key once", () => {
@@ -46,17 +49,11 @@ describe("shared key map", () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 
-  it("puts the site whose English was kept first for the reworded keys", async () => {
+  it("records the reworded keys, content-site first for the interface language", async () => {
     const shared = await loadSharedSource();
-    const sources = await loadSiteSources();
 
-    for (const key of rewordedSharedKeys.filter(
-      (key) => key !== "shared.settings.interfaceLanguage"
-    )) {
-      const [first] = sharedKeyMap[key];
-      expect(sources[first.site][first.namespace][first.key], key).toBe(shared[key]);
-    }
-    // No site has "Interface language" exactly; content-site's "Interface Language" is closest.
+    expect(rewordedSharedKeys.filter((key) => !(key in shared))).toEqual([]);
+    // No site had "Interface language" exactly; content-site's "Interface Language" was closest.
     expect(sharedKeyMap["shared.settings.interfaceLanguage"][0].site).toBe("content-site");
   });
 
@@ -74,7 +71,7 @@ describe("checkSharedCatalogue", () => {
 
   it("rejects app keys with the shared prefix", () => {
     const input = fixture();
-    input.sources["media-lab-site"].common["shared.action.close"] = "Close";
+    input.sources["media-lab-site"].common["shared.action.close"] = "Shut";
 
     expect(checkSharedCatalogue(input).errors).toEqual([
       'media-lab-site/common:shared.action.close uses the reserved "shared." prefix.'
@@ -86,7 +83,7 @@ describe("checkSharedCatalogue", () => {
     input.shared = { ...input.shared, "shared.action.open": "Open" } as typeof input.shared;
     input.keyMap = {
       ...input.keyMap,
-      "shared.action.gone": [oldKey("content-site", "common", "other")]
+      "shared.action.gone": [oldKey("content-site", "common", "goneLabel")]
     } as typeof input.keyMap;
 
     expect(checkSharedCatalogue(input).errors).toEqual([
@@ -95,49 +92,14 @@ describe("checkSharedCatalogue", () => {
     ]);
   });
 
-  it("reports mapped keys that are missing, mapped twice, or use other placeholders", () => {
+  it("reports mapped keys that are still in the source or mapped twice", () => {
     const input = fixture();
-    input.keyMap["shared.action.close"].push(oldKey("content-site", "common", "missing"));
     input.keyMap["shared.time.count"].push(oldKey("content-site", "common", "closeLabel"));
-    input.sources["tools-site"].tracker["tracker.hours"] = "{n} hours";
+    input.sources["tools-site"].tracker["tracker.hours"] = "{count} hours";
 
     expect(checkSharedCatalogue(input).errors).toEqual([
-      "shared.action.close maps content-site/common:missing, which is not in the source.",
-      "shared.time.count and tools-site/tracker:tracker.hours use different placeholders.",
-      "content-site/common:closeLabel is mapped to both shared.action.close and shared.time.count.",
-      "shared.time.count and content-site/common:closeLabel use different placeholders."
-    ]);
-  });
-
-  it("requires the shared English unless the key is listed as reworded", () => {
-    const input = fixture();
-    input.sources["content-site"].common.closeLabel = "Close panel";
-
-    expect(checkSharedCatalogue(input).errors).toEqual([
-      "content-site/common:closeLabel has other English than shared.action.close; list the key as reworded or unmap it."
-    ]);
-    expect(checkSharedCatalogue({ ...input, reworded: ["shared.action.close"] }).errors).toEqual(
-      []
-    );
-  });
-
-  it("rejects a reworded key whose old keys all have the shared English", () => {
-    expect(
-      checkSharedCatalogue({ ...fixture(), reworded: ["shared.action.close"] }).errors
-    ).toEqual(["shared.action.close is listed as reworded but every old key has its English."]);
-  });
-
-  it("compares placeholder names, not how often they appear", () => {
-    const input = fixture();
-    input.shared["shared.time.count"] = "{count, plural, one {# hour} other {# hours}}";
-    input.sources["tools-site"].tracker["tracker.hours"] =
-      "{count, plural, one {# hour} other {# hours}}";
-    input.keyMap["shared.time.count"].push(oldKey("content-site", "common", "other"));
-    input.sources["content-site"].common.other = "{count, plural, one {# hour} other {# hours}}";
-
-    expect(checkSharedCatalogue({ ...input, reworded: [] }).errors).toEqual([]);
-    expect(messageArgumentNames("{n, plural, one {{n} a} few {{n} b} other {{n} c}}")).toEqual([
-      "n"
+      "tools-site/tracker:tracker.hours is mapped to shared.time.count but still in the source; use shared.time.count.",
+      "content-site/common:closeLabel is mapped to both shared.action.close and shared.time.count."
     ]);
   });
 
@@ -155,17 +117,18 @@ describe("checkSharedCatalogue", () => {
     expect(errors.some((error) => error.startsWith("Invalid ICU plural messages"))).toBe(true);
   });
 
-  it("warns about unmapped equal values unless allowlisted, and can make them errors", () => {
+  it("rejects unmapped equal values unless allowlisted, and can make them warnings", () => {
     const input = fixture();
     input.sources["tools-site"].tracker["tracker.close"] = "Close";
-    const warning =
+    const duplicate =
       'tools-site/tracker:tracker.close repeats the English of shared.action.close ("Close"). ' +
       "Map it in shared-key-map.mjs or list it in shared-allowlist.json.";
 
-    expect(checkSharedCatalogue(input)).toEqual({ errors: [], warnings: [warning] });
-    expect(checkSharedCatalogue({ ...input, equalValueIsError: true })).toEqual({
-      errors: [warning],
-      warnings: []
+    expect(EQUAL_VALUE_IS_ERROR).toBe(true);
+    expect(checkSharedCatalogue(input)).toEqual({ errors: [duplicate], warnings: [] });
+    expect(checkSharedCatalogue({ ...input, equalValueIsError: false })).toEqual({
+      errors: [],
+      warnings: [duplicate]
     });
 
     input.allowlist.push({
@@ -180,13 +143,49 @@ describe("checkSharedCatalogue", () => {
   it("rejects allowlist entries without a reason or source key", () => {
     const input = fixture();
     input.allowlist.push(
-      { site: "tools-site", namespace: "tracker", key: "tracker.hours", reason: " " },
+      { site: "tools-site", namespace: "tracker", key: "tracker.rank", reason: " " },
       { site: "tools-site", namespace: "tracker", key: "tracker.gone", reason: "Gone." }
     );
 
     expect(checkSharedCatalogue(input).errors).toEqual([
-      "Allowlist entry tools-site/tracker:tracker.hours has no reason.",
+      "Allowlist entry tools-site/tracker:tracker.rank has no reason.",
       "Allowlist entry tools-site/tracker:tracker.gone is not in the source."
     ]);
+  });
+});
+
+describe("shared key references in app code", () => {
+  const shared = { "shared.game.rarity": "Rarity", "shared.theme.dark": "Dark" };
+
+  it("finds a typo'd key held in a helper map, and template prefixes no key has", () => {
+    const references = collectSharedKeyReferences(
+      [
+        'const titleKeys = { rarity: "shared.game.rarty" };',
+        "const ok = label('shared.game.rarity');",
+        "const mode = translate(`shared.theme.${mode}`);",
+        "const gone = translate(`shared.palette.${name}`);"
+      ].join("\n"),
+      new Set<string>()
+    );
+
+    expect([...references].sort()).toEqual([
+      "shared.game.rarity",
+      "shared.game.rarty",
+      "shared.palette.*",
+      "shared.theme.*"
+    ]);
+    expect(findMissingSharedReferences(references, shared)).toEqual([
+      "shared.game.rarty",
+      "shared.palette.*"
+    ]);
+  });
+
+  it("ignores paths and strings that are not shared keys", () => {
+    const references = collectSharedKeyReferences(
+      'import messages from "@platform/i18n-source/shared/shared.json"; const a = "shared";',
+      new Set<string>()
+    );
+
+    expect([...references]).toEqual([]);
   });
 });

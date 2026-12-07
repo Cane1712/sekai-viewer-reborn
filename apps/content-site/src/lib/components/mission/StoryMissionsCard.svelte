@@ -91,7 +91,7 @@
           <p role="alert" class="text-sm text-error">{t("mission.error")}</p>
           {#if onRetry}
             <button type="button" class="btn btn-link min-h-11 px-0" onclick={onRetry}>
-              {t("mission.retry")}
+              {t("shared.action.tryAgain")}
             </button>
           {/if}
         </div>

@@ -30,7 +30,7 @@
     </div>
     {#if supportPageUrl}
       <a class={`btn btn-ghost min-h-11 ${focusRing}`} href={supportPageUrl}>
-        {translate("support.cta")}
+        {translate("shared.action.supportProject")}
       </a>
     {/if}
   </header>
@@ -41,7 +41,7 @@
         {translate("home.tracks.storyReader.badge")}
       </span>
       <h2 id="home-story-reader-title" class="text-xl font-bold text-(--archive-text-strong)">
-        {translate("home.tracks.storyReader.title")}
+        {translate("shared.shell.storyReader")}
       </h2>
       <p class="max-w-prose text-sm/6 text-(--archive-text-muted)">
         {translate("home.tracks.storyReader.description")}

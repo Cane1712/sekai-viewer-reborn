@@ -14,7 +14,7 @@
   const translate = $derived(createI18nTranslator(data.uiLocale, data.i18nMessages));
   const sourceHref = $derived(getContentSiteSourceHref(data.identity.region, data.storySource));
   const sourceLabels = $derived({
-    event: translate("storyReader.source.event"),
+    event: translate("shared.action.viewEvent"),
     card: translate("storyReader.source.card"),
     character: translate("storyReader.source.character")
   });
@@ -81,7 +81,7 @@
     kicker={translate("storyReader.player.kicker")}
     title={translate("storyReader.player.title")}
     metaLabels={{
-      region: translate("storyReader.meta.region"),
+      region: translate("shared.game.region"),
       storyType: translate("storyReader.meta.storyType"),
       storyId: translate("storyReader.meta.storyId")
     }}
@@ -94,7 +94,7 @@
     switchModeHint={translate("storyReader.player.switchToTextOnlyHint")}
     {sourceHref}
     sourceLabel={data.storySource ? sourceLabels[data.storySource.kind] : undefined}
-    externalLinkLabel={translate("notification.opensInNewWindow")}
+    externalLinkLabel={translate("shared.shell.opensInNewWindow")}
   />
 
   {#if player}
@@ -130,7 +130,7 @@
           loading: translate("storyReader.player.loading.label"),
           loadFailed: translate("storyReader.player.loading.failed"),
           loadFailedMediaMissing: translate("storyReader.player.loading.mediaMissing"),
-          retry: translate("storyReader.player.loading.retry"),
+          retry: translate("shared.action.retry"),
           reload: translate("storyReader.player.controls.reload"),
           statusPlaying: translate("storyReader.player.status.playing"),
           statusFinished: translate("storyReader.player.status.finished"),

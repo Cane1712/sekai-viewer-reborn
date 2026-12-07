@@ -82,13 +82,15 @@
   const timing = $derived(getCurrentEventTiming(event.startAt, event.endAt, nowMs));
   const countdownParts = $derived(getCountdownParts(timing.remainingMs));
   const unitLabels = $derived<Record<CountdownUnit, string>>({
-    day: translate("labels.timeUnit.day"),
-    hour: translate("labels.timeUnit.hour"),
-    minute: translate("labels.timeUnit.minute"),
-    second: translate("labels.timeUnit.second")
+    day: translate("shared.time.day"),
+    hour: translate("shared.time.hour"),
+    minute: translate("shared.time.minute"),
+    second: translate("shared.time.second")
   });
   const countdownLabel = $derived(
-    timing.phase === "upcoming" ? translate("countdownStartsIn") : translate("countdownEndsIn")
+    timing.phase === "upcoming"
+      ? translate("shared.game.countdown.startsIn")
+      : translate("shared.game.countdown.endsIn")
   );
   const scheduleLabel = $derived(
     timing.phase === "upcoming"
@@ -247,7 +249,7 @@
         {#if bonusAttrIconPath && event.bonusAttr}
           {@const attrLabel = translate(event.bonusAttr)}
           <span class="flex items-center gap-1.5">
-            <span class="sr-only">{translate("attributeLabel")}:</span>
+            <span class="sr-only">{translate("shared.game.attribute")}:</span>
             <img src={getDynamicStaticAssetURL(bonusAttrIconPath)} alt="" class="size-5" />
             <span>{attrLabel}</span>
           </span>

@@ -76,7 +76,7 @@
   const characterName = (characterId: number): string =>
     fixture?.tags.find(
       (tag) => tag.mysekaiFixtureTagType === "game_character" && tag.externalId === characterId
-    )?.name ?? t("mysekai.characterLabel");
+    )?.name ?? t("shared.game.character");
   const genreLabel = $derived(
     fixture?.mainGenre
       ? fixture.subGenre && fixture.subGenre.name !== fixture.mainGenre.name
@@ -190,7 +190,7 @@
 <section use:swipeRegion class="content-page-shell gap-4 pb-6">
   <PageHeader
     breadcrumbs={[
-      { label: t("home"), href: resolve("/") },
+      { label: t("shared.shell.home"), href: resolve("/") },
       {
         label: listTitle,
         href: resolve("/mysekai/fixtures/[region]", { region: data.region })

@@ -197,7 +197,7 @@
               <button
                 type="button"
                 class={`btn min-h-11 btn-outline ${focusRing}`}
-                onclick={() => (attempt += 1)}>{translate("errorPage.retryAction")}</button
+                onclick={() => (attempt += 1)}>{translate("shared.action.tryAgain")}</button
               >
             {/if}
           </div>

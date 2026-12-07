@@ -50,7 +50,7 @@
   let activeAssetTab = $state<GachaAssetTab>("logo");
   let activeDetailTab = $state<GachaDetailTab>("overview");
 
-  let homeLabel = $state(getInitialI18nText("home"));
+  let homeLabel = $state(getInitialI18nText("shared.shell.home"));
   let gachaListTitle = $state(getInitialI18nText("navigation.gachas"));
   let pageTitlePrefix = $state(getInitialI18nText("pageTitle.gachaPrefix"));
   let idLabel = $state(getInitialI18nText("idLabel"));
@@ -60,24 +60,24 @@
   let gachaTypeLabel = $state(getInitialI18nText("gachaTypeLabel"));
   let noGachaDataLabel = $state(getInitialI18nText("noGachaData"));
   let imageUnavailableLabel = $state(getInitialI18nText("imageUnavailable"));
-  let closeLabel = $state(getInitialI18nText("closeLabel"));
+  let closeLabel = $state(getInitialI18nText("shared.action.close"));
   let gachaInfoTitle = $state(getInitialI18nText("gachaInfoTitle"));
   let internalResourceCodeLabel = $state(getInitialI18nText("internalResourceCodeLabel"));
   let currentGachaLabel = $state(getInitialI18nText("currentGachaLabel"));
   let upcomingGachaLabel = $state(getInitialI18nText("gachaStatus.upcoming"));
   let endedGachaLabel = $state(getInitialI18nText("gachaStatus.ended"));
   let gachaPermanentLabel = $state(getInitialI18nText("gachaPermanent"));
-  let countdownEndsInLabel = $state(getInitialI18nText("countdownEndsIn"));
-  let countdownStartsInLabel = $state(getInitialI18nText("countdownStartsIn"));
+  let countdownEndsInLabel = $state(getInitialI18nText("shared.game.countdown.endsIn"));
+  let countdownStartsInLabel = $state(getInitialI18nText("shared.game.countdown.startsIn"));
   let gachaTabOverviewLabel = $state(getInitialI18nText("gachaTab.overview"));
   let gachaTabImagesLabel = $state(getInitialI18nText("gachaTab.images"));
   const buildTimeUnitLabels = (
     translate: (key: string) => string
   ): Record<CountdownUnit, string> => ({
-    day: translate("labels.timeUnit.day"),
-    hour: translate("labels.timeUnit.hour"),
-    minute: translate("labels.timeUnit.minute"),
-    second: translate("labels.timeUnit.second")
+    day: translate("shared.time.day"),
+    hour: translate("shared.time.hour"),
+    minute: translate("shared.time.minute"),
+    second: translate("shared.time.second")
   });
   let timeUnitLabels = $state(buildTimeUnitLabels(getInitialI18nText));
   let cardFrameLabels = $state(createCardFrameLabels(getInitialI18nText));
@@ -106,7 +106,7 @@
   let probabilityUnavailableLabel = $state(getInitialI18nText("gachaProbabilityUnavailable"));
   let probabilityLoadingLabel = $state(getInitialI18nText("gachaProbabilityLoading"));
   let probabilityLoadFailedLabel = $state(getInitialI18nText("gachaProbabilityLoadFailed"));
-  let probabilityRetryLabel = $state(getInitialI18nText("listRetry"));
+  let probabilityRetryLabel = $state(getInitialI18nText("shared.action.retry"));
   let probabilityConditionalLabel = $state(getInitialI18nText("gachaProbabilityConditional"));
   let probabilityCardIdLabel = $state(getInitialI18nText("gachaProbabilityCardId"));
   let probabilityDiagnosticLabels = $state<Record<string, string>>({});
@@ -132,7 +132,7 @@
   let simulatorEmpty = $state(getInitialI18nText("simulatorEmpty"));
   let simulatorNew = $state(getInitialI18nText("simulatorNew"));
   let simulatorStatsTitle = $state(getInitialI18nText("simulatorStatsTitle"));
-  let simulatorRarityStats = $state(getInitialI18nText("simulatorRarityStats"));
+  let simulatorRarityStats = $state(getInitialI18nText("shared.game.rarity"));
   let simulatorCountStats = $state(getInitialI18nText("simulatorCountStats"));
   let simulatorRateStats = $state(getInitialI18nText("simulatorRateStats"));
   let simulatorDisclaimer = $state(getInitialI18nText("simulatorDisclaimer"));
@@ -201,7 +201,7 @@
   let costResourceTypeMap = $state(buildCostResourceTypeMap(getInitialI18nText));
 
   const applyTranslations = (translate: (key: string) => string): void => {
-    homeLabel = translate("home");
+    homeLabel = translate("shared.shell.home");
     gachaListTitle = translate("navigation.gachas");
     pageTitlePrefix = translate("pageTitle.gachaPrefix");
     idLabel = translate("idLabel");
@@ -211,15 +211,15 @@
     gachaTypeLabel = translate("gachaTypeLabel");
     noGachaDataLabel = translate("noGachaData");
     imageUnavailableLabel = translate("imageUnavailable");
-    closeLabel = translate("closeLabel");
+    closeLabel = translate("shared.action.close");
     gachaInfoTitle = translate("gachaInfoTitle");
     internalResourceCodeLabel = translate("internalResourceCodeLabel");
     currentGachaLabel = translate("currentGachaLabel");
     upcomingGachaLabel = translate("gachaStatus.upcoming");
     endedGachaLabel = translate("gachaStatus.ended");
     gachaPermanentLabel = translate("gachaPermanent");
-    countdownEndsInLabel = translate("countdownEndsIn");
-    countdownStartsInLabel = translate("countdownStartsIn");
+    countdownEndsInLabel = translate("shared.game.countdown.endsIn");
+    countdownStartsInLabel = translate("shared.game.countdown.startsIn");
     gachaTabOverviewLabel = translate("gachaTab.overview");
     gachaTabImagesLabel = translate("gachaTab.images");
     timeUnitLabels = buildTimeUnitLabels(translate);
@@ -249,7 +249,7 @@
     probabilityUnavailableLabel = translate("gachaProbabilityUnavailable");
     probabilityLoadingLabel = translate("gachaProbabilityLoading");
     probabilityLoadFailedLabel = translate("gachaProbabilityLoadFailed");
-    probabilityRetryLabel = translate("listRetry");
+    probabilityRetryLabel = translate("shared.action.retry");
     probabilityConditionalLabel = translate("gachaProbabilityConditional");
     probabilityCardIdLabel = translate("gachaProbabilityCardId");
     probabilityDiagnosticLabels = Object.fromEntries(
@@ -286,7 +286,7 @@
     simulatorEmpty = translate("simulatorEmpty");
     simulatorNew = translate("simulatorNew");
     simulatorStatsTitle = translate("simulatorStatsTitle");
-    simulatorRarityStats = translate("simulatorRarityStats");
+    simulatorRarityStats = translate("shared.game.rarity");
     simulatorCountStats = translate("simulatorCountStats");
     simulatorRateStats = translate("simulatorRateStats");
     simulatorDisclaimer = translate("simulatorDisclaimer");

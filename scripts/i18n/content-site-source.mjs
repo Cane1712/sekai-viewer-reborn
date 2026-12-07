@@ -2,10 +2,13 @@ import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { findInvalidPluralMessages, formatInvalidPluralMessages } from "./icu-plural.mjs";
+import { collectSharedKeyReferences, findMissingSharedReferences } from "./shared-source.mjs";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const contentSiteRoot = path.join(repoRoot, "apps/content-site");
 const sourceDir = path.join(repoRoot, "packages/i18n-source/content-site");
+const sharedSourcePath = path.join(repoRoot, "packages/i18n-source/shared/shared.json");
+const sharedPrefix = "shared.";
 const scannedFiles = ["src/lib", "src/routes"];
 // Every source dictionary is a namespace, so a new file is checked and synced without a list edit.
 export const listContentSiteNamespaces = async () =>
@@ -41,8 +44,6 @@ const sharedCommonKeys = new Set([
   "detailLoading",
   "detailSectionLoadFailed",
   "audioDownloadLabel",
-  "audioDownloadStages.cancelled",
-  "audioDownloadStages.failed",
   "audioDownloadStages.fetchingAudio",
   "audioDownloadStages.fetchingCover",
   "audioDownloadStages.finalizing",
@@ -55,28 +56,17 @@ const sharedCommonKeys = new Set([
   "audioVolumeLabel",
   "assetTab.background",
   "assetTab.banner",
-  "attributeLabel",
   "bannerAltSuffix",
-  "clearLabel",
-  "characterLabel",
-  "closeLabel",
   "cool",
-  "countdownEndsIn",
-  "countdownStartsIn",
   "cute",
   "debugJsonButton",
   "eventEnded",
   "eventListCurrentEvent",
   "endAt",
   "happy",
-  "home",
   "idLabel",
   "imageUnavailable",
   "internalResourceCodeLabel",
-  "labels.timeUnit.day",
-  "labels.timeUnit.hour",
-  "labels.timeUnit.minute",
-  "labels.timeUnit.second",
   "levelLabel",
   "listFilterApply",
   "listFilterReset",
@@ -84,22 +74,17 @@ const sharedCommonKeys = new Set([
   "listLoadMoreHintDesktop",
   "listLoadMoreHintMobile",
   "listOpenFilters",
-  "listRetry",
   "listSortById",
   "listSortByReleaseAt",
   "listViewAgenda",
   "listViewGrid",
-  "mixed",
-  "mixedUnitLabel",
   "mysterious",
   "nameLabel",
   "noCurrentEventData",
   "pure",
-  "rarityLabel",
   "spoilerContent",
   "startAt",
-  "typeLabel",
-  "unitLabel"
+  "typeLabel"
 ]);
 
 const namespaceByRoutePattern = [
@@ -178,25 +163,29 @@ export const collectKeys = async (contentSiteNamespaces) => {
   const usedKeys = Object.fromEntries(
     contentSiteNamespaces.map((namespace) => [namespace, new Set()])
   );
-  usedKeys.common.add("themeMode.auto");
-  usedKeys.common.add("themeMode.dark");
-  usedKeys.common.add("themeMode.light");
+  // `+layout.svelte` reads the theme mode labels as `shared.theme.${mode}`.
+  usedKeys.shared = new Set(["shared.theme.auto", "shared.theme.dark", "shared.theme.light"]);
   const server = new Set();
+  const namespaceForKey = (key, fileNamespace) => {
+    if (key.startsWith(sharedPrefix)) return "shared";
+    return sharedCommonKeys.has(key) ? "common" : fileNamespace;
+  };
 
   for (const filePath of await listSourceFiles()) {
     const content = await readFile(filePath, "utf8");
     const relativeFilePath = path.relative(contentSiteRoot, filePath).replaceAll(path.sep, "/");
     const namespace = namespaceForFile(relativeFilePath);
+    collectSharedKeyReferences(content, usedKeys.shared);
 
     for (const pattern of commonKeyPatterns) {
       for (const match of content.matchAll(pattern)) {
-        usedKeys[sharedCommonKeys.has(match[1]) ? "common" : namespace].add(match[1]);
+        usedKeys[namespaceForKey(match[1], namespace)].add(match[1]);
       }
     }
 
     for (const pattern of serverKeyPatterns) {
       for (const match of content.matchAll(pattern)) {
-        server.add(match[1]);
+        (match[1].startsWith(sharedPrefix) ? usedKeys.shared : server).add(match[1]);
       }
     }
   }
@@ -209,13 +198,14 @@ const findMissingKeys = (usedKeys, sourceMessages) =>
   [...usedKeys].filter((key) => !(key in sourceMessages)).sort();
 
 const check = async (contentSiteNamespaces) => {
-  const [sourceMessagesByNamespace, usedKeys] = await Promise.all([
+  const [sourceMessagesByNamespace, sharedMessages, usedKeys] = await Promise.all([
     Promise.all(
       contentSiteNamespaces.map(async (namespace) => [
         namespace,
         await readJson(path.join(sourceDir, `${namespace}.json`))
       ])
     ).then(Object.fromEntries),
+    readJson(sharedSourcePath),
     collectKeys(contentSiteNamespaces)
   ]);
 
@@ -238,6 +228,9 @@ const check = async (contentSiteNamespaces) => {
       })
       .filter(([, keys]) => keys.length > 0)
   );
+  // `shared.*` keys resolve from the shared catalogue on every route.
+  const missingSharedKeys = findMissingSharedReferences(usedKeys.shared, sharedMessages);
+  if (missingSharedKeys.length > 0) missingKeysByNamespace.shared = missingSharedKeys;
 
   const invalidPluralsByNamespace = contentSiteNamespaces
     .map((namespace) => [

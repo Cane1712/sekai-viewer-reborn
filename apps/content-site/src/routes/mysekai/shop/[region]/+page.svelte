@@ -106,13 +106,13 @@
   const title = $derived(t("navigation.mysekaiShop"));
   const labels = $derived({
     title,
-    home: t("home"),
+    home: t("shared.shell.home"),
     search: t("mysekai.shop.search"),
     searchAction: t("mysekai.searchAction"),
     loading: t("mysekai.loading"),
     empty: t("mysekai.empty"),
     error: t("mysekai.error"),
-    retry: t("mysekai.retry"),
+    retry: t("shared.action.tryAgain"),
     previous: "",
     next: ""
   });

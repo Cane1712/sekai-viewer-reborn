@@ -156,7 +156,7 @@
     expressionEmpty: translate("live2d.modelViewer.controls.expressionEmpty"),
     noneLoaded: translate("live2d.modelViewer.controls.noneLoaded"),
     apply: translate("live2d.modelViewer.controls.apply"),
-    pause: translate("live2d.modelViewer.controls.pause"),
+    pause: translate("shared.action.pause"),
     resume: translate("live2d.modelViewer.controls.resume"),
     idleBreath: translate("live2d.modelViewer.controls.idleBreath"),
     reload: translate("live2d.modelViewer.controls.reload"),
@@ -225,7 +225,7 @@
         href={`/live2d/${encodeURIComponent(data.identity.modelId)}`}
         data-sveltekit-reload
         class="btn btn-outline min-h-11 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-        >{translate("errorPage.retryAction")}</a
+        >{translate("shared.action.tryAgain")}</a
       >
     </div>
   {/if}
@@ -289,7 +289,7 @@
           <button
             type="button"
             class="btn btn-outline min-h-11 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-            onclick={playerAdapter.reload}>{translate("errorPage.retryAction")}</button
+            onclick={playerAdapter.reload}>{translate("shared.action.tryAgain")}</button
           >
         {/if}
       </div>

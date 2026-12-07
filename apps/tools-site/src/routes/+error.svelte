@@ -69,12 +69,12 @@
         >
           <a class="btn btn-primary min-h-11" href="/">
             <Icon icon="mdi:home-variant-outline" class="size-5" aria-hidden="true" />
-            {translate("errorPage.homeAction")}
+            {translate("shared.action.backToHome")}
           </a>
           {#if isUnexpected}
             <a class="btn btn-outline min-h-11" href={currentPath} data-sveltekit-reload>
               <Icon icon="mdi:refresh" class="size-5" aria-hidden="true" />
-              {translate("errorPage.retryAction")}
+              {translate("shared.action.tryAgain")}
             </a>
           {/if}
         </div>

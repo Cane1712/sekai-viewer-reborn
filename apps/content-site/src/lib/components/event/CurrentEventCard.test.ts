@@ -66,7 +66,7 @@ describe("CurrentEventCard", () => {
     expect(screen.getByText("Vivid BAD SQUAD")).toBeTruthy();
     expect(screen.getByText("40% elapsed")).toBeTruthy();
     expect(spokenText(container)).toContain(
-      "countdownEndsIn 6 labels.timeUnit.day 00 labels.timeUnit.hour 00 labels.timeUnit.minute"
+      "shared.game.countdown.endsIn 6 shared.time.day 00 shared.time.hour 00 shared.time.minute"
     );
     expect(container.querySelector("[aria-live]")).toBeNull();
     expect(screen.getByRole("link", { name: /View event/ }).getAttribute("href")).toBe(
@@ -84,10 +84,10 @@ describe("CurrentEventCard", () => {
   it("ticks the countdown on the client", async () => {
     vi.useFakeTimers({ now: end - 5_000 });
     const { container } = renderCard(null);
-    expect(spokenText(container)).toContain("05 labels.timeUnit.second");
+    expect(spokenText(container)).toContain("05 shared.time.second");
 
     await vi.advanceTimersByTimeAsync(2_000);
-    expect(spokenText(container)).toContain("03 labels.timeUnit.second");
+    expect(spokenText(container)).toContain("03 shared.time.second");
   });
 
   it("hides the countdown once the event has ended", () => {
@@ -95,21 +95,21 @@ describe("CurrentEventCard", () => {
     const { container } = renderCard(null);
 
     expect(screen.getByText("Ended")).toBeTruthy();
-    expect(spokenText(container)).not.toContain("countdownEndsIn");
-    expect(spokenText(container)).not.toContain("labels.timeUnit");
+    expect(spokenText(container)).not.toContain("shared.game.countdown.endsIn");
+    expect(spokenText(container)).not.toContain("shared.time");
     expect(spokenText(container)).toContain("endAt");
   });
 
   it("restarts the clock when an ended event is replaced by an ongoing one", async () => {
     vi.useFakeTimers({ now: end + 1_000 });
     const { container, rerender } = render(CurrentEventCard, cardProps(createEvent(null)));
-    expect(spokenText(container)).not.toContain("labels.timeUnit");
+    expect(spokenText(container)).not.toContain("shared.time");
 
     await rerender(cardProps(createEvent(null, { start: end, end: end + 31_000 })));
-    expect(spokenText(container)).toContain("00 labels.timeUnit.minute 30 labels.timeUnit.second");
+    expect(spokenText(container)).toContain("00 shared.time.minute 30 shared.time.second");
 
     await vi.advanceTimersByTimeAsync(2_000);
-    expect(spokenText(container)).toContain("00 labels.timeUnit.minute 28 labels.timeUnit.second");
+    expect(spokenText(container)).toContain("00 shared.time.minute 28 shared.time.second");
   });
 
   it("falls back to the banner when the backdrop cannot load", async () => {
@@ -153,7 +153,7 @@ describe("CurrentEventCard", () => {
 
     const metaRow = screen.getByText("Vivid BAD SQUAD").closest("p")!;
     expect(spokenText(metaRow)).toBe(
-      "Vivid BAD SQUAD attributeLabel: cute bannerCharacterLabel: Akiyama Mizuki"
+      "Vivid BAD SQUAD shared.game.attribute: cute bannerCharacterLabel: Akiyama Mizuki"
     );
     expect(
       metaRow.querySelector('img[src*="card_attr/icon_attribute_cute_64.png"]')?.getAttribute("alt")
@@ -170,7 +170,7 @@ describe("CurrentEventCard", () => {
 
     expect(spokenText(screen.getByText("Vivid BAD SQUAD").closest("p")!)).toBe("Vivid BAD SQUAD");
     expect(container.querySelector('img[src*="card_attr/"]')).toBeNull();
-    expect(spokenText(container)).not.toContain("attributeLabel");
+    expect(spokenText(container)).not.toContain("shared.game.attribute");
     expect(spokenText(container)).not.toContain("bannerCharacterLabel");
   });
 

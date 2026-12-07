@@ -33,7 +33,9 @@
 </svelte:head>
 
 <section class="content-page-shell gap-4 pb-6" aria-labelledby="updates-title">
-  <PageHeader breadcrumbs={[{ label: t("home"), href: resolve("/") }, { label: pageTitle }]} />
+  <PageHeader
+    breadcrumbs={[{ label: t("shared.shell.home"), href: resolve("/") }, { label: pageTitle }]}
+  />
 
   <div class="flex flex-col gap-1">
     <h1 id="updates-title" class="text-2xl font-bold text-(--archive-text-strong)">

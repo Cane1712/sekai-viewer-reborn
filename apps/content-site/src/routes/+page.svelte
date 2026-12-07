@@ -67,9 +67,9 @@
   let latestDataLoadingEvents = $state(getInitialI18nText("latestData.loadingEvents"));
   let latestDataLoading = $state(getInitialI18nText("latestData.loading"));
   let noEventLabel = $state(getInitialI18nText("noCurrentEventData"));
-  let eventTrackerLabel = $state(getInitialI18nText("eventTrackerLink"));
+  let eventTrackerLabel = $state(getInitialI18nText("shared.shell.eventTracker"));
   let disclaimerText = $state(getInitialI18nText("disclaimer"));
-  let mixedUnitLabel = $state(getInitialI18nText("mixedUnitLabel"));
+  let mixedUnitLabel = $state(getInitialI18nText("shared.game.mixedUnit"));
   let footerBrandLabel = $state(getInitialI18nText("footer.brand"));
   let footerDescription = $state(getInitialI18nText("footer.description"));
   let versionInfoTitle = $state(getInitialI18nText("versionInfo.title"));
@@ -95,12 +95,12 @@
   let homeNewsDateUnavailable = $state(getInitialI18nText("homeNews.dateUnavailable"));
   let directoryTitle = $state(getInitialI18nText("directory.title"));
   let gameContentRegionLabel = $state(getInitialI18nText("settings.gameContentRegion"));
-  let homeTitle = $state(getInitialI18nText("home"));
+  let homeTitle = $state(getInitialI18nText("shared.shell.home"));
   let currentEventOngoing = $state(getInitialI18nText("currentEvent.status.ongoing"));
   let currentEventUpcoming = $state(getInitialI18nText("currentEvent.status.upcoming"));
   let currentEventEnded = $state(getInitialI18nText("currentEvent.status.ended"));
   let currentEventElapsed = $state(getInitialI18nText("currentEvent.elapsed"));
-  let currentEventViewEvent = $state(getInitialI18nText("currentEvent.viewEvent"));
+  let currentEventViewEvent = $state(getInitialI18nText("shared.action.viewEvent"));
   let translationRequestId = 0;
   let currentMessages = $state<Record<string, string>>(getInitialMessages());
   let currentTranslate = $derived(createI18nTranslator(data.uiLocale, currentMessages));
@@ -253,9 +253,9 @@
     latestDataLoadingEvents = translate("latestData.loadingEvents");
     latestDataLoading = translate("latestData.loading");
     noEventLabel = translate("noCurrentEventData");
-    eventTrackerLabel = translate("eventTrackerLink");
+    eventTrackerLabel = translate("shared.shell.eventTracker");
     disclaimerText = translate("disclaimer");
-    mixedUnitLabel = translate("mixedUnitLabel");
+    mixedUnitLabel = translate("shared.game.mixedUnit");
     footerBrandLabel = translate("footer.brand");
     footerDescription = translate("footer.description");
     versionInfoTitle = translate("versionInfo.title");
@@ -281,12 +281,12 @@
     homeNewsDateUnavailable = translate("homeNews.dateUnavailable");
     directoryTitle = translate("directory.title");
     gameContentRegionLabel = translate("settings.gameContentRegion");
-    homeTitle = translate("home");
+    homeTitle = translate("shared.shell.home");
     currentEventOngoing = translate("currentEvent.status.ongoing");
     currentEventUpcoming = translate("currentEvent.status.upcoming");
     currentEventEnded = translate("currentEvent.status.ended");
     currentEventElapsed = translate("currentEvent.elapsed");
-    currentEventViewEvent = translate("currentEvent.viewEvent");
+    currentEventViewEvent = translate("shared.action.viewEvent");
   };
 
   const refreshPageTranslations = async (
@@ -922,7 +922,7 @@
         href={supportPageUrl}
       >
         <Icon icon="mdi:hand-heart" class="size-4 shrink-0 text-primary" aria-hidden="true" />
-        {currentTranslate("support.cta")}
+        {currentTranslate("shared.action.supportProject")}
         <Icon
           icon="mdi:arrow-right"
           class="ms-auto size-4 shrink-0 text-(--archive-text-muted) rtl:-scale-x-100"
@@ -961,7 +961,7 @@
       ></iframe>
       <div class="modal-action">
         <button class="btn min-h-11" type="button" onclick={() => iframeDialog?.close()}
-          >{currentTranslate("closeLabel")}</button
+          >{currentTranslate("shared.action.close")}</button
         >
       </div>
     </div>

@@ -131,29 +131,29 @@
   };
   const sidebarItems: SidebarItem[] = $derived([
     {
-      label: translate("navigation.home"),
+      label: translate("shared.shell.home"),
       href: "/",
       icon: "mdi:home-variant-outline",
       active: page.url.pathname === "/"
     },
     { type: "section", label: translate("navigation.liveData") },
     {
-      label: translate("navigation.eventTracker"),
+      label: translate("shared.shell.eventTracker"),
       href: "/tracker/jp",
       icon: "mdi:chart-line",
       active: page.url.pathname.startsWith("/tracker/")
     },
     {
-      label: translate("musicRecommender.navigation"),
+      label: translate("shared.shell.musicRecommender"),
       href: "/music-recommender",
       icon: "mdi:playlist-music-outline",
       active: page.url.pathname === "/music-recommender"
     },
     ...(contentSiteHref
       ? [
-          { type: "section" as const, label: translate("navigation.moreSites") },
+          { type: "section" as const, label: translate("shared.shell.moreSites") },
           {
-            label: translate("navigation.contentSite"),
+            label: translate("shared.shell.contentSite"),
             href: contentSiteHref,
             icon: "mdi:database-outline",
             external: true
@@ -163,7 +163,7 @@
     ...(supportPageUrl
       ? [
           {
-            label: translate("navigation.support"),
+            label: translate("shared.shell.support"),
             href: supportPageUrl,
             icon: "mdi:hand-heart"
           }
@@ -230,12 +230,12 @@
     options: languagePickerOptions,
     currentLocale: data.uiLocale,
     labels: {
-      list: translate("settings.interfaceLanguage"),
-      search: translate("settings.searchLanguages"),
-      searchPlaceholder: translate("settings.searchLanguagesPlaceholder"),
-      suggested: translate("settings.suggestedLanguages"),
-      allLanguages: translate("settings.allLanguages"),
-      noMatch: translate("settings.noMatchingLanguage")
+      list: translate("shared.settings.interfaceLanguage"),
+      search: translate("shared.settings.searchLanguages"),
+      searchPlaceholder: translate("shared.settings.searchLanguagesPlaceholder"),
+      suggested: translate("shared.settings.suggestedLanguages"),
+      allLanguages: translate("shared.settings.allLanguages"),
+      noMatch: translate("shared.settings.noMatchingLanguage")
     },
     filterLocales: (query: string): string[] =>
       filterUiLocales(query, { displayNames: uiLocaleDisplayNames }),
@@ -313,7 +313,7 @@
 
 <GlobalNotificationBanner
   notices={data.globalNotices}
-  externalLinkLabel={translate("notification.opensInNewWindow")}
+  externalLinkLabel={translate("shared.shell.opensInNewWindow")}
 />
 
 <ViewerShell
@@ -321,14 +321,14 @@
   navTitle={translate("shell.title")}
   navBadge={translate("shell.badge")}
   siteVersion={data.siteVersion}
-  skipToMainLabel={translate("navigation.skipToMain")}
-  openSidebarLabel={translate("navigation.openSidebar")}
-  closeSidebarLabel={translate("navigation.closeSidebar")}
-  collapseSidebarLabel={translate("navigation.collapseSidebar")}
-  expandSidebarLabel={translate("navigation.expandSidebar")}
-  sidebarLabel={translate("navigation.sidebar")}
-  navigationLoadingLabel={translate("navigation.loadingPage")}
-  externalLinkLabel={translate("notification.opensInNewWindow")}
+  skipToMainLabel={translate("shared.shell.skipToMain")}
+  openSidebarLabel={translate("shared.shell.openSidebar")}
+  closeSidebarLabel={translate("shared.shell.closeSidebar")}
+  collapseSidebarLabel={translate("shared.shell.collapseSidebar")}
+  expandSidebarLabel={translate("shared.shell.expandSidebar")}
+  sidebarLabel={translate("shared.shell.navigation")}
+  navigationLoadingLabel={translate("shared.shell.loadingPage")}
+  externalLinkLabel={translate("shared.shell.opensInNewWindow")}
   navigating={navigating.to !== null || pageLeave.leaving}
   {sidebarItems}
   desktopRailOpen={true}
@@ -347,11 +347,11 @@
           bind:this={desktopSettingsButton}
           type="button"
           class="btn btn-circle btn-sm touch-target btn-outline border-base-content/20 bg-base-100/65 hover:bg-base-100"
-          aria-label={translate("settings.title")}
+          aria-label={translate("shared.settings.title")}
           aria-haspopup="dialog"
           aria-expanded={isDesktopSettingsMenuOpen}
           aria-controls={DESKTOP_SETTINGS_MENU_ID}
-          title={translate("settings.title")}
+          title={translate("shared.settings.title")}
           onclick={() => {
             isDesktopSettingsMenuOpen = !isDesktopSettingsMenuOpen;
           }}
@@ -362,7 +362,7 @@
           <div
             id={DESKTOP_SETTINGS_MENU_ID}
             role="dialog"
-            aria-label={translate("settings.title")}
+            aria-label={translate("shared.settings.title")}
             class="dropdown-content z-120 mt-3 w-max max-w-[calc(100vw-2rem)] overflow-hidden rounded-box border border-base-content/15 bg-(--archive-surface-overlay) p-3 shadow-md"
           >
             {@render regionSelector()}
@@ -378,11 +378,11 @@
           bind:this={desktopThemeButton}
           type="button"
           class="btn btn-circle btn-sm touch-target btn-outline border-base-content/20 bg-base-100/65 hover:bg-base-100"
-          aria-label={translate("theme.palette")}
+          aria-label={translate("shared.theme.palette")}
           aria-haspopup="dialog"
           aria-expanded={isDesktopThemeMenuOpen}
           aria-controls={DESKTOP_THEME_MENU_ID}
-          title={translate("theme.palette")}
+          title={translate("shared.theme.palette")}
           onclick={() => {
             isDesktopThemeMenuOpen = !isDesktopThemeMenuOpen;
           }}
@@ -393,7 +393,7 @@
           <div
             id={DESKTOP_THEME_MENU_ID}
             role="dialog"
-            aria-label={translate("theme.palette")}
+            aria-label={translate("shared.theme.palette")}
             class="dropdown-content z-120 mt-3 w-max max-w-[calc(100vw-2rem)] rounded-box border border-base-content/15 bg-(--archive-surface-overlay) p-2 shadow-md"
           >
             {@render themeSelector(() => {
@@ -411,11 +411,11 @@
           bind:this={desktopLanguageButton}
           type="button"
           class="btn btn-circle btn-sm touch-target btn-outline border-base-content/20 bg-base-100/65 hover:bg-base-100"
-          aria-label={`${translate("aria.switchUiLanguage")}: ${uiLocaleNameByCode[data.uiLocale]}`}
+          aria-label={`${translate("shared.settings.switchInterfaceLanguage")}: ${uiLocaleNameByCode[data.uiLocale]}`}
           aria-haspopup="dialog"
           aria-expanded={isDesktopLanguageMenuOpen}
           aria-controls={DESKTOP_LANGUAGE_MENU_ID}
-          title={`${translate("aria.switchUiLanguage")}: ${uiLocaleNameByCode[data.uiLocale]}`}
+          title={`${translate("shared.settings.switchInterfaceLanguage")}: ${uiLocaleNameByCode[data.uiLocale]}`}
           onclick={() => {
             isDesktopLanguageMenuOpen = !isDesktopLanguageMenuOpen;
           }}
@@ -426,7 +426,7 @@
           <div
             id={DESKTOP_LANGUAGE_MENU_ID}
             role="dialog"
-            aria-label={translate("settings.interfaceLanguage")}
+            aria-label={translate("shared.settings.interfaceLanguage")}
             class="dropdown-content z-120 mt-3 w-[min(40rem,calc(100vw-2rem))] max-h-[calc(100dvh-6rem)] overflow-x-hidden overflow-y-auto rounded-box border border-base-content/15 bg-(--archive-surface-overlay) p-2 shadow-md"
           >
             <LanguagePicker
@@ -453,11 +453,11 @@
           bind:this={mobileSettingsButton}
           type="button"
           class="btn btn-circle btn-sm size-11! min-h-11! btn-outline border-base-content/20 bg-base-100/65 hover:bg-base-100"
-          aria-label={translate("settings.title")}
+          aria-label={translate("shared.settings.title")}
           aria-haspopup="dialog"
           aria-expanded={isMobileSettingsMenuOpen}
           aria-controls={MOBILE_SETTINGS_MENU_ID}
-          title={translate("settings.title")}
+          title={translate("shared.settings.title")}
           onclick={() => {
             isMobileSettingsMenuOpen = !isMobileSettingsMenuOpen;
           }}
@@ -468,7 +468,7 @@
           <div
             id={MOBILE_SETTINGS_MENU_ID}
             role="dialog"
-            aria-label={translate("settings.title")}
+            aria-label={translate("shared.settings.title")}
             class="dropdown-content z-130 mt-3 w-[min(13rem,calc(100vw-1rem))] max-h-[70vh] max-w-[calc(100vw-1rem)] overflow-x-hidden overflow-y-auto rounded-box border border-base-content/15 bg-(--archive-surface-overlay) p-2 shadow-md"
           >
             {@render regionSelector()}
@@ -486,7 +486,7 @@
               >
                 <span class="flex min-w-0 flex-col items-start gap-0.5">
                   <span class="text-xs font-semibold opacity-70"
-                    >{translate("settings.interfaceLanguage")}</span
+                    >{translate("shared.settings.interfaceLanguage")}</span
                   >
                   <span class="wrap-break-word text-sm" lang={data.uiLocale} dir="auto"
                     >{uiLocaleNameByCode[data.uiLocale]}</span
@@ -506,8 +506,8 @@
     <!-- Outside the sm:hidden subtree, so the open modal stays visible past the breakpoint. -->
     <LanguagePickerDialog
       bind:open={isLanguageDialogOpen}
-      title={translate("settings.interfaceLanguage")}
-      closeLabel={translate("settings.closeLanguageDialog")}
+      title={translate("shared.settings.interfaceLanguage")}
+      closeLabel={translate("shared.action.close")}
       {...languagePickerProps}
       onselect={(locale) => {
         void switchUiLocale(locale);
@@ -541,7 +541,7 @@
 
 {#snippet themeSelector(close: () => void)}
   <div class="flex flex-col gap-1">
-    <span class="px-1 text-xs font-semibold opacity-70">{translate("theme.palette")}</span>
+    <span class="px-1 text-xs font-semibold opacity-70">{translate("shared.theme.palette")}</span>
     <ul class="menu w-full p-0">
       {#each themeNames as option (option)}
         <li>
@@ -556,7 +556,7 @@
               class="theme-palette-preview size-3 rounded-full border border-base-content/20 bg-primary"
               data-theme={option}
               aria-hidden="true"
-            ></span>{translate(`theme.${option}`)}{#if themeName === option}<Icon
+            ></span>{translate(`shared.theme.${option}`)}{#if themeName === option}<Icon
                 icon="mdi:check"
                 class="size-4 opacity-80"
                 aria-hidden="true"
@@ -566,7 +566,7 @@
       {/each}
     </ul>
     <div class="my-2 h-px bg-base-content/12"></div>
-    <span class="px-1 text-xs font-semibold opacity-70">{translate("theme.mode")}</span>
+    <span class="px-1 text-xs font-semibold opacity-70">{translate("shared.theme.mode")}</span>
     <ul class="menu w-full p-0">
       {#each themeModes as option (option)}
         <li>
@@ -581,7 +581,7 @@
               icon={getThemeModeIcon(option)}
               class="size-4 opacity-80"
               aria-hidden="true"
-            /><span>{translate(`theme.${option}`)}</span>{#if themeMode === option}<Icon
+            /><span>{translate(`shared.theme.${option}`)}</span>{#if themeMode === option}<Icon
                 icon="mdi:check"
                 class="size-4 opacity-80"
                 aria-hidden="true"

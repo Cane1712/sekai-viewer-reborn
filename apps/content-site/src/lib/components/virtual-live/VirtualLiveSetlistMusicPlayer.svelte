@@ -41,8 +41,8 @@
     writingMetadata: t("audioDownloadStages.writingMetadata"),
     finalizing: t("audioDownloadStages.finalizing"),
     ready: t("audioDownloadStages.ready"),
-    failed: t("audioDownloadStages.failed"),
-    cancelled: t("audioDownloadStages.cancelled")
+    failed: t("shared.status.downloadFailed"),
+    cancelled: t("shared.status.downloadCancelled")
   });
 </script>
 
@@ -70,7 +70,7 @@
     {#if music.vocal?.characters.length}
       <div class="mt-2 flex flex-wrap gap-1.5">
         {#each music.vocal.characters as performer (performer.characterId)}
-          {@const label = `${t("characterLabel")} #${performer.characterId}`}
+          {@const label = `${t("shared.game.character")} #${performer.characterId}`}
           {#if performer.characterId > 0}
             <a
               href={`/character/${region}/${performer.characterId}`}

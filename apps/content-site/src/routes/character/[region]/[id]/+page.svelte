@@ -48,7 +48,7 @@
       getCardListViewFromSearchParams(page.url.searchParams)
     );
   const breadcrumbs = (name: string) => [
-    { label: t("home", "Home"), href: resolve("/") },
+    { label: t("shared.shell.home", "Home"), href: resolve("/") },
     { label: t("navigation.characters", "Characters"), href: listHref() },
     { label: name }
   ];
@@ -109,7 +109,7 @@
   const headerFacts = (
     character: CharacterDetail
   ): { key: "birthday" | "height" | "voice" | "unit"; label: string; value: string }[] => {
-    const unavailable = t("characterValueUnavailable", "Not available");
+    const unavailable = t("shared.status.notAvailable", "Not available");
     return [
       {
         key: "birthday",
@@ -126,7 +126,11 @@
         label: t("characterVoiceLabel", "Voice"),
         value: character.profile?.characterVoice ?? unavailable
       },
-      { key: "unit", label: t("unitLabel", "Unit"), value: character.unitName ?? unavailable }
+      {
+        key: "unit",
+        label: t("shared.game.unit", "Unit"),
+        value: character.unitName ?? unavailable
+      }
     ];
   };
   // Dividers for the facts row: one row of four from md, a 2x2 grid below it.
@@ -169,13 +173,11 @@
 
 <svelte:head>
   {#await data.payload}<title
-      >{createPageTitle(`${t("characterPageTitlePrefix", "Character")} ${data.characterId}`)}</title
+      >{createPageTitle(`${t("shared.game.character", "Character")} ${data.characterId}`)}</title
     >{:then result}<title
       >{result.character?.name
         ? createPageTitle(result.character.name, t("navigation.characters", "Characters"))
-        : createPageTitle(
-            `${t("characterPageTitlePrefix", "Character")} ${data.characterId}`
-          )}</title
+        : createPageTitle(`${t("shared.game.character", "Character")} ${data.characterId}`)}</title
     >{#if !result.character}<meta name="robots" content="noindex" />{/if}{/await}
 </svelte:head>
 

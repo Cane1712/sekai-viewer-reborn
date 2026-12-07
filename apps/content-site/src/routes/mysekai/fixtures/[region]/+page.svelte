@@ -71,13 +71,13 @@
   const title = $derived(t("navigation.mysekaiFixtures"));
   const labels = $derived({
     title,
-    home: t("home"),
+    home: t("shared.shell.home"),
     search: t("mysekai.fixture.search"),
     searchAction: t("mysekai.searchAction"),
     loading: t("mysekai.loading"),
     empty: t("mysekai.empty"),
     error: t("mysekai.error"),
-    retry: t("mysekai.retry"),
+    retry: t("shared.action.tryAgain"),
     previous: "",
     next: ""
   });
@@ -210,7 +210,7 @@
       (seriesTagId) => navigateQuery({ seriesTagId })
     )}
     {@render filterSelect(
-      t("mysekai.unit"),
+      t("shared.game.unit"),
       t("mysekai.unitAll", "All units"),
       data.query.unitTagId,
       unitTags,
@@ -238,7 +238,7 @@
 {#snippet characterFilter()}
   <CharacterChipRow
     headingId="fixture-characters"
-    heading={t("mysekai.characterLabel")}
+    heading={t("shared.game.character")}
     characters={characterChips}
     selectedId={data.query.characterTagId}
     allLabel={t("mysekai.characterAll", "All characters")}
@@ -297,7 +297,7 @@
     loadingLabel={t("mysekai.loadingMore")}
     idleLabel={t("mysekai.loadMore")}
     errorLabel={t("mysekai.loadMoreError")}
-    retryLabel={t("mysekai.retry")}
+    retryLabel={t("shared.action.tryAgain")}
     onLoadMore={loadMore}
   />
 </CatalogueFrame>

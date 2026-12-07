@@ -47,11 +47,11 @@
   let activeAssetTab = $derived<CardAssetTab>(data.trained ? "trained" : "normal");
   let activeDetailTab = $state<CardDetailTab>("overview");
   let cardFrameLabels = $derived(createCardFrameLabels(currentTranslate));
-  let homeLabel = $state(getInitialI18nText("home"));
+  let homeLabel = $state(getInitialI18nText("shared.shell.home"));
   let cardListTitle = $state(getInitialI18nText("navigation.cards"));
   let pageTitlePrefix = $state(getInitialI18nText("pageTitle.cardPrefix"));
   let imageUnavailableLabel = $state(getInitialI18nText("imageUnavailable"));
-  let closeLabel = $state(getInitialI18nText("closeLabel"));
+  let closeLabel = $state(getInitialI18nText("shared.action.close"));
   let cardImageAltSuffix = $state(getInitialI18nText("cardImageAltSuffix"));
   let noCardLabel = $state(getInitialI18nText("noCardData"));
   let debugCardJsonButtonLabel = $state(getInitialI18nText("debugJsonButton"));
@@ -77,7 +77,7 @@
   let gachaPhraseLabel = $state(getInitialI18nText("gachaPhraseLabel"));
   let audioPlayLabel = $state(getInitialI18nText("audioPlayLabel"));
   let audioLoadFailedLabel = $state(getInitialI18nText("audioLoadFailedLabel"));
-  let cardSkillTitle = $state(getInitialI18nText("cardSkillTitle"));
+  let cardSkillTitle = $state(getInitialI18nText("shared.game.skill"));
   let skillLevelLabel = $state(getInitialI18nText("skillLevelLabel"));
   let durationLabel = $state(getInitialI18nText("durationLabel"));
   let effectValueLabel = $state(getInitialI18nText("effectValueLabel"));
@@ -100,7 +100,7 @@
   let noEpisodesLabel = $state(getInitialI18nText("noEpisodesLabel"));
   let episodeStoryReaderLabel = $state(getInitialI18nText("cardEpisodeStoryReaderLink"));
   let sectionLoadFailedLabel = $state(getInitialI18nText("detailSectionLoadFailed"));
-  let retryLabel = $state(getInitialI18nText("listRetry"));
+  let retryLabel = $state(getInitialI18nText("shared.action.retry"));
   let cardRelatedEventsTitle = $state(getInitialI18nText("cardRelatedEventsTitle"));
   let cardTabOverviewLabel = $state(getInitialI18nText("cardTab.overview"));
   let cardTabRelatedLabel = $state(getInitialI18nText("cardTab.related"));
@@ -112,11 +112,11 @@
   let relatedEventStoryLabel = $state(getInitialI18nText("relatedEventStoryLabel"));
 
   const applyTranslations = (translate: (key: string) => string): void => {
-    homeLabel = translate("home");
+    homeLabel = translate("shared.shell.home");
     cardListTitle = translate("navigation.cards");
     pageTitlePrefix = translate("pageTitle.cardPrefix");
     imageUnavailableLabel = translate("imageUnavailable");
-    closeLabel = translate("closeLabel");
+    closeLabel = translate("shared.action.close");
     cardImageAltSuffix = translate("cardImageAltSuffix");
     noCardLabel = translate("noCardData");
     debugCardJsonButtonLabel = translate("debugJsonButton");
@@ -142,7 +142,7 @@
     gachaPhraseLabel = translate("gachaPhraseLabel");
     audioPlayLabel = translate("audioPlayLabel");
     audioLoadFailedLabel = translate("audioLoadFailedLabel");
-    cardSkillTitle = translate("cardSkillTitle");
+    cardSkillTitle = translate("shared.game.skill");
     skillLevelLabel = translate("skillLevelLabel");
     durationLabel = translate("durationLabel");
     effectValueLabel = translate("effectValueLabel");
@@ -165,7 +165,7 @@
     noEpisodesLabel = translate("noEpisodesLabel");
     episodeStoryReaderLabel = translate("cardEpisodeStoryReaderLink");
     sectionLoadFailedLabel = translate("detailSectionLoadFailed");
-    retryLabel = translate("listRetry");
+    retryLabel = translate("shared.action.retry");
     cardRelatedEventsTitle = translate("cardRelatedEventsTitle");
     cardTabOverviewLabel = translate("cardTab.overview");
     cardTabRelatedLabel = translate("cardTab.related");

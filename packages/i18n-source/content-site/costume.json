@@ -1,6 +1,5 @@
 {
   "costume.characterAll": "All characters",
-  "costume.characterTitle": "Character",
   "costume.characters": "Characters",
   "costume.charactersError": "The character list could not be loaded.",
   "costume.charactersLoading": "Loading characters...",
@@ -24,9 +23,7 @@
   "costume.rarity.normal": "Normal",
   "costume.rarity.rare": "Rare",
   "costume.rarityAll": "All rarities",
-  "costume.rarityTitle": "Rarity",
   "costume.results": "Results",
-  "costume.retry": "Try again",
   "costume.search": "Search costumes",
   "costume.searchAction": "Search",
   "costume.sortAscending": "Ascending",

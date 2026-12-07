@@ -86,13 +86,13 @@
   const title = $derived(t("navigation.mysekaiSoundtracks"));
   const labels = $derived({
     title,
-    home: t("home"),
+    home: t("shared.shell.home"),
     search: t("mysekai.soundtrack.search"),
     searchAction: t("mysekai.searchAction"),
     loading: t("mysekai.loading"),
     empty: t("mysekai.empty"),
     error: t("mysekai.error"),
-    retry: t("mysekai.retry"),
+    retry: t("shared.action.tryAgain"),
     previous: "",
     next: ""
   });
@@ -288,7 +288,7 @@
     loadingLabel={t("mysekai.loadingMore")}
     idleLabel={t("mysekai.loadMore")}
     errorLabel={t("mysekai.loadMoreError")}
-    retryLabel={t("mysekai.retry")}
+    retryLabel={t("shared.action.tryAgain")}
     onLoadMore={loadMore}
   />
 </CatalogueFrame>

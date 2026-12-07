@@ -5,6 +5,7 @@ import homeMessages from "@platform/i18n-source/content-site/home.json";
 import musicMessages from "@platform/i18n-source/content-site/music.json";
 import virtualLiveMessages from "@platform/i18n-source/content-site/virtual-live.json";
 import { describe, expect, it } from "vitest";
+import { localSourceMessagesByNamespace } from "./source-messages";
 
 type Messages = Record<string, string>;
 
@@ -31,4 +32,18 @@ describe("co-loaded i18n namespaces", () => {
       expect(conflicts).toEqual([]);
     }
   );
+});
+
+describe("shared catalogue namespace", () => {
+  it("is merged into every bundle without colliding with app keys", () => {
+    const { shared, ...appNamespaces } = localSourceMessagesByNamespace;
+
+    expect(Object.keys(shared).every((key) => key.startsWith("shared."))).toBe(true);
+    const prefixedAppKeys = Object.entries(appNamespaces).flatMap(([namespace, messages]) =>
+      Object.keys(messages)
+        .filter((key) => key.startsWith("shared."))
+        .map((key) => `${namespace}:${key}`)
+    );
+    expect(prefixedAppKeys).toEqual([]);
+  });
 });

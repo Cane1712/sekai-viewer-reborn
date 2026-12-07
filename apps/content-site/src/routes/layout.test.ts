@@ -224,13 +224,13 @@ it("renders the saved collapsed rail and shows the full rail during the tour", a
   // The tour points at the whole sidebar, so it shows its labels.
   await openTour();
   expect(rail.hasAttribute("data-collapsed")).toBe(false);
-  expect(screen.getByRole("button", { name: "aria.collapseSidebar" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "shared.shell.collapseSidebar" })).toBeTruthy();
 
   props.onClose();
   await tick();
 
   expect(rail.hasAttribute("data-collapsed")).toBe(true);
-  const toggle = screen.getByRole("button", { name: "aria.expandSidebar" });
+  const toggle = screen.getByRole("button", { name: "shared.shell.expandSidebar" });
   expect(toggle.getAttribute("aria-expanded")).toBe("false");
   expect(within(rail).getByRole("link", { name: "navigation.cards" })).toBeTruthy();
 });
@@ -264,7 +264,7 @@ it("saves the rail choice in the content-site cookie", async () => {
   });
   await setup(1440);
 
-  screen.getByRole("button", { name: "aria.collapseSidebar" }).click();
+  screen.getByRole("button", { name: "shared.shell.collapseSidebar" }).click();
   await tick();
 
   expect(cookieWrites).toContain(
@@ -284,9 +284,9 @@ it("hosts the searchable language picker in a bounded desktop popover", async ()
   expect(menu.classList.contains("max-h-[calc(100dvh-6rem)]")).toBe(true);
   expect(menu.classList.contains("overflow-y-auto")).toBe(true);
   expect(menu.classList.contains("overflow-x-hidden")).toBe(true);
-  const search = within(menu).getByRole("combobox", { name: "settings.searchLanguages" });
+  const search = within(menu).getByRole("combobox", { name: "shared.settings.searchLanguages" });
   expect(document.activeElement).toBe(search);
-  const allLanguages = within(menu).getByRole("group", { name: "settings.allLanguages" });
+  const allLanguages = within(menu).getByRole("group", { name: "shared.settings.allLanguages" });
   const options = within(allLanguages).getAllByRole("option");
   expect(options).toHaveLength(29);
   expect(options.at(-1)?.textContent).toContain("繁體中文");
@@ -324,7 +324,7 @@ it("opens the mobile language dialog from one settings row and closes it on sele
   const row = within(panel).getByRole<HTMLButtonElement>("button", {
     name: /settings\.interfaceLanguage/
   });
-  expect(row.textContent).toContain("settings.interfaceLanguage");
+  expect(row.textContent).toContain("shared.settings.interfaceLanguage");
   expect(row.textContent).toContain("English");
   row.click();
   await tick();
@@ -838,21 +838,21 @@ describe("more sites sidebar group", () => {
     await setup(1440);
 
     const groupRows = [...sidebarPanel().querySelectorAll('[data-sidebar-group="moreSites"]')];
-    expect(groupRows[0]?.textContent?.trim()).toBe("navigation.moreSites");
+    expect(groupRows[0]?.textContent?.trim()).toBe("shared.shell.moreSites");
     expect(sidebarPanel().querySelector("ul > li:last-child")).toBe(groupRows.at(-1));
 
     const links = groupRows.flatMap((row) => [...row.querySelectorAll("a")]);
     expect(links.map((link) => [link.textContent?.trim(), link.getAttribute("href")])).toEqual([
-      ["navigation.storyReader", "https://media.example.test/story-reader"],
+      ["shared.shell.storyReader", "https://media.example.test/story-reader"],
       ["navigation.live2d", "https://media.example.test/live2d"],
       ["navigation.chibi", "https://media.example.test/chibi"],
-      ["eventTrackerLink", "https://tools.example.test/tracker/jp"],
-      ["navigation.musicRecommender", "https://tools.example.test/music-recommender"]
+      ["shared.shell.eventTracker", "https://tools.example.test/tracker/jp"],
+      ["shared.shell.musicRecommender", "https://tools.example.test/music-recommender"]
     ]);
     for (const link of links) {
       expect(link.getAttribute("target")).toBe("_blank");
       expect(link.getAttribute("aria-label")).toBe(
-        `${link.textContent?.trim()} (notification.opensInNewWindow)`
+        `${link.textContent?.trim()} (shared.shell.opensInNewWindow)`
       );
     }
   });
@@ -863,15 +863,15 @@ describe("more sites sidebar group", () => {
 
     const links = [...sidebarPanel().querySelectorAll('[data-sidebar-group="moreSites"] a')];
     expect(links.map((link) => link.textContent?.trim())).toEqual([
-      "eventTrackerLink",
-      "navigation.musicRecommender"
+      "shared.shell.eventTracker",
+      "shared.shell.musicRecommender"
     ]);
   });
 
   it("omits the whole group when no sister site is configured", async () => {
     await setup(1440);
 
-    expect(screen.queryByText("navigation.moreSites")).toBeNull();
+    expect(screen.queryByText("shared.shell.moreSites")).toBeNull();
     expect(sidebarPanel().querySelector('[data-sidebar-group="moreSites"]')).toBeNull();
   });
 });

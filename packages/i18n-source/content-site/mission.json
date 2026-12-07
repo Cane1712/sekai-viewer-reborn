@@ -4,7 +4,6 @@
   "mission.loading": "Loading missions...",
   "mission.empty": "No missions found. Try another region.",
   "mission.error": "Missions could not be loaded. Please try again.",
-  "mission.retry": "Try again",
   "mission.previous": "Previous",
   "mission.next": "Next",
   "mission.rewards": "Rewards",
@@ -49,7 +48,6 @@
   "mission.storyAllTitle": "All goals",
   "mission.storyShowAll": "{count, plural, one {Show all # goal} other {Show all # goals}}",
   "mission.storyShowMilestones": "Show milestone goals only",
-  "mission.characterPickerTitle": "Character",
   "mission.characterPickerLoading": "Loading characters...",
   "mission.characterPickerError": "Characters could not be loaded.",
   "mission.characterPickerOtherGroup": "Other characters",
@@ -60,6 +58,5 @@
   "mission.storyDescription": "Read main and event story episodes to the end without skipping or fast-forwarding. Each goal is reached when your total number of fully read episodes gets there.",
   "mission.levelExp": "EXP +{count}",
   "mission.characterExtra": "EX",
-  "mission.close": "Close",
   "mission.viewAll": "View all"
 }

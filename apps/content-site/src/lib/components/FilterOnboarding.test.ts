@@ -17,7 +17,8 @@ const triggerBeforeNavigate = (navigation: NavigationDetails): void => {
   navigationCallbacks.forEach((callback) => callback(navigation));
 };
 
-vi.mock("#lib/filter-onboarding.js", () => ({
+vi.mock("#lib/filter-onboarding.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("#lib/filter-onboarding.js")>()),
   readFilterGuideSeen: vi.fn(() => false),
   writeFilterGuideSeen: vi.fn()
 }));
@@ -71,7 +72,7 @@ const labels: Record<string, string> = {
   "onboarding.nextLabel": "Next",
   "onboarding.previousLabel": "Previous",
   "onboarding.finishLabel": "Finish",
-  closeLabel: "Close"
+  "shared.action.close": "Close"
 };
 
 const setup = () => {

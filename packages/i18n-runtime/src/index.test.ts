@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   createRemoteI18nRuntime,
+  createScopedI18nLoader,
   DEFAULT_UI_LOCALE,
   getUiLocaleDirection,
   normalizeUiLocale,
@@ -209,4 +210,67 @@ describe("remote message loading", () => {
 
 afterEach(() => {
   vi.useRealTimers();
+});
+
+describe("scoped loader with a shared namespace", () => {
+  type Namespace = "shared" | "common";
+  const localSourceMessagesByNamespace: Record<Namespace, Record<string, string>> = {
+    shared: { "shared.action.close": "Close", "shared.shell.home": "Home" },
+    common: { title: "Viewer" }
+  };
+  const remote: Record<string, Record<string, string>> = {
+    "en:shared": { "shared.action.close": "Close (remote)", "shared.shell.home": "Home (remote)" },
+    "ja:shared": { "shared.shell.home": "ホーム" },
+    "en:common": {},
+    "ja:common": { title: "ビューア" }
+  };
+  const createLoader = (alwaysMergedNamespaces?: readonly Namespace[]) => {
+    const loadRemoteMessages = vi.fn(async (locale: string, namespace: Namespace) => ({
+      ...remote[`${locale}:${namespace}`]
+    }));
+    const loader = createScopedI18nLoader<Namespace>({
+      alwaysMergedNamespaces,
+      commonNamespace: "common",
+      fallbackLocale: "en",
+      localSourceMessagesByNamespace,
+      loadRemoteMessages,
+      normalizeLocale: (locale) => locale,
+      toRemoteLocale: (locale) => locale
+    });
+    return { loader, loadRemoteMessages };
+  };
+
+  it("layers bundled English, remote English, and the locale for the shared namespace", async () => {
+    const { loader, loadRemoteMessages } = createLoader();
+
+    await expect(loader.loadMessages("ja", "shared")).resolves.toEqual({
+      "shared.action.close": "Close (remote)",
+      "shared.shell.home": "ホーム"
+    });
+    expect(
+      loadRemoteMessages.mock.calls.map(([locale, namespace]) => `${locale}:${namespace}`)
+    ).toEqual(["ja:shared", "en:shared"]);
+  });
+
+  it("loads the shared namespace in the same parallel bundle", async () => {
+    const { loader } = createLoader();
+
+    await expect(loader.loadMessageBundle("ja", ["shared", "common"])).resolves.toMatchObject({
+      "shared.shell.home": "ホーム",
+      title: "ビューア"
+    });
+  });
+
+  it("always merges the configured namespaces beneath the given messages", () => {
+    expect(
+      createLoader(["shared", "common"]).loader.mergeCommonMessages({ title: "Mine" })
+    ).toEqual({
+      "shared.action.close": "Close",
+      "shared.shell.home": "Home",
+      title: "Mine"
+    });
+    expect(createLoader().loader.mergeCommonMessages({})).toEqual(
+      localSourceMessagesByNamespace.common
+    );
+  });
 });

@@ -11,10 +11,12 @@ import commonSourceMessages from "@platform/i18n-source/tools-site/common.json";
 import musicRecommenderSourceMessages from "@platform/i18n-source/tools-site/music-recommender.json";
 import serverSourceMessages from "@platform/i18n-source/tools-site/server.json";
 import trackerSourceMessages from "@platform/i18n-source/tools-site/tracker.json";
+import sharedSourceMessages from "@platform/i18n-source/shared/shared.json";
 import { repoLocaleByUiLocale, type SupportedUiLocale } from "#lib/i18n/config.js";
 import { normalizeUiLocale } from "#lib/i18n/region.js";
 
 export const toolsSiteI18nNamespaces = [
+  "shared",
   "common",
   "server",
   "tracker",
@@ -26,6 +28,7 @@ export type ToolsSiteTranslator = I18nTranslator;
 
 const DEFAULT_SEKAI_I18N_BASE_URL = "https://sekai-world.github.io/sekai-i18n-reborn";
 const localSourceMessagesByNamespace: Record<I18nNamespace, I18nMessages> = {
+  shared: sharedSourceMessages,
   common: commonSourceMessages,
   server: serverSourceMessages,
   tracker: trackerSourceMessages,
@@ -53,7 +56,8 @@ const i18nRuntime = createRemoteI18nRuntime({
 
 /**
  * tools-site dictionaries live under `<repoLocale>/tools-site/` because every
- * site owns a `common` namespace. In dev, English resolves from the local
+ * site owns a `common` namespace; the cross-site catalogue lives at
+ * `<repoLocale>/shared/shared.json`. In dev, English resolves from the local
  * source files so source edits show up without waiting for a dictionary sync.
  */
 const loadRemoteMessages = (
@@ -64,7 +68,8 @@ const loadRemoteMessages = (
   if (dev && toRepoLocale(normalizeUiLocale(locale)) === "en") {
     return Promise.resolve(localSourceMessagesByNamespace[namespace]);
   }
-  return i18nRuntime.loadMessages(locale, `tools-site/${namespace}`, fetcher);
+  const remoteNamespace = namespace === "shared" ? "shared/shared" : `tools-site/${namespace}`;
+  return i18nRuntime.loadMessages(locale, remoteNamespace, fetcher);
 };
 
 const scopedI18nLoader = createScopedI18nLoader<I18nNamespace>({
@@ -85,8 +90,9 @@ export const loadI18nMessageBundle = (
 export const createI18nTranslator = (locale: string, messages: I18nMessages): ToolsSiteTranslator =>
   i18nRuntime.createPureTranslator(locale, messages);
 
+/** The bundled English of `namespaces`, always on top of the shared catalogue. */
 export const getLocalI18nMessages = (namespaces: readonly I18nNamespace[]): I18nMessages =>
-  namespaces.reduce<I18nMessages>(
+  ["shared" as const, ...namespaces].reduce<I18nMessages>(
     (messages, namespace) => ({ ...messages, ...localSourceMessagesByNamespace[namespace] }),
     {}
   );

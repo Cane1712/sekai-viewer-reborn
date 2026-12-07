@@ -3,6 +3,7 @@
   import { beforeNavigate } from "$app/navigation";
   import OnboardingDialog from "./OnboardingDialog.svelte";
   import {
+    filterGuideStepTitleKey,
     readFilterGuideSeen,
     writeFilterGuideSeen,
     type FilterGuideScope
@@ -35,7 +36,7 @@
     guideTargets.map((target) => ({
       target,
       icon: "mdi:filter-variant",
-      title: translate(`filterGuide.steps.${target}.title`),
+      title: translate(filterGuideStepTitleKey(target)),
       description: translate(`filterGuide.steps.${target}.description`)
     }))
   );
@@ -179,7 +180,7 @@
     </div>
   </div>
   <form method="dialog" class="modal-backdrop">
-    <button type="submit" aria-label={translate("closeLabel")}></button>
+    <button type="submit" aria-label={translate("shared.action.close")}></button>
   </form>
 </dialog>
 
@@ -190,7 +191,7 @@
   previousLabel={translate("onboarding.previousLabel")}
   nextLabel={translate("onboarding.nextLabel")}
   finishLabel={translate("onboarding.finishLabel")}
-  closeLabel={translate("closeLabel")}
+  closeLabel={translate("shared.action.close")}
   spotlightLabel={translate("onboarding.spotlightLabel")}
   {steps}
   {resolveTarget}

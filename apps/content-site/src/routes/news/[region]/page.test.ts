@@ -22,8 +22,8 @@ afterEach(() => {
 });
 
 const messages: I18nMessages = {
-  home: "Home",
-  closeLabel: "Close",
+  "shared.shell.home": "Home",
+  "shared.action.close": "Close",
   "gameNews.title": "Game News",
   "gameNews.tagsLabel": "News categories",
   "gameNews.tags.all": "All",
@@ -41,7 +41,7 @@ const messages: I18nMessages = {
   "gameNews.empty": "No news matches these filters.",
   "gameNews.openInternal": "Open in viewer",
   "gameNews.openExternal": "Open original",
-  "notification.opensInNewWindow": "Opens in a new window",
+  "shared.shell.opensInNewWindow": "Opens in a new window",
   "gameNews.internalFrameTitle": "Game News content",
   "gameNews.pagination": "Game news pages",
   "gameNews.previous": "Previous",

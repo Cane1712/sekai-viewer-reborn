@@ -36,7 +36,7 @@ afterEach(() => {
 });
 
 const messages: Record<string, string> = {
-  home: "Home",
+  "shared.shell.home": "Home",
   imageUnavailable: "Image unavailable",
   "navigation.comics": "Comics",
   "comic.count": "{count, plural, one {# comic} other {# comics}}",
@@ -44,7 +44,7 @@ const messages: Record<string, string> = {
   "comic.error": "Comics could not be loaded.",
   "comic.loading": "Loading comics...",
   "comic.results": "Results",
-  "comic.retry": "Try again",
+  "shared.action.tryAgain": "Try again",
   "comic.search": "Search comics",
   "comic.searchAction": "Search",
   "comic.sortOrder": "Episode order",

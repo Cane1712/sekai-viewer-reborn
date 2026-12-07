@@ -25,7 +25,7 @@ afterEach(() => {
 });
 
 const messages: Record<string, string> = {
-  home: "Home",
+  "shared.shell.home": "Home",
   imageUnavailable: "Image unavailable",
   "navigation.stamps": "Stamps",
   "stamp.all": "All",
@@ -35,12 +35,12 @@ const messages: Record<string, string> = {
   "stamp.category.text": "Text",
   "stamp.category.other": "Other",
   "stamp.characterAll": "All characters",
-  "stamp.characterTitle": "Character",
+  "shared.game.character": "Character",
   "stamp.count": "{count} stamps",
   "stamp.empty": "No stamps match.",
   "stamp.error": "Stamps could not be loaded.",
   "stamp.loading": "Loading stamps...",
-  "stamp.retry": "Try again",
+  "shared.action.tryAgain": "Try again",
   "stamp.results": "Results",
   "stamp.search": "Search stamps",
   "stamp.searchAction": "Search",

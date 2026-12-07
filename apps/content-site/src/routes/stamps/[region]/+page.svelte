@@ -74,13 +74,13 @@
   const title = $derived(t("navigation.stamps"));
   const labels = $derived({
     title,
-    home: t("home"),
+    home: t("shared.shell.home"),
     search: t("stamp.search"),
     searchAction: t("stamp.searchAction"),
     loading: t("stamp.loading"),
     empty: t("stamp.empty"),
     error: t("stamp.error"),
-    retry: t("stamp.retry"),
+    retry: t("shared.action.tryAgain"),
     previous: "",
     next: ""
   });
@@ -226,14 +226,14 @@
   <div class="grid min-w-0 gap-3">
     <CharacterChipRow
       headingId="stamp-characters-first"
-      heading={t("stamp.characterTitle")}
+      heading={t("shared.game.character")}
       characters={toChips(characterOptions.items)}
       selectedId={data.query.characterId}
       allLabel={t("stamp.characterAll")}
       status={characterOptions.status}
       loadingLabel={t("stamp.loading")}
       errorLabel={t("stamp.error")}
-      retryLabel={t("stamp.retry")}
+      retryLabel={t("shared.action.tryAgain")}
       onSelect={(characterId) =>
         navigateQuery({
           characterId,
@@ -316,7 +316,7 @@
     loadingLabel={t("stamp.loadingMore")}
     idleLabel={t("stamp.loadMore")}
     errorLabel={t("stamp.loadMoreError")}
-    retryLabel={t("stamp.retry")}
+    retryLabel={t("shared.action.tryAgain")}
     onLoadMore={loadMore}
   />
 </CatalogueFrame>

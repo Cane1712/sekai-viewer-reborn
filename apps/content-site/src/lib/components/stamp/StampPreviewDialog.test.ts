@@ -56,7 +56,7 @@ const stamp: StampItem = {
 };
 const catalogueKey = "jp:category=character&name=hello";
 const messages: Record<string, string> = {
-  closeLabel: "Close",
+  "shared.action.close": "Close",
   imageUnavailable: "Image unavailable",
   "stamp.previewDownload": "Download",
   "stamp.previewOpenInNewWindow": "Open image in new window",

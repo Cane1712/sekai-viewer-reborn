@@ -42,14 +42,14 @@
   let displayLocale = $state<string>("");
   let activeAssetTab = $state<EventAssetTab>("banner");
   let activeDetailTab = $state<EventDetailTab>("overview");
-  let homeLabel = $state(getInitialI18nText("home"));
+  let homeLabel = $state(getInitialI18nText("shared.shell.home"));
   let eventListTitle = $state(getInitialI18nText("navigation.events"));
   let startAtLabel = $state(getInitialI18nText("startAt"));
   let endAtLabel = $state(getInitialI18nText("endAt"));
   let idLabel = $state(getInitialI18nText("idLabel"));
   let nameLabel = $state(getInitialI18nText("nameLabel"));
-  let unitLabel = $state(getInitialI18nText("unitLabel"));
-  let mixedUnitLabel = $state(getInitialI18nText("mixedUnitLabel"));
+  let unitLabel = $state(getInitialI18nText("shared.game.unit"));
+  let mixedUnitLabel = $state(getInitialI18nText("shared.game.mixedUnit"));
   let eventTypeLabel = $state(getInitialI18nText("eventTypeLabel"));
   let eventBgmTitle = $state(getInitialI18nText("eventBgmTitle"));
   let audioPlayLabel = $state(getInitialI18nText("audioPlayLabel"));
@@ -75,15 +75,15 @@
     getInitialI18nText("audioDownloadStages.finalizing")
   );
   let audioDownloadStageReadyLabel = $state(getInitialI18nText("audioDownloadStages.ready"));
-  let audioDownloadStageFailedLabel = $state(getInitialI18nText("audioDownloadStages.failed"));
+  let audioDownloadStageFailedLabel = $state(getInitialI18nText("shared.status.downloadFailed"));
   let audioDownloadStageCancelledLabel = $state(
-    getInitialI18nText("audioDownloadStages.cancelled")
+    getInitialI18nText("shared.status.downloadCancelled")
   );
   let audioDownloadCloseLabel = $state(getInitialI18nText("audioDownloadCloseLabel"));
   let bannerAltSuffix = $state(getInitialI18nText("bannerAltSuffix"));
   let imageUnavailableLabel = $state(getInitialI18nText("imageUnavailable"));
   let noEventLabel = $state(getInitialI18nText("noCurrentEventData"));
-  let eventTrackerLabel = $state(getInitialI18nText("eventTrackerLink"));
+  let eventTrackerLabel = $state(getInitialI18nText("shared.shell.eventTracker"));
   let eventStoryReaderLabel = $state(getInitialI18nText("eventStoryReaderLink"));
   let eventTitlePrefix = $state(getInitialI18nText("pageTitle.eventPrefix"));
   let bannerTabLabel = $state(getInitialI18nText("assetTab.banner"));
@@ -96,22 +96,22 @@
   let currentEventLabel = $state(getInitialI18nText("eventListCurrentEvent"));
   let upcomingEventLabel = $state(getInitialI18nText("eventStatus.upcoming"));
   let endedEventLabel = $state(getInitialI18nText("eventEnded"));
-  let countdownEndsInLabel = $state(getInitialI18nText("countdownEndsIn"));
-  let countdownStartsInLabel = $state(getInitialI18nText("countdownStartsIn"));
-  let dayLabel = $state(getInitialI18nText("labels.timeUnit.day"));
-  let hourLabel = $state(getInitialI18nText("labels.timeUnit.hour"));
-  let minuteLabel = $state(getInitialI18nText("labels.timeUnit.minute"));
-  let secondLabel = $state(getInitialI18nText("labels.timeUnit.second"));
+  let countdownEndsInLabel = $state(getInitialI18nText("shared.game.countdown.endsIn"));
+  let countdownStartsInLabel = $state(getInitialI18nText("shared.game.countdown.startsIn"));
+  let dayLabel = $state(getInitialI18nText("shared.time.day"));
+  let hourLabel = $state(getInitialI18nText("shared.time.hour"));
+  let minuteLabel = $state(getInitialI18nText("shared.time.minute"));
+  let secondLabel = $state(getInitialI18nText("shared.time.second"));
   let debugEventJsonButtonLabel = $state(getInitialI18nText("debugJsonButton"));
   let debugEventJsonTitle = $state(getInitialI18nText("debugEventJsonTitle"));
-  let closeLabel = $state(getInitialI18nText("closeLabel"));
+  let closeLabel = $state(getInitialI18nText("shared.action.close"));
   let detailLoadingLabel = $state(getInitialI18nText("detailLoading"));
   let bannerCharacterLabel = $state(getInitialI18nText("bannerCharacterLabel"));
   let internalResourceCodeLabel = $state(getInitialI18nText("internalResourceCodeLabel"));
   let eventBonusCharacterLabel = $state(getInitialI18nText("eventBonusCharacterLabel"));
   let eventAnyCharacterLabel = $state(getInitialI18nText("eventAnyCharacterLabel"));
   let eventRarityBonusLabel = $state(getInitialI18nText("eventRarityBonusLabel"));
-  let eventRarityLabel = $state(getInitialI18nText("rarityLabel"));
+  let eventRarityLabel = $state(getInitialI18nText("shared.game.rarity"));
   let eventFeaturedCardsTitle = $state(getInitialI18nText("eventFeaturedCardsTitle"));
   let eventFeaturedCardBonusLabel = $state(getInitialI18nText("eventFeaturedCardBonusLabel"));
   let eventFeaturedCardBonusShortLabel = $state(
@@ -157,14 +157,14 @@
   });
 
   const applyTranslations = (translate: (key: string) => string): void => {
-    homeLabel = translate("home");
+    homeLabel = translate("shared.shell.home");
     eventListTitle = translate("navigation.events");
     startAtLabel = translate("startAt");
     endAtLabel = translate("endAt");
     idLabel = translate("idLabel");
     nameLabel = translate("nameLabel");
-    unitLabel = translate("unitLabel");
-    mixedUnitLabel = translate("mixedUnitLabel");
+    unitLabel = translate("shared.game.unit");
+    mixedUnitLabel = translate("shared.game.mixedUnit");
     eventTypeLabel = translate("eventTypeLabel");
     eventBgmTitle = translate("eventBgmTitle");
     audioPlayLabel = translate("audioPlayLabel");
@@ -180,13 +180,13 @@
     audioDownloadStageWritingMetadataLabel = translate("audioDownloadStages.writingMetadata");
     audioDownloadStageFinalizingLabel = translate("audioDownloadStages.finalizing");
     audioDownloadStageReadyLabel = translate("audioDownloadStages.ready");
-    audioDownloadStageFailedLabel = translate("audioDownloadStages.failed");
-    audioDownloadStageCancelledLabel = translate("audioDownloadStages.cancelled");
+    audioDownloadStageFailedLabel = translate("shared.status.downloadFailed");
+    audioDownloadStageCancelledLabel = translate("shared.status.downloadCancelled");
     audioDownloadCloseLabel = translate("audioDownloadCloseLabel");
     bannerAltSuffix = translate("bannerAltSuffix");
     imageUnavailableLabel = translate("imageUnavailable");
     noEventLabel = translate("noCurrentEventData");
-    eventTrackerLabel = translate("eventTrackerLink");
+    eventTrackerLabel = translate("shared.shell.eventTracker");
     eventStoryReaderLabel = translate("eventStoryReaderLink");
     eventTitlePrefix = translate("pageTitle.eventPrefix");
     bannerTabLabel = translate("assetTab.banner");
@@ -199,22 +199,22 @@
     currentEventLabel = translate("eventListCurrentEvent");
     upcomingEventLabel = translate("eventStatus.upcoming");
     endedEventLabel = translate("eventEnded");
-    countdownEndsInLabel = translate("countdownEndsIn");
-    countdownStartsInLabel = translate("countdownStartsIn");
-    dayLabel = translate("labels.timeUnit.day");
-    hourLabel = translate("labels.timeUnit.hour");
-    minuteLabel = translate("labels.timeUnit.minute");
-    secondLabel = translate("labels.timeUnit.second");
+    countdownEndsInLabel = translate("shared.game.countdown.endsIn");
+    countdownStartsInLabel = translate("shared.game.countdown.startsIn");
+    dayLabel = translate("shared.time.day");
+    hourLabel = translate("shared.time.hour");
+    minuteLabel = translate("shared.time.minute");
+    secondLabel = translate("shared.time.second");
     debugEventJsonButtonLabel = translate("debugJsonButton");
     debugEventJsonTitle = translate("debugEventJsonTitle");
-    closeLabel = translate("closeLabel");
+    closeLabel = translate("shared.action.close");
     detailLoadingLabel = translate("detailLoading");
     bannerCharacterLabel = translate("bannerCharacterLabel");
     internalResourceCodeLabel = translate("internalResourceCodeLabel");
     eventBonusCharacterLabel = translate("eventBonusCharacterLabel");
     eventAnyCharacterLabel = translate("eventAnyCharacterLabel");
     eventRarityBonusLabel = translate("eventRarityBonusLabel");
-    eventRarityLabel = translate("rarityLabel");
+    eventRarityLabel = translate("shared.game.rarity");
     eventFeaturedCardsTitle = translate("eventFeaturedCardsTitle");
     eventFeaturedCardBonusLabel = translate("eventFeaturedCardBonusLabel");
     eventFeaturedCardBonusShortLabel = translate("eventFeaturedCardBonusShortLabel");

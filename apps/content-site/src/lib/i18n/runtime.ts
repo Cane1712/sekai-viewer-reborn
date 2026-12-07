@@ -16,6 +16,7 @@ const toRepoLocale = (uiLocale: SupportedUiLocale): string =>
   repoLocaleByUiLocale[uiLocale] ?? "en";
 
 export const contentSiteI18nNamespaces = [
+  "shared",
   "common",
   "home",
   "card",
@@ -65,13 +66,15 @@ export type ContentSiteServerMessageKey =
   | "discordEmbedAttrHappy"
   | "discordEmbedAttrMysterious"
   | "discordEmbedAttrPure"
-  | "discordEmbedEventMarathon"
-  | "discordEmbedEventCheerfulCarnival"
-  | "discordEmbedEventWorldLink";
+  | "shared.game.eventType.marathon"
+  | "shared.game.eventType.cheerfulCarnival"
+  | "shared.game.eventType.worldLink";
 
 const DEFAULT_SEKAI_I18N_BASE_URL = "https://sekai-world.github.io/sekai-i18n-reborn";
 export const SERVER_I18N_BUNDLE_TIMEOUT_MS = 2_500;
 const FALLBACK_UI_LOCALE: SupportedUiLocale = "en";
+// The shared catalogue is loaded on every route, so its bundled English is always merged too.
+const ALWAYS_MERGED_NAMESPACES = ["shared", "common"] as const satisfies readonly I18nNamespace[];
 const LEGACY_COMMON_COMPAT_NAMESPACES = new Set<I18nNamespace>([
   "home",
   "card",
@@ -99,6 +102,7 @@ const i18nRuntime = createRemoteI18nRuntime({
 /**
  * In dev, English resolves from the local source files instead of the remote
  * dictionary so source edits show up without waiting for a dictionary sync.
+ * The shared catalogue lives at `<repoLocale>/shared/shared.json`.
  */
 const loadRemoteMessagesWithDevLocalEnglish = (
   localeValue: string,
@@ -108,12 +112,17 @@ const loadRemoteMessagesWithDevLocalEnglish = (
   if (dev && toRepoLocale(normalizeUiLocale(localeValue)) === "en") {
     return Promise.resolve(localSourceMessagesByNamespace[namespace] ?? {});
   }
-  return i18nRuntime.loadMessages(localeValue, namespace, fetcher);
+  return i18nRuntime.loadMessages(
+    localeValue,
+    namespace === "shared" ? "shared/shared" : namespace,
+    fetcher
+  );
 };
 
 export const isLocaleLoading = i18nRuntime.isLocaleLoading;
 
 const scopedI18nLoader = createScopedI18nLoader<I18nNamespace>({
+  alwaysMergedNamespaces: ALWAYS_MERGED_NAMESPACES,
   commonNamespace: "common",
   fallbackLocale: FALLBACK_UI_LOCALE,
   legacyCommonCompatNamespaces: LEGACY_COMMON_COMPAT_NAMESPACES,
@@ -152,16 +161,14 @@ export const resolveStreamingMessages = (
     messagesOrPromise &&
     typeof (messagesOrPromise as PromiseLike<I18nMessages>).then === "function"
   ) {
-    return namespaces.reduce<I18nMessages>(
-      (messages, namespace) => ({ ...messages, ...localSourceMessagesByNamespace[namespace] }),
-      {}
-    );
+    return getLocalI18nMessages(namespaces);
   }
   return messagesOrPromise as I18nMessages;
 };
 
+/** The bundled English of `namespaces`, always on top of the shared catalogue. */
 export const getLocalI18nMessages = (namespaces: readonly I18nNamespace[]): I18nMessages =>
-  namespaces.reduce<I18nMessages>(
+  ["shared" as const, ...namespaces].reduce<I18nMessages>(
     (messages, namespace) => ({ ...messages, ...localSourceMessagesByNamespace[namespace] }),
     {}
   );
@@ -177,7 +184,11 @@ export const getServerI18nText = async (
   key: ContentSiteServerMessageKey,
   fetcher?: I18nFetcher
 ): Promise<string> => {
-  const messages = await scopedI18nLoader.loadMessages(localeValue, "server", fetcher);
+  const messages = await scopedI18nLoader.loadMessageBundle(
+    localeValue,
+    ["shared", "server"],
+    fetcher
+  );
   return messages[key] ?? key;
 };
 
@@ -186,7 +197,9 @@ export const setI18nLocale = (
   messages?: I18nMessages,
   requestToken?: ReturnType<typeof i18nRuntime.requestLocale>
 ): Promise<SupportedUiLocale> =>
-  Promise.resolve(messages ?? scopedI18nLoader.loadMessages(localeValue, "common"))
+  Promise.resolve(
+    messages ?? scopedI18nLoader.loadMessageBundle(localeValue, ALWAYS_MERGED_NAMESPACES)
+  )
     .then((resolvedMessages) =>
       i18nRuntime.setLocale(
         localeValue,
@@ -197,4 +210,4 @@ export const setI18nLocale = (
     .then((locale) => normalizeUiLocale(locale));
 
 export const tCommon = (localeValue: string, key: string, fallback?: string): string =>
-  createI18nTranslator(localeValue, localSourceMessagesByNamespace.common)(key, fallback);
+  createI18nTranslator(localeValue, scopedI18nLoader.mergeCommonMessages({}))(key, fallback);

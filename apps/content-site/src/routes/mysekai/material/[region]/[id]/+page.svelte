@@ -77,7 +77,7 @@
 <section use:swipeRegion class="content-page-shell gap-4 pb-6">
   <PageHeader
     breadcrumbs={[
-      { label: t("home"), href: resolve("/") },
+      { label: t("shared.shell.home"), href: resolve("/") },
       {
         label: listTitle,
         href: resolve("/mysekai/materials/[region]", { region: data.region })
@@ -114,7 +114,9 @@
           {t(`mysekai.materialType.${getMysekaiMaterialTab(material.mysekaiMaterialType)}`)}
         </span>
         {#if rarity !== null}
-          <span class={DETAIL_TAG_CHIP_CLASS}>{`${t("rarityLabel")} ${formatNumber(rarity)}`}</span>
+          <span class={DETAIL_TAG_CHIP_CLASS}
+            >{`${t("shared.game.rarity")} ${formatNumber(rarity)}`}</span
+          >
         {/if}
         <span class={DETAIL_TAG_CHIP_CLASS}>{`${t("idLabel")}${material.id}`}</span>
       {/snippet}

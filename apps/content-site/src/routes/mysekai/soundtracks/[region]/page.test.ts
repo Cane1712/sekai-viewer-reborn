@@ -28,13 +28,13 @@ afterEach(() => {
 });
 
 const messages: Record<string, string> = {
-  home: "Home",
+  "shared.shell.home": "Home",
   "navigation.mysekaiSoundtracks": "Soundtracks",
   "mysekai.empty": "Nothing matches.",
   "mysekai.error": "This list could not be loaded.",
   "mysekai.loading": "Loading...",
   "mysekai.results": "Results",
-  "mysekai.retry": "Try again",
+  "shared.action.tryAgain": "Try again",
   "mysekai.searchAction": "Search",
   "mysekai.soundtrack.category": "Category",
   "mysekai.soundtrack.categoryAll": "All categories",

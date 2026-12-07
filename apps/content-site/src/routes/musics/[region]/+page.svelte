@@ -116,10 +116,10 @@
   let unitProfilesRequestId = 0;
   let metadataRequestKey = "";
 
-  let homeLabel = $state(getInitialI18nText("home"));
+  let homeLabel = $state(getInitialI18nText("shared.shell.home"));
   let idLabel = $state(getInitialI18nText("idLabel"));
-  let closeLabel = $state(getInitialI18nText("closeLabel"));
-  let clearLabel = $state(getInitialI18nText("clearLabel"));
+  let closeLabel = $state(getInitialI18nText("shared.action.close"));
+  let clearLabel = $state(getInitialI18nText("shared.action.clear"));
   let musicListTitle = $state(getInitialI18nText("navigation.songs"));
   let musicListEmpty = $state(getInitialI18nText("musicListEmpty"));
   let musicListEnd = $state(getInitialI18nText("musicListEnd"));
@@ -141,7 +141,7 @@
   let musicListLyricistPlaceholder = $state(getInitialI18nText("musicListLyricistPlaceholder"));
   let musicListVocalCharacterLabel = $state(getInitialI18nText("musicListVocalCharacterLabel"));
   let musicListTagLabel = $state(getInitialI18nText("musicListVocalUnitTagLabel"));
-  let musicListDifficultyLabel = $state(getInitialI18nText("musicDetailDifficultyLabel"));
+  let musicListDifficultyLabel = $state(getInitialI18nText("shared.game.difficulty"));
   let musicListHasAppendDifficultyLabel = $state(
     getInitialI18nText("musicListHasAppendDifficultyLabel")
   );
@@ -595,10 +595,10 @@
   });
 
   const applyTranslations = (translate: (key: string) => string): void => {
-    homeLabel = translate("home");
+    homeLabel = translate("shared.shell.home");
     idLabel = translate("idLabel");
-    closeLabel = translate("closeLabel");
-    clearLabel = translate("clearLabel");
+    closeLabel = translate("shared.action.close");
+    clearLabel = translate("shared.action.clear");
     musicListTitle = translate("navigation.songs");
     musicListEmpty = translate("musicListEmpty");
     musicListEnd = translate("musicListEnd");
@@ -620,7 +620,7 @@
     musicListLyricistPlaceholder = translate("musicListLyricistPlaceholder");
     musicListVocalCharacterLabel = translate("musicListVocalCharacterLabel");
     musicListTagLabel = translate("musicListVocalUnitTagLabel");
-    musicListDifficultyLabel = translate("musicDetailDifficultyLabel");
+    musicListDifficultyLabel = translate("shared.game.difficulty");
     musicListHasAppendDifficultyLabel = translate("musicListHasAppendDifficultyLabel");
     musicListLevelLabel = translate("musicListLevelLabel");
     musicListLevelPlaceholder = translate("musicListLevelPlaceholder");

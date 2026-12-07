@@ -16,6 +16,7 @@ import stampSourceMessages from "@platform/i18n-source/content-site/stamp.json";
 import serverSourceMessages from "@platform/i18n-source/content-site/server.json";
 import virtualLiveSourceMessages from "@platform/i18n-source/content-site/virtual-live.json";
 import unitSourceMessages from "@platform/i18n-source/content-site/unit.json";
+import sharedSourceMessages from "@platform/i18n-source/shared/shared.json";
 import type { I18nNamespace } from "./runtime";
 
 // The English source dictionaries bundled with the app, by namespace.
@@ -34,6 +35,7 @@ export const localSourceMessagesByNamespace: Record<I18nNamespace, I18nMessages>
   music: musicSourceMessages,
   mysekai: mysekaiSourceMessages,
   server: serverSourceMessages,
+  shared: sharedSourceMessages,
   stamp: stampSourceMessages,
   unit: unitSourceMessages,
   "virtual-live": virtualLiveSourceMessages

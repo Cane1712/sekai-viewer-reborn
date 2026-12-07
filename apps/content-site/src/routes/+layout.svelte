@@ -143,25 +143,25 @@
   let localeLoadingInterval: ReturnType<typeof setInterval> | null = null;
   let localeProgressResetTimeout: ReturnType<typeof setTimeout> | null = null;
   let translationRequestId = 0;
-  let homeLabel = $state(getInitialI18nText("home"));
-  let openSidebarLabel = $state(getInitialI18nText("aria.openSidebar"));
-  let closeSidebarLabel = $state(getInitialI18nText("aria.closeSidebar"));
-  let collapseSidebarLabel = $state(getInitialI18nText("aria.collapseSidebar"));
-  let expandSidebarLabel = $state(getInitialI18nText("aria.expandSidebar"));
-  let skipToMainLabel = $state(getInitialI18nText("aria.skipToMainContent"));
-  let navigationLoadingLabel = $state(getInitialI18nText("aria.loadingPage"));
+  let homeLabel = $state(getInitialI18nText("shared.shell.home"));
+  let openSidebarLabel = $state(getInitialI18nText("shared.shell.openSidebar"));
+  let closeSidebarLabel = $state(getInitialI18nText("shared.shell.closeSidebar"));
+  let collapseSidebarLabel = $state(getInitialI18nText("shared.shell.collapseSidebar"));
+  let expandSidebarLabel = $state(getInitialI18nText("shared.shell.expandSidebar"));
+  let skipToMainLabel = $state(getInitialI18nText("shared.shell.skipToMain"));
+  let navigationLoadingLabel = $state(getInitialI18nText("shared.shell.loadingPage"));
   const pageLeave = trackPageLeave(beforeNavigate);
-  let sidebarLabel = $state(getInitialI18nText("navigation.sidebarTitle"));
+  let sidebarLabel = $state(getInitialI18nText("shared.shell.navigation"));
   let libraryLabel = $state(getInitialI18nText("navigation.library"));
   let activitiesLabel = $state(getInitialI18nText("navigation.activities"));
   let progressionLabel = $state(getInitialI18nText("navigation.progression"));
   let projectLabel = $state(getInitialI18nText("navigation.project"));
-  let moreSitesLabel = $state(getInitialI18nText("navigation.moreSites"));
-  let storyReaderLabel = $state(getInitialI18nText("navigation.storyReader"));
+  let moreSitesLabel = $state(getInitialI18nText("shared.shell.moreSites"));
+  let storyReaderLabel = $state(getInitialI18nText("shared.shell.storyReader"));
   let live2dLabel = $state(getInitialI18nText("navigation.live2d"));
   let chibiLabel = $state(getInitialI18nText("navigation.chibi"));
-  let eventTrackerLabel = $state(getInitialI18nText("eventTrackerLink"));
-  let musicRecommenderLabel = $state(getInitialI18nText("navigation.musicRecommender"));
+  let eventTrackerLabel = $state(getInitialI18nText("shared.shell.eventTracker"));
+  let musicRecommenderLabel = $state(getInitialI18nText("shared.shell.musicRecommender"));
   let gameNewsLabel = $state(getInitialI18nText("navigation.gameNews"));
   let charactersLabel = $state(getInitialI18nText("navigation.characters"));
   let cardsLabel = $state(getInitialI18nText("navigation.cards"));
@@ -183,11 +183,11 @@
   // Any reward list can open a title preview, so the layout provides its labels.
   const titlePreviewLabelsFrom = (text: (key: string) => string): TitlePreviewLabels => ({
     dialog: text("titlePreview.dialog"),
-    close: text("closeLabel"),
+    close: text("shared.action.close"),
     loading: text("detailLoading"),
     error: text("titlePreview.error"),
-    retry: text("listRetry"),
-    rarity: text("rarityLabel"),
+    retry: text("shared.action.retry"),
+    rarity: text("shared.game.rarity"),
     levels: text("titlePreview.levels"),
     level: text("levelLabel"),
     condition: text("titlePreview.condition"),
@@ -201,21 +201,21 @@
   });
   let titlePreviewLabels = $state(titlePreviewLabelsFrom(getInitialI18nText));
   setTitlePreviewLabels(() => titlePreviewLabels);
-  let supportLabel = $state(getInitialI18nText("navigation.support"));
+  let supportLabel = $state(getInitialI18nText("shared.shell.support"));
   let quickNavigationLabel = $state(getInitialI18nText("navigation.quickNavigation"));
-  let settingsLabel = $state(getInitialI18nText("settings.title"));
+  let settingsLabel = $state(getInitialI18nText("shared.settings.title"));
   let themeControlLabel = $state(getInitialI18nText("settings.appearance"));
   let themePaletteLabel = $state(getInitialI18nText("settings.theme"));
   let gameContentRegionLabel = $state(getInitialI18nText("settings.gameContentRegion"));
-  let interfaceLanguageLabel = $state(getInitialI18nText("settings.interfaceLanguage"));
-  let searchLanguagesLabel = $state(getInitialI18nText("settings.searchLanguages"));
+  let interfaceLanguageLabel = $state(getInitialI18nText("shared.settings.interfaceLanguage"));
+  let searchLanguagesLabel = $state(getInitialI18nText("shared.settings.searchLanguages"));
   let searchLanguagesPlaceholder = $state(
-    getInitialI18nText("settings.searchLanguagesPlaceholder")
+    getInitialI18nText("shared.settings.searchLanguagesPlaceholder")
   );
-  let suggestedLanguagesLabel = $state(getInitialI18nText("settings.suggestedLanguages"));
-  let allLanguagesLabel = $state(getInitialI18nText("settings.allLanguages"));
-  let noMatchingLanguageLabel = $state(getInitialI18nText("settings.noMatchingLanguage"));
-  let dialogCloseLabel = $state(getInitialI18nText("closeLabel"));
+  let suggestedLanguagesLabel = $state(getInitialI18nText("shared.settings.suggestedLanguages"));
+  let allLanguagesLabel = $state(getInitialI18nText("shared.settings.allLanguages"));
+  let noMatchingLanguageLabel = $state(getInitialI18nText("shared.settings.noMatchingLanguage"));
+  let dialogCloseLabel = $state(getInitialI18nText("shared.action.close"));
   let contentDisplayLabel = $state(getInitialI18nText("settings.contentDisplay"));
   let showSpoilerContentLabel = $state(getInitialI18nText("settings.showSpoilerContent"));
   let mosaickedSpoilerContentLabel = $state(getInitialI18nText("settings.mosaickedSpoilerContent"));
@@ -226,9 +226,9 @@
   let switchThemeAriaLabel = $state(getInitialI18nText("aria.switchTheme"));
   let switchUiLanguageCurrentLabel = $state(getInitialI18nText("aria.switchUiLanguageCurrent"));
   let themeNameLabels = $state<Record<ThemeName, string>>({
-    default: getInitialI18nText("themeName.default"),
-    sakura: getInitialI18nText("themeName.sakura"),
-    mint: getInitialI18nText("themeName.mint")
+    default: getInitialI18nText("shared.theme.default"),
+    sakura: getInitialI18nText("shared.theme.sakura"),
+    mint: getInitialI18nText("shared.theme.mint")
   });
   let showBackToTop = $state(false);
   // Read once per page load: the curated notice never follows the tour in the same session.
@@ -548,8 +548,10 @@
   // The home page draws the curated notice under its own top row; only one place renders it.
   const homeRendersSiteUpdateNotice = $derived(isHomeRoute && !page.error);
   setHomeSiteUpdateNotice(() => (showSiteUpdateNotice ? siteUpdateNotice : null));
-  const themeModeLabel = $derived(layoutTranslate(`themeMode.${themeMode}`, themeMode));
-  const resolvedThemeLabel = $derived(layoutTranslate(`themeMode.${resolvedTheme}`, resolvedTheme));
+  const themeModeLabel = $derived(layoutTranslate(`shared.theme.${themeMode}`, themeMode));
+  const resolvedThemeLabel = $derived(
+    layoutTranslate(`shared.theme.${resolvedTheme}`, resolvedTheme)
+  );
   const uiLocaleDisplayLabel = $derived(`${uiLocaleNameByCode[uiLocale]}(${uiLocale})`);
   const languagePickerLabels = $derived({
     list: interfaceLanguageLabel,
@@ -684,24 +686,24 @@
   });
 
   const applyTranslations = (translate: (key: string) => string): void => {
-    homeLabel = translate("home");
-    openSidebarLabel = translate("aria.openSidebar");
-    closeSidebarLabel = translate("aria.closeSidebar");
-    collapseSidebarLabel = translate("aria.collapseSidebar");
-    expandSidebarLabel = translate("aria.expandSidebar");
-    skipToMainLabel = translate("aria.skipToMainContent");
-    navigationLoadingLabel = translate("aria.loadingPage");
-    sidebarLabel = translate("navigation.sidebarTitle");
+    homeLabel = translate("shared.shell.home");
+    openSidebarLabel = translate("shared.shell.openSidebar");
+    closeSidebarLabel = translate("shared.shell.closeSidebar");
+    collapseSidebarLabel = translate("shared.shell.collapseSidebar");
+    expandSidebarLabel = translate("shared.shell.expandSidebar");
+    skipToMainLabel = translate("shared.shell.skipToMain");
+    navigationLoadingLabel = translate("shared.shell.loadingPage");
+    sidebarLabel = translate("shared.shell.navigation");
     libraryLabel = translate("navigation.library");
     activitiesLabel = translate("navigation.activities");
     progressionLabel = translate("navigation.progression");
     projectLabel = translate("navigation.project");
-    moreSitesLabel = translate("navigation.moreSites");
-    storyReaderLabel = translate("navigation.storyReader");
+    moreSitesLabel = translate("shared.shell.moreSites");
+    storyReaderLabel = translate("shared.shell.storyReader");
     live2dLabel = translate("navigation.live2d");
     chibiLabel = translate("navigation.chibi");
-    eventTrackerLabel = translate("eventTrackerLink");
-    musicRecommenderLabel = translate("navigation.musicRecommender");
+    eventTrackerLabel = translate("shared.shell.eventTracker");
+    musicRecommenderLabel = translate("shared.shell.musicRecommender");
     gameNewsLabel = translate("navigation.gameNews");
     charactersLabel = translate("navigation.characters");
     cardsLabel = translate("navigation.cards");
@@ -721,19 +723,19 @@
     mysekaiShopLabel = translate("navigation.mysekaiShop");
     mysekaiPhotoFramesLabel = translate("navigation.mysekaiPhotoFrames");
     titlePreviewLabels = titlePreviewLabelsFrom(translate);
-    supportLabel = translate("navigation.support");
+    supportLabel = translate("shared.shell.support");
     quickNavigationLabel = translate("navigation.quickNavigation");
-    settingsLabel = translate("settings.title");
+    settingsLabel = translate("shared.settings.title");
     themeControlLabel = translate("settings.appearance");
     themePaletteLabel = translate("settings.theme");
     gameContentRegionLabel = translate("settings.gameContentRegion");
-    interfaceLanguageLabel = translate("settings.interfaceLanguage");
-    searchLanguagesLabel = translate("settings.searchLanguages");
-    searchLanguagesPlaceholder = translate("settings.searchLanguagesPlaceholder");
-    suggestedLanguagesLabel = translate("settings.suggestedLanguages");
-    allLanguagesLabel = translate("settings.allLanguages");
-    noMatchingLanguageLabel = translate("settings.noMatchingLanguage");
-    dialogCloseLabel = translate("closeLabel");
+    interfaceLanguageLabel = translate("shared.settings.interfaceLanguage");
+    searchLanguagesLabel = translate("shared.settings.searchLanguages");
+    searchLanguagesPlaceholder = translate("shared.settings.searchLanguagesPlaceholder");
+    suggestedLanguagesLabel = translate("shared.settings.suggestedLanguages");
+    allLanguagesLabel = translate("shared.settings.allLanguages");
+    noMatchingLanguageLabel = translate("shared.settings.noMatchingLanguage");
+    dialogCloseLabel = translate("shared.action.close");
     contentDisplayLabel = translate("settings.contentDisplay");
     showSpoilerContentLabel = translate("settings.showSpoilerContent");
     mosaickedSpoilerContentLabel = translate("settings.mosaickedSpoilerContent");
@@ -744,9 +746,9 @@
     switchThemeAriaLabel = translate("aria.switchTheme");
     switchUiLanguageCurrentLabel = translate("aria.switchUiLanguageCurrent");
     themeNameLabels = {
-      default: translate("themeName.default"),
-      sakura: translate("themeName.sakura"),
-      mint: translate("themeName.mint")
+      default: translate("shared.theme.default"),
+      sakura: translate("shared.theme.sakura"),
+      mint: translate("shared.theme.mint")
     };
   };
 
@@ -1370,7 +1372,7 @@
 
 <GlobalNotificationBanner
   notices={data.globalNotices}
-  externalLinkLabel={layoutTranslate("notification.opensInNewWindow")}
+  externalLinkLabel={layoutTranslate("shared.shell.opensInNewWindow")}
 />
 
 {#if $isLocaleLoading || localeLoadingProgress > 0}
@@ -1534,7 +1536,7 @@
   {navigationLoadingLabel}
   navigating={navigating.to !== null || pageLeave.leaving}
   {sidebarItems}
-  externalLinkLabel={layoutTranslate("notification.opensInNewWindow")}
+  externalLinkLabel={layoutTranslate("shared.shell.opensInNewWindow")}
   showTitle={false}
 >
   {#snippet bottomNavigation()}
@@ -1657,7 +1659,7 @@
                     class="size-4 opacity-80"
                     aria-hidden="true"
                   />
-                  <span>{layoutTranslate(`themeMode.${themeOption}`, themeOption)}</span>
+                  <span>{layoutTranslate(`shared.theme.${themeOption}`, themeOption)}</span>
                   {#if themeMode === themeOption}
                     <Icon icon="mdi:check" class="size-4 opacity-80" aria-hidden="true" />
                   {/if}
@@ -1798,7 +1800,7 @@
                         class="size-5 shrink-0"
                       />
                       <span class="text-[0.6rem] font-semibold leading-none"
-                        >{layoutTranslate(`themeMode.${themeOption}`, themeOption)}</span
+                        >{layoutTranslate(`shared.theme.${themeOption}`, themeOption)}</span
                       >
                     </button>
                   {/each}

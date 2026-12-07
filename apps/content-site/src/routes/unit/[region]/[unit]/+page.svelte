@@ -33,7 +33,7 @@
     { key: data.region, label: regionLabels[data.region], active: true }
   ];
   const breadcrumbs = (label: string) => [
-    { label: t("home", "Home"), href: resolve("/") },
+    { label: t("shared.shell.home", "Home"), href: resolve("/") },
     {
       label: t("navigation.characters", "Characters & Units"),
       href: resolve("/characters/[region]", { region: data.region })
@@ -90,9 +90,9 @@
 
 <svelte:head>
   {#await data.payload}
-    <title>{createPageTitle(t("unitPageTitlePrefix", "Unit"))}</title>
+    <title>{createPageTitle(t("shared.game.unit", "Unit"))}</title>
   {:then result}
-    <title>{createPageTitle(result.unit?.unitName ?? t("unitPageTitlePrefix", "Unit"))}</title>
+    <title>{createPageTitle(result.unit?.unitName ?? t("shared.game.unit", "Unit"))}</title>
   {/await}
 </svelte:head>
 
@@ -151,7 +151,7 @@
               class="btn btn-link min-h-11 px-0"
               onclick={() => void retrySongs()}
             >
-              {t("unitRetry", "Try again")}
+              {t("shared.action.tryAgain", "Try again")}
             </button>
           </div>
         {:else if result.items.length === 0}
@@ -198,7 +198,7 @@
 
 <section use:swipeRegion class="content-page-shell gap-4 px-2">
   {#await data.payload}
-    <PageHeader breadcrumbs={breadcrumbs(t("unitPageTitlePrefix", "Unit"))}>
+    <PageHeader breadcrumbs={breadcrumbs(t("shared.game.unit", "Unit"))}>
       {#snippet actions()}<RegionBadgeSwitch options={currentRegionOption()} />{/snippet}
     </PageHeader>
     <div
@@ -218,9 +218,7 @@
       </div>
     </div>
   {:then result}
-    <PageHeader
-      breadcrumbs={breadcrumbs(result.unit?.unitName ?? t("unitPageTitlePrefix", "Unit"))}
-    >
+    <PageHeader breadcrumbs={breadcrumbs(result.unit?.unitName ?? t("shared.game.unit", "Unit"))}>
       {#snippet actions()}<RegionBadgeSwitch options={currentRegionOption()} />{/snippet}
     </PageHeader>
 

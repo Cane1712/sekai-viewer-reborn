@@ -13,11 +13,12 @@
   } from "#lib/components/shared/RegionBadgeSwitch.svelte";
   import VirtualLiveListCard from "#lib/components/virtual-live/VirtualLiveListCard.svelte";
   import { regionLabels, supportedRegions } from "#lib/domain/regions.js";
-  import type {
-    VirtualLiveListItem,
-    VirtualLiveListPage,
-    VirtualLiveListSortBy,
-    VirtualLiveListSortOrder
+  import {
+    virtualLiveTypeLabelKey,
+    type VirtualLiveListItem,
+    type VirtualLiveListPage,
+    type VirtualLiveListSortBy,
+    type VirtualLiveListSortOrder
   } from "#lib/domain/virtual-live.js";
   import { createI18nTranslator, resolveStreamingMessages } from "#lib/i18n/runtime.js";
   import { getContentDisplaySettings } from "#lib/settings/content-display.js";
@@ -54,14 +55,14 @@
   let filterDialog: HTMLDialogElement | null = $state(null);
   let filterOnboarding: { requestOpen: (openFilters: () => void) => void } | undefined = $state();
 
-  let homeLabel = $state(getInitialText("home"));
+  let homeLabel = $state(getInitialText("shared.shell.home"));
   let title = $state(getInitialText("navigation.virtualLives"));
   let emptyLabel = $state(getInitialText("virtualLiveListEmpty"));
   let endLabel = $state(getInitialText("virtualLiveListEnd"));
   let loadingLabel = $state(getInitialText("virtualLiveListLoading"));
   let loadingMoreLabel = $state(getInitialText("virtualLiveListLoadingMore"));
   let failedLabel = $state(getInitialText("virtualLiveListLoadFailed"));
-  let retryLabel = $state(getInitialText("listRetry"));
+  let retryLabel = $state(getInitialText("shared.action.retry"));
   let sortIdLabel = $state(getInitialText("listSortById"));
   let sortStartLabel = $state(getInitialText("virtualLiveListSortByStartAt"));
   let spoilerLabel = $state(getInitialText("spoilerContent"));
@@ -74,7 +75,7 @@
   let filterResetLabel = $state(getInitialText("listFilterReset"));
   let openFiltersLabel = $state(getInitialText("listOpenFilters"));
   let filtersTitle = $state(getInitialText("listFiltersTitle"));
-  let closeLabel = $state(getInitialText("closeLabel"));
+  let closeLabel = $state(getInitialText("shared.action.close"));
   let filterName = $state("");
   let appliedName = $state("");
   let ongoingLabel = $state(getInitialText("virtualLiveStatus.ongoing"));
@@ -91,7 +92,7 @@
   ];
 
   const typeLabel = (value: string | null): string =>
-    value ? translateType(`virtualLiveType.${value}`, value.replaceAll("_", " ")) : "";
+    value ? translateType(virtualLiveTypeLabelKey(value), value.replaceAll("_", " ")) : "";
   const currentIdentity = (): string =>
     JSON.stringify({
       region: data.region,
@@ -118,14 +119,14 @@
 
   const applyTranslations = (translate: (key: string, fallback?: string) => string): void => {
     translateType = translate;
-    homeLabel = translate("home");
+    homeLabel = translate("shared.shell.home");
     title = translate("navigation.virtualLives");
     emptyLabel = translate("virtualLiveListEmpty");
     endLabel = translate("virtualLiveListEnd");
     loadingLabel = translate("virtualLiveListLoading");
     loadingMoreLabel = translate("virtualLiveListLoadingMore");
     failedLabel = translate("virtualLiveListLoadFailed");
-    retryLabel = translate("listRetry");
+    retryLabel = translate("shared.action.retry");
     sortIdLabel = translate("listSortById");
     sortStartLabel = translate("virtualLiveListSortByStartAt");
     spoilerLabel = translate("spoilerContent");
@@ -138,7 +139,7 @@
     filterResetLabel = translate("listFilterReset");
     openFiltersLabel = translate("listOpenFilters");
     filtersTitle = translate("listFiltersTitle");
-    closeLabel = translate("closeLabel");
+    closeLabel = translate("shared.action.close");
     ongoingLabel = translate("virtualLiveStatus.ongoing");
     upcomingLabel = translate("virtualLiveStatus.upcoming");
     permanentLabel = translate("virtualLivePermanent");

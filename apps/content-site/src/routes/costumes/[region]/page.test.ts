@@ -25,11 +25,11 @@ afterEach(() => {
 });
 
 const messages: Record<string, string> = {
-  home: "Home",
+  "shared.shell.home": "Home",
   imageUnavailable: "Image unavailable",
   "navigation.costumes": "3D Costumes",
   "costume.characterAll": "All characters",
-  "costume.characterTitle": "Character",
+  "shared.game.character": "Character",
   "costume.charactersError": "The character list could not be loaded.",
   "costume.charactersLoading": "Loading characters...",
   "costume.count": "{count} costumes",
@@ -39,9 +39,9 @@ const messages: Record<string, string> = {
   "costume.rarity.normal": "Normal",
   "costume.rarity.rare": "Rare",
   "costume.rarityAll": "All rarities",
-  "costume.rarityTitle": "Rarity",
+  "shared.game.rarity": "Rarity",
   "costume.results": "Results",
-  "costume.retry": "Try again",
+  "shared.action.tryAgain": "Try again",
   "costume.search": "Search costumes",
   "costume.searchAction": "Search",
   "costume.sortAscending": "Ascending",

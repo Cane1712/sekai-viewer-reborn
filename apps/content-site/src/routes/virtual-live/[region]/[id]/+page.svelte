@@ -26,6 +26,7 @@
   import type { SupportedRegion } from "#lib/domain/regions.js";
   import {
     getVirtualLiveBannerBundle,
+    virtualLiveTypeLabelKey,
     type VirtualLiveReward,
     type VirtualLiveRewardResourceBoxDetail
   } from "#lib/domain/virtual-live.js";
@@ -71,7 +72,7 @@
   const tf = $derived(createI18nFormatter(data.uiLocale, translate));
   const listHref = (): string => resolve("/virtual-lives/[region]", { region: data.region });
   const breadcrumbs = (label: string) => [
-    { label: t("home"), href: resolve("/") },
+    { label: t("shared.shell.home"), href: resolve("/") },
     { label: t("navigation.virtualLives"), href: listHref() },
     { label }
   ];
@@ -99,11 +100,11 @@
   const formatDate = (value: string | number | null): string =>
     formatDisplayDateTime(toTimestampMs(value) ?? value, data.uiLocale);
   const displayValue = (value: string | number | null): string =>
-    value === null || value === "" ? t("virtualLiveValueUnavailable") : String(value);
+    value === null || value === "" ? t("shared.status.notAvailable") : String(value);
   const typeLabel = (type: string | null): string =>
     type
-      ? t(`virtualLiveType.${type}`, type.replaceAll("_", " "))
-      : t("virtualLiveValueUnavailable");
+      ? t(virtualLiveTypeLabelKey(type), type.replaceAll("_", " "))
+      : t("shared.status.notAvailable");
   type RewardGroup = {
     virtualLiveType: string | null;
     details: VirtualLiveRewardResourceBoxDetail[];
@@ -132,7 +133,7 @@
   const getRewardDetailKey = (detail: VirtualLiveRewardResourceBoxDetail, index: number): string =>
     `${index}-${detail.resourceType ?? "resource"}-${detail.resourceId ?? "none"}-${detail.seq ?? "none"}`;
   const getRewardDetailLabel = (detail: VirtualLiveRewardResourceBoxDetail): string => {
-    const type = detail.resourceType?.replaceAll("_", " ") ?? t("virtualLiveValueUnavailable");
+    const type = detail.resourceType?.replaceAll("_", " ") ?? t("shared.status.notAvailable");
     const id = detail.resourceId !== null ? ` #${detail.resourceId}` : "";
     const level = detail.resourceLevel !== null ? ` Lv.${formatNumber(detail.resourceLevel)}` : "";
     return `${type}${id}${level}`;
@@ -326,7 +327,7 @@
                     bind:open={previewOpen}
                     src={bannerSrc}
                     alt={bannerAlt}
-                    closeLabel={t("closeLabel")}
+                    closeLabel={t("shared.action.close")}
                     formatOptions={previewFormatOptions}
                     dialogImageClass="h-auto max-h-[88vh] w-auto max-w-full object-contain rounded-2xl"
                   />
@@ -444,7 +445,7 @@
             musicFallbackLabel={t("virtualLiveScreenMvMusicFallback")}
             musicJacketAltSuffix={t("musicJacketAltSuffix")}
             imageUnavailableLabel={t("imageUnavailable")}
-            characterLabel={t("characterLabel")}
+            characterLabel={t("shared.game.character")}
             {formatDate}
             formatTicketType={(value) =>
               t(`virtualLiveTicketType.${value}`, value.replaceAll("_", " "))}
@@ -502,7 +503,7 @@
                     uiLocale={data.uiLocale}
                     virtualLiveId={data.virtualLiveId}
                     labelledBy="virtual-live-schedules-title"
-                    unavailableLabel={t("virtualLiveValueUnavailable")}
+                    unavailableLabel={t("shared.status.notAvailable")}
                     afterEventLabel={t("virtualLiveScheduleIsAfterEventLabel")}
                   />
                 </section>
@@ -528,8 +529,8 @@
                   <VirtualLiveCharacterGrid
                     characters={live.characters}
                     region={data.region}
-                    characterLabel={t("characterLabel")}
-                    unavailableLabel={t("virtualLiveValueUnavailable")}
+                    characterLabel={t("shared.game.character")}
+                    unavailableLabel={t("shared.status.notAvailable")}
                   />
                 </section>
               </div>
@@ -556,7 +557,7 @@
                     region={data.region}
                     virtualLiveId={data.virtualLiveId}
                     title={t("virtualLiveSetlistDialogTitle")}
-                    closeLabel={t("closeLabel")}
+                    closeLabel={t("shared.action.close")}
                     locale={data.uiLocale}
                     {t}
                     formatType={typeLabel}
@@ -618,7 +619,7 @@
                         class="content-card-inset flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl p-3"
                       >
                         <span class="min-w-14 text-sm font-semibold tabular-nums">
-                          {formatNumber(reward.threshold) ?? t("virtualLiveValueUnavailable")}
+                          {formatNumber(reward.threshold) ?? t("shared.status.notAvailable")}
                         </span>
                         <div class="flex flex-wrap gap-2">
                           {#each reward.resourceBox?.details ?? [] as detail, detailIndex (getRewardDetailKey(detail, detailIndex))}
@@ -702,7 +703,7 @@
     {#if dev && payload.debugVirtualLiveJson}<EventDebugDialog
         bind:dialog={debugDialog}
         title={t("virtualLiveDebugJsonTitle")}
-        closeLabel={t("closeLabel")}
+        closeLabel={t("shared.action.close")}
         json={payload.debugVirtualLiveJson}
       />{/if}
   {/await}

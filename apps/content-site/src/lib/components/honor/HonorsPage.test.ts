@@ -78,7 +78,8 @@ const data = (
   sidebarCollapsed: false,
   i18nMessages: {
     "navigation.honors": "Titles",
-    home: "Home",
+    "shared.shell.home": "Home",
+    "shared.action.tryAgain": "Try again",
     imageUnavailable: "Image unavailable"
   }
 });

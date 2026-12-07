@@ -1,5 +1,4 @@
 {
-  "support.cta": "Support this project",
   "home.tagline": "Read Project Sekai stories and preview Live2D and chibi models.",
   "home.title": "Media Lab",
   "home.tracks.assetViewer.badge": "In preparation",
@@ -12,6 +11,5 @@
   "home.tracks.live2d.description": "Preview Live2D models with textures, motions, and physics on an interactive stage.",
   "home.tracks.live2d.title": "Live2D Studio",
   "home.tracks.storyReader.badge": "Text and Live2D",
-  "home.tracks.storyReader.description": "Read stories as plain text or play them on a Live2D stage. Pick a story type to start.",
-  "home.tracks.storyReader.title": "Story Reader"
+  "home.tracks.storyReader.description": "Read stories as plain text or play them on a Live2D stage. Pick a story type to start."
 }

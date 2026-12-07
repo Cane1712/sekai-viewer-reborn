@@ -463,7 +463,7 @@
             <thead>
               <tr>
                 <th scope="col">{translate("musicRecommender.song")}</th>
-                <th scope="col">{translate("musicRecommender.difficulty")}</th>
+                <th scope="col">{translate("shared.game.difficulty")}</th>
                 <th scope="col" class="numeric">{translate("musicRecommender.planPlays")}</th>
                 <th scope="col" class="numeric">{translate("musicRecommender.planPerLive")}</th>
                 <th scope="col" class="numeric">{translate("musicRecommender.planSubtotal")}</th>

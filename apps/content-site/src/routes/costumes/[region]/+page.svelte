@@ -65,13 +65,13 @@
   const title = $derived(t("navigation.costumes"));
   const labels = $derived({
     title,
-    home: t("home"),
+    home: t("shared.shell.home"),
     search: t("costume.search"),
     searchAction: t("costume.searchAction"),
     loading: t("costume.loading"),
     empty: t("costume.empty"),
     error: t("costume.error"),
-    retry: t("costume.retry"),
+    retry: t("shared.action.tryAgain"),
     previous: "",
     next: ""
   });
@@ -143,8 +143,8 @@
   <div class="flex min-w-0 flex-wrap items-center gap-2" data-swipe-region-skip>
     <select
       class="select min-h-11 w-auto min-w-0 bg-(--archive-surface-default)"
-      aria-label={t("costume.rarityTitle")}
-      title={t("costume.rarityTitle")}
+      aria-label={t("shared.game.rarity")}
+      title={t("shared.game.rarity")}
       value={data.query.rarity ?? ""}
       onchange={(event) =>
         navigateQuery({
@@ -174,14 +174,14 @@
 {#snippet filters()}
   <CharacterChipRow
     headingId="costume-characters"
-    heading={t("costume.characterTitle")}
+    heading={t("shared.game.character")}
     characters={characterChips}
     selectedId={data.query.characterId}
     allLabel={t("costume.characterAll")}
     status={characterOptions.status}
     loadingLabel={t("costume.charactersLoading", "Loading characters...")}
     errorLabel={t("costume.charactersError", "The character list could not be loaded.")}
-    retryLabel={t("costume.retry")}
+    retryLabel={t("shared.action.tryAgain")}
     onSelect={(characterId) => navigateQuery({ characterId })}
     onRetry={() => void refreshAll()}
   />
@@ -242,7 +242,7 @@
     loadingLabel={t("costume.loadingMore")}
     idleLabel={t("costume.loadMore")}
     errorLabel={t("costume.loadMoreError")}
-    retryLabel={t("costume.retry")}
+    retryLabel={t("shared.action.tryAgain")}
     onLoadMore={loadMore}
   />
 </CatalogueFrame>

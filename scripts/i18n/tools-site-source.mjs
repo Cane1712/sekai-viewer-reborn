@@ -1,10 +1,12 @@
 import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { collectSharedKeyReferences, findMissingSharedReferences } from "./shared-source.mjs";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const appRoot = path.join(repoRoot, "apps/tools-site");
 const sourceDir = path.join(repoRoot, "packages/i18n-source/tools-site");
+const sharedSourcePath = path.join(repoRoot, "packages/i18n-source/shared/shared.json");
 const namespaces = ["common", "server", "tracker", "music-recommender"];
 const translatorKeyPatterns = [
   /createI18nTranslator\([^)]*\)\(\s*(?:[^,\n]+,\s*)?["']([^"'`]+)["']/g,
@@ -82,6 +84,8 @@ const sourceMessages = await Promise.all(
     JSON.parse(await readFile(path.join(sourceDir, `${namespace}.json`), "utf8"))
   ])
 ).then(Object.fromEntries);
+// Every route loads the shared catalogue, so `shared.*` keys resolve from shared.json.
+const sharedMessages = JSON.parse(await readFile(sharedSourcePath, "utf8"));
 const getNamespaceForFile = (filePath) => {
   const relativePath = path.relative(appRoot, filePath).replaceAll(path.sep, "/");
   if (relativePath.endsWith(".server.ts")) return "server";
@@ -106,21 +110,24 @@ const getNamespaceForFile = (filePath) => {
 const usedKeysByNamespace = Object.fromEntries(
   namespaces.map((namespace) => [namespace, new Set()])
 );
+const sharedReferences = new Set();
 
 for (const filePath of await listSourceFiles()) {
   const content = await readFile(filePath, "utf8");
   const namespace = getNamespaceForFile(filePath);
   collectTranslatorKeys(content, usedKeysByNamespace[namespace]);
   collectServerKeys(content, usedKeysByNamespace.server);
+  if (!filePath.endsWith(".test.ts")) collectSharedKeyReferences(content, sharedReferences);
 }
 
 const missingKeysByNamespace = Object.fromEntries(
   namespaces
     .map((namespace) => {
-      const availableMessages =
-        namespace === "common"
-          ? sourceMessages.common
-          : { ...sourceMessages.common, ...sourceMessages[namespace] };
+      const availableMessages = {
+        ...sharedMessages,
+        ...sourceMessages.common,
+        ...sourceMessages[namespace]
+      };
       const missingKeys = [...usedKeysByNamespace[namespace]]
         .filter((key) => !(key in availableMessages))
         .sort((left, right) => left.localeCompare(right));
@@ -128,6 +135,9 @@ const missingKeysByNamespace = Object.fromEntries(
     })
     .filter(([, keys]) => keys.length > 0)
 );
+// `shared.*` keys held anywhere in app code, not only in translator calls.
+const missingSharedKeys = findMissingSharedReferences(sharedReferences, sharedMessages);
+if (missingSharedKeys.length > 0) missingKeysByNamespace.shared = missingSharedKeys;
 
 if (Object.keys(missingKeysByNamespace).length > 0) {
   for (const [namespace, missingKeys] of Object.entries(missingKeysByNamespace)) {

@@ -65,10 +65,10 @@
   let listRequestId = 0;
   let unitProfilesRequestId = 0;
   let unitProfiles = $state<UnitProfileMap>({});
-  let homeLabel = $state(getInitialI18nText("home"));
+  let homeLabel = $state(getInitialI18nText("shared.shell.home"));
   let idLabel = $state(getInitialI18nText("idLabel"));
-  let closeLabel = $state(getInitialI18nText("closeLabel"));
-  let mixedUnitLabel = $state(getInitialI18nText("mixedUnitLabel"));
+  let closeLabel = $state(getInitialI18nText("shared.action.close"));
+  let mixedUnitLabel = $state(getInitialI18nText("shared.game.mixedUnit"));
   let eventListTitle = $state(getInitialI18nText("navigation.events"));
   let eventListEmpty = $state(getInitialI18nText("eventListEmpty"));
   let eventListLoading = $state(getInitialI18nText("eventListLoading"));
@@ -76,7 +76,7 @@
   let listLoadMoreHintDesktop = $state(getInitialI18nText("listLoadMoreHintDesktop"));
   let listLoadMoreHintMobile = $state(getInitialI18nText("listLoadMoreHintMobile"));
   let eventListLoadFailed = $state(getInitialI18nText("eventListLoadFailed"));
-  let listRetry = $state(getInitialI18nText("listRetry"));
+  let listRetry = $state(getInitialI18nText("shared.action.retry"));
   let eventListEnd = $state(getInitialI18nText("eventListEnd"));
   let eventListCurrentEvent = $state(getInitialI18nText("eventListCurrentEvent"));
   let upcomingEventLabel = $state(getInitialI18nText("eventStatus.upcoming"));
@@ -120,16 +120,16 @@
     return [
       {
         value: "marathon",
-        label: eventTypeLabel("eventTypeValues.marathon", marathonFallback)
+        label: eventTypeLabel("shared.game.eventType.marathon", marathonFallback)
       },
 
       {
         value: "cheerful_carnival",
-        label: eventTypeLabel("eventTypeValues.cheerfulCarnival", cheerfulCarnivalFallback)
+        label: eventTypeLabel("shared.game.eventType.cheerfulCarnival", cheerfulCarnivalFallback)
       },
       {
         value: "world_bloom",
-        label: eventTypeLabel("eventTypeValues.worldLink", worldBloomFallback)
+        label: eventTypeLabel("shared.game.eventType.worldLink", worldBloomFallback)
       }
     ];
   };
@@ -467,10 +467,10 @@
   });
 
   const applyTranslations = (translate: (key: string, fallback?: string) => string): void => {
-    homeLabel = translate("home");
+    homeLabel = translate("shared.shell.home");
     idLabel = translate("idLabel");
-    closeLabel = translate("closeLabel");
-    mixedUnitLabel = translate("mixedUnitLabel");
+    closeLabel = translate("shared.action.close");
+    mixedUnitLabel = translate("shared.game.mixedUnit");
     eventListTitle = translate("navigation.events");
     eventListEmpty = translate("eventListEmpty");
     eventListLoading = translate("eventListLoading");
@@ -478,7 +478,7 @@
     listLoadMoreHintDesktop = translate("listLoadMoreHintDesktop");
     listLoadMoreHintMobile = translate("listLoadMoreHintMobile");
     eventListLoadFailed = translate("eventListLoadFailed");
-    listRetry = translate("listRetry");
+    listRetry = translate("shared.action.retry");
     eventListEnd = translate("eventListEnd");
     eventListCurrentEvent = translate("eventListCurrentEvent");
     upcomingEventLabel = translate("eventStatus.upcoming");

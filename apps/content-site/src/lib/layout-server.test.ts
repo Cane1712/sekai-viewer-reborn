@@ -69,7 +69,7 @@ describe("content-site layout server load", () => {
     });
     expect(loadI18nMessageBundle).toHaveBeenCalledWith(
       "en",
-      ["common", "event", "error"],
+      ["shared", "common", "event", "error"],
       expect.any(Function)
     );
   });
@@ -86,7 +86,7 @@ describe("content-site layout server load", () => {
     await expect(load(event)).resolves.toMatchObject({ uiLocale: "ko-KR" });
     expect(loadI18nMessageBundle).toHaveBeenCalledWith(
       "ko-KR",
-      ["common", "home", "event", "error"],
+      ["shared", "common", "home", "event", "error"],
       expect.any(Function)
     );
   });
@@ -111,7 +111,7 @@ describe("content-site layout server load", () => {
 
     expect(loadI18nMessageBundle).toHaveBeenCalledWith(
       "en",
-      ["common", "mysekai", "error"],
+      ["shared", "common", "mysekai", "error"],
       expect.any(Function)
     );
   });
@@ -123,7 +123,7 @@ describe("content-site layout server load", () => {
 
     expect(loadI18nMessageBundle).toHaveBeenCalledWith(
       "en",
-      ["common", "stamp", "error"],
+      ["shared", "common", "stamp", "error"],
       expect.any(Function)
     );
   });
@@ -135,7 +135,7 @@ describe("content-site layout server load", () => {
 
     expect(loadI18nMessageBundle).toHaveBeenCalledWith(
       "en",
-      ["common", "comic", "error"],
+      ["shared", "common", "comic", "error"],
       expect.any(Function)
     );
   });
@@ -148,7 +148,7 @@ describe("content-site layout server load", () => {
 
     expect(loadI18nMessageBundle).toHaveBeenCalledTimes(2);
     for (const call of loadI18nMessageBundle.mock.calls) {
-      expect(call[1]).toEqual(["common", "costume", "error"]);
+      expect(call[1]).toEqual(["shared", "common", "costume", "error"]);
     }
   });
 
@@ -165,7 +165,7 @@ describe("content-site layout server load", () => {
     });
     expect(loadI18nMessageBundle).toHaveBeenCalledWith(
       "en",
-      ["common", "unit", "error"],
+      ["shared", "common", "unit", "error"],
       expect.any(Function)
     );
   });
@@ -183,7 +183,7 @@ describe("content-site layout server load", () => {
     });
     expect(loadI18nMessageBundle).toHaveBeenCalledWith(
       "en",
-      ["common", "home", "error"],
+      ["shared", "common", "home", "error"],
       expect.any(Function)
     );
   });
@@ -202,7 +202,7 @@ describe("content-site layout server load", () => {
     });
     expect(loadI18nMessageBundle).toHaveBeenCalledWith(
       "en",
-      ["common", "home", "error"],
+      ["shared", "common", "home", "error"],
       expect.any(Function)
     );
   });
@@ -219,7 +219,7 @@ describe("content-site layout server load", () => {
     loadI18nMessageBundle.mockRejectedValueOnce(new Error("dictionary unavailable"));
 
     await expect(load(createLoadEvent("/cards/jp"))).resolves.toEqual({
-      i18nMessages: getLocalI18nMessages(["common", "card", "event", "error"]),
+      i18nMessages: getLocalI18nMessages(["shared", "common", "card", "event", "error"]),
       uiLocale: "en",
       preferredRegion: DEFAULT_REGION,
       sidebarCollapsed: false,
@@ -236,7 +236,7 @@ describe("content-site layout server load", () => {
     await vi.advanceTimersByTimeAsync(2_500);
 
     await expect(result).resolves.toEqual({
-      i18nMessages: getLocalI18nMessages(["common", "music", "error"]),
+      i18nMessages: getLocalI18nMessages(["shared", "common", "music", "error"]),
       uiLocale: "en",
       preferredRegion: DEFAULT_REGION,
       sidebarCollapsed: false,

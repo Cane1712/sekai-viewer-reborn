@@ -1,6 +1,7 @@
 /**
  * Maps every key in `packages/i18n-source/shared/shared.json` to the per-site keys it
- * replaces. The migration copies the first translated candidate, so the order matters:
+ * replaced. The apps now use the shared keys and the old keys are gone from the viewer
+ * source; the map stays as the migration record for the translation repository. The migration copies the first translated candidate, so the order matters:
  * content-site first (its translations have the longest review history), then tools-site,
  * then media-lab-site. Exceptions: where the shared English was reworded to match one site
  * (`rewordedSharedKeys`), that site comes first so its translation wins; the time units put
@@ -329,8 +330,8 @@ export const sharedKeyMap = {
 };
 
 /**
- * Shared keys whose English intentionally differs from some of their old keys. Every other
- * old key must have exactly the shared English; `shared-source.mjs check` enforces both.
+ * Shared keys whose English intentionally differs from some of their old keys: every other
+ * old key had exactly the shared English when it was deleted from the viewer source.
  */
 export const rewordedSharedKeys = [
   "shared.action.backToHome",

@@ -25,7 +25,7 @@
 <section aria-labelledby="story-reader-landing-title" class="flex flex-col gap-6">
   <header>
     <h1 id="story-reader-landing-title" class="text-3xl font-bold tracking-tight text-base-content">
-      {translate("storyReader.landing.title")}
+      {translate("shared.shell.storyReader")}
     </h1>
   </header>
 
@@ -40,24 +40,24 @@
       open: storyTypeTitle,
       backToUnits: translate("storyReader.picker.backToUnits"),
       filterEventType: translate("storyReader.picker.filterEventType"),
-      eventTypeMarathon: translate("storyReader.picker.eventTypeMarathon"),
-      eventTypeCheerfulCarnival: translate("storyReader.picker.eventTypeCheerfulCarnival"),
+      eventTypeMarathon: translate("shared.game.eventType.marathon"),
+      eventTypeCheerfulCarnival: translate("shared.game.eventType.cheerfulCarnival"),
       eventTypeWorldBloom: translate("storyReader.picker.eventTypeWorldBloom"),
-      filterCharacter: translate("storyReader.picker.filterCharacter"),
+      filterCharacter: translate("shared.game.character"),
       backToAreas: translate("storyReader.picker.backToAreas"),
       backToEvents: translate("storyReader.picker.backToEvents"),
       sortByStartAt: translate("storyReader.picker.sortByStartAt"),
       sortById: translate("storyReader.picker.sortById"),
       cardSortByReleaseAt: translate("storyReader.picker.cardSortByReleaseAt"),
-      filterUnit: translate("storyReader.picker.filterUnit"),
-      mixedUnit: translate("storyReader.picker.mixedUnit"),
+      filterUnit: translate("shared.game.unit"),
+      mixedUnit: translate("shared.game.mixedUnit"),
       filterOpen: translate("storyReader.picker.filterOpen"),
       filterApply: translate("storyReader.picker.filterApply"),
-      filterClear: translate("storyReader.picker.filterClear"),
-      filterSkill: translate("storyReader.picker.filterSkill"),
+      filterClear: translate("shared.action.clear"),
+      filterSkill: translate("shared.game.skill"),
       filterCardType: translate("storyReader.picker.filterCardType"),
-      filterAttr: translate("storyReader.picker.filterAttr"),
-      filterRarity: translate("storyReader.picker.filterRarity"),
+      filterAttr: translate("shared.game.attribute"),
+      filterRarity: translate("shared.game.rarity"),
       filterSupportUnit: translate("storyReader.picker.filterSupportUnit"),
       filter3dmvCutIn: translate("storyReader.picker.filter3dmvCutIn"),
       showUnreleased: translate("storyReader.picker.showUnreleased"),
@@ -65,7 +65,7 @@
       loadMoreHintTouch: translate("storyReader.picker.loadMoreHintTouch"),
       loadingMore: translate("storyReader.picker.loadingMore"),
       listEnd: translate("storyReader.picker.listEnd"),
-      retry: translate("storyReader.picker.retry"),
+      retry: translate("shared.action.retry"),
       modeDialogTitle: translate("storyReader.modeDialog.title"),
       textMode: translate("storyReader.modes.textOnly.title"),
       playerMode: translate("storyReader.modes.live2dPlayer.title"),

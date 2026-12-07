@@ -10,9 +10,10 @@ import {
 import { localSourceMessagesByNamespace } from "./source-messages";
 import { normalizeUiLocale, repoLocaleByUiLocale } from "#lib/i18n/region.js";
 
-// Route-aware namespaces: `common` powers the shared shell, while `home`,
-// `live2d`, `chibi`, and `story-reader` scope their route tracks.
+// Route-aware namespaces: `shared` is the cross-site catalogue, `common` powers the
+// shared shell, while `home`, `live2d`, `chibi`, and `story-reader` scope their route tracks.
 export const mediaLabI18nNamespaces = [
+  "shared",
   "common",
   "home",
   "live2d",
@@ -44,7 +45,8 @@ const i18nRuntime = createRemoteI18nRuntime({
 
 /**
  * media-lab-site dictionaries live under `<repoLocale>/media-lab-site/` because
- * every site owns a `common` namespace. In dev, English resolves from the local
+ * every site owns a `common` namespace; the cross-site catalogue lives at
+ * `<repoLocale>/shared/shared.json`. In dev, English resolves from the local
  * source files so source edits show up without waiting for a dictionary sync.
  */
 const loadRemoteMessages = (
@@ -55,7 +57,8 @@ const loadRemoteMessages = (
   if (dev && toRepoLocale(locale) === "en") {
     return Promise.resolve(localSourceMessagesByNamespace[namespace]);
   }
-  return i18nRuntime.loadMessages(locale, `media-lab-site/${namespace}`, fetcher);
+  const remoteNamespace = namespace === "shared" ? "shared/shared" : `media-lab-site/${namespace}`;
+  return i18nRuntime.loadMessages(locale, remoteNamespace, fetcher);
 };
 
 const scopedI18nLoader = createScopedI18nLoader<I18nNamespace>({
@@ -67,8 +70,9 @@ const scopedI18nLoader = createScopedI18nLoader<I18nNamespace>({
   toRemoteLocale: toRepoLocale
 });
 
+/** The bundled English of `namespaces`, always on top of the shared catalogue. */
 export const getLocalI18nMessages = (namespaces: readonly I18nNamespace[]): I18nMessages =>
-  namespaces.reduce<I18nMessages>(
+  ["shared" as const, ...namespaces].reduce<I18nMessages>(
     (messages, namespace) => ({ ...messages, ...localSourceMessagesByNamespace[namespace] }),
     {}
   );

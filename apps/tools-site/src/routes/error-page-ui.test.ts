@@ -3,6 +3,7 @@
 import { cleanup, render, screen } from "@testing-library/svelte";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import commonMessages from "@platform/i18n-source/tools-site/common.json";
+import sharedMessages from "@platform/i18n-source/shared/shared.json";
 
 const page = vi.hoisted(() => ({
   status: 500,
@@ -42,11 +43,11 @@ describe("tools-site route error page", () => {
     expect(screen.getByText(commonMessages["errorPage.notFoundDescription"])).toBeTruthy();
     expect(
       screen
-        .getByRole("link", { name: commonMessages["errorPage.homeAction"] })
+        .getByRole("link", { name: sharedMessages["shared.action.backToHome"] })
         .getAttribute("href")
     ).toBe("/");
     expect(
-      screen.queryByRole("link", { name: commonMessages["errorPage.retryAction"] })
+      screen.queryByRole("link", { name: sharedMessages["shared.action.tryAgain"] })
     ).toBeNull();
   });
 
@@ -57,7 +58,7 @@ describe("tools-site route error page", () => {
       screen.getByRole("heading", { level: 1, name: commonMessages["errorPage.notFoundTitle"] })
     ).toBeTruthy();
     expect(
-      screen.queryByRole("link", { name: commonMessages["errorPage.retryAction"] })
+      screen.queryByRole("link", { name: sharedMessages["shared.action.tryAgain"] })
     ).toBeNull();
   });
 
@@ -81,10 +82,12 @@ describe("tools-site route error page", () => {
     expect(
       screen.getByRole("heading", { level: 1, name: commonMessages["errorPage.title"] })
     ).toBeTruthy();
-    const retry = screen.getByRole("link", { name: commonMessages["errorPage.retryAction"] });
+    const retry = screen.getByRole("link", { name: sharedMessages["shared.action.tryAgain"] });
     expect(retry.getAttribute("href")).toBe("/tracker/jp?eventId=12");
     expect(retry.hasAttribute("data-sveltekit-reload")).toBe(true);
-    expect(screen.getByRole("link", { name: commonMessages["errorPage.homeAction"] })).toBeTruthy();
+    expect(
+      screen.getByRole("link", { name: sharedMessages["shared.action.backToHome"] })
+    ).toBeTruthy();
   });
 
   it("never renders the raw error message, correlation id, or stack", () => {
@@ -112,6 +115,8 @@ describe("tools-site route error page", () => {
 
     expect(screen.getByRole("heading", { level: 1, name: "ページが見つかりません" })).toBeTruthy();
     // Keys missing from the remote dictionary fall back to the bundled source.
-    expect(screen.getByRole("link", { name: commonMessages["errorPage.homeAction"] })).toBeTruthy();
+    expect(
+      screen.getByRole("link", { name: sharedMessages["shared.action.backToHome"] })
+    ).toBeTruthy();
   });
 });

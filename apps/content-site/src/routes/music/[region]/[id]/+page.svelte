@@ -39,7 +39,7 @@
   const getInitialI18nText = (key: string): string =>
     createI18nTranslator(data.uiLocale, getInitialMessages())(key);
 
-  let homeLabel = $state(getInitialI18nText("home"));
+  let homeLabel = $state(getInitialI18nText("shared.shell.home"));
   let musicListTitle = $state(getInitialI18nText("navigation.songs"));
   let idLabel = $state(getInitialI18nText("idLabel"));
   let musicTitlePrefix = $state(getInitialI18nText("pageTitle.musicPrefix"));
@@ -48,37 +48,37 @@
   let composerLabel = $state(getInitialI18nText("musicDetailComposerLabel"));
   let arrangerLabel = $state(getInitialI18nText("musicDetailArrangerLabel"));
   let lyricistLabel = $state(getInitialI18nText("musicDetailLyricistLabel"));
-  let difficultyLabel = $state(getInitialI18nText("musicDetailDifficultyLabel"));
+  let difficultyLabel = $state(getInitialI18nText("shared.game.difficulty"));
   let levelLabel = $state(getInitialI18nText("levelLabel"));
   let noteCountLabel = $state(getInitialI18nText("musicDetailNoteCountLabel"));
   let publishedAtLabel = $state(getInitialI18nText("musicDetailPublishedAtLabel"));
   let fillerSecLabel = $state(getInitialI18nText("musicDetailFillerSecLabel"));
   let vocalLabel = $state(getInitialI18nText("musicDetailVocalLabel"));
   let vocalTypeLabel = $state(getInitialI18nText("typeLabel"));
-  let vocalCharacterLabel = $state(getInitialI18nText("musicDetailVocalCharacterLabel"));
+  let vocalCharacterLabel = $state(getInitialI18nText("shared.game.character"));
   let noVocals = $state(getInitialI18nText("musicDetailNoVocals"));
   let noDifficulties = $state(getInitialI18nText("musicDetailNoDifficulties"));
   let chartPreviewLabel = $state(getInitialI18nText("musicDetailChartPreviewLabel"));
   let chartPreviewLinkLabel = $state(getInitialI18nText("musicDetailChartPreviewLinkLabel"));
-  let opensInNewWindowLabel = $state(getInitialI18nText("notification.opensInNewWindow"));
+  let opensInNewWindowLabel = $state(getInitialI18nText("shared.shell.opensInNewWindow"));
   let jacketAltSuffix = $state(getInitialI18nText("musicJacketAltSuffix"));
   let imageUnavailableLabel = $state(getInitialI18nText("imageUnavailable"));
-  let closeLabel = $state(getInitialI18nText("closeLabel"));
+  let closeLabel = $state(getInitialI18nText("shared.action.close"));
   let noMusicLabel = $state(getInitialI18nText("failedToLoadMusicData"));
   let musicPreviewShortLabel = $state(getInitialI18nText("musicPreviewShortLabel"));
   let musicPreviewLongLabel = $state(getInitialI18nText("musicPreviewLongLabel"));
   let musicPlaybackAudioLabel = $state(getInitialI18nText("musicPlaybackAudioLabel"));
   let musicPlaybackVocalLocked = $state(getInitialI18nText("musicPlaybackVocalLocked"));
   let musicPreviewNoPreviewAvailable = $state(getInitialI18nText("musicPreviewNoPreviewAvailable"));
-  let musicPreviewPlayLabel = $state(getInitialI18nText("musicPreviewPlayLabel"));
-  let musicPreviewPauseLabel = $state(getInitialI18nText("musicPreviewPauseLabel"));
+  let musicPreviewPlayLabel = $state(getInitialI18nText("shared.action.play"));
+  let musicPreviewPauseLabel = $state(getInitialI18nText("shared.action.pause"));
   let musicMvTitle = $state(getInitialI18nText("musicMvTitle"));
   let musicMvVariantLabel = $state(getInitialI18nText("musicMvVariantLabel"));
   let musicMvOriginalLabel = $state(getInitialI18nText("musicMvOriginalLabel"));
   let musicMv2dLabel = $state(getInitialI18nText("musicMv2dLabel"));
   let musicMvDuplicateLabel = $state(getInitialI18nText("musicMvDuplicateLabel"));
   let musicMvLoadingLabel = $state(getInitialI18nText("musicMvLoading"));
-  let musicMvRetryLabel = $state(getInitialI18nText("musicMvRetry"));
+  let musicMvRetryLabel = $state(getInitialI18nText("shared.action.retry"));
   let musicMvNoVideoLabel = $state(getInitialI18nText("musicMvNoVideo"));
   let musicMvUnsupportedLabel = $state(getInitialI18nText("musicMvUnsupported"));
   let musicMvAudioUnavailableLabel = $state(getInitialI18nText("musicMvAudioUnavailable"));
@@ -95,8 +95,8 @@
     writingMetadata: getInitialI18nText("audioDownloadStages.writingMetadata"),
     finalizing: getInitialI18nText("audioDownloadStages.finalizing"),
     ready: getInitialI18nText("audioDownloadStages.ready"),
-    failed: getInitialI18nText("audioDownloadStages.failed"),
-    cancelled: getInitialI18nText("audioDownloadStages.cancelled")
+    failed: getInitialI18nText("shared.status.downloadFailed"),
+    cancelled: getInitialI18nText("shared.status.downloadCancelled")
   });
 
   $effect(() => {
@@ -115,7 +115,7 @@
   });
 
   const applyTranslations = (translate: (key: string) => string): void => {
-    homeLabel = translate("home");
+    homeLabel = translate("shared.shell.home");
     musicListTitle = translate("navigation.songs");
     idLabel = translate("idLabel");
     musicTitlePrefix = translate("pageTitle.musicPrefix");
@@ -124,37 +124,37 @@
     composerLabel = translate("musicDetailComposerLabel");
     arrangerLabel = translate("musicDetailArrangerLabel");
     lyricistLabel = translate("musicDetailLyricistLabel");
-    difficultyLabel = translate("musicDetailDifficultyLabel");
+    difficultyLabel = translate("shared.game.difficulty");
     levelLabel = translate("levelLabel");
     noteCountLabel = translate("musicDetailNoteCountLabel");
     publishedAtLabel = translate("musicDetailPublishedAtLabel");
     fillerSecLabel = translate("musicDetailFillerSecLabel");
     vocalLabel = translate("musicDetailVocalLabel");
     vocalTypeLabel = translate("typeLabel");
-    vocalCharacterLabel = translate("musicDetailVocalCharacterLabel");
+    vocalCharacterLabel = translate("shared.game.character");
     noVocals = translate("musicDetailNoVocals");
     noDifficulties = translate("musicDetailNoDifficulties");
     chartPreviewLabel = translate("musicDetailChartPreviewLabel");
     chartPreviewLinkLabel = translate("musicDetailChartPreviewLinkLabel");
-    opensInNewWindowLabel = translate("notification.opensInNewWindow");
+    opensInNewWindowLabel = translate("shared.shell.opensInNewWindow");
     jacketAltSuffix = translate("musicJacketAltSuffix");
     imageUnavailableLabel = translate("imageUnavailable");
-    closeLabel = translate("closeLabel");
+    closeLabel = translate("shared.action.close");
     noMusicLabel = translate("failedToLoadMusicData");
     musicPreviewShortLabel = translate("musicPreviewShortLabel");
     musicPreviewLongLabel = translate("musicPreviewLongLabel");
     musicPlaybackAudioLabel = translate("musicPlaybackAudioLabel");
     musicPlaybackVocalLocked = translate("musicPlaybackVocalLocked");
     musicPreviewNoPreviewAvailable = translate("musicPreviewNoPreviewAvailable");
-    musicPreviewPlayLabel = translate("musicPreviewPlayLabel");
-    musicPreviewPauseLabel = translate("musicPreviewPauseLabel");
+    musicPreviewPlayLabel = translate("shared.action.play");
+    musicPreviewPauseLabel = translate("shared.action.pause");
     musicMvTitle = translate("musicMvTitle");
     musicMvVariantLabel = translate("musicMvVariantLabel");
     musicMvOriginalLabel = translate("musicMvOriginalLabel");
     musicMv2dLabel = translate("musicMv2dLabel");
     musicMvDuplicateLabel = translate("musicMvDuplicateLabel");
     musicMvLoadingLabel = translate("musicMvLoading");
-    musicMvRetryLabel = translate("musicMvRetry");
+    musicMvRetryLabel = translate("shared.action.retry");
     musicMvNoVideoLabel = translate("musicMvNoVideo");
     musicMvUnsupportedLabel = translate("musicMvUnsupported");
     musicMvAudioUnavailableLabel = translate("musicMvAudioUnavailable");
@@ -171,8 +171,8 @@
       writingMetadata: translate("audioDownloadStages.writingMetadata"),
       finalizing: translate("audioDownloadStages.finalizing"),
       ready: translate("audioDownloadStages.ready"),
-      failed: translate("audioDownloadStages.failed"),
-      cancelled: translate("audioDownloadStages.cancelled")
+      failed: translate("shared.status.downloadFailed"),
+      cancelled: translate("shared.status.downloadCancelled")
     };
   };
 

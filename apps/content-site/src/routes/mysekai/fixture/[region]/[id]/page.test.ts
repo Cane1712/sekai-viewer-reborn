@@ -19,7 +19,7 @@ afterEach(() => {
 });
 
 const messages: Record<string, string> = {
-  home: "Home",
+  "shared.shell.home": "Home",
   idLabel: "#",
   detailLoading: "Loading details...",
   imageUnavailable: "Image unavailable",
@@ -27,7 +27,7 @@ const messages: Record<string, string> = {
   "navigation.mysekaiFixtures": "Furniture",
   "mysekai.bonusRate": "Bonus rate",
   "mysekai.characterBonus": "Character bonus",
-  "mysekai.characterLabel": "Character",
+  "shared.game.character": "Character",
   "mysekai.colorVariants": "Color variants",
   "mysekai.craftCountLimit": "Craft limit",
   "mysekai.disassembleMaterials": "Disassembly returns",

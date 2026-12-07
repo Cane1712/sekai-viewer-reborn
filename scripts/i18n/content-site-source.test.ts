@@ -7,6 +7,7 @@ import {
   namespaceForFile
 } from "./content-site-source.mjs";
 import { findInvalidPluralMessages } from "./icu-plural.mjs";
+import { findMissingSharedReferences } from "./shared-source.mjs";
 
 const sourceDir = resolve(process.cwd(), "../../packages/i18n-source/content-site");
 const routeNamespaces = [
@@ -67,6 +68,29 @@ describe("content-site i18n source namespaces", () => {
     expect([...usedKeys.comic]).toContain("comic.count");
     expect([...usedKeys.honor]).toContain("honor.groupTotal");
     expect([...usedKeys["virtual-live"]]).toContain("virtualLiveSetlistItemCount");
+  });
+
+  it("collects shared catalogue keys apart from the app namespaces", async () => {
+    const { shared, ...appKeys } = await collectKeys(await listContentSiteNamespaces());
+    const sharedMessages = JSON.parse(
+      await readFile(resolve(sourceDir, "../shared/shared.json"), "utf8")
+    );
+
+    expect([...shared]).toEqual(
+      expect.arrayContaining([
+        "shared.action.close",
+        "shared.theme.auto",
+        "shared.shell.home",
+        // Held in helper maps rather than passed to a translator directly.
+        "shared.game.eventType.cheerfulCarnival",
+        "shared.game.eventType.worldLink",
+        "shared.theme.*"
+      ])
+    );
+    expect(findMissingSharedReferences(shared, sharedMessages)).toEqual([]);
+    expect(
+      Object.values(appKeys).flatMap((keys) => [...keys].filter((key) => key.startsWith("shared.")))
+    ).toEqual([]);
   });
 
   it("accepts every ICU plural in the source dictionaries", async () => {

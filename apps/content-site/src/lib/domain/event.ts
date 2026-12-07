@@ -1,9 +1,9 @@
 import type { ContentSiteTranslator } from "#lib/i18n/runtime.js";
 
 const eventTypeTextKeyMap = {
-  marathon: "eventTypeValues.marathon",
-  cheerful_carnival: "eventTypeValues.cheerfulCarnival",
-  world_bloom: "eventTypeValues.worldLink"
+  marathon: "shared.game.eventType.marathon",
+  cheerful_carnival: "shared.game.eventType.cheerfulCarnival",
+  world_bloom: "shared.game.eventType.worldLink"
 } as const;
 
 export const getEventTypeDisplay = (

@@ -14,7 +14,7 @@
   const translate = $derived(createI18nTranslator(data.uiLocale, data.i18nMessages));
   const sourceHref = $derived(getContentSiteSourceHref(data.identity.region, data.storySource));
   const sourceLabels = $derived({
-    event: translate("storyReader.source.event"),
+    event: translate("shared.action.viewEvent"),
     card: translate("storyReader.source.card"),
     character: translate("storyReader.source.character")
   });
@@ -70,7 +70,7 @@
     backLabel={backLabels[data.identity.storyType]}
     title={translate("storyReader.textOnly.title")}
     metaLabels={{
-      region: translate("storyReader.meta.region"),
+      region: translate("shared.game.region"),
       storyType: translate("storyReader.meta.storyType"),
       storyId: translate("storyReader.meta.storyId")
     }}
@@ -83,7 +83,7 @@
     switchModeHint={translate("storyReader.textOnly.switchToPlayerHint")}
     {sourceHref}
     sourceLabel={data.storySource ? sourceLabels[data.storySource.kind] : undefined}
-    externalLinkLabel={translate("notification.opensInNewWindow")}
+    externalLinkLabel={translate("shared.shell.opensInNewWindow")}
   />
 
   {#if readerReady}
@@ -101,9 +101,9 @@
     <StoryTextRows
       rows={data.rows ?? []}
       labels={{
-        voicePlay: translate("storyReader.textOnly.voice.play"),
+        voicePlay: translate("shared.action.playVoice"),
         voiceStop: translate("storyReader.textOnly.voice.stop"),
-        voiceUnavailable: translate("storyReader.textOnly.voice.unavailable"),
+        voiceUnavailable: translate("shared.status.voiceUnavailable"),
         backgroundLabel: translate("storyReader.textOnly.row.background"),
         showBackground: translate("storyReader.textOnly.row.showBackground"),
         bgmLabel: translate("storyReader.textOnly.row.bgm"),
@@ -111,11 +111,11 @@
         seStopLabel: translate("storyReader.textOnly.row.seStop"),
         fullscreenLabel: translate("storyReader.textOnly.row.fullscreen"),
         movieLabel: translate("storyReader.textOnly.row.movie"),
-        previewClose: translate("storyReader.textOnly.preview.close"),
+        previewClose: translate("shared.action.close"),
         previewDownload: translate("storyReader.textOnly.preview.download"),
         previewOpenInNewWindow: translate("storyReader.textOnly.preview.openInNewWindow"),
-        audioPlay: translate("storyReader.textOnly.audio.play"),
-        audioPause: translate("storyReader.textOnly.audio.pause"),
+        audioPlay: translate("shared.action.play"),
+        audioPause: translate("shared.action.pause"),
         audioDownload: translate("storyReader.textOnly.audio.download"),
         audioDownloadClose: translate("storyReader.textOnly.audio.downloadClose"),
         audioVolume: translate("storyReader.textOnly.audio.volume"),
@@ -135,8 +135,8 @@
           "storyReader.textOnly.audio.downloadProgress.finalizing"
         ),
         audioDownloadReady: translate("storyReader.textOnly.audio.downloadProgress.ready"),
-        audioDownloadFailed: translate("storyReader.textOnly.audio.downloadProgress.failed"),
-        audioDownloadCancelled: translate("storyReader.textOnly.audio.downloadProgress.cancelled")
+        audioDownloadFailed: translate("shared.status.downloadFailed"),
+        audioDownloadCancelled: translate("shared.status.downloadCancelled")
       }}
     />
   {:else if data.readerStatus === "region-unavailable"}

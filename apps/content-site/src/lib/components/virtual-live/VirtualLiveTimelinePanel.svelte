@@ -74,7 +74,7 @@
   const formatKey = (key: string): string =>
     key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replaceAll("_", " ");
   const formatValue = (value: JsonValue): string => {
-    if (value === null) return t("virtualLiveValueUnavailable");
+    if (value === null) return t("shared.status.notAvailable");
     if (typeof value === "boolean") {
       return value ? t("virtualLiveTimelineBooleanYes") : t("virtualLiveTimelineBooleanNo");
     }
@@ -140,7 +140,7 @@
   <div class="alert alert-error alert-soft alert-vertical text-center text-sm" role="alert">
     <p>{t("virtualLiveTimelineLoadFailed")}</p>
     <button type="button" class="btn btn-outline btn-sm min-h-11" onclick={retry}
-      >{t("listRetry")}</button
+      >{t("shared.action.retry")}</button
     >
   </div>
 {:else if document}
@@ -220,9 +220,9 @@
                   </p>
                   {#if enrichedEvent.voiceUrl}<VoicePlayButton
                       sources={[enrichedEvent.voiceUrl]}
-                      playLabel={t("virtualLiveTimelineVoicePlay")}
+                      playLabel={t("shared.action.playVoice")}
                       stopLabel={t("virtualLiveTimelineVoiceStop")}
-                      errorLabel={t("virtualLiveTimelineVoiceUnavailable")}
+                      errorLabel={t("shared.status.voiceUnavailable")}
                       class="shrink-0 scale-75 origin-right"
                     />{/if}
                 </div>

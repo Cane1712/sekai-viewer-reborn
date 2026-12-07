@@ -22,7 +22,7 @@
   });
   const t = $derived(createI18nTranslator(data.uiLocale, messages));
   const pageTitle = $derived(t("support.title"));
-  const opensInNewWindow = $derived(t("notification.opensInNewWindow", "Opens in a new window"));
+  const opensInNewWindow = $derived(t("shared.shell.opensInNewWindow", "Opens in a new window"));
   const patreonUrl = getPatreonSupportUrl(PUBLIC_PATREON_URL);
   const kofiUrl = getKofiSupportUrl(PUBLIC_KOFI_URL);
 </script>
@@ -58,7 +58,9 @@
 {/snippet}
 
 <section class="content-page-shell gap-4 pb-6" aria-labelledby="support-title">
-  <PageHeader breadcrumbs={[{ label: t("home"), href: resolve("/") }, { label: pageTitle }]} />
+  <PageHeader
+    breadcrumbs={[{ label: t("shared.shell.home"), href: resolve("/") }, { label: pageTitle }]}
+  />
 
   <div class="flex flex-col gap-2">
     <h1 id="support-title" class="text-2xl font-bold text-(--archive-text-strong)">

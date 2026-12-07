@@ -114,7 +114,7 @@ describe("tracker page UI contract", () => {
     const sidebarStart = source.indexOf("const sidebarItems: SidebarItem[]");
     const sidebarEnd = source.indexOf("]);", sidebarStart);
     const sidebar = source.slice(sidebarStart, sidebarEnd);
-    const homeIndex = sidebar.indexOf('label: translate("navigation.home")');
+    const homeIndex = sidebar.indexOf('label: translate("shared.shell.home")');
 
     expect(sidebarStart).toBeGreaterThan(-1);
     expect(sidebarEnd).toBeGreaterThan(sidebarStart);
@@ -193,10 +193,12 @@ describe("tracker page UI contract", () => {
     expect(appCssSource).not.toContain(".event-banner");
     expect(appCssSource).toContain(".tools-panel {");
     expect(appCssSource).toContain(".tools-inset {");
-    expect(trackerSource).toContain('<title>{translate("tracker.title")} | Sekai Tools</title>');
-    expect(JSON.parse(trackerMessagesSource)).toMatchObject({ "tracker.title": "Event Tracker" });
     expect(trackerSource).toContain(
-      '<h1 id="tracker-title" class="sr-only">{translate("tracker.title")}</h1>'
+      '<title>{translate("shared.shell.eventTracker")} | Sekai Tools</title>'
+    );
+    expect(JSON.parse(trackerMessagesSource)).not.toHaveProperty("tracker.title");
+    expect(trackerSource).toContain(
+      '<h1 id="tracker-title" class="sr-only">{translate("shared.shell.eventTracker")}</h1>'
     );
   });
 
@@ -209,7 +211,7 @@ describe("tracker page UI contract", () => {
     expect(source).toContain('"tracker.error.invalidData"');
     expect(source).toContain('{:else if trackerStatus !== "available"}');
     expect(source).toContain('<p role="alert">{translate(rankingErrorKey)}</p>');
-    expect(source).toContain('{translate("tracker.retry")}');
+    expect(source).toContain('{translate("shared.action.retry")}');
     expect(source).toContain("const isCurrentEventKnown = $derived(");
     expect(source).toContain("const isCurrentEvent = $derived(");
     expect(source).toContain("const isHistoricalEvent = $derived(");
@@ -233,8 +235,8 @@ describe("tracker page UI contract", () => {
     expect(source).toContain('getTrackerCountdown } from "#lib/tracker-countdown.js";');
     expect(source).toContain("const countdown = $derived(");
     expect(source).toContain("closedAt: selectedEvent?.closedAt");
-    expect(source).toContain('translate("tracker.countdownEndsIn")');
-    expect(source).toContain('translate("tracker.countdownStartsIn")');
+    expect(source).toContain('translate("shared.game.countdown.endsIn")');
+    expect(source).toContain('translate("shared.game.countdown.startsIn")');
     expect(source).toContain('class="tracker-countdown"');
     expect(source).toContain("font-variant-numeric: tabular-nums");
     expect(source).toContain(
@@ -270,8 +272,8 @@ describe("tracker page UI contract", () => {
     expect(source).toContain('class="tracker-ranking-tabs-scroll"');
     // World Link is named in the event header's type label instead of a separate kicker.
     expect(source).not.toContain("tracker-world-bloom-kicker");
-    expect(source).toContain(
-      'if (eventType === "world_bloom" || isWorldBloom) return translate("tracker.worldBloom");'
+    expect(source).toMatch(
+      /if \(eventType === "world_bloom" \|\| isWorldBloom\)\s+return translate\("shared\.game\.eventType\.worldLink"\);/
     );
     expect(source).toContain('class="tracker-ranking-tabs-shell"');
     expect(source).toContain("min-height: 3.25rem;");
@@ -438,17 +440,17 @@ describe("tracker page UI contract", () => {
       /<form\s[^>]*class="modal-box tracker-goal-dialog-box"[^>]*onsubmit=\{submitGoal\}/
     );
     expect(dialog).toMatch(
-      /<\/form>\s*<form method="dialog" class="modal-backdrop">\s*<button type="submit" aria-label=\{translate\("tracker.goalClose"\)\}><\/button>\s*<\/form>/
+      /<\/form>\s*<form method="dialog" class="modal-backdrop">\s*<button type="submit" aria-label=\{translate\("shared.action.close"\)\}><\/button>\s*<\/form>/
     );
     const closeButton = dialog?.match(
       /<button\s[^>]*onclick=\{closeGoalCalculator\}[\s\S]*?<\/button>/
     )?.[0];
     expect(closeButton).toBeDefined();
-    expect(closeButton).toContain('aria-label={translate("tracker.goalClose")}');
-    expect(closeButton).toContain('title={translate("tracker.goalClose")}');
+    expect(closeButton).toContain('aria-label={translate("shared.action.close")}');
+    expect(closeButton).toContain('title={translate("shared.action.close")}');
     expect(closeButton).toContain('<Icon icon="mdi:close" class="size-5" aria-hidden="true" />');
     expect(closeButton).toContain("size-11 min-h-11 shrink-0");
-    expect(closeButton).not.toMatch(/>\s*\{translate\("tracker.goalClose"\)\}/);
+    expect(closeButton).not.toMatch(/>\s*\{translate\("shared.action.close"\)\}/);
     expect(dialog?.match(/class="input input-sm min-h-11 w-full min-w-0"/g)).toHaveLength(4);
     expect(dialog).toContain("<select\n          bind:this={goalTargetRankControl}");
     expect(dialog).toContain('id="tracker-goal-current-score"');
@@ -518,7 +520,7 @@ describe("tracker page UI contract", () => {
     expect(dialog).not.toContain("tracker.goalRateMode");
 
     expect(source).toContain("onclick={closeGoalCalculator}");
-    expect(source).toContain('translate("tracker.goalClose")');
+    expect(source).toContain('translate("shared.action.close")');
     expect(source).toContain("oncancel={handleGoalDialogCancel}");
     expect(source).toContain("onclose={handleGoalDialogClose}");
     expect(source).toMatch(
@@ -932,9 +934,9 @@ describe("tracker page UI contract", () => {
     expect(header).toContain("href={contentSiteEventHref}");
     expect(source).toContain("getEventBannerAssetURL(selectedEvent.assetBundleName, data.region)");
     expect(source).toContain("translate(`region.${data.region}`)");
+    expect(source).toContain('translate("shared.game.eventType.marathon")');
+    expect(source).toContain('translate("shared.game.eventType.cheerfulCarnival")');
     expect(JSON.parse(trackerMessagesSource)).toMatchObject({
-      "tracker.eventType.marathon": "Marathon",
-      "tracker.eventType.cheerfulCarnival": "Cheerful Carnival",
       "tracker.gapToAbove": "Gap to rank above",
       "tracker.gapToRank": "to #{rank}"
     });

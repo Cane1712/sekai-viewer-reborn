@@ -25,8 +25,8 @@ afterEach(() => {
 });
 
 const messages: I18nMessages = {
-  home: "Home",
-  "notification.opensInNewWindow": "Opens in a new window",
+  "shared.shell.home": "Home",
+  "shared.shell.opensInNewWindow": "Opens in a new window",
   "support.title": "Support the project",
   "support.description": "Sekai Viewer is an independent Project SEKAI archive.",
   "support.donations": "Donations",

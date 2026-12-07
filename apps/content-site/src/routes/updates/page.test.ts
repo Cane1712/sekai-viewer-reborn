@@ -19,7 +19,7 @@ const sourceMessages = JSON.parse(
 ) as Record<string, string>;
 
 const messages: I18nMessages = {
-  home: "Home",
+  "shared.shell.home": "Home",
   "updates.title": "Update log",
   "updates.versionLabel": "Version",
   "updates.currentVersion": "Current version {version}",

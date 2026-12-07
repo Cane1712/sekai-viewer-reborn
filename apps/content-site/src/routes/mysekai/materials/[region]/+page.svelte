@@ -77,13 +77,13 @@
   const title = $derived(t("navigation.mysekaiMaterials"));
   const labels = $derived({
     title,
-    home: t("home"),
+    home: t("shared.shell.home"),
     search: t("mysekai.material.search"),
     searchAction: t("mysekai.searchAction"),
     loading: t("mysekai.loading"),
     empty: t("mysekai.empty"),
     error: t("mysekai.error"),
-    retry: t("mysekai.retry"),
+    retry: t("shared.action.tryAgain"),
     previous: "",
     next: ""
   });
@@ -194,7 +194,7 @@
               {#if rarity !== null}
                 <span
                   class="shrink-0 rounded-full bg-(--archive-surface-sunken) px-2 py-px text-xs font-bold whitespace-nowrap text-(--archive-text-muted) tabular-nums"
-                  >{`${t("rarityLabel")} ${formatNumber(rarity)}`}</span
+                  >{`${t("shared.game.rarity")} ${formatNumber(rarity)}`}</span
                 >
               {/if}
             </span>

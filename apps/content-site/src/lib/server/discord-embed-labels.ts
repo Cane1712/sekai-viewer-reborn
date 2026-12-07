@@ -26,9 +26,9 @@ const ATTRIBUTE_KEYS = {
 
 /** Event type API values mapped to their message keys. */
 const EVENT_TYPE_KEYS = {
-  marathon: "discordEmbedEventMarathon",
-  cheerful_carnival: "discordEmbedEventCheerfulCarnival",
-  world_bloom: "discordEmbedEventWorldLink"
+  marathon: "shared.game.eventType.marathon",
+  cheerful_carnival: "shared.game.eventType.cheerfulCarnival",
+  world_bloom: "shared.game.eventType.worldLink"
 } as const satisfies Record<string, ContentSiteServerMessageKey>;
 
 export type DiscordEmbedLabels = Record<keyof typeof SIMPLE_LABEL_KEYS, string> & {

@@ -35,7 +35,7 @@ afterEach(() => {
 });
 
 const messages: Record<string, string> = {
-  home: "Home",
+  "shared.shell.home": "Home",
   "navigation.mysekaiPhotoFrames": "Photo Frames",
   "mysekai.empty": "Nothing matches.",
   "mysekai.error": "This list could not be loaded.",
@@ -43,7 +43,7 @@ const messages: Record<string, string> = {
   "mysekai.photoFrame.count": "{count, plural, one {# photo frame} other {# photo frames}}",
   "mysekai.photoFrame.search": "Search photo frames",
   "mysekai.results": "Results",
-  "mysekai.retry": "Try again",
+  "shared.action.tryAgain": "Try again",
   "mysekai.searchAction": "Search"
 };
 

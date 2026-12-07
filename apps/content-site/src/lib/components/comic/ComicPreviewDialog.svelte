@@ -156,7 +156,7 @@
       src={getComicImageURL(comic.assetbundleName, region) ?? ""}
       alt={comic.title}
       fallbackLabel={t("imageUnavailable")}
-      closeLabel={t("closeLabel")}
+      closeLabel={t("shared.action.close")}
       downloadLabel={t("comic.previewDownload")}
       openInNewWindowLabel={t("comic.previewOpenInNewWindow")}
       formatOptions={["webp", "png"]}

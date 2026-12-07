@@ -26,7 +26,7 @@
       id: "tracker",
       href: "/tracker/jp",
       icon: "mdi:chart-line",
-      nameKey: "navigation.eventTracker",
+      nameKey: "shared.shell.eventTracker",
       descriptionKey: "home.tool.tracker.description",
       featureKeys: [
         "home.tool.tracker.feature.live",
@@ -38,7 +38,7 @@
       id: "recommender",
       href: "/music-recommender",
       icon: "mdi:playlist-music-outline",
-      nameKey: "musicRecommender.navigation",
+      nameKey: "shared.shell.musicRecommender",
       descriptionKey: "home.tool.recommender.description",
       featureKeys: [
         "home.tool.recommender.feature.solo",
@@ -128,7 +128,7 @@
     {#if supportPageUrl}
       <a class="btn btn-ghost min-h-11" href={supportPageUrl}>
         <Icon icon="mdi:hand-heart" class="size-5" aria-hidden="true" />
-        {translate("support.cta")}
+        {translate("shared.action.supportProject")}
       </a>
     {/if}
   </header>

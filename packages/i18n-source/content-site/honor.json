@@ -11,7 +11,6 @@
   "honor.loadMoreError": "More titles could not be loaded.",
   "honor.empty": "No titles found. Try another region.",
   "honor.error": "Titles could not be loaded. Please try again.",
-  "honor.retry": "Try again",
   "honor.previous": "Previous",
   "honor.next": "Next",
   "honor.categoryLabel": "Title category",

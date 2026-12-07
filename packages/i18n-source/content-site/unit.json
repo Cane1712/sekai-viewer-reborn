@@ -1,5 +1,4 @@
 {
-  "unitPageTitlePrefix": "Unit",
   "unitRosterTitle": "Members",
   "unitSupportMembersTitle": "Support members",
   "unitLoadFailed": "Unit data could not be loaded.",
@@ -11,6 +10,5 @@
   "unitSongsViewAll": "View all",
   "unitSongsViewAllLabel": "View all {unit} songs",
   "unitSongsLoadFailed": "Songs could not be loaded.",
-  "unitSongsEmpty": "No songs are available for this unit yet.",
-  "unitRetry": "Try again"
+  "unitSongsEmpty": "No songs are available for this unit yet."
 }

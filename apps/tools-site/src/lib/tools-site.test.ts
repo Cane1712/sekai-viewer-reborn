@@ -76,34 +76,37 @@ describe("tools-site i18n runtime", () => {
       loadI18nMessageBundle,
       toolsSiteI18nNamespaces
     } = await importRuntime();
-    expect(toolsSiteI18nNamespaces).toEqual(["common", "server", "tracker", "music-recommender"]);
+    expect(toolsSiteI18nNamespaces).toEqual([
+      "shared",
+      "common",
+      "server",
+      "tracker",
+      "music-recommender"
+    ]);
     const messages = getLocalI18nMessages(["common", "tracker"]);
 
     expect(messages).toMatchObject({
-      "navigation.home": "Home",
-      "navigation.eventTracker": expect.any(String),
+      "shared.shell.home": "Home",
+      "shared.shell.eventTracker": expect.any(String),
       "home.title": expect.any(String),
       "region.jp": expect.any(String),
       "region.en": expect.any(String),
       "region.tw": expect.any(String),
       "region.kr": expect.any(String),
-      "region.cn": expect.any(String),
-      "tracker.title": expect.any(String)
+      "region.cn": expect.any(String)
     });
     const translator = createI18nTranslator("en", messages);
     expect(translator("home.title")).toBe(messages["home.title"]);
-    await expect(loadI18nMessageBundle("en", ["common"], notFoundFetcher())).resolves.toMatchObject(
-      {
-        "navigation.home": "Home"
-      }
-    );
+    await expect(
+      loadI18nMessageBundle("en", ["shared", "common"], notFoundFetcher())
+    ).resolves.toMatchObject({ "shared.shell.home": "Home" });
   });
 
   it("requests the tools-site dictionary path and layers it over the English fallback", async () => {
     const { getLocalI18nMessages, loadI18nMessageBundle } = await importRuntime();
     const fetcher = vi.fn(async (input: string) => {
       if (input.includes("/ja/tools-site/common.json")) {
-        return Response.json({ "navigation.home": "ホーム" });
+        return Response.json({ "home.title": "ツール" });
       }
       return new Response("Not found", { status: 404 });
     });
@@ -119,9 +122,33 @@ describe("tools-site i18n runtime", () => {
       expect.anything()
     );
     expect(fetcher.mock.calls.some(([url]) => url.endsWith("/ja/common.json"))).toBe(false);
-    expect(messages["navigation.home"]).toBe("ホーム");
-    expect(messages["navigation.eventTracker"]).toBe(
-      getLocalI18nMessages(["common"])["navigation.eventTracker"]
+    expect(messages["home.title"]).toBe("ツール");
+    expect(messages["shell.title"]).toBe(getLocalI18nMessages(["common"])["shell.title"]);
+  });
+
+  it("requests the shared catalogue without the site prefix, locale over remote and bundled English", async () => {
+    const { getLocalI18nMessages, loadI18nMessageBundle } = await importRuntime();
+    const fetcher = vi.fn(async (input: string) => {
+      if (input.endsWith("/ja/shared/shared.json")) {
+        return Response.json({ "shared.shell.home": "ホーム" });
+      }
+      if (input.endsWith("/en/shared/shared.json")) {
+        return Response.json({ "shared.shell.home": "Start", "shared.action.close": "Done" });
+      }
+      return new Response("Not found", { status: 404 });
+    });
+
+    const messages = await loadI18nMessageBundle("ja-JP", ["shared", "common"], fetcher);
+
+    expect(fetcher).toHaveBeenCalledWith(
+      "https://i18n.example.test/ja/shared/shared.json",
+      expect.anything()
+    );
+    expect(fetcher.mock.calls.some(([url]) => url.includes("tools-site/shared"))).toBe(false);
+    expect(messages["shared.shell.home"]).toBe("ホーム");
+    expect(messages["shared.action.close"]).toBe("Done");
+    expect(messages["shared.settings.title"]).toBe(
+      getLocalI18nMessages([])["shared.settings.title"]
     );
   });
 
@@ -129,7 +156,7 @@ describe("tools-site i18n runtime", () => {
     const { getLocalI18nMessages, loadI18nMessageBundle } = await importRuntime();
     const fetcher = notFoundFetcher();
 
-    await expect(loadI18nMessageBundle("fr", ["tracker"], fetcher)).resolves.toEqual(
+    await expect(loadI18nMessageBundle("fr", ["shared", "tracker"], fetcher)).resolves.toEqual(
       getLocalI18nMessages(["tracker"])
     );
     expect(fetcher).toHaveBeenCalledWith(

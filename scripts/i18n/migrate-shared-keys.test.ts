@@ -2,7 +2,12 @@ import { access, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promise
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { deleteOldKeys, migrateSharedKeys, pickSharedValue } from "./migrate-shared-keys.mjs";
+import {
+  deleteOldKeys,
+  migrateSharedKeys,
+  pickSharedValue,
+  RELEASE_GATE
+} from "./migrate-shared-keys.mjs";
 
 const OPEN = "shared.shell.openSidebar";
 const HOUR = "shared.time.hour";
@@ -228,31 +233,53 @@ describe("deleteOldKeys", () => {
   // The viewer source after rollout step 3, when no mapped key is left in it.
   const root = () => path.join(target, "no-viewer-source");
 
-  it("refuses while the viewer source still has a mapped key", async () => {
+  it("refuses without --released, naming the release gate", async () => {
     await writeLocale("fr", {});
     await migrateSharedKeys(target);
 
-    await expect(deleteOldKeys(target)).rejects.toThrow(
+    await expect(deleteOldKeys(target, { root: root() })).rejects.toThrow(
+      `Refusing to delete old keys: ${RELEASE_GATE}`
+    );
+    expect(RELEASE_GATE).toContain("--released");
+    expect(await readJson("en/common.json")).toHaveProperty("aria.openSidebar");
+  });
+
+  it("refuses while the viewer source still has a mapped key", async () => {
+    await writeLocale("fr", {});
+    await migrateSharedKeys(target);
+    await writeJson("stale-viewer-source/tools-site/common.json", {
+      "errorPage.homeAction": "Back to home"
+    });
+
+    await expect(
+      deleteOldKeys(target, { released: true, root: path.join(target, "stale-viewer-source") })
+    ).rejects.toThrow(
       "the viewer source still has these keys:\n  - tools-site/common:errorPage.homeAction"
     );
+    // The real viewer source no longer has any mapped key.
+    await expect(deleteOldKeys(target, { dryRun: true, released: true })).resolves.toMatchObject({
+      locales: ["en", "fr"]
+    });
     expect(await readJson("en/common.json")).toHaveProperty("aria.openSidebar");
   });
 
   it("refuses until every locale has the shared file, then removes the old keys everywhere", async () => {
     await writeLocale("fr", { toolsHour: "Heure" });
 
-    await expect(deleteOldKeys(target, { root: root() })).rejects.toThrow(
+    await expect(deleteOldKeys(target, { released: true, root: root() })).rejects.toThrow(
       "shared/shared.json is missing or incomplete in:\n  - fr"
     );
     expect(await readJson("fr/tools-site/tracker.json")).toHaveProperty("tracker.timeUnit.hour");
 
     await migrateSharedKeys(target);
-    expect(await deleteOldKeys(target, { dryRun: true, root: root() })).toMatchObject({
+    expect(
+      await deleteOldKeys(target, { dryRun: true, released: true, root: root() })
+    ).toMatchObject({
       removed: 8
     });
     expect(await readJson("en/common.json")).toHaveProperty("aria.openSidebar");
 
-    expect(await deleteOldKeys(target, { root: root() })).toEqual({
+    expect(await deleteOldKeys(target, { released: true, root: root() })).toEqual({
       locales: ["en", "fr"],
       removed: 8,
       files: 6,
@@ -272,12 +299,14 @@ describe("deleteOldKeys", () => {
     await writeLocale("fr", { toolsHour: "Heure" });
     await writeJson("fr/shared/shared.json", { [HOUR]: "Hour", [OPEN]: "Open sidebar" });
 
-    await expect(deleteOldKeys(target, { root: root() })).rejects.toThrow(
+    await expect(deleteOldKeys(target, { released: true, root: root() })).rejects.toThrow(
       `use --force to drop them):\n  - fr ${HOUR}: tools-site/tracker:tracker.timeUnit.hour "Heure"`
     );
     expect(await readJson("fr/tools-site/tracker.json")).toHaveProperty("tracker.timeUnit.hour");
 
-    expect(await deleteOldKeys(target, { root: root(), force: true })).toMatchObject({ lost: 1 });
+    expect(
+      await deleteOldKeys(target, { released: true, root: root(), force: true })
+    ).toMatchObject({ lost: 1 });
     expect(await readJson("fr/tools-site/tracker.json")).toEqual({});
   });
 });

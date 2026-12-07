@@ -1,6 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 import type { FilterGuideScope } from "./filter-onboarding";
-import { readFilterGuideSeen, writeFilterGuideSeen } from "./filter-onboarding";
+import {
+  filterGuideStepTitleKey,
+  readFilterGuideSeen,
+  writeFilterGuideSeen
+} from "./filter-onboarding";
 
 const scopes: readonly FilterGuideScope[] = ["cards", "musics", "virtual-lives"];
 
@@ -94,5 +98,12 @@ describe("filter guide storage helpers", () => {
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+});
+
+describe("filterGuideStepTitleKey", () => {
+  it("uses the shared rarity label and the guide key for every other step", () => {
+    expect(filterGuideStepTitleKey("rarity")).toBe("shared.game.rarity");
+    expect(filterGuideStepTitleKey("name")).toBe("filterGuide.steps.name.title");
   });
 });

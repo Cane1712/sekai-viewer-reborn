@@ -39,7 +39,7 @@ const runLayoutLoad = (event: ReturnType<typeof request>) =>
 describe("tools-site server loaders", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mocks.loadI18nMessageBundle.mockResolvedValue({ "navigation.home": "Home" });
+    mocks.loadI18nMessageBundle.mockResolvedValue({ "shared.shell.home": "Home" });
   });
 
   it("loads every tracker-supported region and parses current events", async () => {
@@ -147,11 +147,11 @@ describe("tools-site server loaders", () => {
 
     expect(result.uiLocale).toBe("ja-JP");
     expect(result.i18nMessages).toEqual({
-      namespaces: ["common", "tracker", "music-recommender"]
+      namespaces: ["shared", "common", "tracker", "music-recommender"]
     });
     expect(mocks.loadI18nMessageBundle).toHaveBeenCalledWith(
       "ja-JP",
-      ["common", "tracker", "music-recommender"],
+      ["shared", "common", "tracker", "music-recommender"],
       expect.any(Function)
     );
     expect(result.siteVersion).toBe(packageJson.version);

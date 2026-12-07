@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { createRemoteI18nRuntime } from "@platform/i18n-runtime";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import sharedMessages from "@platform/i18n-source/shared/shared.json";
 import {
   getLocalI18nMessages,
   loadI18nMessages,
@@ -25,6 +26,83 @@ describe("loadI18nMessages", () => {
 
     expect(messages["navigation.characters"]).toBe("Characters (remote)");
     expect(fetcher).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("shared catalogue", () => {
+  // The runtime caches dictionaries per module instance, so each test loads a fresh copy.
+  const importRuntime = async () => {
+    vi.resetModules();
+    return import("./runtime");
+  };
+  const sharedFetcher = () =>
+    vi.fn((input: string) => {
+      if (input.endsWith("/ja/shared/shared.json")) {
+        return Promise.resolve(Response.json({ "shared.shell.home": "ホーム" }));
+      }
+      if (input.endsWith("/en/shared/shared.json")) {
+        return Promise.resolve(
+          Response.json({ "shared.shell.home": "Start", "shared.action.close": "Done" })
+        );
+      }
+      return Promise.resolve(new Response("Not found", { status: 404 }));
+    });
+  const requested = (fetcher: ReturnType<typeof sharedFetcher>) =>
+    fetcher.mock.calls.map(([url]) => new URL(url).pathname.replace(/^.*?\/(?=[a-z]{2}\/)/, "/"));
+
+  it("loads shared/shared.json for the locale over remote and bundled English", async () => {
+    const { loadI18nMessages } = await importRuntime();
+    const fetcher = sharedFetcher();
+
+    const messages = await loadI18nMessages("ja", "shared", fetcher as unknown as typeof fetch);
+
+    expect(requested(fetcher).sort()).toEqual(["/en/shared/shared.json", "/ja/shared/shared.json"]);
+    expect(messages["shared.shell.home"]).toBe("ホーム");
+    expect(messages["shared.action.close"]).toBe("Done");
+    expect(messages["shared.settings.title"]).toBe(sharedMessages["shared.settings.title"]);
+  });
+
+  it("joins the parallel bundle fetch without shadowing app keys", async () => {
+    const { getLocalI18nMessages, loadI18nMessageBundle } = await importRuntime();
+    const fetcher = sharedFetcher();
+
+    const messages = await loadI18nMessageBundle(
+      "ja",
+      ["shared", "common"],
+      fetcher as unknown as typeof fetch
+    );
+
+    expect(requested(fetcher).sort()).toEqual([
+      "/en/common.json",
+      "/en/shared/shared.json",
+      "/ja/common.json",
+      "/ja/shared/shared.json"
+    ]);
+    expect(messages["shared.shell.home"]).toBe("ホーム");
+    expect(messages.breadcrumbLabel).toBe(getLocalI18nMessages(["common"]).breadcrumbLabel);
+  });
+
+  it("always includes the bundled shared English in local and streaming fallbacks", async () => {
+    const { getLocalI18nMessages, resolveStreamingMessages, tCommon } = await importRuntime();
+
+    expect(getLocalI18nMessages(["event"])["shared.game.rarity"]).toBe("Rarity");
+    expect(resolveStreamingMessages(new Promise(() => {}), ["common"])["shared.action.close"]).toBe(
+      "Close"
+    );
+    expect(tCommon("en", "shared.action.close")).toBe("Close");
+  });
+
+  it("falls back to the bundled shared English in server text when the remote 404s", async () => {
+    const { getServerI18nText } = await importRuntime();
+    const fetcher = vi.fn(() => Promise.resolve(new Response("Not found", { status: 404 })));
+
+    await expect(
+      getServerI18nText("en", "shared.game.eventType.marathon", fetcher as unknown as typeof fetch)
+    ).resolves.toBe(sharedMessages["shared.game.eventType.marathon"]);
+    expect(requested(fetcher as never).sort()).toEqual([
+      "/en/server.json",
+      "/en/shared/shared.json"
+    ]);
   });
 });
 

@@ -54,11 +54,11 @@
         <div class="card-actions flex w-full flex-row justify-center gap-3 sm:w-auto">
           <a class="btn btn-primary min-h-11" href={resolve("/")}>
             <Icon icon="mdi:home-variant-outline" class="size-5" aria-hidden="true" />
-            {translate("errorPage.homeAction")}
+            {translate("shared.action.backToHome")}
           </a>
           <a class="btn btn-outline min-h-11" href={currentPath}>
             <Icon icon="mdi:reload" class="size-5" aria-hidden="true" />
-            {translate("listRetry")}
+            {translate("shared.action.retry")}
           </a>
         </div>
 

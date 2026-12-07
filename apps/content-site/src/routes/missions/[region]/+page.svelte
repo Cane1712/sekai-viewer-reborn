@@ -72,13 +72,13 @@
   const tf = $derived(createI18nFormatter(data.uiLocale, t));
   const labels = $derived({
     title: t("navigation.missions"),
-    home: t("home"),
+    home: t("shared.shell.home"),
     search: "",
     searchAction: "",
     loading: t("mission.loading"),
     empty: t("mission.empty"),
     error: t("mission.error"),
-    retry: t("mission.retry"),
+    retry: t("shared.action.tryAgain"),
     previous: "",
     next: ""
   });
@@ -392,10 +392,10 @@
     selectedId={data.query.character}
     getImageSrc={getLocalCharacterThumbnailAssetURL}
     labels={{
-      title: t("mission.characterPickerTitle"),
+      title: t("shared.game.character"),
       loading: t("mission.characterPickerLoading"),
       error: t("mission.characterPickerError"),
-      retry: t("mission.retry"),
+      retry: t("shared.action.tryAgain"),
       otherGroup: t("mission.characterPickerOtherGroup"),
       change: t("mission.characterChange")
     }}
@@ -413,12 +413,12 @@
     labels={{
       extra: t("mission.characterExtra"),
       unnamed: t("mission.unnamed"),
-      close: t("mission.close"),
+      close: t("shared.action.close"),
       goalCount: (count) => tf("mission.levelCount", { count }),
       loading: t("mission.levelsLoading"),
       error: t("mission.levelsError"),
       unavailable: t("mission.targetUnavailable"),
-      retry: t("mission.retry"),
+      retry: t("shared.action.tryAgain"),
       level: t("mission.targetLevel"),
       exp: t("mission.levelExp"),
       resourceLabel

@@ -48,11 +48,11 @@
         <div class="card-actions flex w-full flex-col justify-center gap-3 sm:w-auto sm:flex-row">
           <a class="btn btn-primary" href="/">
             <Icon icon="mdi:home-variant-outline" class="size-5" aria-hidden="true" />
-            {translate("errorPage.homeAction")}
+            {translate("shared.action.backToHome")}
           </a>
           <a class="btn btn-outline" href={currentPath}>
             <Icon icon="mdi:reload" class="size-5" aria-hidden="true" />
-            {translate("errorPage.retryAction")}
+            {translate("shared.action.tryAgain")}
           </a>
         </div>
       </div>

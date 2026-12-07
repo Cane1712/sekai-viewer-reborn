@@ -233,7 +233,7 @@
       : eventSearchStatus === "available"
         ? visibleMatchingEvents.length
           ? ""
-          : translate("tracker.unavailable")
+          : translate("shared.status.notAvailable")
         : eventSearchStatus === "idle"
           ? ""
           : translate(`tracker.metadataError.${eventSearchStatus}`)
@@ -268,9 +268,11 @@
   );
   const eventTypeLabel = $derived.by(() => {
     const eventType = selectedEvent?.eventType;
-    if (eventType === "world_bloom" || isWorldBloom) return translate("tracker.worldBloom");
-    if (eventType === "marathon") return translate("tracker.eventType.marathon");
-    if (eventType === "cheerful_carnival") return translate("tracker.eventType.cheerfulCarnival");
+    if (eventType === "world_bloom" || isWorldBloom)
+      return translate("shared.game.eventType.worldLink");
+    if (eventType === "marathon") return translate("shared.game.eventType.marathon");
+    if (eventType === "cheerful_carnival")
+      return translate("shared.game.eventType.cheerfulCarnival");
     return null;
   });
   const eventMeta = $derived(
@@ -338,8 +340,8 @@
   );
   const countdownLabel = $derived(
     countdown?.mode === "ends"
-      ? translate("tracker.countdownEndsIn")
-      : translate("tracker.countdownStartsIn")
+      ? translate("shared.game.countdown.endsIn")
+      : translate("shared.game.countdown.startsIn")
   );
   const displayRankings = $derived(snapshotRankings ?? trackerResult?.rankings ?? []);
 
@@ -560,7 +562,7 @@
 
   const formatNumber = (value: number | null): string =>
     value === null
-      ? translate("tracker.unavailable")
+      ? translate("shared.status.notAvailable")
       : new Intl.NumberFormat(data.uiLocale).format(value);
   const formatSpeed = (value: number | null): string =>
     value === null
@@ -580,10 +582,10 @@
   const formatGoalDaily = (value: number): string =>
     interpolate("tracker.goalApproxDaily", { value: formatGoalNumber(value) });
   const formatTimestamp = (value: string | number | null | undefined): string => {
-    if (value === null || value === undefined) return translate("tracker.unavailable");
+    if (value === null || value === undefined) return translate("shared.status.notAvailable");
     const date = new Date(value);
     return Number.isNaN(date.getTime())
-      ? translate("tracker.unavailable")
+      ? translate("shared.status.notAvailable")
       : new Intl.DateTimeFormat(data.uiLocale, {
           dateStyle: "medium",
           timeStyle: "short",
@@ -612,7 +614,7 @@
   const formatSnapshotOption = (value: string): string => {
     const date = new Date(value);
     return Number.isNaN(date.getTime())
-      ? translate("tracker.unavailable")
+      ? translate("shared.status.notAvailable")
       : new Intl.DateTimeFormat(data.uiLocale, {
           timeStyle: "short",
           timeZone: hasMounted ? undefined : "UTC"
@@ -642,7 +644,8 @@
   const selectedTimePointLocalDateGroups = $derived.by<SnapshotLocalDateGroup[]>(() => {
     const groups: SnapshotLocalDateGroup[] = [];
     for (const point of selectedTimePointGroup?.points ?? []) {
-      const label = formatSnapshotGroupLabel(point.timestamp) ?? translate("tracker.unavailable");
+      const label =
+        formatSnapshotGroupLabel(point.timestamp) ?? translate("shared.status.notAvailable");
       const group = groups.at(-1);
       if (group?.label === label) group.points.push(point);
       else groups.push({ label, points: [point] });
@@ -1465,7 +1468,7 @@
   });
 </script>
 
-<svelte:head><title>{translate("tracker.title")} | Sekai Tools</title></svelte:head>
+<svelte:head><title>{translate("shared.shell.eventTracker")} | Sekai Tools</title></svelte:head>
 
 {#snippet rewardHonorMedia(reward: SharedEventRewardRangeResponse | null)}
   {@const honor = getRewardHonorMedia(reward)}
@@ -1516,7 +1519,7 @@
 {/snippet}
 
 <main class="tracker-canvas" aria-labelledby="tracker-title">
-  <h1 id="tracker-title" class="sr-only">{translate("tracker.title")}</h1>
+  <h1 id="tracker-title" class="sr-only">{translate("shared.shell.eventTracker")}</h1>
 
   <header class="tracker-event-header tools-panel rounded-box" aria-live="polite">
     {#if isMetadataLoading}
@@ -1536,7 +1539,7 @@
         >
         <h2 class="tracker-event-name">
           {selectedEvent?.name ??
-            (eventKey === null ? translate("tracker.unavailable") : `#${eventKey}`)}
+            (eventKey === null ? translate("shared.status.notAvailable") : `#${eventKey}`)}
         </h2>
         <p class="tracker-event-meta">{eventMeta}</p>
         {#if isHistoricalEvent || contentSiteEventHref}
@@ -1553,8 +1556,8 @@
                 href={contentSiteEventHref}
                 target="_blank"
                 rel="noopener noreferrer"
-                aria-label={`${translate("tracker.viewEvent")} (${translate("notification.opensInNewWindow")})`}
-                >{translate("tracker.viewEvent")}<Icon
+                aria-label={`${translate("shared.action.viewEvent")} (${translate("shared.shell.opensInNewWindow")})`}
+                >{translate("shared.action.viewEvent")}<Icon
                   icon="mdi:open-in-new"
                   aria-hidden="true"
                 /></a
@@ -1567,21 +1570,21 @@
           <span class="tracker-countdown-label">{countdownLabel}</span>
           <span class="tracker-countdown-values" aria-live="off">
             {#if countdown.values.days > 0}<span
-                >{countdown.values.days}<small>{translate("tracker.timeUnit.day")}</small></span
+                >{countdown.values.days}<small>{translate("shared.time.day")}</small></span
               >{/if}
             <span
               >{String(countdown.values.hours).padStart(2, "0")}<small
-                >{translate("tracker.timeUnit.hour")}</small
+                >{translate("shared.time.hour")}</small
               ></span
             >
             <span
               >{String(countdown.values.minutes).padStart(2, "0")}<small
-                >{translate("tracker.timeUnit.minute")}</small
+                >{translate("shared.time.minute")}</small
               ></span
             >
             <span
               >{String(countdown.values.seconds).padStart(2, "0")}<small
-                >{translate("tracker.timeUnit.second")}</small
+                >{translate("shared.time.second")}</small
               ></span
             >
           </span>
@@ -1964,9 +1967,9 @@
             <div class="tracker-chapter-countdown" aria-live="polite">
               <span class="tracker-countdown-label">
                 {chapterCountdown?.mode === "starts"
-                  ? translate("tracker.countdownStartsIn")
+                  ? translate("shared.game.countdown.startsIn")
                   : chapterCountdown?.mode === "ends"
-                    ? translate("tracker.countdownEndsIn")
+                    ? translate("shared.game.countdown.endsIn")
                     : parseTrackerTimestamp(
                           selectedChapter.chapter.aggregateAt ??
                             selectedChapter.chapter.chapterEndAt
@@ -1981,23 +1984,22 @@
               {#if chapterCountdown}
                 <span class="tracker-countdown-values" aria-live="off">
                   {#if chapterCountdown.values.days > 0}<span
-                      >{chapterCountdown.values.days}<small
-                        >{translate("tracker.timeUnit.day")}</small
+                      >{chapterCountdown.values.days}<small>{translate("shared.time.day")}</small
                       ></span
                     >{/if}
                   <span
                     >{String(chapterCountdown.values.hours).padStart(2, "0")}<small
-                      >{translate("tracker.timeUnit.hour")}</small
+                      >{translate("shared.time.hour")}</small
                     ></span
                   >
                   <span
                     >{String(chapterCountdown.values.minutes).padStart(2, "0")}<small
-                      >{translate("tracker.timeUnit.minute")}</small
+                      >{translate("shared.time.minute")}</small
                     ></span
                   >
                   <span
                     >{String(chapterCountdown.values.seconds).padStart(2, "0")}<small
-                      >{translate("tracker.timeUnit.second")}</small
+                      >{translate("shared.time.second")}</small
                     ></span
                   >
                 </span>
@@ -2043,7 +2045,7 @@
               disabled={isRefreshing}
             >
               <Icon icon="mdi:refresh" class="size-4 shrink-0" aria-hidden="true" />
-              {translate("tracker.retry")}
+              {translate("shared.action.retry")}
             </button>
           </div>
         {:else}
@@ -2101,7 +2103,7 @@
                             class="tracker-player-name"
                             >{row.ranking?.userName ??
                               row.ranking?.userId ??
-                              translate("tracker.unavailable")}</strong
+                              translate("shared.status.notAvailable")}</strong
                           >
                         </div>
                         <div class="tracker-inline-reward">
@@ -2129,7 +2131,7 @@
                           >
                         {:else}
                           <span aria-hidden="true">—</span><span class="sr-only"
-                            >{translate("tracker.unavailable")}</span
+                            >{translate("shared.status.notAvailable")}</span
                           >
                         {/if}
                       </td>
@@ -2180,8 +2182,8 @@
         class="btn btn-square btn-sm btn-ghost size-11 min-h-11 shrink-0"
         type="button"
         onclick={closeGoalCalculator}
-        aria-label={translate("tracker.goalClose")}
-        title={translate("tracker.goalClose")}
+        aria-label={translate("shared.action.close")}
+        title={translate("shared.action.close")}
       >
         <Icon icon="mdi:close" class="size-5" aria-hidden="true" />
       </button>
@@ -2253,7 +2255,7 @@
           type="text"
           readonly
           value={goalDeadlineAt === null
-            ? translate("tracker.unavailable")
+            ? translate("shared.status.notAvailable")
             : formatTimestamp(goalDeadlineAt)}
         />
       </label>
@@ -2323,7 +2325,7 @@
     </div>
   </form>
   <form method="dialog" class="modal-backdrop">
-    <button type="submit" aria-label={translate("tracker.goalClose")}></button>
+    <button type="submit" aria-label={translate("shared.action.close")}></button>
   </form>
 </dialog>
 
@@ -2362,7 +2364,7 @@
           >{activeGraphPoint?.userName ??
             selectedRow.ranking?.userName ??
             selectedRow.ranking?.userId ??
-            translate("tracker.unavailable")}</strong
+            translate("shared.status.notAvailable")}</strong
         >
         <span>#{formatNumber(selectedRow.ladderRank)}</span>
         <span
@@ -2448,7 +2450,7 @@
                 >{activeGraphPoint?.userName ??
                   selectedRow.ranking?.userName ??
                   selectedRow.ranking?.userId ??
-                  translate("tracker.unavailable")}</span
+                  translate("shared.status.notAvailable")}</span
               >
               {#if (selectedRow.ranking?.profileHonors?.length ?? 0) > 0}
                 <span
@@ -2464,7 +2466,7 @@
                       onclick={() => loadProfileHonors()}
                     >
                       <Icon icon="mdi:refresh" class="size-4 shrink-0" aria-hidden="true" />
-                      {translate("tracker.retry")}
+                      {translate("shared.action.retry")}
                     </button>
                   {:else if profileHonorStatus === "available"}
                     {#each profileHonorDegrees as title (title.seq)}
@@ -2573,7 +2575,7 @@
               onclick={() => openGraph()}
             >
               <Icon icon="mdi:refresh" class="size-4 shrink-0" aria-hidden="true" />
-              {translate("tracker.retry")}
+              {translate("shared.action.retry")}
             </button>
           </div>
         {:else if graphStatus === "empty"}

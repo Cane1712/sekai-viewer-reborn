@@ -550,6 +550,11 @@ export interface ScopedI18nLoaderOptions<Namespace extends string> {
   localSourceMessagesByNamespace: Record<Namespace, I18nMessages>;
   legacyCommonCompatNamespaces?: ReadonlySet<Namespace>;
   commonNamespace: Namespace;
+  /**
+   * Namespaces whose bundled English `mergeCommonMessages` always merges beneath the given
+   * messages, in order. Defaults to `[commonNamespace]`.
+   */
+  alwaysMergedNamespaces?: readonly Namespace[];
   loadRemoteMessages: (
     localeValue: string,
     namespace: Namespace,
@@ -651,10 +656,16 @@ export const createScopedI18nLoader = <Namespace extends string>(
     );
   };
 
-  const mergeCommonMessages = (messages: I18nMessages): I18nMessages => ({
-    ...options.localSourceMessagesByNamespace[options.commonNamespace],
-    ...messages
-  });
+  const alwaysMergedNamespaces = options.alwaysMergedNamespaces ?? [options.commonNamespace];
+
+  const mergeCommonMessages = (messages: I18nMessages): I18nMessages =>
+    Object.assign(
+      {},
+      ...alwaysMergedNamespaces.map(
+        (namespace) => options.localSourceMessagesByNamespace[namespace]
+      ),
+      messages
+    );
 
   return {
     loadMessageBundle,
