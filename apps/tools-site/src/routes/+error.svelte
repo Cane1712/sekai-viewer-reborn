@@ -1,10 +1,12 @@
 <script lang="ts">
-  import Icon from "@iconify/svelte";
+  import { PUBLIC_SUPPORT_PAGE_URL } from "$app/env/public";
   import { page } from "$app/state";
   import type { I18nMessages } from "@platform/i18n-runtime";
+  import { RouteErrorPanel } from "@platform/ui-shell";
   import { createI18nTranslator, getLocalI18nMessages } from "#lib/i18n/runtime.js";
 
   const fallbackMessages = getLocalI18nMessages(["common"]);
+  const supportPageUrl = PUBLIC_SUPPORT_PAGE_URL?.trim() || undefined;
   const isMessages = (value: unknown): value is I18nMessages =>
     value !== null && typeof value === "object" && !Array.isArray(value);
   // A page-level error keeps the root layout data, so reuse its locale and
@@ -27,58 +29,30 @@
   const description = $derived(
     isUnexpected ? translate("errorPage.description") : translate("errorPage.notFoundDescription")
   );
-  const icon = $derived(isUnexpected ? "mdi:alert-circle-outline" : "mdi:map-search-outline");
-  const currentPath = $derived(`${page.url.pathname}${page.url.search}`);
+  const kicker = $derived(isUnexpected ? translate("errorPage.errorKicker") : String(status));
+  const currentUrl = $derived(`${page.url.pathname}${page.url.search}`);
 </script>
 
 <svelte:head>
   <title>{status} | {translate("errorPage.kicker")}</title>
 </svelte:head>
 
-<section class="hero min-h-[calc(100svh-16rem)] px-3 py-8 sm:px-6 lg:py-12">
-  <div class="hero-content w-full max-w-2xl p-0">
-    <article
-      class="card w-full border border-(--archive-border-subtle) bg-(--archive-surface-default) text-center"
-      aria-labelledby="tools-route-error-title"
-    >
-      <div class="card-body items-center gap-6 p-6 sm:p-10">
-        <div
-          class="grid size-20 place-items-center rounded-full border border-primary/20 bg-primary/10 text-primary"
-        >
-          <Icon {icon} class="size-10" aria-hidden="true" />
-        </div>
-
-        <div class="max-w-xl">
-          <p class="mb-3 text-sm font-semibold text-primary">{translate("errorPage.kicker")}</p>
-          <h1
-            id="tools-route-error-title"
-            class="text-3xl/tight font-bold tracking-normal text-(--archive-text-strong)"
-          >
-            {title}
-          </h1>
-          <p class="mt-4 text-base/7 text-(--archive-text-muted)">{description}</p>
-          {#if isUnexpected}
-            <p class="mt-2 text-sm/6 text-(--archive-text-muted)">
-              {translate("errorPage.nextStep")}
-            </p>
-          {/if}
-        </div>
-
-        <div
-          class="card-actions flex w-full flex-col items-center justify-center gap-3 sm:w-auto sm:flex-row"
-        >
-          <a class="btn btn-primary min-h-11" href="/">
-            <Icon icon="mdi:home-variant-outline" class="size-5" aria-hidden="true" />
-            {translate("shared.action.backToHome")}
-          </a>
-          {#if isUnexpected}
-            <a class="btn btn-outline min-h-11" href={currentPath} data-sveltekit-reload>
-              <Icon icon="mdi:refresh" class="size-5" aria-hidden="true" />
-              {translate("shared.action.tryAgain")}
-            </a>
-          {/if}
-        </div>
-      </div>
-    </article>
-  </div>
-</section>
+<RouteErrorPanel
+  class="min-h-[calc(100svh-16rem)] items-center"
+  titleId="tools-route-error-title"
+  notFound={!isUnexpected}
+  siteLabel={translate("errorPage.kicker")}
+  {kicker}
+  {title}
+  {description}
+  nextStep={isUnexpected ? translate("errorPage.nextStep") : undefined}
+  home={{ href: "/", label: translate("shared.action.backToHome") }}
+  retry={isUnexpected
+    ? { href: currentUrl, label: translate("shared.action.retry"), reload: true }
+    : undefined}
+  hint={isUnexpected ? translate("errorPage.tryLater") : undefined}
+  support={supportPageUrl
+    ? { href: supportPageUrl, label: translate("shared.shell.support") }
+    : undefined}
+  path={page.url.pathname}
+/>

@@ -49,6 +49,12 @@ export type {
   RankMatchHonorDegree
 } from "./honor-degree.types";
 export { default as GlobalNotificationBanner } from "./global-notification-banner.svelte";
+export { default as RouteErrorPanel } from "./route-error-panel.svelte";
+export type {
+  RouteErrorPanelLink,
+  RouteErrorPanelProps,
+  RouteErrorPanelRetry
+} from "./route-error-panel.types";
 export {
   getUnitIconBorderColor,
   normalizeUnitIconSlug,

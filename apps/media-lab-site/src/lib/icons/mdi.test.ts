@@ -10,7 +10,7 @@ const registeredIconNames = addIcon.mock.calls.map(([name]) => name);
 
 describe("media-lab-site mdi icon registration", () => {
   it("registers all shell icons synchronously", () => {
-    expect(registeredIconNames).toHaveLength(56);
+    expect(registeredIconNames).toHaveLength(54);
     expect(registeredIconNames).toEqual([
       "mdi:menu",
       "mdi:close",
@@ -29,8 +29,6 @@ describe("media-lab-site mdi icon registration", () => {
       "mdi:arrow-right",
       "mdi:arrow-left",
       "mdi:progress-wrench",
-      "mdi:map-search-outline",
-      "mdi:refresh-circle",
       "mdi:reload",
       "mdi:pause",
       "mdi:restart",

@@ -46,9 +46,7 @@ describe("tools-site route error page", () => {
         .getByRole("link", { name: sharedMessages["shared.action.backToHome"] })
         .getAttribute("href")
     ).toBe("/");
-    expect(
-      screen.queryByRole("link", { name: sharedMessages["shared.action.tryAgain"] })
-    ).toBeNull();
+    expect(screen.queryByRole("link", { name: sharedMessages["shared.action.retry"] })).toBeNull();
   });
 
   it("treats other 4xx errors like a missing page, without a retry", () => {
@@ -57,9 +55,7 @@ describe("tools-site route error page", () => {
     expect(
       screen.getByRole("heading", { level: 1, name: commonMessages["errorPage.notFoundTitle"] })
     ).toBeTruthy();
-    expect(
-      screen.queryByRole("link", { name: sharedMessages["shared.action.tryAgain"] })
-    ).toBeNull();
+    expect(screen.queryByRole("link", { name: sharedMessages["shared.action.retry"] })).toBeNull();
   });
 
   it("titles the document with the status and the localized site name", () => {
@@ -82,12 +78,25 @@ describe("tools-site route error page", () => {
     expect(
       screen.getByRole("heading", { level: 1, name: commonMessages["errorPage.title"] })
     ).toBeTruthy();
-    const retry = screen.getByRole("link", { name: sharedMessages["shared.action.tryAgain"] });
+    const retry = screen.getByRole("link", { name: sharedMessages["shared.action.retry"] });
     expect(retry.getAttribute("href")).toBe("/tracker/jp?eventId=12");
     expect(retry.hasAttribute("data-sveltekit-reload")).toBe(true);
     expect(
       screen.getByRole("link", { name: sharedMessages["shared.action.backToHome"] })
     ).toBeTruthy();
+    expect(screen.getByText(commonMessages["errorPage.errorKicker"])).toBeTruthy();
+    expect(screen.getByText(commonMessages["errorPage.tryLater"])).toBeTruthy();
+    expect(screen.getByText("/tracker/jp")).toBeTruthy();
+    expect(document.body.textContent).not.toContain("eventId=12");
+  });
+
+  it("shows the site name and status code as the kicker for a 404, without the hint", () => {
+    showError(404, "/tracker/xx", { message: "Not Found" });
+
+    expect(screen.getByText(commonMessages["errorPage.kicker"])).toBeTruthy();
+    expect(screen.getByText("404")).toBeTruthy();
+    expect(screen.queryByText(commonMessages["errorPage.tryLater"])).toBeNull();
+    expect(screen.getByText("/tracker/xx")).toBeTruthy();
   });
 
   it("never renders the raw error message, correlation id, or stack", () => {
