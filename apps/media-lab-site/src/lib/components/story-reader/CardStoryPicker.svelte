@@ -1,8 +1,9 @@
 <script lang="ts">
   import Icon from "@iconify/svelte";
   import { SvelteURLSearchParams } from "svelte/reactivity";
-  import { CardThumbnail, UnitIconBadge } from "@platform/ui-shell";
+  import { CARD_LIST_GRID_CLASS, CardListTile, UnitIconBadge } from "@platform/ui-shell";
   import { useRegionSelection } from "#lib/region-selection.svelte.js";
+  import { localCharacterAvatarUrl } from "#lib/story/character-avatar.js";
   import PickerLoadMore from "./PickerLoadMore.svelte";
   import PickerSearch from "./PickerSearch.svelte";
   import PickerSegments from "./PickerSegments.svelte";
@@ -27,16 +28,20 @@
    * Card story picker: a paginated card list with the content-site card
    * filter dialog (sort, multi-select units / characters / skills / types /
    * attributes / rarities / support units, 3DMV cut-in, spoiler) applied
-   * server-side; wheel or swipe loads the next page. A card opens a dialog
-   * that lists its episodes in full.
+   * server-side; wheel or swipe loads the next page. Cards use the site's
+   * card list tile and grid. A card opens a dialog that lists its episodes
+   * in full; a modified click follows the link to its first episode.
    */
   let {
     labels,
     query = $bindable(""),
+    storyHref,
     requestStory
   }: {
     labels: StoryPickerLabels;
     query?: string;
+    /** Text-reader URL of a story, for the tile links. */
+    storyHref: (storyId: string) => string;
     requestStory: (storyId: string) => void;
   } = $props();
 
@@ -223,6 +228,27 @@
   const supportUnitLabel = (value: string): string =>
     formatCardOptionLabel(value === "none" ? "piapro" : value);
 
+  const unitLabel = (unit: string): string =>
+    cardUnitOptions.find((option) => option.value === unit)?.label ?? formatCardOptionLabel(unit);
+
+  /**
+   * Link name in the site's card list format: title and ID, then the rarity,
+   * attribute, and units that the tile only shows as icons.
+   */
+  const cardLinkLabel = (card: StoryCardEntry): string =>
+    [
+      `${card.cardName} #${card.cardId}`,
+      card.rarityType ? cardRarityLabel(card.rarityType) : null,
+      card.attr ? formatCardOptionLabel(card.attr) : null,
+      card.unit ? unitLabel(card.unit) : null,
+      card.supportUnit ? unitLabel(card.supportUnit) : null
+    ]
+      .filter(Boolean)
+      .join(", ");
+
+  // A card without episodes has nothing to open (the server already drops them).
+  const listedCards = $derived(cards.filter((card) => card.episodes.length > 0));
+
   type DraftListKey =
     "units" | "characters" | "skills" | "types" | "attrs" | "rarities" | "supportUnits";
 
@@ -249,7 +275,12 @@
   let episodeDialog = $state<HTMLDialogElement | null>(null);
   let episodePickerCard = $state<StoryCardEntry | null>(null);
 
-  const openCardEpisodes = (card: StoryCardEntry): void => {
+  const openCardEpisodes = (event: MouseEvent, card: StoryCardEntry): void => {
+    // Modified or middle clicks keep the browser's own link behavior.
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+      return;
+    }
+    event.preventDefault();
     episodePickerCard = card;
     episodeDialog?.showModal();
   };
@@ -312,39 +343,31 @@
 
 {#if cards.length > 0}
   <div class="relative" aria-busy={loading}>
-    <ul class="grid grid-cols-3 gap-3.5 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6" role="list">
-      {#each cards as card (card.cardId)}
+    <!-- Same tile and grid as the site's card list. -->
+    <ul class={CARD_LIST_GRID_CLASS} role="list">
+      {#each listedCards as card (card.cardId)}
         <li class="min-w-0">
-          <button
-            type="button"
-            class={`group flex w-full flex-col gap-2 rounded-lg text-start ${focusRing}`}
-            onclick={() => openCardEpisodes(card)}
-          >
-            <!-- The picker pages 12 tiles at a time, so eager loading is
-                 cheap and keeps thumbnails independent of visibility
-                 observers. -->
-            <CardThumbnail
-              src={card.thumbnailUrl}
-              alt={card.cardName}
-              trained={card.trained ?? false}
-              attr={card.attr ?? null}
-              rarityType={card.rarityType ?? null}
-              rarityCount={card.rarityCount ?? 0}
-              loadMode="immediate"
-              maxSize={null}
-              containerClass="relative aspect-square w-full overflow-hidden rounded-lg bg-(--archive-surface-sunken)"
-              imageClass="size-full object-cover"
-            />
-            <span class="min-w-0">
-              <span
-                class="line-clamp-2 text-sm font-semibold text-(--archive-text-strong) group-hover:text-primary"
-                title={card.cardName}>{card.cardName}</span
-              >
-              <span class="block truncate text-xs text-(--archive-text-muted)">
-                {card.characterName ?? `#${card.cardId}`}
-              </span>
-            </span>
-          </button>
+          <CardListTile
+            href={storyHref(card.episodes[0].storyId)}
+            ariaLabel={cardLinkLabel(card)}
+            linkAttributes={{ "aria-haspopup": "dialog" }}
+            onclick={(event) => openCardEpisodes(event, card)}
+            title={card.cardName}
+            imageAlt={card.cardName}
+            rarityType={card.rarityType ?? null}
+            attr={card.attr ?? null}
+            initialSpecialTrainingStatus={card.initialSpecialTrainingStatus ?? null}
+            normalArt={card.normalArt}
+            trainedArt={card.trainedArt}
+            characterId={card.characterId ?? null}
+            characterName={card.characterName ?? ""}
+            characterAvatarSrc={card.characterId === undefined
+              ? null
+              : localCharacterAvatarUrl(card.characterId)}
+            unit={card.unit ?? null}
+            supportUnit={card.supportUnit ?? null}
+            idText={`#${card.cardId}`}
+          />
         </li>
       {/each}
     </ul>

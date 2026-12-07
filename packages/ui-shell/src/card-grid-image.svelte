@@ -4,7 +4,7 @@
     ImageRetryController,
     STATIC_ASSET_RETRY_POLICY,
     type ImageRetryPolicy
-  } from "@platform/ui-shell/image-retry";
+  } from "./image-retry";
 
   let {
     src,

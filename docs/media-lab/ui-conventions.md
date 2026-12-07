@@ -64,6 +64,21 @@ bg-(--archive-surface-default)`, an inset row is
   row, and list; catalog errors keep the alert with "Try again" and "Back to
   home".
 
+## Card story picker (`/story-reader/card`)
+
+- Cards use ui-shell `CardListTile`, the same tile as the site's card list
+  grid (16:9 framed art with the normal/trained split on hover, title, then
+  the character avatar, name, unit badges, and `#id`), in the same grid: two
+  columns below `lg`, three from `lg`, and four from `xl`, with `gap-3` and
+  `gap-4` from `sm`. The art loads from the JP bucket with the region bucket
+  as fallback, as on the site.
+- A tile is a link to its first episode in the text reader; a plain click
+  opens the episode dialog instead, and modified or middle clicks follow the
+  link.
+- The toolbar, filters, paging, and loading, empty, and error states are
+  unchanged; the grid has no sunken results field (content-site's
+  `archive-results-field` is site CSS).
+
 ## Not yet redesigned
 
 Chibi studio, the model viewers, and the story reader and pickers keep their

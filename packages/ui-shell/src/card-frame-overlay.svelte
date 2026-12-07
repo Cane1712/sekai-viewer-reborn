@@ -1,18 +1,24 @@
 <script lang="ts">
-  import { asset } from "$app/paths";
-  import { getDynamicStaticAssetURL } from "#lib/assets/static.js";
-  import { getCardAttrIconPath } from "#lib/components/card/card-presentation.js";
+  import { getCardAttrIconUrl } from "./card-attr-icons";
+  import rarityBirthdayUrl from "./assets/card-icons/rarity_birthday.png";
+  import rarityStarAfterTrainingUrl from "./assets/card-icons/rarity_star_afterTraining.png";
+  import rarityStarNormalUrl from "./assets/card-icons/rarity_star_normal.png";
+  import frame1Url from "./assets/card-frames/cardFrame_L_1.png";
+  import frame2Url from "./assets/card-frames/cardFrame_L_2.png";
+  import frame3Url from "./assets/card-frames/cardFrame_L_3.png";
+  import frame4Url from "./assets/card-frames/cardFrame_L_4.png";
+  import frameBirthdayUrl from "./assets/card-frames/cardFrame_L_bd.png";
   import {
     resolveCardRarityCount,
     resolveCardTrained,
     type CardTrainingMetadata
-  } from "@platform/ui-shell/card-thumbnail";
+  } from "./card-thumbnail-data";
 
   /**
    * In-game large card frame plus the attribute icon and rarity stars, laid over an
    * about 16:9 card art stage (the frame PNGs are 940×530). The parent positions it with
    * `relative isolate` and renders the art underneath. Decorative: the parent must also
-   * name the rarity and attribute in text (see `getCardFrameLabel`). Positions are fixed
+   * name the rarity and attribute in text. Positions are fixed
    * like the in-game art and do not mirror in RTL.
    */
   let {
@@ -33,28 +39,28 @@
 
   const isBirthday = $derived(card.rarityType === "rarity_birthday");
   const rarityCount = $derived(resolveCardRarityCount(card.rarityType));
+  const frameUrlByLevel: Record<string, string> = {
+    "1": frame1Url,
+    "2": frame2Url,
+    "3": frame3Url,
+    "4": frame4Url,
+    bd: frameBirthdayUrl
+  };
   const frameUrl = $derived(
-    rarityCount > 0
-      ? getDynamicStaticAssetURL(`card_frame/cardFrame_L_${isBirthday ? "bd" : rarityCount}.png`)
-      : null
+    rarityCount > 0 ? frameUrlByLevel[isBirthday ? "bd" : String(rarityCount)] : null
   );
-  const attrIconPath = $derived(getCardAttrIconPath(card.attr));
-  const attrIconUrl = $derived(attrIconPath ? getDynamicStaticAssetURL(attrIconPath) : null);
+  const attrIconUrl = $derived(getCardAttrIconUrl(card.attr));
 
   const getRarityIconUrl = (trained: boolean): string | null => {
     if (isBirthday) {
-      return asset("card_rarity/rarity_birthday.png");
+      return rarityBirthdayUrl;
     }
 
     if (rarityCount <= 0) {
       return null;
     }
 
-    return asset(
-      resolveCardTrained(card, trained)
-        ? "card_rarity/rarity_star_afterTraining.png"
-        : "card_rarity/rarity_star_normal.png"
-    );
+    return resolveCardTrained(card, trained) ? rarityStarAfterTrainingUrl : rarityStarNormalUrl;
   };
   const normalRarityIconUrl = $derived(getRarityIconUrl(trained && !split));
   const trainedRarityIconUrl = $derived(getRarityIconUrl(true));

@@ -4,9 +4,8 @@
   import CardDetailGalleryDialog from "#lib/components/card/CardDetailGalleryDialog.svelte";
   import AssetImage from "#lib/components/shared/AssetImage.svelte";
   import type { SupportedRegion } from "#lib/domain/regions.js";
-  import { ImagePreviewDialog } from "@platform/ui-shell";
+  import { CardFrameOverlay, ImagePreviewDialog } from "@platform/ui-shell";
   import Icon from "@iconify/svelte";
-  import CardFrameOverlay from "#lib/components/card/CardFrameOverlay.svelte";
   import { getTablistTargetIndex } from "#lib/a11y/tablist.js";
 
   export type CardAssetTab = "normal" | "trained";

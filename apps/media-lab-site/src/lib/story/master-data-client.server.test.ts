@@ -183,10 +183,11 @@ describe("story master-data client", () => {
           id: 1,
           prefix: "クールだけど友達想い",
           assetbundleName: "res001_no001",
-          character: { id: 1, firstName: "星乃", givenName: "一歌" },
+          character: { id: 1, firstName: "星乃", givenName: "一歌", unit: "light_sound" },
           attr: "cool",
           cardRarity: { cardRarityType: "rarity_3", maxLevel: 40 },
-          initialSpecialTrainingStatus: "not_doing"
+          initialSpecialTrainingStatus: "not_doing",
+          supportUnit: "none"
         },
         { id: 2, prefix: null, character: null }
       ])
@@ -204,7 +205,9 @@ describe("story master-data client", () => {
         characterName: "星乃 一歌",
         attr: "cool",
         rarityType: "rarity_3",
-        initialSpecialTrainingStatus: "not_doing"
+        initialSpecialTrainingStatus: "not_doing",
+        unit: "light_sound",
+        supportUnit: "none"
       },
       {
         id: 2,
@@ -214,7 +217,9 @@ describe("story master-data client", () => {
         characterName: undefined,
         attr: undefined,
         rarityType: undefined,
-        initialSpecialTrainingStatus: undefined
+        initialSpecialTrainingStatus: undefined,
+        unit: undefined,
+        supportUnit: undefined
       }
     ]);
   });

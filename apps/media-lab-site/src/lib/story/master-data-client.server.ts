@@ -214,7 +214,7 @@ const collectionParsers: Record<StoryCollectionName, (raw: unknown[]) => unknown
     asArray(raw).map((row) => {
       const r = row as Record<string, unknown>;
       // The list endpoint inlines the card's game character as a flat
-      // object (`character.id` / `firstName` / `givenName`) and expands
+      // object (`character.id` / `firstName` / `givenName` / `unit`) and expands
       // `cardRarityType` into a nested `cardRarity` record.
       const character = (r.character ?? null) as Record<string, unknown> | null;
       const cardRarity = (r.cardRarity ?? null) as Record<string, unknown> | null;
@@ -231,7 +231,9 @@ const collectionParsers: Record<StoryCollectionName, (raw: unknown[]) => unknown
           : undefined,
         attr: asOptionalString(r.attr),
         rarityType: asOptionalString(cardRarity?.cardRarityType),
-        initialSpecialTrainingStatus: asOptionalString(r.initialSpecialTrainingStatus)
+        initialSpecialTrainingStatus: asOptionalString(r.initialSpecialTrainingStatus),
+        unit: character ? asOptionalString(character.unit) : undefined,
+        supportUnit: asOptionalString(r.supportUnit)
       };
       return card;
     }),

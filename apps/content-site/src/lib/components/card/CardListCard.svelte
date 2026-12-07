@@ -5,8 +5,6 @@
   import { formatDisplayDateTime, toTimestampMs } from "#lib/time/date-time.js";
   import { getContentDisplaySettings } from "#lib/settings/content-display.js";
   import type { SupportedRegion } from "#lib/domain/regions.js";
-  import CardFrameOverlay from "#lib/components/card/CardFrameOverlay.svelte";
-  import CardGridImage from "#lib/components/card/CardGridImage.svelte";
   import {
     getCardFrameLabel,
     isTrainedOnlyCard as hasTrainedOnlyArtwork,
@@ -14,7 +12,7 @@
     type CardFrameLabels
   } from "#lib/components/card/card-presentation.js";
   import CharacterAvatar from "#lib/components/shared/CharacterAvatar.svelte";
-  import { CardThumbnail, UnitIconBadge } from "@platform/ui-shell";
+  import { CardListTile, CardThumbnail, UnitIconBadge } from "@platform/ui-shell";
   import { resolveCardRarityCount } from "@platform/ui-shell/card-thumbnail";
   import { formatUnitFallbackLabel } from "#lib/domain/unit-profile.js";
 
@@ -35,6 +33,7 @@
 
   type CardListViewMode = "grid" | "agenda" | "comfy";
   type CardImageKind = "small" | "thumbnail";
+  type CardArt = { src: string; fallbackSrc: string | null };
 
   let {
     href,
@@ -72,8 +71,6 @@
   let spoilerRevealAnimating = $state(false);
   let lastSpoilerIdentity = $state("");
   let spoilerRevealTimeout: ReturnType<typeof setTimeout> | null = null;
-  let visibleImageKeys = $state<Record<string, boolean>>({});
-  let gridContentNode: HTMLDivElement | null = $state(null);
 
   const isTrainableCard = (): boolean =>
     item.rarityType === "rarity_3" || item.rarityType === "rarity_4";
@@ -132,7 +129,6 @@
     lastSpoilerIdentity = nextSpoilerIdentity;
     spoilerRevealed = false;
     spoilerRevealAnimating = false;
-    visibleImageKeys = {};
 
     return clearSpoilerRevealTimeout;
   });
@@ -232,40 +228,10 @@
       : getThumbnailImageUrl(trained, fallbackRegion);
   };
 
-  const markImageVisible = (key: string): void => {
-    if (visibleImageKeys[key]) {
-      return;
-    }
-
-    visibleImageKeys = { ...visibleImageKeys, [key]: true };
+  const getSmallArt = (trained: boolean): CardArt | null => {
+    const src = getSmallImageUrl(trained);
+    return src ? { src, fallbackSrc: getFallbackImageUrl("small", trained) } : null;
   };
-
-  $effect(() => {
-    if (visibleImageKeys.grid || !gridContentNode) {
-      return;
-    }
-
-    if (typeof IntersectionObserver === "undefined") {
-      markImageVisible("grid");
-      return;
-    }
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) {
-          markImageVisible("grid");
-          observer.disconnect();
-        }
-      },
-      { threshold: 0.01 }
-    );
-
-    observer.observe(gridContentNode);
-
-    return () => {
-      observer.disconnect();
-    };
-  });
 </script>
 
 {#snippet spoilerOverlay()}
@@ -350,291 +316,89 @@
   {/if}
 {/snippet}
 
-<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
-<a
+{#snippet otherBody()}
+  {#if isSpoilerPlaceholderVisible()}
+    <div
+      class={viewMode === "grid"
+        ? "archive-card-placeholder aspect-video"
+        : "archive-card-placeholder min-h-32"}
+    ></div>
+    <div
+      class={viewMode === "grid" ? "card-body gap-1 p-2.5 sm:p-3" : "card-body gap-2 p-3 sm:p-4"}
+    >
+      <div class="archive-card-sheen h-5 w-3/4 rounded"></div>
+      <div class="archive-card-sheen h-7 w-1/2 rounded"></div>
+    </div>
+    <div class="absolute inset-0 z-20">
+      {@render spoilerOverlay()}
+    </div>
+  {:else if viewMode === "agenda"}
+    <div class="grid grid-cols-[8rem_1fr] gap-3 p-3 sm:grid-cols-[12rem_1fr] sm:gap-4">
+      <div class="grid grid-cols-2 gap-2 self-center">
+        {#if !isTrainedOnlyCard()}
+          {@render placedThumbImage(false)}
+        {/if}
+        {#if isTrainableCard()}
+          {@render placedThumbImage(true)}
+        {/if}
+      </div>
+      <div
+        class="flex min-w-0 flex-col justify-center gap-2 border-l border-(--archive-border-subtle) pl-3 sm:pl-4"
+      >
+        {@render metaBadges()}
+        <h2 class="line-clamp-2 text-base/snug font-semibold">{getCardTitle()}</h2>
+        <p class="truncate text-sm opacity-70">{getCharacterLabel()}</p>
+        {#if getReleaseAt() !== null}
+          <p class="text-xs opacity-55">
+            {cardListReleaseLabel}: {formatDisplayDateTime(getReleaseAt(), displayLocale)}
+          </p>
+        {/if}
+      </div>
+    </div>
+  {:else if viewMode === "comfy"}
+    <div class="card-body items-center gap-3 p-3 sm:p-4 text-center">
+      <div class="grid w-full max-w-34 grid-cols-2 gap-2">
+        {#if !isTrainedOnlyCard()}
+          {@render placedThumbImage(false)}
+        {/if}
+        {#if isTrainableCard()}
+          {@render placedThumbImage(true)}
+        {/if}
+      </div>
+      {@render metaBadges(true)}
+      <h2 class="line-clamp-2 text-sm/snug font-semibold">{getCardTitle()}</h2>
+      <p class="line-clamp-1 text-xs opacity-70">{getCharacterLabel()}</p>
+    </div>
+  {/if}
+{/snippet}
+
+<CardListTile
   {href}
-  class="relative isolate block size-full rounded-2xl focus:outline-none focus-visible:ring-2 focus-visible:ring-(--archive-focus-ring) focus-visible:ring-offset-2 focus-visible:ring-offset-(--archive-focus-offset)"
-  aria-label={getLinkLabel()}
+  ariaLabel={getLinkLabel()}
   onclick={handleCardClick}
   onkeydown={handleCardKeydown}
->
-  <article
-    class={`archive-card-item card-hover-lift card relative h-full overflow-hidden border ${viewMode === "agenda" ? "min-h-34" : ""}`}
-  >
-    {#if isSpoilerPlaceholderVisible()}
-      <div
-        class={viewMode === "grid"
-          ? "archive-card-placeholder aspect-video"
-          : "archive-card-placeholder min-h-32"}
-      ></div>
-      <div
-        class={viewMode === "grid" ? "card-body gap-1 p-2.5 sm:p-3" : "card-body gap-2 p-3 sm:p-4"}
-      >
-        <div class="archive-card-sheen h-5 w-3/4 rounded"></div>
-        <div class="archive-card-sheen h-7 w-1/2 rounded"></div>
-      </div>
-      <div class="absolute inset-0 z-20">
-        {@render spoilerOverlay()}
-      </div>
-    {:else if viewMode === "agenda"}
-      <div class="grid grid-cols-[8rem_1fr] gap-3 p-3 sm:grid-cols-[12rem_1fr] sm:gap-4">
-        <div class="grid grid-cols-2 gap-2 self-center">
-          {#if !isTrainedOnlyCard()}
-            {@render placedThumbImage(false)}
-          {/if}
-          {#if isTrainableCard()}
-            {@render placedThumbImage(true)}
-          {/if}
-        </div>
-        <div
-          class="flex min-w-0 flex-col justify-center gap-2 border-l border-(--archive-border-subtle) pl-3 sm:pl-4"
-        >
-          {@render metaBadges()}
-          <h2 class="line-clamp-2 text-base/snug font-semibold">{getCardTitle()}</h2>
-          <p class="truncate text-sm opacity-70">{getCharacterLabel()}</p>
-          {#if getReleaseAt() !== null}
-            <p class="text-xs opacity-55">
-              {cardListReleaseLabel}: {formatDisplayDateTime(getReleaseAt(), displayLocale)}
-            </p>
-          {/if}
-        </div>
-      </div>
-    {:else if viewMode === "comfy"}
-      <div class="card-body items-center gap-3 p-3 sm:p-4 text-center">
-        <div class="grid w-full max-w-34 grid-cols-2 gap-2">
-          {#if !isTrainedOnlyCard()}
-            {@render placedThumbImage(false)}
-          {/if}
-          {#if isTrainableCard()}
-            {@render placedThumbImage(true)}
-          {/if}
-        </div>
-        {@render metaBadges(true)}
-        <h2 class="line-clamp-2 text-sm/snug font-semibold">{getCardTitle()}</h2>
-        <p class="line-clamp-1 text-xs opacity-70">{getCharacterLabel()}</p>
-      </div>
-    {:else}
-      {@const normalUrl = getSmallImageUrl(false)}
-      {@const trainedUrl = getSmallImageUrl(true)}
-      <div class="card-grid-stage">
-        {#if isTrainableCard() && normalUrl && trainedUrl && !isTrainedOnlyCard()}
-          <div class="card-grid-hover-area card-grid-hover-area-left"></div>
-          <div class="card-grid-hover-area card-grid-hover-area-right"></div>
-        {/if}
-        <div class="card-grid-content" bind:this={gridContentNode}>
-          <div class="card-grid-image-container">
-            {#if isTrainedOnlyCard() && trainedUrl && visibleImageKeys.grid === true}
-              <CardGridImage
-                src={trainedUrl}
-                fallbackSrc={getFallbackImageUrl("small", true)}
-                alt={`${getCardTitle()} ${cardImageAltSuffix}`}
-                class="card-grid-single-image"
-                loading="lazy"
-                decoding="async"
-              />
-            {:else if isTrainableCard() && trainedUrl && normalUrl && visibleImageKeys.grid === true}
-              <div class="card-grid-split-stage">
-                <div class="card-grid-split-wrapper card-grid-split-wrapper-left">
-                  <CardGridImage
-                    src={normalUrl}
-                    fallbackSrc={getFallbackImageUrl("small", false)}
-                    alt={`${getCardTitle()} ${cardImageAltSuffix}`}
-                    class="card-grid-split-image card-grid-split-image-left"
-                    loading="lazy"
-                    decoding="async"
-                  />
-                </div>
-                <div class="card-grid-split-wrapper card-grid-split-wrapper-right">
-                  <CardGridImage
-                    src={trainedUrl}
-                    fallbackSrc={getFallbackImageUrl("small", true)}
-                    alt={`${getCardTitle()} ${cardImageAltSuffix}`}
-                    class="card-grid-split-image card-grid-split-image-right"
-                    loading="lazy"
-                    decoding="async"
-                  />
-                </div>
-              </div>
-            {:else if normalUrl && visibleImageKeys.grid === true}
-              <CardGridImage
-                src={normalUrl}
-                fallbackSrc={getFallbackImageUrl("small", false)}
-                alt={`${getCardTitle()} ${cardImageAltSuffix}`}
-                class="card-grid-single-image"
-                loading="lazy"
-                decoding="async"
-              />
-            {:else}
-              <div
-                class="flex size-full items-center justify-center px-6 text-center text-sm opacity-70"
-              >
-                {getCardTitle()}
-              </div>
-            {/if}
-          </div>
-          {#if visibleImageKeys.grid === true}
-            <CardFrameOverlay card={item} split={isTrainableCard() && !isTrainedOnlyCard()} />
-          {/if}
-        </div>
-      </div>
-      <!-- Compact copy: one title line, then the character, unit badges, and the ID. -->
-      <div class="archive-card-copy card-body gap-1 p-2.5 sm:p-3">
-        <h2 class="truncate text-sm/snug font-semibold sm:text-base/snug">{getCardTitle()}</h2>
-        <p class="flex min-w-0 items-center gap-1.5 text-xs text-(--archive-text-muted)">
-          {#if item.characterId !== null}
-            <CharacterAvatar
-              src={getLocalCharacterThumbnailAssetURL(item.characterId)}
-              label={getCharacterLabel()}
-              characterId={item.characterId}
-              variant="xs"
-              class="bg-base-100"
-              decorative
-            />
-          {/if}
-          <span class="min-w-0 flex-1 truncate">{getCharacterLabel()}</span>
-          {#if item.unit}
-            <UnitIconBadge unit={item.unit} variant="sm" />
-          {/if}
-          {#if getSupportUnit()}
-            <UnitIconBadge unit={getSupportUnit() ?? ""} variant="sm" />
-          {/if}
-          <span class="shrink-0 tabular-nums">{idLabel}{item.id}</span>
-        </p>
-      </div>
-    {/if}
-  </article>
-</a>
+  title={getCardTitle()}
+  imageAlt={`${getCardTitle()} ${cardImageAltSuffix}`}
+  rarityType={item.rarityType}
+  attr={item.attr}
+  initialSpecialTrainingStatus={item.initialSpecialTrainingStatus}
+  normalArt={getSmallArt(false)}
+  trainedArt={getSmallArt(true)}
+  characterId={item.characterId}
+  characterName={getCharacterLabel()}
+  characterAvatarSrc={item.characterId !== null
+    ? getLocalCharacterThumbnailAssetURL(item.characterId)
+    : null}
+  unit={item.unit}
+  supportUnit={getSupportUnit()}
+  idText={`${idLabel}${item.id}`}
+  class={viewMode === "agenda" ? "min-h-34" : ""}
+  body={viewMode === "grid" && !isSpoilerPlaceholderVisible() ? undefined : otherBody}
+/>
 
 <style>
-  .card-grid-stage {
-    position: relative;
-    aspect-ratio: 16 / 9;
-    overflow: hidden;
-    background: var(--archive-surface-sunken);
-  }
-
-  .card-grid-content {
-    position: absolute;
-    inset: 0;
-  }
-
-  .card-grid-image-container {
-    position: relative;
-    width: 100%;
-    height: 100%;
-  }
-
-  .card-grid-image-container :global(.card-grid-single-image) {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-
-  .card-grid-split-stage {
-    position: relative;
-    width: 100%;
-    height: 100%;
-  }
-
-  .card-grid-split-wrapper {
-    position: absolute;
-    top: 0;
-    height: 100%;
-    overflow: hidden;
-    transition: width 280ms ease-out;
-  }
-
-  :global(:root[data-low-motion]) .card-grid-split-wrapper,
-  :global(:root[data-low-motion]) .card-grid-content :global(.card-grid-rarity-stack),
-  :global(:root[data-low-motion]) .archive-card-item {
-    transition: none;
-  }
-
-  .card-grid-split-wrapper-left {
-    left: 0;
-    width: 50%;
-  }
-
-  .card-grid-split-wrapper-right {
-    right: 0;
-    width: 50%;
-  }
-
-  .card-grid-image-container :global(.card-grid-split-image) {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-
-  .card-grid-image-container :global(.card-grid-split-image-left),
-  .card-grid-image-container :global(.card-grid-split-image-right) {
-    object-position: center;
-  }
-
-  .card-grid-hover-area {
-    position: absolute;
-    top: 0;
-    width: 50%;
-    height: 100%;
-    z-index: 5;
-  }
-
-  .card-grid-hover-area-left {
-    left: 0;
-  }
-
-  .card-grid-hover-area-right {
-    right: 0;
-  }
-
-  .card-grid-content :global(.card-grid-rarity-stack) {
-    transition: opacity 0.2s ease-out;
-  }
-
-  .card-grid-hover-area-left:hover ~ .card-grid-content .card-grid-split-wrapper-left {
-    width: 100%;
-  }
-
-  .card-grid-hover-area-left:hover ~ .card-grid-content .card-grid-split-wrapper-right {
-    width: 0;
-  }
-
-  .card-grid-hover-area-left:hover ~ .card-grid-content :global(.card-grid-rarity-stack-right) {
-    opacity: 0;
-  }
-
-  .card-grid-hover-area-right:hover ~ .card-grid-content .card-grid-split-wrapper-left {
-    width: 0;
-  }
-
-  .card-grid-hover-area-right:hover ~ .card-grid-content .card-grid-split-wrapper-right {
-    width: 100%;
-  }
-
-  .card-grid-hover-area-right:hover ~ .card-grid-content :global(.card-grid-rarity-stack-left) {
-    opacity: 0;
-  }
-
-  .archive-card-item {
-    background: var(--archive-surface-raised);
-    border-color: var(--archive-border-subtle);
-    transition:
-      border-color 180ms ease,
-      box-shadow 180ms ease,
-      transform 180ms ease;
-  }
-
-  .archive-card-item:hover {
-    border-color: var(--archive-border-default);
-    box-shadow: 0 0.5rem 1rem color-mix(in oklab, var(--archive-text-strong) 8%, transparent);
-  }
-
   .archive-card-placeholder,
   .archive-card-sheen {
     background: var(--archive-surface-sunken);
-  }
-
-  .archive-card-copy {
-    background: color-mix(in oklab, var(--archive-surface-raised) 92%, transparent);
   }
 </style>

@@ -1,11 +1,7 @@
 <script lang="ts">
   import Icon from "@iconify/svelte";
   import { onDestroy } from "svelte";
-  import attrCoolUrl from "./assets/card-icons/icon_attribute_cool_64.png";
-  import attrCuteUrl from "./assets/card-icons/icon_attribute_cute_64.png";
-  import attrHappyUrl from "./assets/card-icons/icon_attribute_happy_64.png";
-  import attrMysteriousUrl from "./assets/card-icons/icon_attribute_mysterious_64.png";
-  import attrPureUrl from "./assets/card-icons/icon_attribute_pure_64.png";
+  import { getCardAttrIconUrl } from "./card-attr-icons";
   import rarityBirthdayUrl from "./assets/card-icons/rarity_birthday.png";
   import rarityStarAfterTrainingUrl from "./assets/card-icons/rarity_star_afterTraining.png";
   import rarityStarNormalUrl from "./assets/card-icons/rarity_star_normal.png";
@@ -117,13 +113,6 @@
     };
   });
 
-  const attrIconUrlByAttr: Record<string, string> = {
-    cool: attrCoolUrl,
-    cute: attrCuteUrl,
-    happy: attrHappyUrl,
-    mysterious: attrMysteriousUrl,
-    pure: attrPureUrl
-  };
   const frameUrlByLevel: Record<string, string> = {
     "1": frame1Url,
     "2": frame2Url,
@@ -131,8 +120,6 @@
     "4": frame4Url,
     bd: frameBirthdayUrl
   };
-
-  const getAttrIconUrl = (): string | null => (attr ? (attrIconUrlByAttr[attr] ?? null) : null);
 
   const getRarityIconUrl = (): string | null => {
     if (rarityType === "rarity_birthday") {
@@ -212,7 +199,7 @@
   {/if}
 
   {#if showIcons && shouldRenderImage}
-    {@const attrIconUrl = getAttrIconUrl()}
+    {@const attrIconUrl = getCardAttrIconUrl(attr)}
     {@const rarityIconUrl = getRarityIconUrl()}
     <svg
       class="pointer-events-none absolute inset-0 z-20 size-full"

@@ -165,11 +165,21 @@ const cardPickerPayload = async (
     cardPage.items.map((card) => card.id),
     { fetch: fetcher }
   );
-  const assetUrls = regionAssetUrls(region);
-  const cards = buildStoryCardPickerFromPage(cardPage.items, episodes).map((card) => ({
-    ...card,
-    thumbnailUrl: card.thumbnailPath ? assetUrls.region(card.thumbnailPath) : null
-  }));
+  // Card art loads from the JP bucket first and falls back to the region's own
+  // bucket, the same order as the site's card list.
+  const jpAssetUrls = regionAssetUrls("jp");
+  const fallbackAssetUrls = region === "jp" ? null : regionAssetUrls(region);
+  const cardArt = (path: string | undefined) =>
+    path
+      ? { src: jpAssetUrls.region(path), fallbackSrc: fallbackAssetUrls?.region(path) ?? null }
+      : null;
+  const cards = buildStoryCardPickerFromPage(cardPage.items, episodes).map(
+    ({ normalArtPath, trainedArtPath, ...card }) => ({
+      ...card,
+      normalArt: cardArt(normalArtPath),
+      trainedArt: cardArt(trainedArtPath)
+    })
+  );
   const characterOptions = (metaCollections.gameCharacters ?? [])
     .slice()
     .sort((a, b) => a.id - b.id)

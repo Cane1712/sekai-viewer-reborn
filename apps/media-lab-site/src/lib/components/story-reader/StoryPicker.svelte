@@ -176,7 +176,7 @@
   {#if storyType === "event"}
     <EventStoryPicker {labels} bind:query storyHref={textHref} onOpenStory={openStory} />
   {:else if storyType === "card"}
-    <CardStoryPicker {labels} bind:query {requestStory} />
+    <CardStoryPicker {labels} bind:query storyHref={textHref} {requestStory} />
   {:else}
     <StoryPickerHead
       eyebrow={labels.storyReader}

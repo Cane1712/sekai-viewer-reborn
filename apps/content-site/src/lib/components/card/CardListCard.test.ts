@@ -1,4 +1,4 @@
-import { cleanup, render } from "@testing-library/svelte";
+import { cleanup, fireEvent, render } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import CardListCard from "./CardListCard.svelte";
@@ -6,13 +6,17 @@ import { createCardFrameLabels } from "./card-presentation";
 
 vi.mock("$app/env/public", () => ({ PUBLIC_REMOTE_ASSET_BASE_URL: "https://assets.example.test" }));
 
+const displaySettings = vi.hoisted(() => ({ mosaickedSpoilerContent: false }));
+
 vi.mock("#lib/settings/content-display.js", () => ({
-  getContentDisplaySettings: () => ({ mosaickedSpoilerContent: false })
+  getContentDisplaySettings: () => displaySettings
 }));
 
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  vi.useRealTimers();
+  displaySettings.mosaickedSpoilerContent = false;
 });
 
 const props = {
@@ -160,5 +164,69 @@ describe("CardListCard unit badges", () => {
     expect(getByRole("link").getAttribute("aria-label")).toBe(
       "Special card ID1, 4 stars, Cool, Piapro, Light Sound"
     );
+  });
+});
+
+describe("CardListCard bodies inside the shared tile", () => {
+  it.each([
+    ["agenda", "line-clamp-2 text-base/snug"],
+    ["comfy", "line-clamp-2 text-sm/snug"]
+  ] as const)("renders the %s layout in place of the grid art", (viewMode, titleClass) => {
+    vi.stubGlobal("IntersectionObserver", undefined);
+    const { container, getByRole } = render(CardListCard, { ...props, viewMode });
+
+    expect(getByRole("link").querySelector("article.card-hover-lift")).not.toBeNull();
+    expect(container.querySelector(".card-grid-stage")).toBeNull();
+    expect(getByRole("heading", { level: 2, name: "Special card" }).className).toContain(
+      titleClass
+    );
+  });
+
+  it("adds the agenda minimum height to the card surface", () => {
+    vi.stubGlobal("IntersectionObserver", undefined);
+    const { getByRole } = render(CardListCard, { ...props, viewMode: "agenda" });
+
+    expect(getByRole("link").querySelector("article")?.className).toContain("min-h-34");
+  });
+});
+
+describe("CardListCard spoiler placeholder", () => {
+  const spoilerItem = { ...props.item, releaseAt: Date.now() + 86_400_000 };
+
+  const renderSpoiler = () => {
+    vi.stubGlobal("IntersectionObserver", undefined);
+    displaySettings.mosaickedSpoilerContent = true;
+    vi.useFakeTimers();
+    return render(CardListCard, { ...props, viewMode: "grid", item: spoilerItem });
+  };
+
+  it("covers an unreleased grid card with the placeholder", () => {
+    const { container, getByText } = renderSpoiler();
+
+    expect(getByText("Spoiler")).toBeTruthy();
+    expect(container.querySelector(".archive-card-placeholder.aspect-video")).not.toBeNull();
+    expect(container.querySelector(".card-grid-stage")).toBeNull();
+  });
+
+  it("reveals the card on a plain click instead of following the link", async () => {
+    const { container, getByRole } = renderSpoiler();
+
+    const event = new MouseEvent("click", { bubbles: true, cancelable: true, button: 0 });
+    getByRole("link").dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(true);
+
+    await vi.advanceTimersByTimeAsync(200);
+    expect(container.querySelector(".archive-card-placeholder")).toBeNull();
+    expect(container.querySelector(".card-grid-stage")).not.toBeNull();
+  });
+
+  it("reveals the card with Enter", async () => {
+    const { container, getByRole } = renderSpoiler();
+
+    await fireEvent.keyDown(getByRole("link"), { key: "Enter" });
+    await vi.advanceTimersByTimeAsync(200);
+
+    expect(container.querySelector(".archive-card-placeholder")).toBeNull();
+    expect(container.querySelector(".card-grid-stage")).not.toBeNull();
   });
 });

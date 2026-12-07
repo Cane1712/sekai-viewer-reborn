@@ -32,7 +32,7 @@
     HOME_NEWS_COUNT
   } from "#lib/domain/home-latest.js";
   import { openGameNewsTarget } from "#lib/game-news-navigation.js";
-  import CardFrameOverlay from "#lib/components/card/CardFrameOverlay.svelte";
+  import { CardFrameOverlay } from "@platform/ui-shell";
   import {
     createCardFrameLabels,
     getCardFrameLabel

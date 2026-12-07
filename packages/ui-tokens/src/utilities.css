@@ -25,3 +25,50 @@
     content: "";
   }
 }
+
+/* Catalogue card hover: primary border on hover and focus, plus a lift and shadow
+   for fine pointers. The site low-motion setting (`data-low-motion`) and
+   prefers-reduced-motion drop the lift and transitions (DESIGN.md §6). */
+@layer components {
+  .card-hover-lift:hover,
+  .card-hover-lift:focus-within,
+  :is(a, button):focus-visible > .card-hover-lift {
+    border-color: var(--color-primary) !important;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .card-hover-lift {
+      transition:
+        transform 180ms ease-out,
+        box-shadow 180ms ease-out,
+        border-color 180ms ease-out !important;
+    }
+
+    :root:not([data-low-motion]) .card-hover-lift:hover {
+      transform: translateY(-0.25rem);
+      box-shadow: 0 12px 20px color-mix(in oklab, var(--color-base-content) 12%, transparent) !important;
+    }
+
+    :root[data-low-motion] .card-hover-lift:hover {
+      transform: none !important;
+      box-shadow: 0 8px 16px color-mix(in oklab, var(--color-base-content) 10%, transparent) !important;
+    }
+  }
+
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: reduce) {
+    :root:not([data-low-motion]) .card-hover-lift:hover {
+      transform: none !important;
+      box-shadow: 0 8px 16px color-mix(in oklab, var(--color-base-content) 10%, transparent) !important;
+    }
+  }
+
+  :root[data-low-motion] .card-hover-lift {
+    transition: none !important;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .card-hover-lift {
+      transition: none !important;
+    }
+  }
+}

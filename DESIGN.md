@@ -146,6 +146,17 @@ maintain a second `UnitIconBadge` component. Its content-site-specific unit
 profile loading and unit-code mapping remain in the content domain layer and
 are passed into the shared primitive through its resolver props.
 
+Lists of the same kind of thing look the same on every site. When a second site
+lists an entity that content-site already lists, the list item's presentation
+lives here and both sites render it; only the data loading, labels, and link
+target stay in each app. The shared list presentations are
+`banner-list-card.svelte` (`BannerListCard`: events, gachas, virtual lives, and
+Media Lab's event story picker) and `card-list-tile.svelte` (`CardListTile`:
+the card list and Media Lab's card story picker), together with the pieces they
+are built from: `card-frame-overlay.svelte`, `card-thumbnail.svelte`, and
+`character-avatar.svelte`. These components take plain props and never import
+app modules.
+
 When adding Tailwind utilities to this package, consuming apps must scan
 `packages/ui-shell/src` (both current app CSS files do). Prefer Iconify icons;
 content-site `mdi:*` icons must also be registered synchronously in
@@ -154,13 +165,15 @@ content-site `mdi:*` icons must also be registered synchronously in
 ### Content domain layer: `content-site`
 
 Keep catalogue and detail semantics in `apps/content-site/src/lib/components`
-and route-level layouts. The existing card frame, `AssetImage`,
-`CardListCard`, `CurrentEventCard`, `EventListCard`, `MusicListCard`,
-`PageHeader`, `RegionBadgeSwitch`, `CharacterAvatar`, and `UnitIconBadge`
-patterns are domain-aware compositions, not automatically shared components;
-in particular, the `UnitIconBadge` entry here refers to content-site's
-domain-specific resolver data passed to the canonical shared primitive, not to a
-second component implementation.
+and route-level layouts. `AssetImage`, `CardListCard`, `CurrentEventCard`,
+`EventListCard`, `MusicListCard`, `PageHeader`, `RegionBadgeSwitch`,
+`CharacterAvatar`, and `UnitIconBadge` are domain-aware compositions, not
+automatically shared components. Where a shared primitive exists, the
+content-site entry is the wrapper that feeds it domain data, not a second
+implementation: `CardListCard` renders the shared `CardListTile`,
+`EventListCard` renders the shared `BannerListCard`, `CharacterAvatar` passes
+through to the shared avatar, and the `UnitIconBadge` entry refers to
+content-site's resolver data passed to the canonical shared primitive.
 Reuse the documented content-site card and navigation conventions rather than
 duplicating their structure.
 

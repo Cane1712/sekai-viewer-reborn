@@ -1,8 +1,8 @@
 import { fireEvent, render } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { SIGNED_GET_RETRY_POLICY } from "@platform/ui-shell/image-retry";
-import CardGridImage from "./CardGridImage.svelte";
+import { SIGNED_GET_RETRY_POLICY } from "./image-retry";
+import CardGridImage from "./card-grid-image.svelte";
 
 const flushEffects = async (): Promise<void> => {
   await Promise.resolve();

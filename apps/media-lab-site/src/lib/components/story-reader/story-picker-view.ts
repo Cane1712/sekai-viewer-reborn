@@ -77,12 +77,22 @@ export interface StoryCardEntry {
   cardName: string;
   characterId?: number;
   characterName?: string;
-  thumbnailUrl: string | null;
-  trained?: boolean;
+  unit?: string;
+  /** Support unit of a Virtual Singer card. */
+  supportUnit?: string;
+  /** Landscape card art; trained art for trained-only cards. */
+  normalArt: StoryCardArt | null;
+  /** Trained landscape art of a 3★/4★ card. */
+  trainedArt: StoryCardArt | null;
   attr?: string;
   rarityType?: string;
-  rarityCount?: number;
+  initialSpecialTrainingStatus?: string;
   episodes: StoryCardEpisodeLink[];
+}
+
+export interface StoryCardArt {
+  src: string;
+  fallbackSrc: string | null;
 }
 
 export interface StoryAreaTalkView {

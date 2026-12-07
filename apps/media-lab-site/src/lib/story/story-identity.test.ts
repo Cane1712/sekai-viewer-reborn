@@ -412,18 +412,18 @@ describe("buildStoryCardPickerFromPage", () => {
       cardName: "Card Title",
       characterId: 1,
       characterName: "Hoshino Ichika",
-      thumbnailPath: "thumbnail/chara/0300101_normal.webp"
+      normalArtPath: "character/member_small/0300101/card_normal.webp"
     });
-    expect(titled).not.toHaveProperty("trained");
+    expect(titled).not.toHaveProperty("trainedArtPath");
     expect(titled).not.toHaveProperty("rarityType");
     expect(titled?.episodes.map((episode) => episode.storyId)).toEqual(["2121", "2122"]);
     const untitled = cards.find((card) => card.cardId === 900);
     expect(untitled).toMatchObject({ cardName: "#900" });
-    expect(untitled?.thumbnailPath).toBeUndefined();
+    expect(untitled?.normalArtPath).toBeUndefined();
     expect(untitled?.episodes[0].label).toBe("#2050");
   });
 
-  it("carries attr, rarity, and trained-only artwork resolution", () => {
+  it("carries attr, rarity, and trained artwork for trainable and trained-only cards", () => {
     const trainedOnly: StoryCardSummary = {
       id: 3101,
       name: "Trained Only",
@@ -448,18 +448,65 @@ describe("buildStoryCardPickerFromPage", () => {
     );
     expect(cards[0]).toMatchObject({
       cardId: 3101,
-      thumbnailPath: "thumbnail/chara/0310101_after_training.webp",
-      trained: true,
+      normalArtPath: "character/member_small/0310101/card_after_training.webp",
+      trainedArtPath: "character/member_small/0310101/card_after_training.webp",
       attr: "cool",
       rarityType: "rarity_4",
-      rarityCount: 4
+      initialSpecialTrainingStatus: "done"
     });
     expect(cards[1]).toMatchObject({
-      thumbnailPath: "thumbnail/chara/0320101_normal.webp",
+      normalArtPath: "character/member_small/0320101/card_normal.webp",
       attr: "happy",
-      rarityType: "rarity_birthday",
-      rarityCount: 1
+      rarityType: "rarity_birthday"
     });
+    expect(cards[1]).not.toHaveProperty("trainedArtPath");
+  });
+
+  it("trims spaces and slashes from the bundle name and skips art without one", () => {
+    const cards = buildStoryCardPickerFromPage(
+      [
+        { id: 1, name: "Padded", assetBundleName: " /res001_no001/ ", rarityType: "rarity_2" },
+        { id: 2, name: "Blank", assetBundleName: " / ", rarityType: "rarity_4" }
+      ],
+      [
+        { id: 11, cardId: 1, title: "A", scenarioId: "a" },
+        { id: 12, cardId: 2, title: "B", scenarioId: "b" }
+      ]
+    );
+    expect(cards[0].normalArtPath).toBe("character/member_small/res001_no001/card_normal.webp");
+    expect(cards[1]).not.toHaveProperty("normalArtPath");
+    expect(cards[1]).not.toHaveProperty("trainedArtPath");
+  });
+
+  it("carries the unit and keeps the support unit only for Virtual Singer cards", () => {
+    const cards = buildStoryCardPickerFromPage(
+      [
+        {
+          id: 1,
+          name: "Miku",
+          assetBundleName: "021",
+          rarityType: "rarity_3",
+          unit: "piapro",
+          supportUnit: "light_sound"
+        },
+        { id: 2, name: "Ichika", unit: "light_sound", supportUnit: "none" },
+        { id: 3, name: "Rin", unit: "piapro", supportUnit: "none" }
+      ],
+      [
+        { id: 11, cardId: 1, title: "A", scenarioId: "a" },
+        { id: 12, cardId: 2, title: "B", scenarioId: "b" },
+        { id: 13, cardId: 3, title: "C", scenarioId: "c" }
+      ]
+    );
+    expect(cards[0]).toMatchObject({
+      unit: "piapro",
+      supportUnit: "light_sound",
+      normalArtPath: "character/member_small/021/card_normal.webp",
+      trainedArtPath: "character/member_small/021/card_after_training.webp"
+    });
+    expect(cards[1]).toMatchObject({ unit: "light_sound" });
+    expect(cards[1]).not.toHaveProperty("supportUnit");
+    expect(cards[2]).not.toHaveProperty("supportUnit");
   });
 
   it("drops cards without episode rows and skips foreign episodes", () => {

@@ -29,7 +29,7 @@
   import RegionBadgeSwitch, {
     type RegionBadgeOption
   } from "#lib/components/shared/RegionBadgeSwitch.svelte";
-  import { UnitIconBadge } from "@platform/ui-shell";
+  import { CARD_LIST_GRID_CLASS, UnitIconBadge } from "@platform/ui-shell";
   import type { CardListPage, CardListItem as CardListItemType } from "#lib/server/card-list.js";
   import { createPageTitle } from "#lib/page-title.js";
   import type { PageData } from "./$types";
@@ -1034,7 +1034,7 @@
       return "grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6";
     }
 
-    return "grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4";
+    return CARD_LIST_GRID_CLASS;
   };
 
   const getSelectedFilterButtonClass = (selected: boolean): string =>

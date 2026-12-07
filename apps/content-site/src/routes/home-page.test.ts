@@ -221,7 +221,7 @@ describe("homepage latest data", () => {
 
     const tile = (await screen.findByText("Framed card")).closest("[data-home-card-thumbnail]")!;
     const stage = tile.querySelector("[data-home-card-stage]")!;
-    expect(stage.querySelector('img[src$="/card_frame/cardFrame_L_3.png"]')).not.toBeNull();
+    expect(stage.querySelector('img[src$="/cardFrame_L_3.png"]')).not.toBeNull();
     expect(
       Array.from(stage.querySelectorAll("image"), (image) =>
         image.getAttribute("href")!.replace(/^.*\//, "")

@@ -27,7 +27,7 @@ import {
   LOCAL_AVATAR_CHARACTER_ID_MAX,
   LOCAL_AVATAR_CHARACTER_ID_MIN
 } from "./character-avatar";
-import { resolveCardRarityCount, resolveCardTrained } from "@platform/ui-shell/card-thumbnail";
+import { resolveCardTrained } from "@platform/ui-shell/card-thumbnail";
 import type { StoryRouteStoryType } from "#lib/live2d/story-route.js";
 
 // ---------------------------------------------------------------------------
@@ -123,6 +123,10 @@ export interface StoryCardSummary {
   rarityType?: string;
   /** `"done"` when the card's only artwork is the trained variant. */
   initialSpecialTrainingStatus?: string;
+  /** Unit of the card's character. */
+  unit?: string;
+  /** Support unit (`none` for cards without one). */
+  supportUnit?: string;
 }
 
 export interface StoryCardEpisode {
@@ -667,13 +671,17 @@ export interface StoryCardPickerItem {
   cardName: string;
   characterId?: number;
   characterName?: string;
-  /** Bucket-relative thumbnail path on the region bucket. */
-  thumbnailPath?: string;
-  /** Resolved artwork variant shown by the picker tile. */
-  trained?: boolean;
+  /** Unit of the card's character. */
+  unit?: string;
+  /** Support unit of a Virtual Singer card; omitted otherwise. */
+  supportUnit?: string;
+  /** Bucket-relative landscape art path (trained art for trained-only cards). */
+  normalArtPath?: string;
+  /** Bucket-relative trained landscape art path, for 3★/4★ cards. */
+  trainedArtPath?: string;
   attr?: string;
   rarityType?: string;
-  rarityCount?: number;
+  initialSpecialTrainingStatus?: string;
   episodes: StoryCardEpisodeLink[];
 }
 
@@ -721,7 +729,8 @@ export const buildEventStoryEpisodeLinks = (
  * that has at least one card episode (story-less cards are skipped), with
  * card/character names from the `cards` rows (falls back to `#cardId`) and
  * the card art derived from the card's asset bundle (identical to the
- * episode's bundle) — trained-only cards resolve to their trained variant.
+ * episode's bundle) — trained-only cards resolve to their trained variant,
+ * and 3★/4★ cards also carry their trained art.
  * `episodes` holds the cardEpisodes rows of just these cards, fetched per
  * page through the card_id filter.
  */
@@ -743,24 +752,33 @@ export const buildStoryCardPickerFromPage = (
   return cards
     .filter((card) => (episodesByCard.get(card.id) ?? []).length > 0)
     .map((card) => {
-      const trained = resolveCardTrained({
+      const metadata = {
         rarityType: card.rarityType ?? null,
         initialSpecialTrainingStatus: card.initialSpecialTrainingStatus
-      });
+      };
+      // Same bundle name normalisation as the site's card art URLs.
+      const assetBundleName = card.assetBundleName?.trim().replace(/^\/+|\/+$/g, "") ?? "";
+      const artPath = (trained: boolean): string =>
+        `character/member_small/${assetBundleName}/card_${resolveCardTrained(metadata, trained) ? "after_training" : "normal"}.webp`;
+      const trainable = card.rarityType === "rarity_3" || card.rarityType === "rarity_4";
+      const supportUnit =
+        card.unit === "piapro" && card.supportUnit && card.supportUnit !== "none"
+          ? card.supportUnit
+          : undefined;
       return {
         cardId: card.id,
         cardName: card.name,
         ...(card.characterId !== undefined ? { characterId: card.characterId } : {}),
         ...(card.characterName ? { characterName: card.characterName } : {}),
-        ...(card.assetBundleName
-          ? {
-              thumbnailPath: `thumbnail/chara/${card.assetBundleName}_${trained ? "after_training" : "normal"}.webp`
-            }
-          : {}),
-        ...(trained ? { trained } : {}),
+        ...(card.unit ? { unit: card.unit } : {}),
+        ...(supportUnit ? { supportUnit } : {}),
+        ...(assetBundleName ? { normalArtPath: artPath(false) } : {}),
+        ...(assetBundleName && trainable ? { trainedArtPath: artPath(true) } : {}),
         ...(card.attr ? { attr: card.attr } : {}),
         ...(card.rarityType ? { rarityType: card.rarityType } : {}),
-        ...(card.rarityType ? { rarityCount: resolveCardRarityCount(card.rarityType) } : {}),
+        ...(card.initialSpecialTrainingStatus
+          ? { initialSpecialTrainingStatus: card.initialSpecialTrainingStatus }
+          : {}),
         episodes: (episodesByCard.get(card.id) ?? [])
           .slice()
           .sort((a, b) => Number(a.storyId) - Number(b.storyId))

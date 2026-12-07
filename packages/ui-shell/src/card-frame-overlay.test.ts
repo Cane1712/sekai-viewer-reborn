@@ -1,6 +1,6 @@
 import { cleanup, render } from "@testing-library/svelte";
 import { afterEach, describe, expect, it } from "vitest";
-import CardFrameOverlay from "./CardFrameOverlay.svelte";
+import CardFrameOverlay from "./card-frame-overlay.svelte";
 
 afterEach(cleanup);
 
@@ -14,8 +14,8 @@ const frameSrc = (container: HTMLElement): string | null =>
   container.querySelector("img")?.getAttribute("src") ?? null;
 
 const starHrefs = (container: HTMLElement): string[] =>
-  Array.from(container.querySelectorAll('image[href*="/card_rarity/"]'), (image) =>
-    image.getAttribute("href")!.replace(/^.*\/card_rarity\//, "")
+  Array.from(container.querySelectorAll('image[href*="/rarity_"]'), (image) =>
+    image.getAttribute("href")!.replace(/^.*\//, "")
   );
 
 describe("CardFrameOverlay", () => {
@@ -27,14 +27,14 @@ describe("CardFrameOverlay", () => {
   ])("frames %s with level %s and %i normal stars", (rarityType, level, count) => {
     const { container } = render(CardFrameOverlay, { card: card(rarityType) });
 
-    expect(frameSrc(container)).toMatch(new RegExp(`/card_frame/cardFrame_L_${level}\\.png$`));
+    expect(frameSrc(container)).toMatch(new RegExp(`/cardFrame_L_${level}\\.png$`));
     expect(starHrefs(container)).toEqual(Array(count).fill("rarity_star_normal.png"));
   });
 
   it("uses the birthday frame and one birthday icon", () => {
     const { container } = render(CardFrameOverlay, { card: card("rarity_birthday") });
 
-    expect(frameSrc(container)).toMatch(/\/card_frame\/cardFrame_L_bd\.png$/);
+    expect(frameSrc(container)).toMatch(/\/cardFrame_L_bd\.png$/);
     expect(starHrefs(container)).toEqual(["rarity_birthday.png"]);
   });
 
@@ -73,7 +73,7 @@ describe("CardFrameOverlay", () => {
 
   it("shows the attribute icon in the top corner", () => {
     const { container } = render(CardFrameOverlay, { card: card("rarity_2", null, "happy") });
-    const attr = container.querySelector('image[href$="/card_attr/icon_attribute_happy_64.png"]');
+    const attr = container.querySelector('image[href$="/icon_attribute_happy_64.png"]');
 
     expect(attr?.getAttribute("x")).toBe("0");
     expect(attr?.getAttribute("y")).toBe("0");
@@ -84,15 +84,13 @@ describe("CardFrameOverlay", () => {
 
     expect(container.querySelector("img")).toBeNull();
     expect(starHrefs(container)).toEqual([]);
-    expect(
-      container.querySelector('image[href$="/card_attr/icon_attribute_cute_64.png"]')
-    ).not.toBeNull();
+    expect(container.querySelector('image[href$="/icon_attribute_cute_64.png"]')).not.toBeNull();
   });
 
   it("ignores an unknown attribute", () => {
     const { container } = render(CardFrameOverlay, { card: card("rarity_1", null, "../x") });
 
-    expect(container.querySelector('image[href*="/card_attr/"]')).toBeNull();
+    expect(container.querySelector('image[href*="icon_attribute"]')).toBeNull();
   });
 
   it("omits frame, stars and attribute when the data is missing", () => {

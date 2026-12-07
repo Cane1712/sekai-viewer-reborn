@@ -114,9 +114,34 @@ describe("story picker catalog API", () => {
     const body = await response.json();
     expect(mocks.fetchCardEpisodesByCardIds).toHaveBeenCalledWith("jp", [3001], expect.anything());
     expect(body.storyType).toBe("card");
-    expect(body.cards[0].thumbnailUrl).toContain("0300101");
+    expect(body.cards[0].normalArt.src).toContain(
+      "/sekai-jp-assets/character/member_small/0300101/card_normal.webp"
+    );
+    expect(body.cards[0].normalArt.fallbackSrc).toBeNull();
+    expect(body.cards[0].trainedArt).toBeNull();
     expect(body.unitOptions).toEqual([{ value: "light_sound", label: "Leo/need" }]);
     expect(body.characterOptions).toEqual([{ value: "1", label: "Hoshino Ichika" }]);
+  });
+
+  it("loads card art from the JP bucket with the region bucket as fallback", async () => {
+    mocks.fetchStoryCollections.mockResolvedValue({ unitProfiles, gameCharacters: [] });
+    mocks.fetchCardListPage.mockResolvedValue({
+      items: [{ id: 3001, name: "Card Title", assetBundleName: "0300101", rarityType: "rarity_4" }],
+      pagination: { page: 1, has_next: false }
+    });
+    mocks.fetchCardEpisodesByCardIds.mockResolvedValue([
+      { id: 2121, cardId: 3001, title: "Card Story", scenarioId: "card_3001" }
+    ]);
+    const response = await callGet({ region: "en", storyType: "card" });
+    const body = await response.json();
+    expect(body.cards[0].trainedArt).toEqual({
+      src: expect.stringContaining(
+        "/sekai-jp-assets/character/member_small/0300101/card_after_training.webp"
+      ),
+      fallbackSrc: expect.stringContaining(
+        "/sekai-en-assets/character/member_small/0300101/card_after_training.webp"
+      )
+    });
   });
 
   it("returns the unit catalog with banner URLs", async () => {

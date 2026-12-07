@@ -25,6 +25,11 @@ export type {
   BannerListCardStatus,
   BannerListCardStatusTone
 } from "./banner-list-card.types";
+export { default as CardFrameOverlay } from "./card-frame-overlay.svelte";
+export { default as CardListTile } from "./card-list-tile.svelte";
+export type { CardListTileArt, CardListTileProps } from "./card-list-tile.types";
+export { CARD_LIST_GRID_CLASS } from "./card-list-grid";
+export { default as CharacterAvatar } from "./character-avatar.svelte";
 export { default as HonorDegree } from "./honor-degree.svelte";
 export {
   bondsHonorLocalAssetResources,

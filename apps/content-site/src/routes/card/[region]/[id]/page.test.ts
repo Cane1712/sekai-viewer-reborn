@@ -89,7 +89,7 @@ describe("card detail hero", () => {
 
     expect(screen.getByRole("heading", { level: 1, name: card.title })).toBeTruthy();
     const art = screen.getByTestId("card-detail-art");
-    expect(art.querySelector('img[src$="/card_frame/cardFrame_L_4.png"]')).not.toBeNull();
+    expect(art.querySelector('img[src$="/cardFrame_L_4.png"]')).not.toBeNull();
     expect(art.querySelectorAll('image[href$="/rarity_star_normal.png"]')).toHaveLength(4);
   });
 
@@ -108,8 +108,8 @@ describe("card detail hero", () => {
     );
 
     const art = screen.getByTestId("card-detail-art");
-    expect(art.querySelector('img[src$="/card_frame/cardFrame_L_bd.png"]')).not.toBeNull();
-    expect(art.querySelectorAll('image[href*="/card_rarity/"]')).toHaveLength(1);
+    expect(art.querySelector('img[src$="/cardFrame_L_bd.png"]')).not.toBeNull();
+    expect(art.querySelectorAll('image[href*="/rarity_"]')).toHaveLength(1);
     expect(art.querySelector('image[href$="/rarity_birthday.png"]')).not.toBeNull();
     expect(screen.queryByRole("tab", { name: cardMessages["cardAssetTabs.trained"] })).toBeNull();
   });
@@ -123,7 +123,7 @@ describe("card detail hero", () => {
     expect(screen.queryByRole("tab", { name: cardMessages["cardAssetTabs.normal"] })).toBeNull();
     const art = screen.getByTestId("card-detail-art");
     expect(art.querySelector('img[src*="/card_normal."]')).not.toBeNull();
-    expect(art.querySelector('img[src$="/card_frame/cardFrame_L_2.png"]')).not.toBeNull();
+    expect(art.querySelector('img[src$="/cardFrame_L_2.png"]')).not.toBeNull();
     expect(art.querySelectorAll('image[href$="/rarity_star_normal.png"]')).toHaveLength(2);
     expect(art.querySelector('image[href$="/rarity_star_afterTraining.png"]')).toBeNull();
   });

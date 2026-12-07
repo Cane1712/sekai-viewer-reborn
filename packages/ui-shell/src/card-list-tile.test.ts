@@ -1,0 +1,183 @@
+import { cleanup, fireEvent, render } from "@testing-library/svelte";
+import { createRawSnippet, tick } from "svelte";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import CardListTile from "./card-list-tile.svelte";
+import type { CardListTileProps } from "./card-list-tile.types";
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+const baseProps: CardListTileProps = {
+  href: "/card/jp/1",
+  title: "Special card",
+  imageAlt: "Special card artwork",
+  rarityType: "rarity_4",
+  attr: "cool",
+  initialSpecialTrainingStatus: null,
+  normalArt: { src: "https://assets.test/card_normal.webp", fallbackSrc: null },
+  trainedArt: { src: "https://assets.test/card_after_training.webp", fallbackSrc: null },
+  characterId: 12,
+  characterName: "Toya",
+  characterAvatarSrc: "/chr_ts/chr_ts_12_g1.png",
+  unit: "street",
+  idText: "#1"
+};
+
+const renderVisible = async (props: Partial<CardListTileProps> = {}) => {
+  vi.stubGlobal("IntersectionObserver", undefined);
+  const result = render(CardListTile, { ...baseProps, ...props });
+  await tick();
+  return result;
+};
+
+const imageSources = (container: HTMLElement): (string | null)[] =>
+  Array.from(container.querySelectorAll('img[alt="Special card artwork"]'), (image) =>
+    image.getAttribute("src")
+  );
+
+describe("CardListTile", () => {
+  it("is one link with the given name around the card surface", async () => {
+    const { getByRole } = await renderVisible({ ariaLabel: "Special card #1, 4 stars, Cool" });
+
+    const link = getByRole("link");
+    expect(link.getAttribute("href")).toBe("/card/jp/1");
+    expect(link.getAttribute("aria-label")).toBe("Special card #1, 4 stars, Cool");
+    expect(link.querySelector("article.card-hover-lift")).not.toBeNull();
+  });
+
+  it("splits normal and trained art with both star columns for trainable cards", async () => {
+    const { container } = await renderVisible();
+
+    expect(imageSources(container)).toEqual([
+      "https://assets.test/card_normal.webp",
+      "https://assets.test/card_after_training.webp"
+    ]);
+    expect(container.querySelectorAll(".card-grid-hover-area")).toHaveLength(2);
+    expect(container.querySelectorAll('image[href$="/rarity_star_normal.png"]')).toHaveLength(4);
+    expect(
+      container.querySelectorAll('image[href$="/rarity_star_afterTraining.png"]')
+    ).toHaveLength(4);
+    expect(container.querySelector('img[src$="/cardFrame_L_4.png"]')).not.toBeNull();
+  });
+
+  it("shows only the trained art for trained-only cards", async () => {
+    const { container } = await renderVisible({ initialSpecialTrainingStatus: "done" });
+
+    expect(imageSources(container)).toEqual(["https://assets.test/card_after_training.webp"]);
+    expect(container.querySelector(".card-grid-hover-area")).toBeNull();
+    expect(container.querySelector('image[href$="/rarity_star_normal.png"]')).toBeNull();
+  });
+
+  it("shows one artwork for cards that cannot be trained", async () => {
+    const { container } = await renderVisible({ rarityType: "rarity_2", trainedArt: null });
+
+    expect(imageSources(container)).toEqual(["https://assets.test/card_normal.webp"]);
+    expect(container.querySelector(".card-grid-split-stage")).toBeNull();
+  });
+
+  it("shows the title in place of missing art", async () => {
+    const { container } = await renderVisible({ normalArt: null, trainedArt: null });
+
+    expect(imageSources(container)).toEqual([]);
+    expect(container.querySelector(".card-grid-image-container")?.textContent?.trim()).toBe(
+      "Special card"
+    );
+  });
+
+  it("waits for the tile to scroll into view before loading art", () => {
+    const observe = vi.fn();
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        observe = observe;
+        disconnect = vi.fn();
+      }
+    );
+    const { container } = render(CardListTile, baseProps);
+
+    expect(observe).toHaveBeenCalledTimes(1);
+    expect(imageSources(container)).toEqual([]);
+  });
+
+  it("hides new art again until the tile is back in view", async () => {
+    const callbacks: IntersectionObserverCallback[] = [];
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        constructor(callback: IntersectionObserverCallback) {
+          callbacks.push(callback);
+        }
+        observe = vi.fn();
+        disconnect = vi.fn();
+      }
+    );
+    const intersect = async (): Promise<void> => {
+      callbacks.at(-1)?.(
+        [{ isIntersecting: true } as IntersectionObserverEntry],
+        {} as IntersectionObserver
+      );
+      await tick();
+    };
+    const props = { ...baseProps, rarityType: "rarity_2", trainedArt: null };
+    const { container, rerender } = render(CardListTile, props);
+
+    await intersect();
+    expect(imageSources(container)).toEqual(["https://assets.test/card_normal.webp"]);
+
+    await rerender({
+      ...props,
+      normalArt: { src: "https://assets.test/other_normal.webp", fallbackSrc: null }
+    });
+    expect(imageSources(container)).toEqual([]);
+
+    await intersect();
+    expect(imageSources(container)).toEqual(["https://assets.test/other_normal.webp"]);
+  });
+
+  it("adds extra link attributes without replacing its own", async () => {
+    const { getByRole } = await renderVisible({
+      linkAttributes: { "aria-haspopup": "dialog" }
+    });
+
+    const link = getByRole("link");
+    expect(link.getAttribute("aria-haspopup")).toBe("dialog");
+    expect(link.getAttribute("href")).toBe("/card/jp/1");
+  });
+
+  it("shows the title, then the character, unit badges, and ID in one row", async () => {
+    const { getByRole } = await renderVisible({ unit: "piapro", supportUnit: "light_sound" });
+
+    const title = getByRole("heading", { level: 2, name: "Special card" });
+    const meta = title.nextElementSibling as HTMLElement;
+    expect(meta.textContent?.replace(/\s+/g, " ").trim()).toBe("Toya #1");
+    expect(meta.querySelector('img[src="/chr_ts/chr_ts_12_g1.png"]')).not.toBeNull();
+    expect(meta.querySelectorAll('img[src*="piapro"], img[src*="light_sound"]')).toHaveLength(2);
+  });
+
+  it("leaves out the avatar when the character is unknown", async () => {
+    const { getByRole } = await renderVisible({ characterId: null, characterName: "Character" });
+
+    const meta = getByRole("heading", { level: 2 }).nextElementSibling as HTMLElement;
+    expect(meta.querySelector('img[src*="chr_ts"]')).toBeNull();
+  });
+
+  it("renders a replacement body inside the same card surface", async () => {
+    const body = createRawSnippet(() => ({ render: () => "<p>Other layout</p>" }));
+    const { container, getByRole } = await renderVisible({ body, class: "min-h-34" });
+
+    const article = getByRole("link").querySelector("article");
+    expect(article?.className).toContain("min-h-34");
+    expect(article?.textContent?.trim()).toBe("Other layout");
+    expect(container.querySelector(".card-grid-stage")).toBeNull();
+  });
+
+  it("passes clicks to the caller", async () => {
+    const onclick = vi.fn((event: MouseEvent) => event.preventDefault());
+    const { getByRole } = await renderVisible({ onclick });
+
+    await fireEvent.click(getByRole("link"));
+    expect(onclick).toHaveBeenCalledTimes(1);
+  });
+});
