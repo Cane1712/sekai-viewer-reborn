@@ -3,6 +3,7 @@ import {
   buildLive2dModelSettings,
   createLive2dModelLoader,
   ensureCubismCore,
+  getNextLive2dZoom,
   type Live2dCubismRuntime,
   type Live2dModelInstance,
   type Live2dPixiApplication,
@@ -651,6 +652,32 @@ describe("Live2D Pixi/Cubism loader", () => {
     expect(bodyMotionManager.stopAllMotions).toHaveBeenCalled();
     expect(faceMotionManager.stopAllMotions).toHaveBeenCalled();
     await resource.destroy();
+  });
+
+  it("resets only the view, keeping motions running", async () => {
+    const { model, bodyMotionManager } = createModel();
+    const { runtime } = createRuntime(model);
+    const loader = createLive2dModelLoader(
+      { clientWidth: 1000, clientHeight: 800 } as HTMLElement,
+      { runtime }
+    );
+    const resource = await loader.load(descriptor, new AbortController().signal, vi.fn());
+
+    await resource.zoom(4, 500, 400);
+    await resource.pan(100_000, 100_000);
+    bodyMotionManager.stopAllMotions.mockClear();
+    await resource.resetView();
+
+    expect(model.scale.set).toHaveBeenLastCalledWith(0.8, 0.8);
+    expect(model.position.set).toHaveBeenLastCalledWith(500, 400);
+    expect(bodyMotionManager.stopAllMotions).not.toHaveBeenCalled();
+    await resource.destroy();
+  });
+
+  it("keeps the zoom between the fitted view and four times it", () => {
+    expect(getNextLive2dZoom(1, 1.25)).toBe(1.25);
+    expect(getNextLive2dZoom(3.5, 1.25)).toBe(4);
+    expect(getNextLive2dZoom(1.1, 0.8)).toBe(1);
   });
 
   it("rejects non-positive or non-finite resize dimensions", async () => {

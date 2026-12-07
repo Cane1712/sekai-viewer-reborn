@@ -2,6 +2,8 @@ import type { Live2dModelViewer } from "./model-viewer";
 
 type Live2dModelTransformTarget = Pick<Live2dModelViewer, "pan" | "zoom">;
 
+export type Live2dZoomStep = "in" | "out";
+
 interface StagePoint {
   x: number;
   y: number;
@@ -13,6 +15,28 @@ interface TouchGesture {
 }
 
 const WHEEL_ZOOM_SENSITIVITY = 0.001;
+
+/** Zoom factor of one zoom-button step; the model resource clamps the result to its limits. */
+export const LIVE2D_ZOOM_STEP_FACTOR = 1.25;
+
+export const getLive2dStepZoomFactor = (step: Live2dZoomStep): number =>
+  step === "in" ? LIVE2D_ZOOM_STEP_FACTOR : 1 / LIVE2D_ZOOM_STEP_FACTOR;
+
+/** Focal point of a zoom-button step, or null for a stage without a size yet. */
+export const getLive2dStageCenter = (width: number, height: number): StagePoint | null =>
+  Number.isFinite(width) && Number.isFinite(height) && width > 0 && height > 0
+    ? { x: width / 2, y: height / 2 }
+    : null;
+
+/** Zooms one step around the stage centre through the same target as the wheel and pinch. */
+export const zoomLive2dStageStep = (
+  stage: HTMLElement,
+  target: Pick<Live2dModelViewer, "zoom">,
+  step: Live2dZoomStep
+): void => {
+  const center = getLive2dStageCenter(stage.clientWidth, stage.clientHeight);
+  if (center) void target.zoom(getLive2dStepZoomFactor(step), center.x, center.y);
+};
 
 const isFinitePoint = (point: StagePoint): boolean =>
   Number.isFinite(point.x) && Number.isFinite(point.y);

@@ -322,7 +322,7 @@ describe("Live2D catalog page load", () => {
     expect(studioSource.indexOf("{#if stage}")).toBeLessThan(
       studioSource.indexOf("aria-labelledby={`${uid}-controls-title`}")
     );
-    expect(studioSource).toContain('class="relative aspect-4/5');
+    expect(studioSource).toContain("class={studioStageClass}");
     expect(studioSource).toContain("aria-labelledby={`${uid}-controls-title`}");
   });
 });

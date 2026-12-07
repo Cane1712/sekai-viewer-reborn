@@ -59,6 +59,28 @@ export const getChibiModelTitle = (modelName: string): string => {
   return character ? `${character} ${variant}` : variant;
 };
 
+/**
+ * Models whose asset name, heading, or localized character name contains the
+ * query, ignoring case and surrounding spaces; an empty query keeps every model.
+ */
+export const filterChibiModels = (
+  models: readonly ChibiCatalogModel[],
+  query: string,
+  characters: readonly ChibiCatalogCharacter[] = []
+): readonly ChibiCatalogModel[] => {
+  const needle = query.trim().toLocaleLowerCase();
+  if (!needle) return models;
+  const matchingCharacterIds = new Set(
+    characters.filter(({ name }) => name.toLocaleLowerCase().includes(needle)).map(({ id }) => id)
+  );
+  return models.filter(
+    ({ modelName, characterId }) =>
+      (characterId !== null && matchingCharacterIds.has(characterId)) ||
+      modelName.toLocaleLowerCase().includes(needle) ||
+      getChibiModelTitle(modelName).toLocaleLowerCase().includes(needle)
+  );
+};
+
 /** Default animation, as in the legacy viewer: the first `*pose_default`. */
 export const pickDefaultChibiAnimation = (animations: readonly string[]): string =>
   animations.find((name) => name.endsWith("pose_default")) ?? animations[0] ?? "";

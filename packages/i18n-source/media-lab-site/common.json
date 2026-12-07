@@ -1,4 +1,5 @@
 {
+  "breadcrumbLabel": "Breadcrumb",
   "errorPage.description": "The page ran into a problem while loading.",
   "errorPage.kicker": "Sekai Media Lab",
   "errorPage.nextStep": "You can retry the page or return to the lab home.",

@@ -81,6 +81,21 @@ describe("Chibi viewer page", () => {
     ).toBe("true");
   });
 
+  it("shows the breadcrumb, the model code, and the current animation on the stage", async () => {
+    const calls = deferredLoad();
+    renderPage();
+    calls[0].resolve(createResource(calls[0].descriptor, ["m_walk", "m_pose_default"]));
+    await waitFor(() => expect(status()).toBe("ready"));
+
+    const breadcrumb = screen.getByRole("navigation", { name: "Breadcrumb" });
+    expect(breadcrumb.querySelector("a")?.getAttribute("href")).toBe("/chibi");
+    // The h1 names the current page, so the trail ends at the studio link.
+    expect(breadcrumb.querySelectorAll("li")).toHaveLength(1);
+    expect(screen.getByRole("heading", { level: 1, name: "Ichika Normal" })).toBeTruthy();
+    expect(screen.getByText("sd_01ichika_normal", { selector: "code" })).toBeTruthy();
+    expect(screen.getAllByText("m_pose_default")).toHaveLength(2);
+  });
+
   it("switches the animation from the picker", async () => {
     const calls = deferredLoad();
     renderPage();

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/svelte";
+import { createRawSnippet } from "svelte";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import Live2dModelStudio from "./Live2dModelStudio.svelte";
 
@@ -20,7 +21,11 @@ const labels = {
   idleBreath: "Idle breath",
   reload: "Reload",
   reset: "Reset",
-  controlsHint: "Controls unavailable"
+  controlsHint: "Controls unavailable",
+  zoomIn: "Zoom in",
+  zoomOut: "Zoom out",
+  resetView: "Reset view",
+  gestureHint: "Scroll or pinch to zoom"
 };
 
 afterEach(() => {
@@ -271,5 +276,28 @@ describe("Live2dModelStudio selectors", () => {
     });
 
     expect(getPlaybackButton().disabled).toBe(true);
+  });
+
+  it("offers zoom buttons and the gesture hint on a ready stage", async () => {
+    const onZoomIn = vi.fn();
+    const onZoomOut = vi.fn();
+    const onResetView = vi.fn();
+    const stage = createRawSnippet(() => ({ render: () => "<div data-testid='stage'></div>" }));
+    const props = { labels, stage, onZoomIn, onZoomOut, onResetView };
+    const view = render(Live2dModelStudio, { ...props, controlsEnabled: false });
+
+    expect(screen.queryByRole("button", { name: labels.zoomIn })).toBeNull();
+    expect(screen.queryByText(labels.gestureHint)).toBeNull();
+
+    await view.rerender({ ...props, controlsEnabled: true });
+    await fireEvent.click(screen.getByRole("button", { name: labels.zoomIn }));
+    await fireEvent.click(screen.getByRole("button", { name: labels.zoomOut }));
+    await fireEvent.click(screen.getByRole("button", { name: labels.resetView }));
+
+    expect(onZoomIn).toHaveBeenCalledOnce();
+    expect(onZoomOut).toHaveBeenCalledOnce();
+    expect(onResetView).toHaveBeenCalledOnce();
+    // The hint sits over the stage without taking its drag and wheel input.
+    expect(screen.getByText(labels.gestureHint).closest(".pointer-events-none")).not.toBeNull();
   });
 });

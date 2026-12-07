@@ -1,7 +1,13 @@
 // @vitest-environment jsdom
 
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { attachLive2dModelInteractions } from "./live2d-model-interactions";
+import {
+  attachLive2dModelInteractions,
+  getLive2dStageCenter,
+  getLive2dStepZoomFactor,
+  LIVE2D_ZOOM_STEP_FACTOR,
+  zoomLive2dStageStep
+} from "./live2d-model-interactions";
 
 interface PointerEventInit {
   pointerId: number;
@@ -356,5 +362,36 @@ describe("Live2D model stage interactions", () => {
     expect(target.pan).toHaveBeenNthCalledWith(2, 10, 0);
     expect(target.zoom).toHaveBeenCalledWith(2, 70, 60);
     detach();
+  });
+});
+
+describe("Live2D zoom buttons", () => {
+  it("steps in and out by reciprocal factors", () => {
+    expect(getLive2dStepZoomFactor("in")).toBe(LIVE2D_ZOOM_STEP_FACTOR);
+    expect(getLive2dStepZoomFactor("in")).toBeGreaterThan(1);
+    expect(getLive2dStepZoomFactor("in") * getLive2dStepZoomFactor("out")).toBeCloseTo(1);
+  });
+
+  it("centres the step on a sized stage only", () => {
+    expect(getLive2dStageCenter(400, 300)).toEqual({ x: 200, y: 150 });
+    expect(getLive2dStageCenter(0, 300)).toBeNull();
+    expect(getLive2dStageCenter(400, Number.NaN)).toBeNull();
+  });
+
+  it("zooms the gesture target around the stage centre", () => {
+    const target = { zoom: vi.fn(async () => true) };
+    const stage = { clientWidth: 640, clientHeight: 480 } as HTMLElement;
+
+    zoomLive2dStageStep(stage, target, "out");
+
+    expect(target.zoom).toHaveBeenCalledExactlyOnceWith(1 / LIVE2D_ZOOM_STEP_FACTOR, 320, 240);
+  });
+
+  it("ignores a step before the stage has a size", () => {
+    const target = { zoom: vi.fn(async () => true) };
+
+    zoomLive2dStageStep({ clientWidth: 0, clientHeight: 0 } as HTMLElement, target, "in");
+
+    expect(target.zoom).not.toHaveBeenCalled();
   });
 });

@@ -34,6 +34,7 @@ const createResource = (): Live2dModelResource => ({
   pause: vi.fn(async () => undefined),
   resume: vi.fn(async () => undefined),
   reset: vi.fn(async () => undefined),
+  resetView: vi.fn(async () => undefined),
   pan: vi.fn(async () => undefined),
   zoom: vi.fn(async () => undefined),
   resize: vi.fn(async () => undefined),
@@ -168,6 +169,7 @@ describe("Live2D model viewer controller", () => {
     await expect(viewer.setIdle(false)).resolves.toBe(true);
     await expect(viewer.pause()).resolves.toBe(true);
     await expect(viewer.reset()).resolves.toBe(true);
+    await expect(viewer.resetView()).resolves.toBe(true);
     await expect(viewer.pan(12, -8)).resolves.toBe(true);
     await expect(viewer.zoom(1.25, 640, 360)).resolves.toBe(true);
     await expect(viewer.resize(1280, 720)).resolves.toBe(true);
@@ -176,6 +178,7 @@ describe("Live2D model viewer controller", () => {
     expect(resource.playExpression).toHaveBeenCalledWith("smile");
     expect(resource.setIdle).toHaveBeenCalledWith(false);
     expect(resource.reset).toHaveBeenCalledTimes(1);
+    expect(resource.resetView).toHaveBeenCalledTimes(1);
     expect(resource.pan).toHaveBeenCalledWith(12, -8);
     expect(resource.zoom).toHaveBeenCalledWith(1.25, 640, 360);
     expect(resource.resize).toHaveBeenCalledWith(1280, 720);

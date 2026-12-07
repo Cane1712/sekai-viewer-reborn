@@ -1,4 +1,7 @@
 <script lang="ts">
+  import Icon from "@iconify/svelte";
+  import { studioPanelClass } from "#lib/styles/model-browser.js";
+
   export interface ChibiAnimationPickerLabels {
     title: string;
     filterLabel: string;
@@ -30,35 +33,40 @@
   });
 </script>
 
-<section
-  class="flex min-w-0 flex-col gap-3 rounded-xl border border-base-content/10 bg-base-100 p-4"
-  aria-labelledby="chibi-animation-title"
->
-  <div class="flex items-center justify-between gap-3">
-    <h2 id="chibi-animation-title" class="text-lg font-semibold">{labels.title}</h2>
-    <span class="text-sm text-base-content/65 tabular-nums">
+<section class={studioPanelClass} aria-labelledby="chibi-animation-title">
+  <div class="flex items-baseline justify-between gap-3">
+    <h2 id="chibi-animation-title" class="text-base font-semibold text-(--archive-text-strong)">
+      {labels.title}
+    </h2>
+    <span class="text-xs text-(--archive-text-muted) tabular-nums">
       {labels.count(visibleAnimations.length)}
     </span>
   </div>
-  <input
-    type="search"
-    class="input min-h-11 w-full"
-    aria-label={labels.filterLabel}
-    placeholder={labels.filterPlaceholder}
-    autocomplete="off"
-    {disabled}
-    bind:value={filter}
-  />
+  <div class="relative">
+    <Icon
+      icon="mdi:magnify"
+      class="pointer-events-none absolute inset-s-3 top-1/2 z-10 size-5 -translate-y-1/2 opacity-60"
+      aria-hidden="true"
+    />
+    <input
+      type="search"
+      class="input min-h-11 w-full bg-(--archive-surface-sunken) ps-10"
+      aria-label={labels.filterLabel}
+      placeholder={labels.filterPlaceholder}
+      autocomplete="off"
+      {disabled}
+      bind:value={filter}
+    />
+  </div>
   <!-- Fixed height: the list keeps its geometry while the model loads. -->
-  <div class="h-72 overflow-y-auto rounded-lg border border-base-content/10 lg:h-96">
+  <div class="h-72 overflow-y-auto lg:h-96">
     {#if visibleAnimations.length > 0}
-      <ul class="flex flex-col p-1" role="list">
+      <ul class="flex flex-col gap-0.5" role="list">
         {#each visibleAnimations as animation (animation)}
           <li>
             <button
               type="button"
-              class="btn btn-ghost min-h-11 w-full justify-start font-mono text-sm font-normal break-all focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
-              class:btn-active={animation === selected}
+              class={`btn btn-ghost min-h-11 w-full justify-start rounded-lg border-transparent px-3 font-mono text-sm font-normal break-all focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary ${animation === selected ? "bg-primary/15 text-(--archive-text-strong)" : "text-(--archive-text-muted)"}`}
               aria-pressed={animation === selected}
               {disabled}
               onclick={() => onSelect(animation)}>{animation}</button
@@ -67,7 +75,7 @@
         {/each}
       </ul>
     {:else if animations.length > 0}
-      <p class="p-4 text-sm text-base-content/70" role="status">{labels.noMatches}</p>
+      <p class="p-4 text-sm text-(--archive-text-muted)" role="status">{labels.noMatches}</p>
     {/if}
   </div>
 </section>

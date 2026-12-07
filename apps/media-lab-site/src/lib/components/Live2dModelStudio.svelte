@@ -1,6 +1,13 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
   import Icon from "@iconify/svelte";
+  import {
+    focusRing,
+    studioGridClass,
+    studioPanelClass,
+    studioStageCaptionClass,
+    studioStageClass
+  } from "#lib/styles/model-browser.js";
 
   /** Localized control labels, resolved by the hosting route's translator. */
   export interface Live2dModelStudioLabels {
@@ -17,6 +24,10 @@
     reload: string;
     reset: string;
     controlsHint: string;
+    zoomIn: string;
+    zoomOut: string;
+    resetView: string;
+    gestureHint: string;
   }
 
   interface Props {
@@ -40,6 +51,10 @@
     onResume?: () => void;
     onReset?: () => void;
     onReload?: () => void;
+    /** Stage buttons that drive the same zoom and pan state as the wheel and pinch. */
+    onZoomIn?: () => void;
+    onZoomOut?: () => void;
+    onResetView?: () => void;
   }
 
   let {
@@ -57,7 +72,10 @@
     onPause,
     onResume,
     onReset,
-    onReload
+    onReload,
+    onZoomIn,
+    onZoomOut,
+    onResetView
   }: Props = $props();
 
   const uid = $props.id();
@@ -214,6 +232,17 @@
     closeMotionSelector();
   }
 
+  const zoomButtonClass = `btn btn-square size-11 min-h-11 border-(--archive-border-subtle) bg-(--archive-surface-default)/90 text-(--archive-text-strong) ${focusRing}`;
+  const controlButtonClass = `btn btn-outline h-11 min-h-11 px-3 text-sm ${focusRing}`;
+  const clearButtonClass = `btn btn-circle absolute inset-e-1.5 top-1/2 size-8 min-h-8 -translate-y-1/2 touch-target border border-current bg-transparent p-0 text-(--archive-text-muted) hover:border-current hover:bg-transparent hover:text-(--archive-text-strong) focus-visible:border-current focus-visible:bg-transparent ${focusRing}`;
+  const listboxClass =
+    "absolute z-20 mt-1 max-h-60 w-full overflow-auto rounded-xl border border-(--archive-border-subtle) bg-(--archive-surface-overlay) p-1 shadow-md";
+  const fieldLabelClass = "text-xs font-semibold text-(--archive-text-muted)";
+  const comboboxClass =
+    "input min-h-11 w-full min-w-0 bg-(--archive-surface-sunken) pe-11 font-mono text-sm";
+  const getOptionClass = (active: boolean): string =>
+    `flex min-h-11 w-full items-center rounded-lg px-3 py-2 text-start text-sm transition-colors ${active ? "bg-primary/10 text-primary" : "text-(--archive-text-strong) hover:bg-(--archive-surface-sunken)"}`;
+
   function handleExpressionFocusOut(event: FocusEvent) {
     const nextTarget = event.relatedTarget;
     if (nextTarget instanceof Node && (event.currentTarget as HTMLElement).contains(nextTarget))
@@ -222,114 +251,133 @@
   }
 </script>
 
-<div class="flex flex-col gap-5">
-  <div
-    class="relative aspect-4/5 min-h-88 w-full overflow-hidden rounded-xl border border-base-content/10 bg-neutral text-neutral-content shadow-sm sm:aspect-4/3 sm:min-h-0 lg:aspect-16/10"
-  >
+<div class={studioGridClass}>
+  <div class={studioStageClass}>
     {#if stage}
       {@render stage()}
+      {#if controlsEnabled}
+        <div
+          class="pointer-events-none absolute inset-x-3 bottom-3 flex items-end justify-between gap-2"
+        >
+          <p class={studioStageCaptionClass}>{labels.gestureHint}</p>
+          <div class="pointer-events-auto flex shrink-0 gap-1.5">
+            <button
+              type="button"
+              class={zoomButtonClass}
+              aria-label={labels.zoomOut}
+              title={labels.zoomOut}
+              onclick={onZoomOut}
+            >
+              <Icon icon="mdi:minus" class="size-5" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              class={zoomButtonClass}
+              aria-label={labels.zoomIn}
+              title={labels.zoomIn}
+              onclick={onZoomIn}
+            >
+              <Icon icon="mdi:plus" class="size-5" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              class={zoomButtonClass}
+              aria-label={labels.resetView}
+              title={labels.resetView}
+              onclick={onResetView}
+            >
+              <Icon icon="mdi:fit-to-screen-outline" class="size-5" aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+      {/if}
     {:else}
       <!-- Reserved-stage placeholder: purely visual, the adapter owns the
            accessible canvas once mounted. -->
-      <div class="absolute inset-0 grid place-items-center" aria-hidden="true">
-        <div
-          class="absolute inset-0 bg-[radial-gradient(closest-side,rgba(255,255,255,0.07),transparent)]"
-        ></div>
-        <Icon icon="mdi:drama-masks" class="relative size-10 opacity-40" aria-hidden="true" />
+      <div
+        class="absolute inset-0 grid place-items-center text-(--archive-text-muted)"
+        aria-hidden="true"
+      >
+        <Icon icon="mdi:drama-masks" class="size-10 opacity-60" aria-hidden="true" />
       </div>
     {/if}
   </div>
 
-  <section
-    aria-labelledby={`${uid}-controls-title`}
-    class="rounded-xl border border-base-content/10 bg-base-100/80 p-4 sm:p-5"
-  >
-    <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex min-w-0 items-center gap-3">
-        <h3 id={`${uid}-controls-title`} class="text-base font-semibold text-base-content">
-          {labels.controlsTitle}
-        </h3>
-        {#if !controlsEnabled}
-          <span class="text-xs font-medium text-base-content/50">{labels.controlsHint}</span>
-        {/if}
-      </div>
-
-      <div class="flex flex-wrap items-center justify-end gap-2">
-        <button
-          type="button"
-          class="btn btn-outline btn-sm h-11 min-h-11! shrink-0 px-3 text-sm"
-          disabled={!controlsEnabled}
-          aria-pressed={paused}
-          data-playback-icon={paused ? "play" : "pause"}
-          onclick={paused ? onResume : onPause}
-        >
-          <Icon icon={paused ? "mdi:play" : "mdi:pause"} class="size-4" aria-hidden="true" />
-          {paused ? labels.resume : labels.pause}
-        </button>
-        <label class="flex min-h-11 shrink-0 items-center gap-2 px-1 text-sm font-medium">
-          <input
-            type="checkbox"
-            class="toggle toggle-primary"
-            disabled={!controlsEnabled}
-            bind:checked={idleMotion}
-          />
-          {labels.idleBreath}
-        </label>
-        <button
-          type="button"
-          class="btn btn-outline btn-sm h-11 min-h-11! shrink-0 px-3 text-sm"
-          disabled={!controlsEnabled}
-          onclick={onReset}
-        >
-          <Icon icon="mdi:restart" class="size-4" aria-hidden="true" />
-          {labels.reset}
-        </button>
-        <button
-          type="button"
-          class="btn btn-outline btn-sm h-11 min-h-11! shrink-0 px-3 text-sm"
-          disabled={!controlsEnabled}
-          onclick={onReload}
-        >
-          <Icon icon="mdi:reload" class="size-4" aria-hidden="true" />
-          {labels.reload}
-        </button>
-      </div>
+  <section aria-labelledby={`${uid}-controls-title`} class={studioPanelClass}>
+    <div class="flex flex-col gap-1">
+      <h2 id={`${uid}-controls-title`} class="text-base font-semibold text-(--archive-text-strong)">
+        {labels.controlsTitle}
+      </h2>
+      {#if !controlsEnabled}
+        <p class="text-xs text-(--archive-text-muted)">{labels.controlsHint}</p>
+      {/if}
     </div>
 
-    <div class="grid gap-4 lg:grid-cols-2 lg:items-end">
-      <div class="flex min-w-0 items-end gap-2" onfocusout={handleMotionFocusOut}>
+    <div class="grid grid-cols-2 gap-2">
+      <button
+        type="button"
+        class={controlButtonClass}
+        disabled={!controlsEnabled}
+        aria-pressed={paused}
+        data-playback-icon={paused ? "play" : "pause"}
+        onclick={paused ? onResume : onPause}
+      >
+        <Icon icon={paused ? "mdi:play" : "mdi:pause"} class="size-4" aria-hidden="true" />
+        {paused ? labels.resume : labels.pause}
+      </button>
+      <button
+        type="button"
+        class={controlButtonClass}
+        disabled={!controlsEnabled}
+        onclick={onReset}
+      >
+        <Icon icon="mdi:restart" class="size-4" aria-hidden="true" />
+        {labels.reset}
+      </button>
+    </div>
+
+    <label
+      class="flex min-h-11 items-center justify-between gap-3 text-sm font-medium text-(--archive-text-strong)"
+    >
+      {labels.idleBreath}
+      <input
+        type="checkbox"
+        class="toggle toggle-primary"
+        disabled={!controlsEnabled}
+        bind:checked={idleMotion}
+      />
+    </label>
+
+    <div class="flex min-w-0 flex-col gap-1.5" onfocusout={handleMotionFocusOut}>
+      <label class={fieldLabelClass} for={`${uid}-motion`}>{labels.motion}</label>
+      <div class="flex min-w-0 gap-2">
         <div class="relative min-w-0 flex-1">
-          <label class="flex min-w-0 flex-col gap-1.5" for={`${uid}-motion`}>
-            <span class="text-xs font-semibold tracking-wide text-base-content/60 uppercase">
-              {labels.motion}
-            </span>
-            <input
-              id={`${uid}-motion`}
-              class="input input-bordered min-h-11 w-full min-w-0 bg-base-100 pe-11"
-              type="text"
-              autocomplete="off"
-              role="combobox"
-              aria-autocomplete="list"
-              aria-haspopup="listbox"
-              aria-expanded={motionOpen && filteredMotions.length > 0}
-              aria-controls={`${uid}-motion-options`}
-              aria-activedescendant={motionActiveIndex >= 0
-                ? `${uid}-motion-option-${motionActiveIndex}`
-                : undefined}
-              placeholder={motions.length > 0 ? labels.motionEmpty : labels.noneLoaded}
-              disabled={!controlsEnabled}
-              bind:this={motionInput}
-              bind:value={selectedMotion}
-              onfocus={openMotionSelector}
-              onclick={openMotionSelector}
-              oninput={handleMotionInput}
-              onkeydown={handleMotionKeydown}
-            />
-          </label>
+          <input
+            id={`${uid}-motion`}
+            class={comboboxClass}
+            type="text"
+            autocomplete="off"
+            role="combobox"
+            aria-autocomplete="list"
+            aria-haspopup="listbox"
+            aria-expanded={motionOpen && filteredMotions.length > 0}
+            aria-controls={`${uid}-motion-options`}
+            aria-activedescendant={motionActiveIndex >= 0
+              ? `${uid}-motion-option-${motionActiveIndex}`
+              : undefined}
+            placeholder={motions.length > 0 ? labels.motionEmpty : labels.noneLoaded}
+            disabled={!controlsEnabled}
+            bind:this={motionInput}
+            bind:value={selectedMotion}
+            onfocus={openMotionSelector}
+            onclick={openMotionSelector}
+            oninput={handleMotionInput}
+            onkeydown={handleMotionKeydown}
+          />
           {#if controlsEnabled && selectedMotion !== ""}
             <button
               type="button"
-              class="btn btn-circle absolute inset-e-0 bottom-0 size-8 min-h-8 touch-target border border-current bg-transparent p-0 text-base-content/60 hover:border-current hover:bg-transparent hover:text-base-content focus-visible:border-current focus-visible:bg-transparent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              class={clearButtonClass}
               aria-label={`${labels.motion} ${labels.reset}`}
               title={`${labels.motion} ${labels.reset}`}
               onpointerdown={preventOptionFocus}
@@ -341,7 +389,7 @@
           {#if motionOpen && filteredMotions.length > 0}
             <ul
               id={`${uid}-motion-options`}
-              class="absolute z-20 mt-1 max-h-60 w-full overflow-auto rounded-xl border border-base-content/10 bg-(--archive-surface-overlay) p-1 shadow-md"
+              class={listboxClass}
               role="listbox"
               aria-label={labels.motion}
             >
@@ -354,7 +402,7 @@
                 >
                   <button
                     type="button"
-                    class={`flex min-h-11 w-full items-center rounded-lg px-3 py-2 text-start text-sm transition-colors ${motionActiveIndex === index ? "bg-primary/10 text-primary" : "text-base-content hover:bg-base-content/5"}`}
+                    class={getOptionClass(motionActiveIndex === index)}
                     onpointerdown={preventOptionFocus}
                     onpointerenter={() => (motionActiveIndex = index)}
                     onclick={() => selectMotion(motion)}
@@ -368,47 +416,45 @@
         </div>
         <button
           type="button"
-          class="btn btn-primary btn-sm h-11 min-h-11! shrink-0 px-3 text-sm"
+          class={`btn btn-primary h-11 min-h-11 shrink-0 px-4 text-sm ${focusRing}`}
           disabled={!controlsEnabled || !motionSelectionAvailable || selectedMotion === ""}
           onclick={onApplyMotion}
         >
           {labels.apply}
         </button>
       </div>
+    </div>
 
-      <div class="flex min-w-0 items-end gap-2" onfocusout={handleExpressionFocusOut}>
+    <div class="flex min-w-0 flex-col gap-1.5" onfocusout={handleExpressionFocusOut}>
+      <label class={fieldLabelClass} for={`${uid}-expression`}>{labels.expression}</label>
+      <div class="flex min-w-0 gap-2">
         <div class="relative min-w-0 flex-1">
-          <label class="flex min-w-0 flex-col gap-1.5" for={`${uid}-expression`}>
-            <span class="text-xs font-semibold tracking-wide text-base-content/60 uppercase">
-              {labels.expression}
-            </span>
-            <input
-              id={`${uid}-expression`}
-              class="input input-bordered min-h-11 w-full min-w-0 bg-base-100 pe-11"
-              type="text"
-              autocomplete="off"
-              role="combobox"
-              aria-autocomplete="list"
-              aria-haspopup="listbox"
-              aria-expanded={expressionOpen && filteredExpressions.length > 0}
-              aria-controls={`${uid}-expression-options`}
-              aria-activedescendant={expressionActiveIndex >= 0
-                ? `${uid}-expression-option-${expressionActiveIndex}`
-                : undefined}
-              placeholder={expressions.length > 0 ? labels.expressionEmpty : labels.noneLoaded}
-              disabled={!controlsEnabled}
-              bind:this={expressionInput}
-              bind:value={selectedExpression}
-              onfocus={openExpressionSelector}
-              onclick={openExpressionSelector}
-              oninput={handleExpressionInput}
-              onkeydown={handleExpressionKeydown}
-            />
-          </label>
+          <input
+            id={`${uid}-expression`}
+            class={comboboxClass}
+            type="text"
+            autocomplete="off"
+            role="combobox"
+            aria-autocomplete="list"
+            aria-haspopup="listbox"
+            aria-expanded={expressionOpen && filteredExpressions.length > 0}
+            aria-controls={`${uid}-expression-options`}
+            aria-activedescendant={expressionActiveIndex >= 0
+              ? `${uid}-expression-option-${expressionActiveIndex}`
+              : undefined}
+            placeholder={expressions.length > 0 ? labels.expressionEmpty : labels.noneLoaded}
+            disabled={!controlsEnabled}
+            bind:this={expressionInput}
+            bind:value={selectedExpression}
+            onfocus={openExpressionSelector}
+            onclick={openExpressionSelector}
+            oninput={handleExpressionInput}
+            onkeydown={handleExpressionKeydown}
+          />
           {#if controlsEnabled && selectedExpression !== ""}
             <button
               type="button"
-              class="btn btn-circle absolute inset-e-0 bottom-0 size-8 min-h-8 touch-target border border-current bg-transparent p-0 text-base-content/60 hover:border-current hover:bg-transparent hover:text-base-content focus-visible:border-current focus-visible:bg-transparent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              class={clearButtonClass}
               aria-label={`${labels.expression} ${labels.reset}`}
               title={`${labels.expression} ${labels.reset}`}
               onpointerdown={preventOptionFocus}
@@ -420,7 +466,7 @@
           {#if expressionOpen && filteredExpressions.length > 0}
             <ul
               id={`${uid}-expression-options`}
-              class="absolute z-20 mt-1 max-h-60 w-full overflow-auto rounded-xl border border-base-content/10 bg-(--archive-surface-overlay) p-1 shadow-md"
+              class={listboxClass}
               role="listbox"
               aria-label={labels.expression}
             >
@@ -433,7 +479,7 @@
                 >
                   <button
                     type="button"
-                    class={`flex min-h-11 w-full items-center rounded-lg px-3 py-2 text-start text-sm transition-colors ${expressionActiveIndex === index ? "bg-primary/10 text-primary" : "text-base-content hover:bg-base-content/5"}`}
+                    class={getOptionClass(expressionActiveIndex === index)}
                     onpointerdown={preventOptionFocus}
                     onpointerenter={() => (expressionActiveIndex = index)}
                     onclick={() => selectExpression(expression)}
@@ -447,7 +493,7 @@
         </div>
         <button
           type="button"
-          class="btn btn-primary btn-sm h-11 min-h-11! shrink-0 px-3 text-sm"
+          class={`btn btn-primary h-11 min-h-11 shrink-0 px-4 text-sm ${focusRing}`}
           disabled={!controlsEnabled || !expressionSelectionAvailable || selectedExpression === ""}
           onclick={onApplyExpression}
         >
@@ -455,5 +501,15 @@
         </button>
       </div>
     </div>
+
+    <button
+      type="button"
+      class={`mt-1 w-full ${controlButtonClass}`}
+      disabled={!controlsEnabled}
+      onclick={onReload}
+    >
+      <Icon icon="mdi:reload" class="size-4" aria-hidden="true" />
+      {labels.reload}
+    </button>
   </section>
 </div>

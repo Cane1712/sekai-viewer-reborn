@@ -16,6 +16,14 @@
   import { createPageTitle } from "#lib/page-title.js";
   import { getRovingTabIndex } from "#lib/roving-tabs.js";
   import { localCharacterAvatarUrl } from "#lib/story/character-avatar.js";
+  import CharacterChipAvatar from "#lib/components/CharacterChipAvatar.svelte";
+  import {
+    focusRing,
+    getCatalogTabClass,
+    getCharacterChipClass,
+    modelRowArrowClass,
+    modelRowLinkClass
+  } from "#lib/styles/model-browser.js";
   import type { PageData } from "./$types";
 
   type CharacterOption = {
@@ -217,8 +225,6 @@
     const characterId = Number(group.characterId);
     return Number.isSafeInteger(characterId) ? localCharacterAvatarUrl(characterId) : null;
   };
-  const focusRing =
-    "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
   const isLoading = $derived(
     catalog === null || (navigating.to?.url.pathname.startsWith("/live2d") ?? false)
   );
@@ -295,7 +301,7 @@
             aria-selected={active}
             aria-controls={`character-type-panel-${characterTypeGroup.key}`}
             tabindex={active ? 0 : -1}
-            class={`tab min-h-11 shrink-0 px-4 font-semibold ${active ? "tab-active text-(--archive-text-strong)" : "text-(--archive-text-muted)"} ${focusRing}`}
+            class={getCatalogTabClass(active)}
             onclick={() => (selectedCharacterType = characterTypeGroup.key)}
             onkeydown={(event) => handleCharacterTypeKeydown(event, index)}
             >{getCharacterTypeLabel(characterTypeGroup.key)}</button
@@ -323,19 +329,10 @@
               <button
                 type="button"
                 aria-pressed={active}
-                class={`btn h-11 min-h-11 gap-2 rounded-full ps-1.5 pe-3 font-semibold whitespace-nowrap ${active ? "btn-primary border-transparent text-primary-content" : "btn-ghost border-(--archive-border-subtle) text-(--archive-text-muted)"} ${focusRing}`}
+                class={getCharacterChipClass(active)}
                 onclick={() => (selectedGroupId = group.id)}
               >
-                <span
-                  class="flex size-7 shrink-0 items-center justify-center overflow-hidden rounded-full border border-(--archive-border-subtle) bg-(--archive-surface-sunken)"
-                  aria-hidden="true"
-                >
-                  {#if avatarUrl}
-                    <img src={avatarUrl} alt="" class="size-full object-cover object-top" />
-                  {:else}
-                    <Icon icon="mdi:account" class="size-4" />
-                  {/if}
-                </span>
+                <CharacterChipAvatar src={avatarUrl} />
                 {getGroupLabel(group)}
                 <span class="text-xs tabular-nums opacity-70" aria-hidden="true"
                   >{group.models.length}</span
@@ -362,10 +359,7 @@
             <ul class="grid gap-2 md:grid-cols-2 lg:grid-cols-3" role="list">
               {#each selectedGroup.models as model (model.id)}
                 <li class="min-w-0">
-                  <a
-                    href={`/live2d/${encodeURIComponent(model.id)}`}
-                    class={`group flex min-h-11 items-center gap-3 rounded-xl border border-(--archive-border-subtle) bg-(--archive-surface-default) px-4 py-3 transition-colors duration-150 hover:border-primary/50 motion-reduce:transition-none ${focusRing}`}
-                  >
+                  <a href={`/live2d/${encodeURIComponent(model.id)}`} class={modelRowLinkClass}>
                     <span class="flex min-w-0 flex-1 flex-col">
                       <span class="font-medium break-all text-(--archive-text-strong)">
                         {model.modelName}
@@ -374,11 +368,7 @@
                         {model.modelBase}
                       </code>
                     </span>
-                    <Icon
-                      icon="mdi:arrow-right"
-                      class="size-5 shrink-0 text-(--archive-text-muted) transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-primary rtl:group-hover:-translate-x-0.5 motion-reduce:transition-none rtl:-scale-x-100"
-                      aria-hidden="true"
-                    />
+                    <Icon icon="mdi:arrow-right" class={modelRowArrowClass} aria-hidden="true" />
                   </a>
                 </li>
               {/each}

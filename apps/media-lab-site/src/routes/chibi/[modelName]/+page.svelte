@@ -1,6 +1,7 @@
 <script lang="ts">
   import Icon from "@iconify/svelte";
   import ChibiAnimationPicker from "#lib/components/ChibiAnimationPicker.svelte";
+  import StudioHeader from "#lib/components/StudioHeader.svelte";
   import { getChibiModelTitle, pickDefaultChibiAnimation } from "#lib/chibi/chibi-catalog.js";
   import {
     ChibiAssetLoadError,
@@ -12,6 +13,14 @@
   import { createI18nFormatter } from "#lib/i18n/formatter.js";
   import { createI18nTranslator } from "#lib/i18n/runtime.js";
   import { createPageTitle } from "#lib/page-title.js";
+  import {
+    focusRing,
+    getStudioStatusPillClass,
+    studioGridClass,
+    studioStageCaptionClass,
+    studioStageClass,
+    studioStageOverlayClass
+  } from "#lib/styles/model-browser.js";
   import type { PageData } from "./$types";
 
   type ViewerStatus = "loading" | "ready" | "unavailable" | "error";
@@ -23,7 +32,7 @@
   const title = $derived(getChibiModelTitle(data.descriptor.modelName));
 
   let stageHost = $state<HTMLDivElement>();
-  let status = $state<ViewerStatus>("loading");
+  let viewerStatus = $state<ViewerStatus>("loading");
   let animations = $state<readonly string[]>([]);
   let selectedAnimation = $state("");
   let attempt = $state(0);
@@ -41,7 +50,7 @@
 
     const controller = new AbortController();
     let loaded: ChibiModelResource | undefined;
-    status = "loading";
+    viewerStatus = "loading";
     animations = [];
     selectedAnimation = "";
     player ??= createChibiPlayer(createChibiRuntimeFacade());
@@ -58,9 +67,9 @@
           if (defaultAnimation) next.setAnimation(defaultAnimation);
           animations = next.animations;
           selectedAnimation = defaultAnimation;
-          status = "ready";
+          viewerStatus = "ready";
         } catch {
-          status = "error";
+          viewerStatus = "error";
         }
       },
       (cause: unknown) => {
@@ -69,7 +78,7 @@
         // skeleton is an outage instead, so it stays a retryable error.
         const hasNoAtlas =
           cause instanceof ChibiAssetLoadError && cause.asset === "atlas" && cause.status === 404;
-        status = hasNoAtlas ? "unavailable" : "error";
+        viewerStatus = hasNoAtlas ? "unavailable" : "error";
       }
     );
 
@@ -115,8 +124,6 @@
     noMatches: translate("chibi.viewer.animation.noMatches"),
     count: (count: number) => tf("chibi.viewer.animation.count", { count })
   });
-  const focusRing =
-    "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
 </script>
 
 <svelte:head>
@@ -125,61 +132,58 @@
 
 <section
   aria-labelledby="chibi-viewer-title"
-  aria-busy={status === "loading"}
-  class="flex min-w-0 flex-col gap-5"
+  aria-busy={viewerStatus === "loading"}
+  class="flex min-w-0 flex-col gap-4"
 >
-  <nav class="text-sm">
-    <a
-      class={`link inline-flex min-h-11 items-center gap-2 rounded-lg text-primary link-hover ${focusRing}`}
-      href="/chibi"
-    >
-      <Icon icon="mdi:arrow-left" class="size-4" aria-hidden="true" />
-      {translate("chibi.backToChibi")}
-    </a>
-  </nav>
-
-  <header class="flex flex-col gap-3">
-    <div class="flex flex-wrap items-center justify-between gap-3">
-      <p class="text-sm font-semibold text-primary">{translate("chibi.kicker")}</p>
+  <StudioHeader
+    breadcrumbLabel={translate("breadcrumbLabel")}
+    backHref="/chibi"
+    backLabel={translate("chibi.kicker")}
+    {title}
+    titleId="chibi-viewer-title"
+    modelCode={data.descriptor.modelName}
+  >
+    {#snippet status()}
       <span
-        class="badge h-8 gap-2 badge-outline px-3 text-xs font-semibold"
+        class={getStudioStatusPillClass(viewerStatus)}
         data-testid="chibi-viewer-status"
-        data-status={status}
+        data-status={viewerStatus}
       >
         <span class="size-1.5 rounded-full bg-current" aria-hidden="true"></span>
-        {statusLabels[status]}
+        {statusLabels[viewerStatus]}
       </span>
-    </div>
-    <h1
-      id="chibi-viewer-title"
-      class="text-3xl font-bold tracking-tight wrap-break-word text-base-content sm:text-4xl"
-    >
-      {title}
-    </h1>
-  </header>
+    {/snippet}
+  </StudioHeader>
 
-  <div class="grid min-w-0 gap-5 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
-    <div
-      class="relative aspect-4/5 min-h-88 w-full overflow-hidden rounded-xl border border-base-content/10 bg-base-200 sm:aspect-4/3 sm:min-h-0"
-    >
+  <div class={studioGridClass}>
+    <div class={studioStageClass}>
       <div
         class="absolute inset-0 overflow-hidden [&_canvas]:block [&_canvas]:size-full"
         bind:this={stageHost}
         role="img"
         aria-label={title}
       ></div>
-      {#if status !== "ready"}
-        <div class="absolute inset-0 grid place-items-center overflow-auto bg-base-200/95 p-4">
+      {#if viewerStatus === "ready" && selectedAnimation}
+        <div class="pointer-events-none absolute inset-x-3 bottom-3 flex">
+          <p class={`flex gap-1.5 ${studioStageCaptionClass}`}>
+            <span>{pickerLabels.title}</span>
+            <span class="font-mono break-all text-(--archive-text-strong)">{selectedAnimation}</span
+            >
+          </p>
+        </div>
+      {/if}
+      {#if viewerStatus !== "ready"}
+        <div class={studioStageOverlayClass}>
           <div class="flex max-w-sm flex-col items-center gap-3 text-center">
-            {#if status === "loading"}
+            {#if viewerStatus === "loading"}
               <span class="loading loading-md loading-spinner text-primary" aria-hidden="true"
               ></span>
               <p class="text-sm/6" role="status">{statusLabels.loading}</p>
-            {:else if status === "unavailable"}
+            {:else if viewerStatus === "unavailable"}
               <Icon icon="mdi:progress-wrench" class="size-6" aria-hidden="true" />
               <div role="status">
                 <p class="font-semibold">{translate("chibi.viewer.unavailable.title")}</p>
-                <p class="mt-1 text-sm/6 text-base-content/75">
+                <p class="mt-1 text-sm/6 text-(--archive-text-muted)">
                   {translate("chibi.viewer.unavailable.description")}
                 </p>
               </div>
@@ -190,7 +194,7 @@
               <Icon icon="mdi:alert-circle-outline" class="size-6" aria-hidden="true" />
               <div role="alert">
                 <p class="font-semibold">{translate("chibi.viewer.error.title")}</p>
-                <p class="mt-1 text-sm/6 text-base-content/75">
+                <p class="mt-1 text-sm/6 text-(--archive-text-muted)">
                   {translate("chibi.viewer.error.description")}
                 </p>
               </div>
@@ -209,7 +213,7 @@
       {animations}
       selected={selectedAnimation}
       labels={pickerLabels}
-      disabled={status !== "ready"}
+      disabled={viewerStatus !== "ready"}
       onSelect={selectAnimation}
     />
   </div>

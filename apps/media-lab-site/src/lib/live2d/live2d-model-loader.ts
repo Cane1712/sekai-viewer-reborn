@@ -484,6 +484,10 @@ const MAX_MODEL_ZOOM = 4;
 
 const isPositiveFinite = (value: number): boolean => Number.isFinite(value) && value > 0;
 
+/** The zoom after scaling the current one by a factor, kept within the model zoom limits. */
+export const getNextLive2dZoom = (currentZoom: number, factor: number): number =>
+  Math.min(MAX_MODEL_ZOOM, Math.max(MIN_MODEL_ZOOM, currentZoom * factor));
+
 interface Live2dViewportState {
   width: number;
   height: number;
@@ -726,6 +730,9 @@ export const createLive2dModelLoader = (
             stopAllMotionManagers(loadedModel);
             resetViewport(loadedModel, viewport);
           },
+          resetView: (): void => {
+            resetViewport(loadedModel, viewport);
+          },
           pan: (deltaX: number, deltaY: number): void => {
             if (!Number.isFinite(deltaX) || !Number.isFinite(deltaY)) {
               throw new TypeError("Live2D pan deltas must be finite");
@@ -749,10 +756,7 @@ export const createLive2dModelLoader = (
             if (!viewport) throw new Error("Live2D model stage has not been sized");
 
             const currentZoom = viewport.zoomFactor;
-            const nextZoom = Math.min(
-              MAX_MODEL_ZOOM,
-              Math.max(MIN_MODEL_ZOOM, currentZoom * factor)
-            );
+            const nextZoom = getNextLive2dZoom(currentZoom, factor);
             if (nextZoom === currentZoom) return;
 
             const scaleRatio = nextZoom / currentZoom;

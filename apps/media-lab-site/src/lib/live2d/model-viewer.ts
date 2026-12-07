@@ -48,6 +48,8 @@ export interface Live2dModelResource {
   pause(): void | Promise<void>;
   resume(): void | Promise<void>;
   reset(): void | Promise<void>;
+  /** Returns zoom and pan to the fitted view without touching motions. */
+  resetView(): void | Promise<void>;
   pan(deltaX: number, deltaY: number): void | Promise<void>;
   zoom(factor: number, focalX: number, focalY: number): void | Promise<void>;
   resize(width: number, height: number): void | Promise<void>;
@@ -84,6 +86,7 @@ export interface Live2dModelViewer {
   pause(): Promise<boolean>;
   resume(): Promise<boolean>;
   reset(): Promise<boolean>;
+  resetView(): Promise<boolean>;
   pan(deltaX: number, deltaY: number): Promise<boolean>;
   zoom(factor: number, focalX: number, focalY: number): Promise<boolean>;
   resize(width: number, height: number): Promise<boolean>;
@@ -447,6 +450,7 @@ export const createLive2dModelViewer = (
     pause: async () => runReadyCommand((activeResource) => activeResource.pause()),
     resume: async () => runReadyCommand((activeResource) => activeResource.resume()),
     reset: async () => runReadyCommand((activeResource) => activeResource.reset()),
+    resetView: async () => runReadyCommand((activeResource) => activeResource.resetView()),
     pan: async (deltaX, deltaY) =>
       Number.isFinite(deltaX) &&
       Number.isFinite(deltaY) &&

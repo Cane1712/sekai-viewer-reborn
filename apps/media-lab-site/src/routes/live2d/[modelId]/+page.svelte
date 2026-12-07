@@ -4,8 +4,13 @@
   import { onMount, untrack } from "svelte";
   import { createI18nTranslator } from "#lib/i18n/runtime.js";
   import Live2dModelStudio from "#lib/components/Live2dModelStudio.svelte";
+  import StudioHeader from "#lib/components/StudioHeader.svelte";
   import { createLive2dModelLoader } from "#lib/live2d/live2d-model-loader.js";
-  import { attachLive2dModelInteractions } from "#lib/live2d/live2d-model-interactions.js";
+  import {
+    attachLive2dModelInteractions,
+    zoomLive2dStageStep,
+    type Live2dZoomStep
+  } from "#lib/live2d/live2d-model-interactions.js";
   import {
     createLive2dModelViewer,
     type Live2dModelDescriptor,
@@ -14,6 +19,12 @@
   } from "#lib/live2d/model-viewer.js";
   import type { Live2dRouteModelDescriptor } from "#lib/live2d/catalog-route-data.js";
   import { createPageTitle } from "#lib/page-title.js";
+  import {
+    focusRing,
+    getStudioStatusPillClass,
+    studioStageOverlayClass,
+    type StudioStatusTone
+  } from "#lib/styles/model-browser.js";
   import type { PageData } from "./$types";
 
   let { data }: { data: PageData } = $props();
@@ -83,19 +94,29 @@
       paused = false;
     },
     reset: () => void viewer?.reset(),
-    reload: () => void viewer?.reload()
+    reload: () => void viewer?.reload(),
+    // The buttons drive the same viewer zoom and pan as the stage gestures.
+    zoom: (step: Live2dZoomStep) => {
+      if (viewer) zoomLive2dStageStep(stageHost, viewer, step);
+    },
+    resetView: () => void viewer?.resetView()
   });
 
   const isUnavailable = $derived(!descriptor || viewerState.status === "unavailable");
-  const stageStatus = $derived(
-    isUnavailable
-      ? translate("live2d.modelViewer.status.unavailable")
-      : viewerState.status === "ready"
-        ? translate("live2d.modelViewer.status.ready")
-        : viewerState.status === "error"
-          ? translate("errorPage.title")
-          : translate("live2d.modelViewer.status.loading")
-  );
+  const statusTone = $derived.by((): StudioStatusTone => {
+    if (isUnavailable) return "unavailable";
+    if (viewerState.status === "ready" || viewerState.status === "error") {
+      return viewerState.status;
+    }
+    return "loading";
+  });
+  const statusLabels = $derived<Record<StudioStatusTone, string>>({
+    loading: translate("live2d.modelViewer.status.loading"),
+    ready: translate("live2d.modelViewer.status.ready"),
+    unavailable: translate("live2d.modelViewer.status.unavailable"),
+    error: translate("errorPage.title")
+  });
+  const stageStatus = $derived(statusLabels[statusTone]);
 
   onMount(() => {
     const mountedViewer = createLive2dModelViewer(createLive2dModelLoader(stageHost));
@@ -161,8 +182,13 @@
     idleBreath: translate("live2d.modelViewer.controls.idleBreath"),
     reload: translate("live2d.modelViewer.controls.reload"),
     reset: translate("live2d.modelViewer.controls.reset"),
-    controlsHint: translate("live2d.modelViewer.controls.hint")
+    controlsHint: translate("live2d.modelViewer.controls.hint"),
+    zoomIn: translate("live2d.modelViewer.stage.zoomIn"),
+    zoomOut: translate("live2d.modelViewer.stage.zoomOut"),
+    resetView: translate("live2d.modelViewer.stage.resetView"),
+    gestureHint: translate("live2d.modelViewer.stage.gestureHint")
   });
+  const title = $derived(model?.modelName ?? translate("live2d.modelViewer.title"));
 </script>
 
 <svelte:head>
@@ -174,40 +200,31 @@
 <section
   aria-labelledby="live2d-model-viewer-title"
   aria-busy={isLoading}
-  class="flex min-w-0 flex-col gap-5"
+  class="flex min-w-0 flex-col gap-4"
 >
-  <nav class="text-sm">
-    <a
-      class="link link-hover inline-flex min-h-11 items-center gap-2 rounded-lg text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-      href="/live2d"
-    >
-      <Icon icon="mdi:arrow-left" class="size-4" aria-hidden="true" />
-      {translate("live2d.backToLive2d")}
-    </a>
-  </nav>
-
-  <header class="flex flex-col gap-3" data-model-context>
-    <div class="flex flex-wrap items-center justify-between gap-3">
-      <p class="text-sm font-semibold text-primary">{translate("live2d.kicker")}</p>
+  <StudioHeader
+    data-model-context
+    breadcrumbLabel={translate("breadcrumbLabel")}
+    backHref="/live2d"
+    backLabel={translate("live2d.kicker")}
+    {title}
+    titleId="live2d-model-viewer-title"
+    modelCode={model?.modelBase}
+  >
+    {#snippet status()}
       <span
-        class="badge badge-outline h-8 gap-2 px-3 text-xs font-semibold"
+        class={getStudioStatusPillClass(statusTone)}
         role="status"
         aria-label={`${translate("live2d.modelViewer.status.label")}: ${stageStatus}`}
       >
         <span class="size-1.5 rounded-full bg-current" aria-hidden="true"></span>
         {stageStatus}
       </span>
-    </div>
-    <h1
-      id="live2d-model-viewer-title"
-      class="text-3xl font-bold tracking-tight break-all text-base-content sm:text-4xl"
-    >
-      {model?.modelName ?? translate("live2d.modelViewer.title")}
-    </h1>
-  </header>
+    {/snippet}
+  </StudioHeader>
 
   {#if isLoading}
-    <p role="status" class="text-sm text-base-content/70">
+    <p role="status" class="text-sm text-(--archive-text-muted)">
       {translate("live2d.modelViewer.title")}…
     </p>
   {/if}
@@ -224,8 +241,7 @@
       <a
         href={`/live2d/${encodeURIComponent(data.identity.modelId)}`}
         data-sveltekit-reload
-        class="btn btn-outline min-h-11 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-        >{translate("shared.action.tryAgain")}</a
+        class={`btn btn-outline min-h-11 ${focusRing}`}>{translate("shared.action.tryAgain")}</a
       >
     </div>
   {/if}
@@ -257,6 +273,9 @@
     {paused}
     onReset={playerAdapter.reset}
     onReload={playerAdapter.reload}
+    onZoomIn={() => playerAdapter.zoom("in")}
+    onZoomOut={() => playerAdapter.zoom("out")}
+    onResetView={playerAdapter.resetView}
     bind:selectedMotion
     bind:selectedExpression
     bind:idleMotion
@@ -270,11 +289,11 @@
     data-live2d-stage={data.identity.modelId}
     data-model-id={data.identity.modelId}
     role="img"
-    aria-label={model?.modelName ?? translate("live2d.modelViewer.title")}
+    aria-label={title}
     aria-busy={viewerState.status === "loading"}
   ></div>
   {#if viewerState.status !== "ready"}
-    <div class="absolute inset-0 grid place-items-center overflow-auto bg-neutral/90 p-4">
+    <div class={studioStageOverlayClass}>
       <div class="flex max-w-sm flex-col items-center gap-3 text-center">
         <p class="text-sm/6" aria-hidden="true">{stageStatus}</p>
         {#if viewerState.status === "loading"}
@@ -288,7 +307,7 @@
           <p class="text-sm/6" role="alert">{translate("errorPage.description")}</p>
           <button
             type="button"
-            class="btn btn-outline min-h-11 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            class={`btn btn-outline min-h-11 ${focusRing}`}
             onclick={playerAdapter.reload}>{translate("shared.action.tryAgain")}</button
           >
         {/if}

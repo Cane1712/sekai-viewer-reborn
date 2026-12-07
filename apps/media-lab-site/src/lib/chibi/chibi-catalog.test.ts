@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   describeChibiModelName,
+  filterChibiModels,
   getChibiModelTitle,
   pickDefaultChibiAnimation
 } from "./chibi-catalog";
@@ -24,6 +25,34 @@ describe("getChibiModelTitle", () => {
 
   it("uses the variant alone when the name has no character part", () => {
     expect(getChibiModelTitle("sd_mob001")).toBe("Mob001");
+  });
+});
+
+describe("filterChibiModels", () => {
+  const models = [
+    { modelName: "sd_01ichika_normal", family: "main", characterId: 1 },
+    { modelName: "v2_sd_01ichika_school", family: "v2", characterId: 1 },
+    { modelName: "sd_mob001", family: "mob", characterId: null }
+  ] as const;
+  const names = (query: string) => filterChibiModels(models, query).map((m) => m.modelName);
+
+  it("keeps every model for a blank query", () => {
+    expect(filterChibiModels(models, "  ")).toBe(models);
+  });
+
+  it("matches the asset name or the heading, ignoring case and spaces", () => {
+    expect(names(" MOB ")).toEqual(["sd_mob001"]);
+    expect(names("ichika school")).toEqual(["v2_sd_01ichika_school"]);
+    expect(names("zzz")).toEqual([]);
+  });
+
+  it("matches the localized character name", () => {
+    const characters = [{ id: 1, name: "Ichika Hoshino" }];
+
+    expect(filterChibiModels(models, "hoshino", characters).map((m) => m.modelName)).toEqual([
+      "sd_01ichika_normal",
+      "v2_sd_01ichika_school"
+    ]);
   });
 });
 
