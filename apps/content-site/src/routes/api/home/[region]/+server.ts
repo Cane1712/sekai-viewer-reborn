@@ -8,16 +8,19 @@ import type { RequestHandler } from "./$types";
 export const GET: RequestHandler = async ({ cookies, fetch, params, request }) => {
   const region = normalizeRegion(params.region);
   const { locale: uiLocale, fromAcceptLanguage } = getRequestUiLocale({ cookies, request });
-  const [homeEventDataUnavailable, homeEventDataRequestFailed] = await Promise.all([
-    getServerI18nText(uiLocale, "homeEventDataUnavailable", fetch),
-    getServerI18nText(uiLocale, "homeEventDataRequestFailed", fetch)
-  ]);
+  const [homeEventDataUnavailable, homeEventDataRequestFailed, homeEventNoneRunning] =
+    await Promise.all([
+      getServerI18nText(uiLocale, "homeEventDataUnavailable", fetch),
+      getServerI18nText(uiLocale, "homeEventDataRequestFailed", fetch),
+      getServerI18nText(uiLocale, "homeEventNoneRunning", fetch)
+    ]);
 
   const regionData = await loadHomeRegionData({
     baseUrl: getMasterApiBaseUrl(),
     region,
     unavailableErrorText: homeEventDataUnavailable,
-    requestFailedErrorText: homeEventDataRequestFailed
+    requestFailedErrorText: homeEventDataRequestFailed,
+    noEventText: homeEventNoneRunning
   });
 
   // The error texts are localized, so a detected locale must key any cache.

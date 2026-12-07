@@ -56,6 +56,8 @@ export type RegionEventCard = {
   event: EventSummary | null;
   unitProfiles: UnitProfileMap;
   error: string | null;
+  /** Set when the API reports that no event is running, which is not a failure. */
+  noEventMessage: string | null;
 };
 
 export type VersionsByRegion = Partial<Record<SupportedRegion, RegionVersions | null>>;
@@ -98,6 +100,7 @@ export type LoadHomeRegionDataOptions = {
   region: SupportedRegion;
   unavailableErrorText: string;
   requestFailedErrorText: string;
+  noEventText: string;
 };
 
 export const parseRegionVersions = (payload: unknown): RegionVersions | null => {
@@ -366,10 +369,18 @@ const fetchEventStageExtras = async (
   return { bonusAttr, bannerGameCharacter };
 };
 
+const isNoCurrentEventResponse = (response: {
+  error?: unknown;
+  response?: { status: number };
+}): boolean =>
+  response.response?.status === 404 &&
+  getObject(getObject(response.error)?.error)?.code === "EVENT_NOT_FOUND";
+
 const toRegionEventCard = async (
   baseUrl: string,
   region: SupportedRegion,
-  unavailableErrorText: string
+  unavailableErrorText: string,
+  noEventText: string
 ): Promise<RegionEventCard> => {
   const [eventResponse, unitProfiles] = await Promise.all([
     getEventsByRegionCurrent({
@@ -380,12 +391,14 @@ const toRegionEventCard = async (
   ]);
 
   if (eventResponse.error) {
+    const noEvent = isNoCurrentEventResponse(eventResponse);
     return {
       region,
       label: regionLabels[region],
       event: null,
       unitProfiles,
-      error: unavailableErrorText
+      error: noEvent ? null : unavailableErrorText,
+      noEventMessage: noEvent ? noEventText : null
     };
   }
 
@@ -399,7 +412,8 @@ const toRegionEventCard = async (
     label: regionLabels[region],
     event,
     unitProfiles,
-    error: null
+    error: null,
+    noEventMessage: null
   };
 };
 
@@ -418,16 +432,18 @@ const createFailedRegionEventCard = (
   label: regionLabels[region],
   event: null,
   unitProfiles: {},
-  error: requestFailedErrorText
+  error: requestFailedErrorText,
+  noEventMessage: null
 });
 
 export const loadHomeRegionEventCard = async ({
   baseUrl,
   region,
   unavailableErrorText,
-  requestFailedErrorText
+  requestFailedErrorText,
+  noEventText
 }: LoadHomeRegionDataOptions): Promise<RegionEventCard> =>
-  toRegionEventCard(baseUrl, region, unavailableErrorText).catch(() =>
+  toRegionEventCard(baseUrl, region, unavailableErrorText, noEventText).catch(() =>
     createFailedRegionEventCard(region, requestFailedErrorText)
   );
 
@@ -444,14 +460,16 @@ export const loadHomeRegionData = async ({
   baseUrl,
   region,
   unavailableErrorText,
-  requestFailedErrorText
+  requestFailedErrorText,
+  noEventText
 }: LoadHomeRegionDataOptions): Promise<HomeRegionData> => {
   const [card, latestData, news] = await Promise.all([
     loadHomeRegionEventCard({
       baseUrl,
       region,
       unavailableErrorText,
-      requestFailedErrorText
+      requestFailedErrorText,
+      noEventText
     }),
     loadHomeLatestData(baseUrl, region),
     loadHomeNews(region)

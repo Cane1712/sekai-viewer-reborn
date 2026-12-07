@@ -548,7 +548,7 @@
         <p
           class={`${STAGE_MESSAGE_CLASS} ${card.error ? "text-error" : "text-(--archive-text-muted)"}`}
         >
-          {card.error || noEventLabel}
+          {card.error || card.noEventMessage || noEventLabel}
         </p>
       {/if}
     {:catch _}

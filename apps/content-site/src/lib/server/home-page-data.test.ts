@@ -56,7 +56,8 @@ const homeRegionOptions = {
   baseUrl: BASE_URL,
   region: REGION,
   unavailableErrorText: "unavailable",
-  requestFailedErrorText: "request failed"
+  requestFailedErrorText: "request failed",
+  noEventText: "no event"
 };
 
 describe("home page data", () => {
@@ -364,7 +365,8 @@ describe("home page data", () => {
           bannerGameCharacter: null
         },
         unitProfiles,
-        error: null
+        error: null,
+        noEventMessage: null
       });
     });
 
@@ -512,7 +514,8 @@ describe("home page data", () => {
       await expect(loadHomeRegionEventCard(homeRegionOptions)).resolves.toMatchObject({
         event: null,
         unitProfiles,
-        error: "unavailable"
+        error: "unavailable",
+        noEventMessage: null
       });
 
       getEventsByRegionCurrent.mockRejectedValueOnce(new Error("event unavailable"));
@@ -522,7 +525,39 @@ describe("home page data", () => {
         label: "JP",
         event: null,
         unitProfiles: {},
-        error: "request failed"
+        error: "request failed",
+        noEventMessage: null
+      });
+    });
+
+    it("reports no running event, not an error, for a 404 EVENT_NOT_FOUND answer", async () => {
+      const unitProfiles = { unit: "Unit" };
+      toUnitProfileMap.mockReturnValue(unitProfiles);
+      getEventsByRegionCurrent.mockResolvedValueOnce({
+        error: { error: { code: "EVENT_NOT_FOUND", message: "current event not found" } },
+        response: { status: 404 }
+      });
+
+      await expect(loadHomeRegionEventCard(homeRegionOptions)).resolves.toEqual({
+        region: REGION,
+        label: "JP",
+        event: null,
+        unitProfiles,
+        error: null,
+        noEventMessage: "no event"
+      });
+      expect(getEventsByRegionById).not.toHaveBeenCalled();
+    });
+
+    it("keeps the unavailable message for a 404 without the EVENT_NOT_FOUND code", async () => {
+      getEventsByRegionCurrent.mockResolvedValueOnce({
+        error: { error: { code: "NOT_FOUND" } },
+        response: { status: 404 }
+      });
+
+      await expect(loadHomeRegionEventCard(homeRegionOptions)).resolves.toMatchObject({
+        error: "unavailable",
+        noEventMessage: null
       });
     });
   });

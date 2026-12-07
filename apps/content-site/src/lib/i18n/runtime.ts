@@ -41,6 +41,7 @@ export type ContentSiteTranslator = I18nTranslator;
 export type ContentSiteServerMessageKey =
   | "homeEventDataUnavailable"
   | "homeEventDataRequestFailed"
+  | "homeEventNoneRunning"
   | "eventUnavailableInCurrentRegion"
   | "failedToLoadEventData"
   | "cardUnavailableInCurrentRegion"

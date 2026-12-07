@@ -32,20 +32,24 @@ const loadVersionsByRegion = async (baseUrl: string): Promise<VersionsByRegion> 
 export const load: PageServerLoad = async ({ cookies, fetch, request }) => {
   const uiLocale = getRequestUiLocale({ cookies, request }).locale;
   const baseUrl = getMasterApiBaseUrl();
-  const [[homeEventDataUnavailable, homeEventDataRequestFailed], versionsByRegion] =
-    await Promise.all([
-      Promise.all([
-        getServerI18nText(uiLocale, "homeEventDataUnavailable", fetch),
-        getServerI18nText(uiLocale, "homeEventDataRequestFailed", fetch)
-      ]),
-      loadVersionsByRegion(baseUrl)
-    ]);
+  const [
+    [homeEventDataUnavailable, homeEventDataRequestFailed, homeEventNoneRunning],
+    versionsByRegion
+  ] = await Promise.all([
+    Promise.all([
+      getServerI18nText(uiLocale, "homeEventDataUnavailable", fetch),
+      getServerI18nText(uiLocale, "homeEventDataRequestFailed", fetch),
+      getServerI18nText(uiLocale, "homeEventNoneRunning", fetch)
+    ]),
+    loadVersionsByRegion(baseUrl)
+  ]);
   const initialRegion = normalizeRegion(cookies.get(PREFERRED_REGION_COOKIE_NAME), DEFAULT_REGION);
   const initialCard = loadHomeRegionEventCard({
     baseUrl,
     region: initialRegion,
     unavailableErrorText: homeEventDataUnavailable,
-    requestFailedErrorText: homeEventDataRequestFailed
+    requestFailedErrorText: homeEventDataRequestFailed,
+    noEventText: homeEventNoneRunning
   });
   const initialLatestData = loadHomeLatestData(baseUrl, initialRegion);
   const initialNews = loadHomeNews(initialRegion);

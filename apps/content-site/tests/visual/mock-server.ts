@@ -144,6 +144,7 @@ const createMockServer = (): Server =>
         "navigation.stamps": "Stamps",
         homeEventDataUnavailable: "Current event data is unavailable.",
         homeEventDataRequestFailed: "Could not load current event data.",
+        homeEventNoneRunning: "No event is running right now.",
         "shared.game.countdown.endsIn": "Ends in",
         "shared.game.countdown.startsIn": "Starts in",
         eventEnded: "Event ended",

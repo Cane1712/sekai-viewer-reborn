@@ -420,6 +420,35 @@ describe("homepage latest gacha loading", () => {
     expect(loadGameNews.mock.calls.map(([region]) => region)).toEqual([DEFAULT_REGION]);
   });
 
+  it("streams a muted no-event state for 404 EVENT_NOT_FOUND and the error state otherwise", async () => {
+    getServerI18nText.mockImplementation(async (_locale: string, key: string) => key);
+    getEventsByRegionCurrent.mockResolvedValueOnce({
+      error: { error: { code: "EVENT_NOT_FOUND", message: "current event not found" } },
+      response: { status: 404 }
+    });
+
+    const noEvent = await loadHomepageRegionData("en");
+
+    expect(noEvent.card).toMatchObject({
+      event: null,
+      error: null,
+      noEventMessage: "homeEventNoneRunning"
+    });
+
+    getEventsByRegionCurrent.mockResolvedValueOnce({
+      error: { error: { code: "INTERNAL" } },
+      response: { status: 500 }
+    });
+
+    const failed = await loadHomepageRegionData("en");
+
+    expect(failed.card).toMatchObject({
+      event: null,
+      error: "homeEventDataUnavailable",
+      noEventMessage: null
+    });
+  });
+
   it("adds the bonus attribute and cover character to the streamed initial event card", async () => {
     getEventsByRegionCurrent.mockResolvedValueOnce({ data: { id: 9, name: "Event" } });
     getEventsByRegionById.mockResolvedValueOnce({

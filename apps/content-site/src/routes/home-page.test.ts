@@ -49,7 +49,8 @@ const createRegionData = (region: SupportedRegion): HomeRegionData => ({
     label: region.toUpperCase(),
     event: null,
     unitProfiles: {},
-    error: null
+    error: null,
+    noEventMessage: null
   },
   latestData: {
     region,
@@ -137,6 +138,21 @@ describe("homepage current event stage", () => {
     const message = await screen.findByText("No current event data.");
     expect(message.className).toContain("pt-14");
     expect(message.className).toContain("sm:px-28");
+  });
+});
+
+describe("homepage no running event", () => {
+  it("shows the no-event message muted, not as an error", async () => {
+    const data = createPageData();
+    data.initialCard = Promise.resolve({
+      ...createRegionData("jp").card,
+      noEventMessage: "No event is running right now."
+    });
+    render(HomePage, { data });
+
+    const message = await screen.findByText("No event is running right now.");
+    expect(message.className).toContain("text-(--archive-text-muted)");
+    expect(message.className).not.toContain("text-error");
   });
 });
 

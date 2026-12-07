@@ -132,6 +132,25 @@ describe("homepage region data endpoint", () => {
     expect(loadGameNews).toHaveBeenCalledWith("en");
   });
 
+  it("returns a no-event card for a 404 EVENT_NOT_FOUND answer on region switch", async () => {
+    getEventsByRegionCurrent.mockResolvedValueOnce({
+      error: { error: { code: "EVENT_NOT_FOUND", message: "current event not found" } },
+      response: { status: 404 }
+    });
+
+    const response = await GET({
+      params: { region: "kr" },
+      cookies: { get: () => undefined },
+      fetch: vi.fn()
+    } as unknown as Parameters<typeof GET>[0]);
+    const regionData = (await response.json()) as {
+      card: { event: unknown; error: unknown; noEventMessage: unknown };
+    };
+
+    expect(regionData.card).toMatchObject({ event: null, error: null });
+    expect(typeof regionData.card.noEventMessage).toBe("string");
+  });
+
   it("adds the bonus attribute and cover character to the region-switch event card", async () => {
     getEventsByRegionCurrent.mockResolvedValueOnce({ data: { id: 9, name: "Event" } });
     getEventsByRegionById.mockResolvedValueOnce({
@@ -194,7 +213,7 @@ describe("homepage region data endpoint", () => {
     expect(saved.headers.get("vary")).toBeNull();
     expect(getServerI18nText).toHaveBeenLastCalledWith(
       "de",
-      "homeEventDataRequestFailed",
+      "homeEventNoneRunning",
       expect.any(Function)
     );
   });
