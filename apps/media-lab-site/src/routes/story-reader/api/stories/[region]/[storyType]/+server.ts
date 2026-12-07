@@ -21,7 +21,11 @@ import {
   type StoryMasterCollections,
   type StoryUnitProfile
 } from "#lib/story/story-identity.js";
-import { createStoryRegionAssetUrls, eventBannerImagePath } from "#lib/story/story-urls.js";
+import {
+  createStoryRegionAssetUrls,
+  eventBannerImagePath,
+  eventLogoImagePath
+} from "#lib/story/story-urls.js";
 import { getStoryAssetBase } from "#lib/story/story-resolver.server.js";
 import type { RequestHandler } from "./$types";
 
@@ -96,8 +100,15 @@ const eventPickerPayload = async (
       eventType: typeof r.eventType === "string" && r.eventType.length > 0 ? r.eventType : null,
       unit: typeof r.unit === "string" && r.unit.length > 0 ? r.unit : null,
       startAt: typeof r.startAt === "number" ? r.startAt : null,
-      endAt: typeof r.endAt === "number" ? r.endAt : null,
-      bannerUrl: assetBundleName ? assetUrls.region(eventBannerImagePath(assetBundleName)) : null
+      // Event rows carry no `endAt`; the event ends at `aggregateAt`, as on content-site.
+      endAt:
+        typeof r.endAt === "number"
+          ? r.endAt
+          : typeof r.aggregateAt === "number"
+            ? r.aggregateAt
+            : null,
+      bannerUrl: assetBundleName ? assetUrls.region(eventBannerImagePath(assetBundleName)) : null,
+      logoUrl: assetBundleName ? assetUrls.region(eventLogoImagePath(assetBundleName)) : null
     };
   });
 

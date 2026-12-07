@@ -163,6 +163,10 @@ export const backgroundImagePath = (name: string): string =>
 export const eventBannerImagePath = (assetBundleName: string): string =>
   `home/banner/${assetBundleName}/${assetBundleName}.webp`;
 
+/** Event logo on the region bucket (`event/{bundle}/logo/logo.webp`); the banner's fallback. */
+export const eventLogoImagePath = (assetBundleName: string): string =>
+  `event/${assetBundleName}/logo/logo.webp`;
+
 /**
  * World-map area thumbnails used by the area-talk picker. Path rules ported
  * from the legacy sekai-viewer `AreaTalk` selector and re-verified against

@@ -60,7 +60,7 @@ const renderCard = (
   });
 
 describe("VirtualLiveListCard", () => {
-  it("fills the card with the banner at its own 33:10 ratio", () => {
+  it("shows the banner at its own 33:10 ratio", () => {
     const { container } = renderCard("ongoing", now - day, now + day);
 
     expect(container.querySelector("img")?.getAttribute("src")).toContain(

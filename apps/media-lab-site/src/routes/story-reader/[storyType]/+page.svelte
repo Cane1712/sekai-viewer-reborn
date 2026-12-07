@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { formatShortDateRange } from "@platform/ui-shell/short-date";
   import StoryPicker from "#lib/components/story-reader/StoryPicker.svelte";
   import { createI18nFormatter } from "#lib/i18n/formatter.js";
   import { createI18nTranslator } from "#lib/i18n/runtime.js";
@@ -79,6 +80,7 @@
     episodeNumber: (episodeNo) => tf("storyReader.picker.episodeNumber", { number: episodeNo }),
     storyCount: (count) => tf("storyReader.picker.storyCount", { count }),
     eventCount: (count) => tf("storyReader.picker.eventCount", { count }),
+    eventPeriod: (startAt, endAt) => formatShortDateRange(startAt, endAt, data.uiLocale, ""),
     cardCount: (count) => tf("storyReader.picker.cardCount", { count }),
     episodeCount: (count) => tf("storyReader.picker.episodeCount", { count }),
     characterCount: (count) => tf("storyReader.picker.characterCount", { count })

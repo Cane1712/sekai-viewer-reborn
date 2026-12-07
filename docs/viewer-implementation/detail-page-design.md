@@ -103,22 +103,22 @@ Usage:
 
 **Hover effects must not activate on touch devices.** This applies to all detail page components:
 
-| Component                           | Hover Effect                | Touch Behavior                        |
-| ----------------------------------- | --------------------------- | ------------------------------------- |
-| `EventCardFrame` / `hover-3d` cards | 3D lift + shadow            | No lift; static elevation only        |
-| `EventListCard` / `CardListCard`    | translation + brightness    | No translation; image stays sharp     |
-| `ImagePreviewDialog` trigger        | cursor change, subtle scale | Tap opens dialog (no preview hover)   |
-| Tab buttons (`AssetCard` tabs)      | background color shift      | Tap switches tab (no hover state)     |
-| Links in music/card lists           | `hover:underline`           | Tap navigates (no underline on touch) |
-| Badge/buttons with `hover:*`        | color/scale changes         | Active/tap state only via `:active`   |
+| Component                                   | Hover Effect                | Touch Behavior                        |
+| ------------------------------------------- | --------------------------- | ------------------------------------- |
+| `BannerListCard` / `.card-hover-lift` cards | lift + shadow               | No lift; static elevation only        |
+| `EventListCard` / `CardListCard`            | translation + brightness    | No translation; image stays sharp     |
+| `ImagePreviewDialog` trigger                | cursor change, subtle scale | Tap opens dialog (no preview hover)   |
+| Tab buttons (`AssetCard` tabs)              | background color shift      | Tap switches tab (no hover state)     |
+| Links in music/card lists                   | `hover:underline`           | Tap navigates (no underline on touch) |
+| Badge/buttons with `hover:*`                | color/scale changes         | Active/tap state only via `:active`   |
 
 **Implementation patterns:**
 
 ```css
 /* In app.css or component styles — wrap hover effects in media query */
 @media (hover: hover) and (pointer: fine) {
-  .hover-3d:hover {
-    transform: translateY(-4px) rotateX(2deg);
+  .card-hover-lift:hover {
+    transform: translateY(-0.25rem);
   }
   .card-link:hover .card-image {
     filter: brightness(1.05);
@@ -142,7 +142,7 @@ Usage:
 - Use `@media (hover: hover) and (pointer: fine)` to gate hover-only effects (mouse/stylus).
 - Use `@media (hover: none) and (pointer: coarse)` for touch-specific `:active` feedback.
 - Never rely on `ontouchstart`/`ontouchend` to toggle hover classes — it causes sticky hover states on iOS Safari.
-- `EventCardFrame.svelte` and `EventListCard.svelte` already implement this via `hover-3d` utility which respects `data-low-motion` and pointer media queries. Reuse them instead of writing custom hover CSS.
+- Content-site cards use the `.card-hover-lift` class from `apps/content-site/src/app.css`: its lift and shadow sit inside `@media (hover: hover) and (pointer: fine)` and are turned off under `data-low-motion`. The shared `BannerListCard` does the same with Tailwind variants (`pointer-fine:hover:*`, `motion-safe:`, `in-data-low-motion:`). Reuse them instead of writing custom hover CSS.
 - Tooltips: use the accessible tooltip pattern (hover + focus + click/touch) from `content-site-ui-conventions.md` §Accessible Contextual Notes — never `title` attribute or hover-only tooltip.
 
 ### 3.6 Dismissible Overlays Must Have Backdrop
@@ -642,7 +642,7 @@ Following Event detail's approach, Virtual Live detail should surface related en
 
 **Implementation notes:**
 
-- **Events grid**: same as Event detail related events — use `EventListCard` with `hover-3d` frame, banner `aspect-[33/10]`, status/type badges, unit icon (`variant="sm"`), spoiler overlay if `startAt > now`.
+- **Events grid**: same as Event detail related events — use `EventListCard` (the shared `BannerListCard`), banner shown whole with the status, meta, and unit icon (`variant="sm"`), spoiler overlay if `startAt > now`.
 - **Cards grid**: inventory density (`aspect-square`, `gap-1.5`, `ring-2` rarity border). Each card links to `/card/:region/:id`. Use `loadMode="visible"`.
 - **Musics list**: follow Event detail music pattern exactly — `EventAssetImage` jacket (`size-16 rounded-lg object-cover`), right side: title (semibold), `#id · attr` (text-xs opacity-60), view-detail link. Wrap each in `content-card-inset rounded-xl p-3`.
 - **Setlists already shown**: the main "Setlists" section in right column is intrinsic data. Cross-ref cards/musics are _additional_ discovery paths.
@@ -770,14 +770,14 @@ Use `t("key")` with keys scoped to the namespace. Common labels (home, close, et
 
 ## 14. Anti-Patterns to Avoid
 
-| ❌ Don't                                             | ✅ Do                                                         |
-| ---------------------------------------------------- | ------------------------------------------------------------- |
-| Inline `<h2 class="text-lg font-bold">` without icon | Use icon+label header pattern                                 |
-| Skip `content-card-inset` for metadata rows          | Wrap every row in inset                                       |
-| Put all content in one giant card                    | Split into focused cards per section                          |
-| Hardcode Tailwind values that differ from tokens     | Use the exact tokens in §5/§7                                 |
-| Register mdi icons in page component                 | Register once in `mdi.ts`                                     |
-| Custom CSS for card hover/lift                       | Use shared `hover-3d` / utility classes from `src/lib/styles` |
+| ❌ Don't                                             | ✅ Do                                                 |
+| ---------------------------------------------------- | ----------------------------------------------------- |
+| Inline `<h2 class="text-lg font-bold">` without icon | Use icon+label header pattern                         |
+| Skip `content-card-inset` for metadata rows          | Wrap every row in inset                               |
+| Put all content in one giant card                    | Split into focused cards per section                  |
+| Hardcode Tailwind values that differ from tokens     | Use the exact tokens in §5/§7                         |
+| Register mdi icons in page component                 | Register once in `mdi.ts`                             |
+| Custom CSS for card hover/lift                       | Use `.card-hover-lift` or the shared `BannerListCard` |
 
 ## 15. Related Items Display Conventions
 
@@ -847,50 +847,42 @@ Reference: `EventDetailDataCard.svelte` → event musics section.
 - **Grid**: `space-y-2` vertical stack (not grid) — each music gets full width on mobile, natural wrap
 - **Usage**: Event detail musics, Virtual Live setlists (compact), Card detail theme songs, Music detail related events
 
-### 15.4 Events — Compact Card with Banner + Meta
+### 15.4 Events — Banner List Card
 
-Reference: `CurrentEventCard.svelte` (homepage) + `EventListCard.svelte` (list).
+Reference: `CurrentEventCard.svelte` (homepage) and `EventListCard.svelte` (list).
+
+Event lists use the shared `BannerListCard` from `@platform/ui-shell`, wrapped by
+`EventListCard.svelte`, which supplies the banner (logo fallback), the status, the
+meta parts, the unit badge, and the spoiler overlay:
 
 ```svelte
-<EventCardFrame
-  href={resolve("/event/[region]/[id]", { region, id: event.id })}
-  frameClass="hover-3d"
-  overlay={isSpoiler ? mosaicOverlay : undefined}
->
-  {#if event.assetBundleName}
-    <EventAssetImage
-      src={getEventBannerAssetURL(event.assetBundleName, region)}
-      alt={event.title}
-      imageClass="aspect-[33/10] w-full object-cover"
-    />
-  {/if}
-  <div class="absolute top-2 left-2 right-2 flex justify-between">
-    <span class="badge badge-primary">{statusLabel}</span>
-    <span class="badge badge-outline">{typeLabel}</span>
-  </div>
-  <div class="absolute bottom-2 left-2 right-2 flex items-end justify-between">
-    <span class="text-sm font-semibold bg-base-100/90 px-2 py-1 rounded">{event.title}</span>
-    <UnitIconBadge unit={event.unit} variant="sm" />
-  </div>
-</EventCardFrame>
+<BannerListCard
+  href={resolve("/event/[region]/[id]", { region, id: item.id })}
+  bannerSrc={getEventBannerAssetURL(item.assetBundleName, region)}
+  bannerFallbackSrc={getEventLogoAssetURL(item.assetBundleName, region)}
+  status={getStatus()}
+  title={item.title}
+  meta={getMeta()}
+  trailing={unitBadge}
+  concealed={isSpoilerPlaceholderVisible()}
+  overlay={isSpoilerPlaceholderVisible() ? mosaicOverlay : undefined}
+  onclick={handleCardClick}
+/>
 ```
 
-- **Frame**: `EventCardFrame.svelte` (handles link, spoiler overlay, hover lift)
-- **Banner**: `EventAssetImage.svelte`, `aspect-[33/10]` (792×240 native), `object-cover`
-- **Badges**: status (top-left), type (top-right); unit icon (bottom-right, `variant="sm"`)
-- **Title**: bottom-left, semi-transparent background for readability
-- **Spoiler**: if `startAt > now` and global `mosaickedSpoilerContent` enabled, show mosaic overlay
-- **Usage**: Event detail related events, Virtual Live detail related events, Homepage current event, Event list cards
+- **Banner**: shown whole on top at its own aspect ratio (`aspect-488/208`), with nothing drawn over it
+- **Text below**: the title on one truncated line with the unit icon (`variant="sm"`) at its end, then a muted line with the status chip and `#id · short period · type`
+- **Spoiler**: if `startAt > now` and global `mosaickedSpoilerContent` is enabled, `concealed` hides the banner and text and the mosaic overlay covers the card
+- **Usage**: Event list, and any related-events grid; full rules in `docs/content-site-ui-conventions.md` (Shared Card Architecture)
 
-### 15.5 Virtual Lives — Compact Card with Banner + Meta
+### 15.5 Virtual Lives — Banner List Card
 
-Same frame as Events (`EventCardFrame` + `EventAssetImage`), but:
+`VirtualLiveListCard.svelte` wraps the same `BannerListCard`, but:
 
-- **Banner**: `getVirtualLiveBannerAssetURL(assetBundleName, region)`, `aspect-[33/10]`, `object-contain` (banner is wider, keep full visible)
-- **Badges**: status (top-left), virtual live type (top-right)
-- **Title**: bottom-left
+- **Banner**: `getVirtualLiveBannerAssetURL(assetBundleName, region)` with `bannerClass="aspect-33/10"` (792×240 native)
+- **Meta**: `#id · short period · live type`; permanent lives show "start – Permanent"
 - **No unit badge** (virtual lives don't have unit)
-- **Usage**: Event detail virtual live metadata, Virtual Live list cards, Homepage virtual live preview (when implemented)
+- **Usage**: Virtual lives list, and any related virtual-lives grid
 
 ## 16. Virtual Live Detail Page Compliance
 

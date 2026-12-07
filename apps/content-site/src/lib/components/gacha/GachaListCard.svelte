@@ -1,7 +1,7 @@
 <script lang="ts">
   import { resolve } from "$app/paths";
   import { getGachaBannerAssetURL, getGachaLogoAssetURL } from "#lib/assets/index.js";
-  import OverlayCard, { type OverlayCardChip } from "#lib/components/shared/OverlayCard.svelte";
+  import { BannerListCard, type BannerListCardStatus } from "@platform/ui-shell";
   import { getGachaStatus } from "#lib/domain/gacha-schedule.js";
   import { formatShortDateRange } from "#lib/domain/home-latest.js";
   import type { SupportedRegion } from "#lib/domain/regions.js";
@@ -38,17 +38,17 @@
   const getStatus = () => getGachaStatus(item.startAt, item.endAt);
 
   // Ended gachas carry no chip, so the few running or upcoming ones stand out.
-  const getChip = (): OverlayCardChip | null => {
+  const getStatusChip = (): BannerListCardStatus | null => {
     const status = getStatus();
     if (status === "current") return { label: currentGachaLabel, tone: "current" };
     if (status === "upcoming") return { label: upcomingGachaLabel, tone: "upcoming" };
     return null;
   };
 
-  const getMetaLine = (): string => {
-    const period = formatShortDateRange(item.startAt, item.endAt, uiLocale, permanentLabel);
-    return period ? `${idLabel}${item.id} · ${period}` : `${idLabel}${item.id}`;
-  };
+  const getMeta = (): (string | null)[] => [
+    `${idLabel}${item.id}`,
+    formatShortDateRange(item.startAt, item.endAt, uiLocale, permanentLabel)
+  ];
 
   const hasSpoiler = (): boolean => getStatus() === "upcoming";
 
@@ -112,15 +112,15 @@
   </div>
 {/snippet}
 
-<OverlayCard
+<BannerListCard
   href={resolve("/gacha/[region]/[id]", { region, id: item.id })}
-  imageSrc={getGachaBannerAssetURL(item.id, region)}
-  imageFallbackSrc={item.assetBundleName
+  bannerSrc={getGachaBannerAssetURL(item.id, region)}
+  bannerFallbackSrc={item.assetBundleName
     ? getGachaLogoAssetURL(item.assetBundleName, region)
     : undefined}
-  chip={getChip()}
+  status={getStatusChip()}
   title={item.title}
-  metaLines={[getMetaLine()]}
+  meta={getMeta()}
   concealed={isSpoilerPlaceholderVisible()}
   overlay={isSpoilerPlaceholderVisible() ? mosaicOverlay : undefined}
   onclick={handleCardClick}

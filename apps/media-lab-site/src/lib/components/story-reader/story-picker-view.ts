@@ -128,6 +128,8 @@ export interface StoryEventCardView {
   startAt: number | null;
   endAt: number | null;
   bannerUrl: string | null;
+  /** Tried when the banner fails to load. */
+  logoUrl: string | null;
 }
 
 export interface StoryEventEpisodeView {
@@ -358,6 +360,8 @@ export interface StoryPickerLabels {
   episodeNumber: (episodeNo: string) => string;
   storyCount: (count: number) => string;
   eventCount: (count: number) => string;
+  /** Short event period (`12/06 – 12/13`) from millisecond timestamps; null unless both are dates. */
+  eventPeriod: (startAt: number | null, endAt: number | null) => string | null;
   cardCount: (count: number) => string;
   episodeCount: (count: number) => string;
   characterCount: (count: number) => string;

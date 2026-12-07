@@ -352,15 +352,18 @@
       role="status"
       aria-busy="true"
       aria-label={loadingLabel}
-      class="archive-results-field grid grid-cols-1 items-stretch gap-3 sm:gap-4 lg:grid-cols-2"
+      class="archive-results-field grid grid-cols-1 items-stretch gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3"
     >
       {#each Array.from({ length: 12 }, (_, index) => index) as index (index)}
         <div
-          class="archive-card-skeleton flex aspect-33/10 flex-col justify-end gap-2 rounded-2xl border px-3.5 pb-2.5"
+          class="archive-card-skeleton flex flex-col overflow-hidden rounded-2xl border"
           aria-hidden="true"
         >
-          <div class="skeleton h-4 w-3/4 rounded"></div>
-          <div class="skeleton h-3 w-1/2 rounded"></div>
+          <div class="skeleton aspect-33/10 rounded-none"></div>
+          <div class="flex flex-col gap-1 p-3">
+            <div class="flex h-7 items-center"><div class="skeleton h-4 w-3/4 rounded"></div></div>
+            <div class="flex h-5 items-center"><div class="skeleton h-3 w-1/2 rounded"></div></div>
+          </div>
         </div>
       {/each}
     </div>
@@ -373,7 +376,9 @@
       </div>
     </div>
   {:else}
-    <div class="archive-results-field grid grid-cols-1 items-stretch gap-3 sm:gap-4 lg:grid-cols-2">
+    <div
+      class="archive-results-field grid grid-cols-1 items-stretch gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3"
+    >
       {#each visibleItems as item (item.id)}
         <VirtualLiveListCard
           region={data.region}

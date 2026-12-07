@@ -18,6 +18,7 @@
     loadMode = "immediate",
     interactive = false,
     retryPolicy = STATIC_ASSET_RETRY_POLICY,
+    showFailure = true,
     onclick
   }: {
     src: string;
@@ -29,6 +30,8 @@
     loadMode?: "immediate" | "visible";
     interactive?: boolean;
     retryPolicy?: ImageRetryPolicy;
+    /** When false, a failed image leaves the frame empty instead of showing the failure icon. */
+    showFailure?: boolean;
     onclick?: () => void;
   } = $props();
 
@@ -104,7 +107,7 @@
           <span class="loading loading-spinner loading-md text-base-content/60"></span>
         </div>
       {/if}
-      {#if imageRetry.imageFailed}
+      {#if imageRetry.imageFailed && showFailure}
         <div
           class="flex size-full min-h-0 flex-col items-center justify-center gap-3 px-6 text-center text-sm text-base-content/65"
         >

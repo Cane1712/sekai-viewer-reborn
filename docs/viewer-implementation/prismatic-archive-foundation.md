@@ -357,7 +357,7 @@ These are likely touch points, not a mandate to edit all of them in Phase 1.
   active region, settings, and rail integration.
 - `apps/content-site/src/lib/components/shared/PageHeader.svelte`,
   `Breadcrumbs.svelte`, `RegionBadgeSwitch.svelte`, `CharacterAvatar.svelte`,
-  `UnitIconBadge.svelte`, `AssetImage.svelte`, and `EventCardFrame.svelte` for
+  `UnitIconBadge.svelte`, `AssetImage.svelte`, and the shared `BannerListCard` for
   established composition points.
 - `apps/content-site/src/lib/components/event/*`,
   `card/*`, `music/*`, `virtual-live/*`, and `gacha/*` for representative

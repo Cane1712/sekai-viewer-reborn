@@ -168,7 +168,6 @@ export default defineConfig({
         "src/lib/components/music/MusicDetailHero.svelte",
         "src/lib/components/music/MusicDifficultyCard.svelte",
         "src/lib/components/music/MusicListCard.svelte",
-        "src/lib/styles/event-card.ts",
         "src/lib/styles/reward-chip.ts",
         "src/routes/api/gacha/[region]/[id]/pull/+server.ts",
         "src/routes/api/home/[region]/+server.ts",

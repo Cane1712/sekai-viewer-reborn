@@ -350,8 +350,8 @@ or loading state.
    datasets.
 
 This keeps stale async results out of the active DOM during repeated region
-switching and lets `EventAssetImage` IntersectionObservers and `EventCardFrame`
-media-query listeners be released through normal component teardown.
+switching and lets the list cards' `AssetImage` IntersectionObservers be
+released through normal component teardown.
 
 ### Other list pages affected
 
@@ -372,7 +372,7 @@ page.
 
 ### Solution: `handleCardClick` with `event.preventDefault()`
 
-The two-step pattern (already used by `EventListCard` + `EventCardFrame`) is:
+The two-step pattern (already used by `EventListCard` + `BannerListCard`) is:
 
 1. The card component mounts `onclick={handleCardClick}` on its root element
 2. `handleCardClick` checks `isSpoilerContentMosaicked()`:
@@ -417,9 +417,9 @@ browser follows the link.
 
 ### Components Using This Pattern
 
-- `EventListCard.svelte` → `handleCardClick` on `EventCardFrame` (owns `<a>`)
+- `EventListCard.svelte` → `handleCardClick` on `BannerListCard` (owns `<a>`)
 - `CardListCard.svelte` → `handleCardClick` on root `<div>` (ancestor `<a>`)
-- `GachaListCard.svelte` → `handleCardClick` on `EventCardFrame` (owns `<a>`)
+- `GachaListCard.svelte` → `handleCardClick` on `BannerListCard` (owns `<a>`)
 
 ### 影響を受ける他のリストページ
 

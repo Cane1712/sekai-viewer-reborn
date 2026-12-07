@@ -1,9 +1,13 @@
 <script lang="ts">
   import { resolve } from "$app/paths";
   import type { I18nTranslator } from "@platform/i18n-runtime";
-  import { resolveUnitIconUrl, UnitIconBadge } from "@platform/ui-shell";
+  import {
+    BannerListCard,
+    resolveUnitIconUrl,
+    UnitIconBadge,
+    type BannerListCardStatus
+  } from "@platform/ui-shell";
   import { getEventBannerAssetURL, getEventLogoAssetURL } from "#lib/assets/index.js";
-  import OverlayCard, { type OverlayCardChip } from "#lib/components/shared/OverlayCard.svelte";
   import { getCurrentEventTiming } from "#lib/domain/current-event-stage.js";
   import { getEventTypeDisplay } from "#lib/domain/event.js";
   import { formatShortDateRange } from "#lib/domain/home-latest.js";
@@ -44,7 +48,7 @@
   const getPhase = () => getCurrentEventTiming(item.startAt, item.endAt, Date.now()).phase;
 
   // Ended events carry no chip, so the few running or upcoming ones stand out.
-  const getChip = (): OverlayCardChip | null => {
+  const getStatus = (): BannerListCardStatus | null => {
     const phase = getPhase();
     if (phase === "ongoing") return { label: currentEventLabel, tone: "current" };
     if (phase === "upcoming") return { label: upcomingEventLabel, tone: "upcoming" };
@@ -52,14 +56,11 @@
   };
 
   // The event type goes last, so a narrow card truncates it before the period.
-  const getMetaLine = (): string =>
-    [
-      `${idLabel}${item.id}`,
-      formatShortDateRange(item.startAt, item.endAt, uiLocale, ""),
-      getEventTypeDisplay(item.eventType, translate)
-    ]
-      .filter(Boolean)
-      .join(" · ");
+  const getMeta = (): (string | null)[] => [
+    `${idLabel}${item.id}`,
+    formatShortDateRange(item.startAt, item.endAt, uiLocale, ""),
+    getEventTypeDisplay(item.eventType, translate)
+  ];
 
   const hasSpoiler = (): boolean => getPhase() === "upcoming";
 
@@ -124,23 +125,21 @@
 {/snippet}
 
 {#snippet unitBadge()}
-  <span class="flex">
-    <UnitIconBadge unit={item.unit ?? ""} variant="sm" />
-    {#if unitLabel}<span class="sr-only">{unitLabel}</span>{/if}
-  </span>
+  <UnitIconBadge unit={item.unit ?? ""} variant="sm" />
+  {#if unitLabel}<span class="sr-only">{unitLabel}</span>{/if}
 {/snippet}
 
-<OverlayCard
+<BannerListCard
   href={resolve("/event/[region]/[id]", { region, id: item.id })}
-  imageSrc={item.assetBundleName ? getEventBannerAssetURL(item.assetBundleName, region) : null}
-  imageFallbackSrc={item.assetBundleName
+  bannerSrc={item.assetBundleName ? getEventBannerAssetURL(item.assetBundleName, region) : null}
+  bannerFallbackSrc={item.assetBundleName
     ? getEventLogoAssetURL(item.assetBundleName, region)
     : undefined}
-  chip={getChip()}
+  status={getStatus()}
   title={item.title}
-  metaLines={[getMetaLine()]}
+  meta={getMeta()}
   concealed={isSpoilerPlaceholderVisible()}
-  cornerEnd={resolveUnitIconUrl(item.unit) ? unitBadge : undefined}
+  trailing={resolveUnitIconUrl(item.unit) ? unitBadge : undefined}
   overlay={isSpoilerPlaceholderVisible() ? mosaicOverlay : undefined}
   onclick={handleCardClick}
 />

@@ -2,6 +2,11 @@ import { getCardSmallAssetURL } from "#lib/assets/index.js";
 import type { SupportedRegion } from "#lib/domain/regions.js";
 import { toTimestampMs } from "#lib/time/date-time.js";
 import { resolveCardTrained, type CardTrainingMetadata } from "@platform/ui-shell/card-thumbnail";
+import {
+  formatShortDate as formatShortDateMs,
+  formatShortDateRange as formatShortDateRangeMs,
+  isPermanentEnd as isPermanentEndMs
+} from "@platform/ui-shell/short-date";
 
 /** Latest cards shown as one row of landscape art tiles. */
 export const HOME_LATEST_CARD_COUNT = 4;
@@ -36,28 +41,11 @@ export const formatShortDate = (
   value: string | number | null,
   locale: string,
   nowMs: number = Date.now()
-): string | null => {
-  const timestamp = toTimestampMs(value);
-  if (timestamp === null) {
-    return null;
-  }
+): string | null => formatShortDateMs(toTimestampMs(value), locale, nowMs);
 
-  // Month/day alone is ambiguous once the date falls in another year.
-  const showYear = new Date(timestamp).getFullYear() !== new Date(nowMs).getFullYear();
-  return new Intl.DateTimeFormat(locale, {
-    ...(showYear ? { year: "numeric" } : {}),
-    month: "2-digit",
-    day: "2-digit"
-  }).format(timestamp);
-};
-
-/** Game data gives gachas without an end an end date in 2099; any end from this year on means none. */
-const PERMANENT_END_YEAR = 2090;
-
-export const isPermanentEnd = (endAt: string | number | null): boolean => {
-  const timestamp = toTimestampMs(endAt);
-  return timestamp !== null && new Date(timestamp).getUTCFullYear() >= PERMANENT_END_YEAR;
-};
+/** Game data gives gachas without an end an end date in 2099; any end from 2090 on means none. */
+export const isPermanentEnd = (endAt: string | number | null): boolean =>
+  isPermanentEndMs(toTimestampMs(endAt));
 
 /**
  * `start – end` in month/day form (with years outside the current one), or `start – Permanent`
@@ -69,8 +57,11 @@ export const formatShortDateRange = (
   locale: string,
   permanentLabel: string,
   nowMs: number = Date.now()
-): string | null => {
-  const start = formatShortDate(startAt, locale, nowMs);
-  const end = isPermanentEnd(endAt) ? permanentLabel : formatShortDate(endAt, locale, nowMs);
-  return start && end ? `${start} – ${end}` : null;
-};
+): string | null =>
+  formatShortDateRangeMs(
+    toTimestampMs(startAt),
+    toTimestampMs(endAt),
+    locale,
+    permanentLabel,
+    nowMs
+  );

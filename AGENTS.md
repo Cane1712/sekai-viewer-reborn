@@ -164,7 +164,7 @@ When changing shared packages:
 
 - Shared card frame/header/nav patterns should be extracted before repeating complex layout markup across pages.
 - Current shared `content-site` UI primitives include:
-  - `apps/content-site/src/lib/components/EventCardFrame.svelte`
+  - `packages/ui-shell/src/banner-list-card.svelte` (shared with Media Lab)
   - `apps/content-site/src/lib/components/CurrentEventCard.svelte`
   - `apps/content-site/src/lib/components/CardListCard.svelte`
   - `apps/content-site/src/lib/components/EventListCard.svelte`

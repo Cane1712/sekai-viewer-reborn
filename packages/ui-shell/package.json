@@ -49,6 +49,10 @@
       "types": "./src/sidebar-rail.ts",
       "default": "./src/sidebar-rail.ts"
     },
+    "./short-date": {
+      "types": "./src/short-date.ts",
+      "default": "./src/short-date.ts"
+    },
     "./page-title": {
       "types": "./src/page-title.ts",
       "default": "./src/page-title.ts"

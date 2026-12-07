@@ -786,11 +786,14 @@
     >
       {#each Array.from({ length: 12 }, (_, index) => index) as index (index)}
         <div
-          class="archive-card-skeleton flex aspect-488/208 flex-col justify-end gap-2 rounded-2xl border px-3.5 pb-2.5"
+          class="archive-card-skeleton flex flex-col overflow-hidden rounded-2xl border"
           aria-hidden="true"
         >
-          <div class="skeleton h-4 w-3/4 rounded"></div>
-          <div class="skeleton h-3 w-1/2 rounded"></div>
+          <div class="skeleton aspect-488/208 rounded-none"></div>
+          <div class="flex flex-col gap-1 p-3">
+            <div class="flex h-7 items-center"><div class="skeleton h-4 w-3/4 rounded"></div></div>
+            <div class="flex h-5 items-center"><div class="skeleton h-3 w-1/2 rounded"></div></div>
+          </div>
         </div>
       {/each}
     </div>

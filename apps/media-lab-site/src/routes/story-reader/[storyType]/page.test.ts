@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/svelte";
+import { formatShortDateRange } from "@platform/ui-shell/short-date";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getLocalI18nMessages, mediaLabI18nNamespaces } from "#lib/i18n/runtime.js";
 import { RegionSelection } from "#lib/region-selection.svelte.js";
@@ -73,9 +74,10 @@ const eventPayload = {
       name: "Spark the Pulse",
       eventType: "cheerful_carnival",
       unit: "school_refusal",
-      startAt: null,
-      endAt: null,
-      bannerUrl: "/banner.webp"
+      startAt: Date.UTC(2026, 9, 31, 6),
+      endAt: Date.UTC(2026, 10, 8, 12),
+      bannerUrl: "/banner.webp",
+      logoUrl: "/logo.webp"
     }
   ],
   unitOptions: [{ value: "school_refusal", label: "25-ji, Nightcord de." }],
@@ -272,6 +274,22 @@ describe("story picker page", () => {
       within(types).getByRole("button", { name: "All event types" }).getAttribute("aria-pressed")
     ).toBe("true");
     expect(screen.getByRole("group", { name: "Unit" })).toBeTruthy();
+  });
+
+  it("shows each event as the shared banner card named by its unit, period, and type", async () => {
+    renderPicker("event");
+
+    const card = await screen.findByRole("button", { name: /Spark the Pulse/ }, { timeout: 2000 });
+    const period = formatShortDateRange(
+      Date.UTC(2026, 9, 31, 6),
+      Date.UTC(2026, 10, 8, 12),
+      "en",
+      ""
+    );
+    expect(card.textContent).toContain(`#224 · ${period} · Cheerful Carnival`);
+    expect(card.textContent).toContain("25-ji, Nightcord de.");
+    expect(card.querySelector("img")?.getAttribute("src")).toBe("/banner.webp");
+    expect(card.closest("li")?.dataset.eventId).toBe("224");
   });
 
   it("drills into an event's episodes and returns through the breadcrumb", async () => {

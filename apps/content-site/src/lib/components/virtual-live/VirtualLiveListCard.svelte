@@ -1,7 +1,7 @@
 <script lang="ts">
   import { resolve } from "$app/paths";
   import { getVirtualLiveBannerAssetURL } from "#lib/assets/index.js";
-  import OverlayCard, { type OverlayCardChip } from "#lib/components/shared/OverlayCard.svelte";
+  import { BannerListCard, type BannerListCardStatus } from "@platform/ui-shell";
   import { formatShortDateRange } from "#lib/domain/home-latest.js";
   import type { SupportedRegion } from "#lib/domain/regions.js";
   import {
@@ -42,21 +42,18 @@
   let revealTimeout: ReturnType<typeof setTimeout> | null = null;
 
   // Ended lives carry no chip, so the few running or upcoming ones stand out.
-  const getChip = (): OverlayCardChip | null => {
+  const getStatus = (): BannerListCardStatus | null => {
     if (item.status === "ongoing") return { label: ongoingLabel, tone: "current" };
     if (item.status === "upcoming") return { label: upcomingLabel, tone: "upcoming" };
     return null;
   };
 
   // The live type goes last, so a narrow card truncates it before the period.
-  const getMetaLine = (): string =>
-    [
-      `${idLabel}${item.id}`,
-      formatShortDateRange(item.startAt, item.endAt, uiLocale, permanentLabel),
-      typeLabel
-    ]
-      .filter(Boolean)
-      .join(" · ");
+  const getMeta = (): (string | null)[] => [
+    `${idLabel}${item.id}`,
+    formatShortDateRange(item.startAt, item.endAt, uiLocale, permanentLabel),
+    typeLabel
+  ];
 
   const isSpoiler = (): boolean => {
     const startAt = toTimestampMs(item.startAt);
@@ -109,14 +106,14 @@
   </div>
 {/snippet}
 
-<!-- Virtual Live banners are 792×240, so the card keeps that 33:10 ratio. -->
-<OverlayCard
+<!-- Virtual Live banners are 792×240, so the banner keeps that 33:10 ratio. -->
+<BannerListCard
   href={resolve("/virtual-live/[region]/[id]", { region, id: item.id })}
-  imageSrc={bannerBundle ? getVirtualLiveBannerAssetURL(bannerBundle, region) : null}
-  mediaClass="aspect-33/10"
-  chip={getChip()}
+  bannerSrc={bannerBundle ? getVirtualLiveBannerAssetURL(bannerBundle, region) : null}
+  bannerClass="aspect-33/10"
+  status={getStatus()}
   title={item.name ?? `${idLabel}${item.id}`}
-  metaLines={[getMetaLine()]}
+  meta={getMeta()}
   concealed={showPlaceholder()}
   overlay={showPlaceholder() ? mosaicOverlay : undefined}
   onclick={handleClick}

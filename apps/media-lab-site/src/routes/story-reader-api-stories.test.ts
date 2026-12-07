@@ -21,8 +21,10 @@ const buildEvent = (over: Record<string, unknown> = {}) => ({
   assetbundleName: "event_34",
   eventType: "marathon",
   unit: "light_sound",
-  startAt: 1,
-  endAt: 2,
+  // Shaped like the master API row: no `endAt`, the event ends at `aggregateAt`.
+  startAt: 1602223200000,
+  aggregateAt: 1603022399000,
+  closedAt: 1603173599000,
   ...over
 });
 
@@ -74,9 +76,12 @@ describe("story picker catalog API", () => {
       eventId: 34,
       name: "Bout for Blessing",
       eventType: "marathon",
-      unit: "light_sound"
+      unit: "light_sound",
+      startAt: 1602223200000,
+      endAt: 1603022399000
     });
     expect(body.events[0].bannerUrl).toContain("event_34");
+    expect(body.events[0].logoUrl).toContain("event/event_34/logo/logo.webp");
     expect(body.unitOptions).toEqual([{ value: "light_sound", label: "Leo/need" }]);
   });
 

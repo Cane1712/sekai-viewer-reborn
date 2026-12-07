@@ -3,7 +3,7 @@
   import AssetImage from "@platform/ui-shell/asset-image";
   import { tick } from "svelte";
   import { SvelteMap, SvelteURLSearchParams } from "svelte/reactivity";
-  import { UnitIconBadge } from "@platform/ui-shell";
+  import { BannerListCard, UnitIconBadge } from "@platform/ui-shell";
   import { useRegionSelection } from "#lib/region-selection.svelte.js";
   import PickerLoadMore from "./PickerLoadMore.svelte";
   import PickerSearch from "./PickerSearch.svelte";
@@ -11,13 +11,7 @@
   import PickerStatus from "./PickerStatus.svelte";
   import StoryEpisodeRow from "./StoryEpisodeRow.svelte";
   import StoryPickerHead from "./StoryPickerHead.svelte";
-  import {
-    panelClass,
-    placeholderClass,
-    segmentClass,
-    segmentGroupClass,
-    tileClass
-  } from "./picker-styles";
+  import { panelClass, placeholderClass, segmentClass, segmentGroupClass } from "./picker-styles";
   import {
     nextSortState,
     pickerMetaLine,
@@ -198,7 +192,7 @@
     const eventId = selectedEventId;
     selectedEventId = null;
     await tick();
-    eventList?.querySelector<HTMLElement>(`[data-event-id="${String(eventId)}"]`)?.focus();
+    eventList?.querySelector<HTMLElement>(`[data-event-id="${String(eventId)}"] button`)?.focus();
   };
 
   const openEvent = (event: StoryEventCardView): void => {
@@ -373,59 +367,61 @@
       class="shrink-0 text-xs font-bold tracking-wide text-(--archive-text-muted)"
       aria-hidden="true">{labels.filterUnit}</span
     >
-    <div class={segmentGroupClass} role="group" aria-label={labels.filterUnit}>
-      {#each eventUnitOptions as option (`unit:${option.value}`)}
-        {@const active = eventUnitFilter === option.value}
+    <!-- The group keeps `shrink-0`; this wrapper lets it narrow and scroll beside the label. -->
+    <div class="min-w-0">
+      <div class={segmentGroupClass} role="group" aria-label={labels.filterUnit}>
+        {#each eventUnitOptions as option (`unit:${option.value}`)}
+          {@const active = eventUnitFilter === option.value}
+          <button
+            type="button"
+            title={option.label}
+            aria-label={option.label}
+            aria-pressed={active}
+            class={`${segmentClass(active)} min-w-11 px-1`}
+            onclick={() => toggleEventUnitFilter(option.value)}
+          >
+            <UnitIconBadge unit={option.value} fallbackLabel={option.label} />
+          </button>
+        {/each}
         <button
           type="button"
-          title={option.label}
-          aria-label={option.label}
-          aria-pressed={active}
-          class={`${segmentClass(active)} min-w-11 px-1`}
-          onclick={() => toggleEventUnitFilter(option.value)}
+          aria-pressed={eventUnitFilter === "mixed"}
+          class={segmentClass(eventUnitFilter === "mixed")}
+          onclick={() => toggleEventUnitFilter("mixed")}
         >
-          <UnitIconBadge unit={option.value} fallbackLabel={option.label} />
+          {labels.mixedUnit}
         </button>
-      {/each}
-      <button
-        type="button"
-        aria-pressed={eventUnitFilter === "mixed"}
-        class={segmentClass(eventUnitFilter === "mixed")}
-        onclick={() => toggleEventUnitFilter("mixed")}
-      >
-        {labels.mixedUnit}
-      </button>
+      </div>
     </div>
   </div>
 
   {#if events.length > 0}
     <div class="relative" aria-busy={loading}>
-      <ul bind:this={eventList} class="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3" role="list">
+      <ul
+        bind:this={eventList}
+        class="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3"
+        role="list"
+      >
         {#each events as event (event.eventId)}
-          <li class="min-w-0">
-            <button
-              type="button"
-              data-event-id={event.eventId}
-              class={`group block w-full overflow-hidden text-start ${tileClass}`}
+          {@const eventUnitLabel = unitLabel(event.unit)}
+          <li class="min-w-0" data-event-id={event.eventId}>
+            {#snippet eventUnitBadge()}
+              <UnitIconBadge unit={event.unit ?? ""} variant="sm" />
+              {#if eventUnitLabel}<span class="sr-only">{eventUnitLabel}</span>{/if}
+            {/snippet}
+            <BannerListCard
+              bannerSrc={event.bannerUrl}
+              bannerFallbackSrc={event.logoUrl ?? undefined}
+              bannerClass="aspect-61/26"
+              title={event.name}
+              meta={[
+                `#${event.eventId}`,
+                labels.eventPeriod(event.startAt, event.endAt),
+                event.eventType ? eventTypeLabel(event.eventType) : null
+              ]}
+              trailing={event.unit && event.unit !== "none" ? eventUnitBadge : undefined}
               onclick={() => openEvent(event)}
-            >
-              {@render banner(event.bannerUrl, "aspect-61/26 w-full")}
-              <span class="flex flex-col gap-1.5 px-3.5 pt-3 pb-3.5">
-                <span
-                  class="truncate font-semibold text-(--archive-text-strong) group-hover:text-primary"
-                  >{event.name}</span
-                >
-                <span class="flex items-center gap-2 text-xs text-(--archive-text-muted)">
-                  {#if event.unit && event.unit !== "none"}
-                    <UnitIconBadge unit={event.unit} variant="sm" />
-                  {/if}
-                  {#if event.eventType}
-                    <span>{eventTypeLabel(event.eventType)}</span>
-                  {/if}
-                  <span class="font-mono">#{event.eventId}</span>
-                </span>
-              </span>
-            </button>
+            />
           </li>
         {/each}
       </ul>

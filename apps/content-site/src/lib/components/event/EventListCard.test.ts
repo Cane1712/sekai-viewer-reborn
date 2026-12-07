@@ -117,18 +117,28 @@ describe("EventListCard", () => {
     expect(getByRole("link").textContent).toContain("Spoiler");
   });
 
-  it("shows the unit icon in the top end corner and names the unit in the link", () => {
-    const { container, getByRole } = renderCard(now - day, now + day);
+  it("shows the unit icon at the end of the title row and names the unit in the link", () => {
+    const { getByRole } = renderCard(now - day, now + day);
 
-    const corner = container.querySelector(".inset-e-2\\.5");
-    expect(corner?.querySelector("img")).toBeTruthy();
-    expect(corner?.querySelector(".sr-only")?.textContent).toBe("Vivid BAD SQUAD");
+    const trailing = getByRole("heading", { level: 2 }).nextElementSibling;
+    expect(trailing?.querySelector("img")).toBeTruthy();
+    expect(trailing?.querySelector(".sr-only")?.textContent).toBe("Vivid BAD SQUAD");
     expect(getByRole("link").textContent).toContain("Vivid BAD SQUAD");
   });
 
-  it("has no unit corner for a mixed-unit event without an icon", () => {
-    const { container } = renderCard(now - day, now + day, { unit: "none" }, "Mixed");
+  it("has no unit icon for a mixed-unit event without an icon", () => {
+    const { getByRole } = renderCard(now - day, now + day, { unit: "none" }, "Mixed");
 
-    expect(container.querySelector(".inset-e-2\\.5")).toBeNull();
+    expect(getByRole("heading", { level: 2 }).nextElementSibling).toBeNull();
+    expect(getByRole("link").textContent).not.toContain("Mixed");
+  });
+
+  it("keeps the banner free of text and puts the title below it", () => {
+    const { container, getByRole } = renderCard(now - day, now + day);
+
+    const banner = container.querySelector(".aspect-488\\/208");
+    expect(banner?.querySelector("img")).toBeTruthy();
+    expect(banner?.textContent?.trim()).toBe("");
+    expect(banner?.contains(getByRole("heading", { level: 2 }))).toBe(false);
   });
 });
