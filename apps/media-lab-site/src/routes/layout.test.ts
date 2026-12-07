@@ -54,16 +54,24 @@ const openLanguageMenu = async (container: HTMLElement): Promise<HTMLElement> =>
   return menu;
 };
 
-// Options of the picker's complete list (the current locale is also suggested above it).
-const optionFor = (menu: HTMLElement, locale: SupportedUiLocale): HTMLElement => {
-  const option = menu.querySelector<HTMLElement>(`[role="option"][id$="-all-${locale}"]`);
+const SEARCH_HINT =
+  "Looking for another language? Search by its name or a country or region code, such as JP, BR, or TW.";
+
+const languageOptions = (menu: HTMLElement): HTMLElement[] => [
+  ...menu.querySelectorAll<HTMLElement>('[role="option"]')
+];
+
+// The picker lists only suggestions until a search, so other languages are found by searching.
+const searchLanguages = async (menu: HTMLElement, query: string): Promise<void> => {
+  await fireEvent.input(menu.querySelector('[role="combobox"]')!, { target: { value: query } });
+};
+
+const optionFor = async (menu: HTMLElement, locale: SupportedUiLocale): Promise<HTMLElement> => {
+  await searchLanguages(menu, locale);
+  const option = menu.querySelector<HTMLElement>(`[role="option"][data-locale="${locale}"]`);
   if (!option) throw new Error(`no option for ${locale}`);
   return option;
 };
-
-const allLanguageOptions = (menu: HTMLElement): HTMLElement[] => [
-  ...menu.querySelectorAll<HTMLElement>('[role="option"][id*="-all-"]')
-];
 
 const originalShowModal = Object.getOwnPropertyDescriptor(HTMLDialogElement.prototype, "showModal");
 const originalClose = Object.getOwnPropertyDescriptor(HTMLDialogElement.prototype, "close");
@@ -110,38 +118,42 @@ afterEach(() => {
 });
 
 describe("media-lab-site language selector", () => {
-  it("lists all 29 locales by native name, each tagged with its language", async () => {
+  it("suggests languages with a search hint and finds all 29 locales by native name", async () => {
     const { container } = renderLayout("en");
     const menu = await openLanguageMenu(container);
 
     expect(menu.querySelector('[role="combobox"]')).toBe(document.activeElement);
-    const labels = allLanguageOptions(menu).map((option) => option.querySelector("bdi[lang]")!);
-    expect(labels).toHaveLength(Object.keys(uiLocaleNameByCode).length);
-    const locales = labels.map((label) => label.getAttribute("lang"));
-    expect(new Set(locales).size).toBe(29);
-    expect(locales).toEqual(expect.arrayContaining(["en", "ja-JP", "zh-TW", "ar", "he-IL"]));
-    for (const label of labels) {
-      const locale = label.getAttribute("lang") as SupportedUiLocale;
-      expect(label.textContent).toBe(uiLocaleNameByCode[locale]);
+    expect(languageOptions(menu)[0]?.dataset.locale).toBe("en");
+    expect(languageOptions(menu).length).toBeLessThanOrEqual(4);
+    expect(menu.textContent).toContain(SEARCH_HINT);
+
+    const locales = Object.keys(uiLocaleNameByCode) as SupportedUiLocale[];
+    expect(locales).toHaveLength(29);
+    for (const locale of locales) {
+      await searchLanguages(menu, uiLocaleNameByCode[locale]);
+      const label = menu.querySelector(`[data-locale="${locale}"] bdi[lang]`);
+      expect(label?.getAttribute("lang")).toBe(locale);
+      expect(label?.textContent).toBe(uiLocaleNameByCode[locale]);
     }
+    expect(menu.textContent).not.toContain(SEARCH_HINT);
   });
 
   it("marks only the current locale as selected", async () => {
     const { container } = renderLayout("ja-JP");
     const menu = await openLanguageMenu(container);
 
-    const selected = allLanguageOptions(menu).filter(
+    const selected = languageOptions(menu).filter(
       (option) => option.getAttribute("aria-selected") === "true"
     );
-    expect(selected).toEqual([optionFor(menu, "ja-JP")]);
-    expect(optionFor(menu, "en").getAttribute("aria-selected")).toBe("false");
+    expect(selected.map((option) => option.dataset.locale)).toEqual(["ja-JP"]);
+    expect((await optionFor(menu, "en")).getAttribute("aria-selected")).toBe("false");
   });
 
   it("stores the chosen locale in the site cookie, reloads data, and closes the menu", async () => {
     const { container } = renderLayout("en");
     const menu = await openLanguageMenu(container);
 
-    await fireEvent.click(optionFor(menu, "he-IL"));
+    await fireEvent.click(await optionFor(menu, "he-IL"));
 
     expect(cookieWrites).toEqual([
       "media_lab_site_ui_locale=he-IL; Path=/; Max-Age=31536000; SameSite=Lax"
@@ -154,14 +166,14 @@ describe("media-lab-site language selector", () => {
     const { container } = renderLayout("en");
     const menu = await openLanguageMenu(container);
 
-    await fireEvent.click(optionFor(menu, "en"));
+    await fireEvent.click(await optionFor(menu, "en"));
 
     expect(cookieWrites).toEqual([]);
     expect(navigation.refreshAll).not.toHaveBeenCalled();
     await waitFor(() => expect(container.querySelector(`#${LANGUAGE_MENU_ID}`)).toBeNull());
   });
 
-  it("opens the full language list from one mobile settings row", async () => {
+  it("opens the language picker from one mobile settings row", async () => {
     const { container } = renderLayout("en");
     const trigger = container.querySelector<HTMLButtonElement>(
       'button[aria-controls="media-lab-site-mobile-settings-menu"]'
@@ -179,8 +191,8 @@ describe("media-lab-site language selector", () => {
     // Mounted outside the sm:hidden settings subtree.
     expect(dialog.closest(".sm\\:hidden")).toBeNull();
     expect(dialog.open).toBe(true);
-    expect(allLanguageOptions(dialog)).toHaveLength(Object.keys(uiLocaleNameByCode).length);
-    await fireEvent.click(optionFor(dialog, "de"));
+    expect(dialog.textContent).toContain(SEARCH_HINT);
+    await fireEvent.click(await optionFor(dialog, "de"));
 
     expect(dialog.open).toBe(false);
     expect(cookieWrites).toEqual([
@@ -204,7 +216,7 @@ describe("media-lab-site language selector", () => {
     row.click();
     await tick();
     const dialog = container.querySelector("dialog")!;
-    const option = optionFor(dialog, "de");
+    const option = await optionFor(dialog, "de");
 
     // A browser runs a microtask checkpoint between listeners, so Svelte has
     // already unmounted the chosen option when its click reaches the document.

@@ -388,7 +388,16 @@ test("category changes keep other filters and region links navigate normally", a
     .toEqual({ category: "character", name: "Festival", source: "shop", sortOrder: "desc" });
   await expect(page.getByRole("searchbox", { name: "Search stamps" })).toHaveValue("Festival");
 
-  await page.getByRole("link", { name: "EN", exact: true }).click();
+  if ((page.viewportSize()?.width ?? 0) < 768) {
+    // Phones hide the page's region switch and switch the page from the settings menu instead.
+    await page.getByRole("button", { name: "Settings", exact: true }).click();
+    await page
+      .getByRole("dialog", { name: "Settings" })
+      .getByRole("button", { name: "EN", exact: true })
+      .click();
+  } else {
+    await page.getByRole("link", { name: "EN", exact: true }).click();
+  }
   await expect
     .poll(() => {
       const url = new URL(page.url());

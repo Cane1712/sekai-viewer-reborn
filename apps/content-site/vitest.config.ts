@@ -84,6 +84,7 @@ export default defineConfig({
         "src/hooks.ts",
         "src/lib/server/region-list-redirect.ts",
         "src/lib/a11y/tablist.ts",
+        "src/lib/actions/swipe-region.ts",
         "src/lib/i18n/region.ts",
         "src/lib/i18n/formatter.ts",
         "src/lib/i18n/runtime.ts",

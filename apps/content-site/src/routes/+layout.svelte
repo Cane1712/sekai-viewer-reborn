@@ -207,13 +207,14 @@
   let themeControlLabel = $state(getInitialI18nText("settings.appearance"));
   let themePaletteLabel = $state(getInitialI18nText("settings.theme"));
   let gameContentRegionLabel = $state(getInitialI18nText("settings.gameContentRegion"));
+  let gameContentRegionHint = $state(getInitialI18nText("settings.gameContentRegionHint"));
   let interfaceLanguageLabel = $state(getInitialI18nText("shared.settings.interfaceLanguage"));
   let searchLanguagesLabel = $state(getInitialI18nText("shared.settings.searchLanguages"));
   let searchLanguagesPlaceholder = $state(
     getInitialI18nText("shared.settings.searchLanguagesPlaceholder")
   );
   let suggestedLanguagesLabel = $state(getInitialI18nText("shared.settings.suggestedLanguages"));
-  let allLanguagesLabel = $state(getInitialI18nText("shared.settings.allLanguages"));
+  let searchLanguagesHint = $state(getInitialI18nText("shared.settings.searchLanguagesHint"));
   let noMatchingLanguageLabel = $state(getInitialI18nText("shared.settings.noMatchingLanguage"));
   let dialogCloseLabel = $state(getInitialI18nText("shared.action.close"));
   let contentDisplayLabel = $state(getInitialI18nText("settings.contentDisplay"));
@@ -558,7 +559,7 @@
     search: searchLanguagesLabel,
     searchPlaceholder: searchLanguagesPlaceholder,
     suggested: suggestedLanguagesLabel,
-    allLanguages: allLanguagesLabel,
+    searchHint: searchLanguagesHint,
     noMatch: noMatchingLanguageLabel
   });
   // Language names in the current UI language, so "日语" or "German" both find a language.
@@ -729,11 +730,12 @@
     themeControlLabel = translate("settings.appearance");
     themePaletteLabel = translate("settings.theme");
     gameContentRegionLabel = translate("settings.gameContentRegion");
+    gameContentRegionHint = translate("settings.gameContentRegionHint");
     interfaceLanguageLabel = translate("shared.settings.interfaceLanguage");
     searchLanguagesLabel = translate("shared.settings.searchLanguages");
     searchLanguagesPlaceholder = translate("shared.settings.searchLanguagesPlaceholder");
     suggestedLanguagesLabel = translate("shared.settings.suggestedLanguages");
-    allLanguagesLabel = translate("shared.settings.allLanguages");
+    searchLanguagesHint = translate("shared.settings.searchLanguagesHint");
     noMatchingLanguageLabel = translate("shared.settings.noMatchingLanguage");
     dialogCloseLabel = translate("shared.action.close");
     contentDisplayLabel = translate("settings.contentDisplay");
@@ -942,6 +944,54 @@
     } catch {
       preferredRegion = normalizeRegion(region, DEFAULT_REGION);
     }
+  };
+
+  // On a route with a `[region]` param, the settings region control shows and switches the page's region.
+  const pageRegionParam = $derived(page.params.region);
+  // The destination's region while a switch loads, so the pressed button is marked at once.
+  const shownRegionParam = $derived(navigating.to?.params?.region ?? pageRegionParam);
+  const settingsActiveRegion = $derived(
+    shownRegionParam === undefined
+      ? preferredRegion
+      : normalizeRegion(shownRegionParam, preferredRegion)
+  );
+
+  // SvelteKit 3 has no focus-only option: `reset: false` keeps focus on the pressed button in
+  // the still-open settings menu (and the scroll), so scroll to the top as a navigation would.
+  const navigateKeepingFocus = (href: string): void => {
+    void goto(href, { reset: false }).then(
+      () => window.scrollTo(0, 0),
+      () => {}
+    );
+  };
+
+  const selectSettingsRegion = (region: SupportedRegion): void => {
+    setPreferredRegion(region);
+    const routeId = page.route.id;
+    if (!routeId || pageRegionParam === undefined || pageRegionParam === region) return;
+    // The page's own region option (also used by the swipe gesture) knows how its region link
+    // is built, for example which query params it keeps, so it wins when it is rendered.
+    const option = document.querySelector<HTMLElement>(
+      `[data-region-switcher] [data-region-option][data-region="${region}"]`
+    );
+    const href = option instanceof HTMLAnchorElement ? option.getAttribute("href") : null;
+    if (href) {
+      navigateKeepingFocus(href);
+      return;
+    }
+    if (option) {
+      option.click();
+      return;
+    }
+    // A list's page number does not carry over to another region.
+    const search = new URLSearchParams(
+      [...page.url.searchParams].filter(([name]) => name !== "page")
+    ).toString();
+    const query = search ? `?${search}` : "";
+    // Assumes every region param is named `region`, no optional or rest segments, and only
+    // numeric ids or slugs in the other params, which hold for every region route here.
+    const route = [routeId, { ...page.params, region }] as Parameters<typeof resolve>;
+    navigateKeepingFocus(`${resolve(...route)}${query}`);
   };
 
   const closeSettingsMenus = (): void => {
@@ -1406,14 +1456,17 @@
       {#each supportedRegions as regionOption (regionOption)}
         <button
           type="button"
-          class={`btn btn-sm min-h-11! rounded-lg border-base-content/15 px-3 ${preferredRegion === regionOption ? "btn-primary" : "bg-base-100"}`}
-          aria-pressed={preferredRegion === regionOption}
-          onclick={() => setPreferredRegion(regionOption)}
+          class={`btn btn-sm min-h-11! rounded-lg border-base-content/15 px-3 ${settingsActiveRegion === regionOption ? "btn-primary" : "bg-base-100"}`}
+          aria-pressed={settingsActiveRegion === regionOption}
+          onclick={() => selectSettingsRegion(regionOption)}
         >
           <span>{regionLabels[regionOption]}</span>
         </button>
       {/each}
     </div>
+    {#if pageRegionParam !== undefined}
+      <p class="px-1 text-xs text-(--archive-text-muted)">{gameContentRegionHint}</p>
+    {/if}
   </div>
 {/snippet}
 

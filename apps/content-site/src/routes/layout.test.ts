@@ -1,9 +1,10 @@
-import { cleanup, render, screen, waitFor, within } from "@testing-library/svelte";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/svelte";
 import { createRawSnippet, flushSync, tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { refreshAll } from "$app/navigation";
+import { goto, refreshAll } from "$app/navigation";
 import Layout from "./+layout.svelte";
 import LayoutWithHomeSiteUpdateNotice from "#lib/test/LayoutWithHomeSiteUpdateNotice.svelte";
+import { PREFERRED_REGION_COOKIE_NAME, PREFERRED_REGION_STORAGE_KEY } from "#lib/i18n/region.js";
 import type { LayoutData } from "./$types";
 
 type TourProps = {
@@ -29,7 +30,13 @@ type NavigationDetails = { type: string; shallow: boolean; willUnload: boolean }
 const tour = vi.hoisted(() => ({ props: null as TourProps | null }));
 const appState = vi.hoisted(() => ({
   updated: { current: false },
-  page: { url: new URL("http://localhost/cards/jp"), error: null as Error | null }
+  navigating: { to: null as { params: Record<string, string> | null } | null },
+  page: {
+    url: new URL("http://localhost/cards/jp"),
+    error: null as Error | null,
+    route: { id: "/cards/[region]" as string | null },
+    params: { region: "jp" } as Record<string, string>
+  }
 }));
 const navigationCallbacks = vi.hoisted(() => [] as ((navigation: NavigationDetails) => void)[]);
 const onboardingState = vi.hoisted(() => ({
@@ -62,17 +69,22 @@ vi.mock("#lib/components/OnboardingDialog.svelte", () => ({
   }
 }));
 vi.mock("$app/state", () => ({
-  navigating: { to: null },
+  navigating: appState.navigating,
   page: appState.page,
   updated: appState.updated
 }));
 vi.mock("$app/navigation", () => ({
   beforeNavigate: (callback: (navigation: NavigationDetails) => void) =>
     navigationCallbacks.push(callback),
-  goto: vi.fn(),
+  goto: vi.fn(async () => {}),
   refreshAll: vi.fn()
 }));
-vi.mock("$app/paths", () => ({ asset: (path: string) => path, resolve: (path: string) => path }));
+vi.mock("$app/paths", () => ({
+  asset: (path: string) => path,
+  // Fills route params like SvelteKit's `resolve`; plain paths pass through.
+  resolve: (path: string, params: Record<string, string> = {}) =>
+    path.replace(/\[(\w+)\]/g, (_, name: string) => params[name] ?? "")
+}));
 vi.mock("#lib/onboarding.js", () => ({
   readOnboardingSeen: () => onboardingState.seen,
   readSeenSiteVersion: () => onboardingState.seenVersion,
@@ -104,6 +116,9 @@ beforeEach(() => {
   appState.updated.current = false;
   appState.page.url = new URL("http://localhost/cards/jp");
   appState.page.error = null;
+  appState.page.route = { id: "/cards/[region]" };
+  appState.page.params = { region: "jp" };
+  appState.navigating.to = null;
   navigationCallbacks.length = 0;
   onboardingState.seen = false;
   onboardingState.seenVersion = null;
@@ -171,7 +186,8 @@ afterEach(() => {
 const setup = async (
   width: number,
   uiLocale: LayoutData["uiLocale"] = "en",
-  sidebarCollapsed = false
+  sidebarCollapsed = false,
+  pageHtml = "<div></div>"
 ) => {
   viewport = width;
   const result = render(Layout, {
@@ -183,7 +199,7 @@ const setup = async (
       i18nMessages: {},
       globalNotices: []
     } satisfies LayoutData,
-    children: createRawSnippet(() => ({ render: () => "<div></div>" }))
+    children: createRawSnippet(() => ({ render: () => pageHtml }))
   });
   await waitFor(() => expect(tour.props).not.toBeNull());
   const props = tour.props!;
@@ -205,6 +221,12 @@ const setup = async (
     expect(props.open).toBe(true);
   };
   return { ...result, props, prepare, button, openTour };
+};
+
+// The picker lists only suggestions until a search, so tests find other languages by name.
+const findLanguage = async (host: HTMLElement, query: string, name: RegExp) => {
+  await fireEvent.input(within(host).getByRole("combobox"), { target: { value: query } });
+  return within(host).getByRole("option", { name });
 };
 
 it("sets the document language and direction for an RTL locale", async () => {
@@ -286,11 +308,20 @@ it("hosts the searchable language picker in a bounded desktop popover", async ()
   expect(menu.classList.contains("overflow-x-hidden")).toBe(true);
   const search = within(menu).getByRole("combobox", { name: "shared.settings.searchLanguages" });
   expect(document.activeElement).toBe(search);
-  const allLanguages = within(menu).getByRole("group", { name: "shared.settings.allLanguages" });
-  const options = within(allLanguages).getAllByRole("option");
-  expect(options).toHaveLength(29);
-  expect(options.at(-1)?.textContent).toContain("繁體中文");
-  expect(within(allLanguages).getByRole("option", { selected: true }).dataset.locale).toBe("en");
+  // Only the suggestions are listed; other languages are found by searching.
+  const suggested = within(menu).getByRole("group", {
+    name: "shared.settings.suggestedLanguages"
+  });
+  expect(within(suggested).getByRole("option", { selected: true }).dataset.locale).toBe("en");
+  expect(within(menu).getAllByRole("option")).toEqual(within(suggested).getAllByRole("option"));
+  expect(within(menu).getByText("shared.settings.searchLanguagesHint")).toBeTruthy();
+
+  await fireEvent.input(search, { target: { value: "tw" } });
+  expect(
+    within(menu)
+      .getAllByRole("option")
+      .map((option) => option.dataset.locale)
+  ).toEqual(["zh-TW"]);
 
   document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
   await tick();
@@ -304,9 +335,7 @@ it("applies a language chosen in the desktop picker and closes it", async () => 
   await tick();
 
   const menu = container.querySelector<HTMLElement>("#content-site-locale-menu")!;
-  within(menu)
-    .getAllByRole("option", { name: /日本語/ })[0]!
-    .click();
+  (await findLanguage(menu, "japanese", /日本語/)).click();
 
   await waitFor(() => expect(refreshAll).toHaveBeenCalledTimes(1));
   expect(document.cookie).toContain("content_site_ui_locale=ja-JP");
@@ -334,9 +363,7 @@ it("opens the mobile language dialog from one settings row and closes it on sele
   expect(dialog.closest(".sm\\:hidden")).toBeNull();
   expect(dialog.open).toBe(true);
   expect(row.getAttribute("aria-expanded")).toBe("true");
-  within(dialog)
-    .getAllByRole("option", { name: /Deutsch/ })[0]!
-    .click();
+  (await findLanguage(dialog, "deutsch", /Deutsch/)).click();
   await tick();
 
   expect(dialog.open).toBe(false);
@@ -354,9 +381,7 @@ it("keeps the mobile settings open and refocuses the row after a tapped language
   ).getByRole<HTMLButtonElement>("button", { name: /settings\.interfaceLanguage/ });
   row.click();
   await tick();
-  const option = within(container.querySelector("dialog")!).getAllByRole("option", {
-    name: /Deutsch/
-  })[0]!;
+  const option = await findLanguage(container.querySelector("dialog")!, "deutsch", /Deutsch/);
 
   // A browser runs a microtask checkpoint between listeners, so Svelte has
   // already unmounted the chosen option when its click reaches the document.
@@ -374,9 +399,13 @@ it("refreshes every settings label, including ongoing-first, after a language sw
   const { button, container } = await setup(1440);
   button("content-site-locale-menu").click();
   await tick();
-  within(container.querySelector<HTMLElement>("#content-site-locale-menu")!)
-    .getAllByRole("option", { name: /Français/ })[0]!
-    .click();
+  (
+    await findLanguage(
+      container.querySelector<HTMLElement>("#content-site-locale-menu")!,
+      "french",
+      /Français/
+    )
+  ).click();
   await waitFor(() => expect(container.querySelector("#content-site-locale-menu")).toBeNull());
 
   button("content-site-desktop-settings-menu").click();
@@ -397,9 +426,13 @@ it("reports a failed language switch without leaving the desktop picker stuck", 
   button("content-site-locale-menu").click();
   await tick();
 
-  within(container.querySelector<HTMLElement>("#content-site-locale-menu")!)
-    .getAllByRole("option", { name: /Deutsch/ })[0]!
-    .click();
+  (
+    await findLanguage(
+      container.querySelector<HTMLElement>("#content-site-locale-menu")!,
+      "deutsch",
+      /Deutsch/
+    )
+  ).click();
 
   await waitFor(() => expect(container.querySelector("#content-site-locale-menu")).toBeNull());
   expect(consoleError).toHaveBeenCalledWith(
@@ -407,6 +440,121 @@ it("reports a failed language switch without leaving the desktop picker stuck", 
     expect.any(Error)
   );
   document.cookie = "content_site_ui_locale=; Max-Age=0; Path=/";
+});
+
+describe("settings content region", () => {
+  const regionButtons = async (width: number, pageHtml?: string) => {
+    const { button, container } = await setup(width, "en", false, pageHtml);
+    const id =
+      width < 640 ? "content-site-mobile-settings-menu" : "content-site-desktop-settings-menu";
+    button(id).click();
+    await tick();
+    const panel = container.querySelector<HTMLElement>(`#${id}`)!;
+    const region = (label: string) =>
+      within(panel).getByRole<HTMLButtonElement>("button", { name: label });
+    return { container, panel, region };
+  };
+
+  afterEach(() => {
+    document.cookie = `${PREFERRED_REGION_COOKIE_NAME}=; Max-Age=0; Path=/`;
+  });
+
+  it("marks the page's region and moves the page to the chosen one", async () => {
+    appState.page.url = new URL("http://localhost/card/tw/42?tab=stats&page=3#skill");
+    appState.page.route = { id: "/card/[region]/[id]" };
+    appState.page.params = { region: "tw", id: "42" };
+    const { panel, region } = await regionButtons(390);
+
+    // The stored preference is JP, but the page shows TW.
+    expect(region("TW").getAttribute("aria-pressed")).toBe("true");
+    expect(region("JP").getAttribute("aria-pressed")).toBe("false");
+    expect(within(panel).getByText("settings.gameContentRegionHint")).toBeTruthy();
+
+    // Focus stays on the pressed button in the open menu.
+    const english = region("EN");
+    english.focus();
+    english.click();
+    await tick();
+
+    expect(localStorage.getItem(PREFERRED_REGION_STORAGE_KEY)).toBe("en");
+    // Without a rendered region switch, the route URL keeps the query but not the page or hash.
+    expect(goto).toHaveBeenCalledTimes(1);
+    expect(goto).toHaveBeenCalledWith("/card/en/42?tab=stats", { reset: false });
+    expect(document.activeElement).toBe(english);
+    // Only focus is kept: the new page still starts at the top.
+    await waitFor(() => expect(window.scrollTo).toHaveBeenCalledWith(0, 0));
+  });
+
+  it("follows the page's own region link when the page renders one", async () => {
+    appState.page.url = new URL("http://localhost/cards/jp?view=agenda&page=2");
+    const { region } = await regionButtons(
+      390,
+      `<div data-region-switcher class="max-md:hidden">
+        <a data-region-option data-region="en" href="/cards/en?view=agenda">EN</a>
+      </div>`
+    );
+
+    region("EN").click();
+    await tick();
+
+    expect(goto).toHaveBeenCalledWith("/cards/en?view=agenda", { reset: false });
+  });
+
+  it("presses the page's own region button when it has no link", async () => {
+    const pressed = vi.fn();
+    const { container, region } = await regionButtons(
+      1440,
+      `<div data-region-switcher>
+        <button type="button" data-region-option data-region="tw">TW</button>
+      </div>`
+    );
+    container
+      .querySelector('[data-region-switcher] [data-region="tw"]')!
+      .addEventListener("click", pressed);
+
+    region("TW").click();
+    await tick();
+
+    expect(pressed).toHaveBeenCalledTimes(1);
+    expect(goto).not.toHaveBeenCalled();
+  });
+
+  it("marks the destination region while the switch is loading", async () => {
+    appState.navigating.to = { params: { region: "kr" } };
+    const { region } = await regionButtons(1440);
+
+    expect(region("KR").getAttribute("aria-pressed")).toBe("true");
+    expect(region("JP").getAttribute("aria-pressed")).toBe("false");
+  });
+
+  it("only saves the preference for the region the page already shows", async () => {
+    appState.page.url = new URL("http://localhost/mysekai/fixtures/kr");
+    appState.page.route = { id: "/mysekai/fixtures/[region]" };
+    appState.page.params = { region: "kr" };
+    const { region } = await regionButtons(1440);
+
+    region("KR").click();
+    await tick();
+
+    expect(localStorage.getItem(PREFERRED_REGION_STORAGE_KEY)).toBe("kr");
+    expect(goto).not.toHaveBeenCalled();
+  });
+
+  it("only saves the preference on a route without a region", async () => {
+    appState.page.url = new URL("http://localhost/");
+    appState.page.route = { id: "/" };
+    appState.page.params = {};
+    const { panel, region } = await regionButtons(1440);
+    expect(region("JP").getAttribute("aria-pressed")).toBe("true");
+    expect(within(panel).queryByText("settings.gameContentRegionHint")).toBeNull();
+
+    region("CN").click();
+    await tick();
+
+    expect(localStorage.getItem(PREFERRED_REGION_STORAGE_KEY)).toBe("cn");
+    expect(region("CN").getAttribute("aria-pressed")).toBe("true");
+    expect(goto).not.toHaveBeenCalled();
+  });
 });
 
 describe("getting-started tour", () => {

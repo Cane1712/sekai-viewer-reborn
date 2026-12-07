@@ -19,7 +19,7 @@ const labels = {
   search: "Search languages",
   searchPlaceholder: "Search",
   suggested: "Suggested",
-  allLanguages: "All languages",
+  searchHint: "Search for another language by name or region code",
   noMatch: "No matching language"
 };
 
@@ -59,37 +59,37 @@ afterEach(() => {
 });
 
 describe("LanguagePicker", () => {
-  it("lists the current locale with browser suggestions, then every language", async () => {
+  it("lists only the current locale with browser suggestions and a search hint", async () => {
     stubLanguages(["en-US", "ja", "de-DE", "fr", "zh-TW", "es"]);
-    const { container } = renderPicker();
+    const { container, input } = renderPicker();
     await tick();
 
     const suggested = screen.getByRole("group", { name: labels.suggested });
-    const all = screen.getByRole("group", { name: labels.allLanguages });
     // Unlisted "fr" and "zh" are skipped; at most three suggestions follow the current locale.
     expect(optionCodes(suggested)).toEqual(["en", "ja-JP", "de", "es"]);
-    expect(optionCodes(all)).toEqual(options.map(({ code }) => code));
-    expect(optionCodes(container)).toHaveLength(4 + options.length);
+    expect(optionCodes(container)).toEqual(["en", "ja-JP", "de", "es"]);
+    expect(screen.getAllByRole("group")).toEqual([suggested]);
 
-    const current = within(all).getByRole("option", { name: /English/ });
+    const current = within(suggested).getByRole("option", { name: /English/ });
     expect(current.getAttribute("aria-selected")).toBe("true");
     expect(current.classList).toContain("font-semibold");
-    // One selected option per listbox: the suggested copy keeps only the check mark.
-    const suggestedCurrent = within(suggested).getByRole("option", { name: /English/ });
-    expect(suggestedCurrent.getAttribute("aria-selected")).toBe("false");
-    expect(suggestedCurrent.classList).toContain("font-semibold");
-    expect(suggestedCurrent.querySelector("svg")?.classList).not.toContain("invisible");
+    expect(current.querySelector("svg")?.classList).not.toContain("invisible");
     expect(screen.getAllByRole("option", { selected: true })).toEqual([current]);
     expect(
-      within(all)
+      within(suggested)
         .getByRole("option", { name: /Deutsch/ })
         .getAttribute("aria-selected")
     ).toBe("false");
+
+    const hint = screen.getByText(labels.searchHint);
+    expect(input.getAttribute("aria-describedby")).toBe(hint.id);
+    expect(screen.getByRole("status").textContent?.trim()).toBe("");
   });
 
-  it("marks each name with its language and keeps the code as separate secondary text", () => {
-    const { container } = renderPicker();
-    const option = container.querySelector<HTMLElement>('[id$="-all-ar"]')!;
+  it("marks each name with its language and keeps the code as separate secondary text", async () => {
+    const { container, input } = renderPicker();
+    await fireEvent.input(input, { target: { value: "ar" } });
+    const option = container.querySelector<HTMLElement>('[id$="-match-ar"]')!;
     const [name, code] = option.querySelectorAll("span");
 
     const isolatedName = name?.querySelector("bdi");
@@ -101,21 +101,35 @@ describe("LanguagePicker", () => {
     expect(option.classList).toContain("min-h-11");
   });
 
-  it("shows only the current locale as a suggestion without browser languages", async () => {
+  // SSR renders this state too, since browser languages are only read after mount.
+  it("shows the current locale and the hint without browser languages", async () => {
     stubLanguages([]);
     const { container } = renderPicker({ suggestLocales: undefined, currentLocale: "de" });
     await tick();
 
     expect(optionCodes(screen.getByRole("group", { name: labels.suggested }))).toEqual(["de"]);
-    expect(optionCodes(container)).toHaveLength(1 + options.length);
+    expect(optionCodes(container)).toEqual(["de"]);
+    expect(screen.getByText(labels.searchHint)).toBeTruthy();
   });
 
-  it("filters while searching, hides suggestions, and explains an empty result", async () => {
+  it("lists matches in the order the filter ranks them", async () => {
+    const { container, input } = renderPicker({ filterLocales: () => ["es", "de", "ar"] });
+
+    await fireEvent.input(input, { target: { value: "e" } });
+
+    expect(optionCodes(container)).toEqual(["es", "de", "ar"]);
+  });
+
+  it("filters while searching, hides suggestions and the hint, and explains an empty result", async () => {
     const { container, input } = renderPicker();
 
     await fireEvent.input(input, { target: { value: "deu" } });
-    expect(screen.queryByRole("group", { name: labels.suggested })).toBeNull();
+    expect(screen.queryByRole("group")).toBeNull();
+    expect(screen.queryByText(labels.searchHint)).toBeNull();
+    expect(input.hasAttribute("aria-describedby")).toBe(false);
     expect(optionCodes(container)).toEqual(["de"]);
+    const match = screen.getByRole("option", { name: /Deutsch/ });
+    expect(match.getAttribute("aria-selected")).toBe("false");
     expect(input.getAttribute("aria-activedescendant")).toBe(
       container.querySelector('[data-locale="de"]')?.id
     );
@@ -127,14 +141,26 @@ describe("LanguagePicker", () => {
     expect(screen.getByRole("status").textContent?.trim()).toBe(labels.noMatch);
 
     await fireEvent.input(input, { target: { value: "" } });
-    expect(optionCodes(container)).toHaveLength(1 + options.length);
+    expect(optionCodes(container)).toEqual(["en"]);
     expect(input.hasAttribute("aria-activedescendant")).toBe(false);
+    expect(screen.getByText(labels.searchHint)).toBeTruthy();
+    expect(screen.getByRole("status").textContent?.trim()).toBe("");
+  });
+
+  it("marks the current locale as selected among the matches", async () => {
+    const { input } = renderPicker();
+
+    await fireEvent.input(input, { target: { value: "e" } });
+    expect(
+      screen.getAllByRole("option", { selected: true }).map((option) => option.dataset.locale)
+    ).toEqual(["en"]);
   });
 
   it("moves through visible options with the arrow keys and selects with Enter", async () => {
-    stubLanguages([]);
+    stubLanguages(["ar", "de"]);
     const { container, input, onselect } = renderPicker();
     await tick();
+    expect(optionCodes(container)).toEqual(["en", "ar", "de"]);
     const ids = [...container.querySelectorAll('[role="option"]')].map((option) => option.id);
 
     await fireEvent.keyDown(input, { key: "ArrowDown" });
@@ -151,7 +177,7 @@ describe("LanguagePicker", () => {
   });
 
   it("stops at both ends and starts from the last option going up", async () => {
-    stubLanguages([]);
+    stubLanguages(["ar", "de"]);
     const { container, input, onselect } = renderPicker();
     await tick();
     const ids = [...container.querySelectorAll('[role="option"]')].map((option) => option.id);
@@ -201,7 +227,7 @@ describe("LanguagePicker", () => {
     expect(hostKeydown).not.toHaveBeenCalled();
     expect((input as HTMLInputElement).value).toBe("");
     expect(input.hasAttribute("aria-activedescendant")).toBe(false);
-    expect(optionCodes(container)).toHaveLength(1 + options.length);
+    expect(optionCodes(container)).toEqual(["en"]);
 
     const closing = new KeyboardEvent("keydown", {
       key: "Escape",
@@ -225,7 +251,8 @@ describe("LanguagePicker", () => {
   it("selects a clicked option and keeps focus in the search field", async () => {
     const { container, input, onselect } = renderPicker({ autofocus: true });
     expect(document.activeElement).toBe(input);
-    const option = container.querySelector<HTMLElement>('[id$="-all-ja-JP"]')!;
+    await fireEvent.input(input, { target: { value: "ja" } });
+    const option = container.querySelector<HTMLElement>('[id$="-match-ja-JP"]')!;
 
     const mousedown = new MouseEvent("mousedown", { bubbles: true, cancelable: true });
     option.dispatchEvent(mousedown);
@@ -235,8 +262,9 @@ describe("LanguagePicker", () => {
   });
 
   it("selects an option focused by assistive technology with Enter or Space", async () => {
-    const { container, onselect } = renderPicker();
-    const option = container.querySelector<HTMLElement>('[id$="-all-es"]')!;
+    const { container, input, onselect } = renderPicker();
+    await fireEvent.input(input, { target: { value: "esp" } });
+    const option = container.querySelector<HTMLElement>('[id$="-match-es"]')!;
 
     await fireEvent.keyDown(option, { key: "Tab" });
     expect(onselect).not.toHaveBeenCalled();
@@ -253,7 +281,8 @@ describe("LanguagePicker", () => {
 
   it("blocks selection while disabled", async () => {
     const { container, input, onselect } = renderPicker({ disabled: true });
-    const option = container.querySelector<HTMLElement>('[id$="-all-de"]')!;
+    await fireEvent.input(input, { target: { value: "deu" } });
+    const option = container.querySelector<HTMLElement>('[id$="-match-de"]')!;
     expect(option.getAttribute("aria-disabled")).toBe("true");
 
     await fireEvent.click(option);
@@ -327,7 +356,10 @@ describe("LanguagePickerDialog", () => {
       container.querySelector("h2")?.getAttribute("id")
     );
     expect(container.querySelector("h2")?.textContent).toBe("Choose language");
-    await fireEvent.click(container.querySelector<HTMLElement>('[id$="-all-de"]')!);
+    await fireEvent.input(screen.getByRole("combobox", { name: labels.search }), {
+      target: { value: "deu" }
+    });
+    await fireEvent.click(container.querySelector<HTMLElement>('[id$="-match-de"]')!);
 
     expect(onselect).toHaveBeenCalledWith("de");
     await tick();

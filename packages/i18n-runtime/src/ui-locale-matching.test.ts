@@ -219,6 +219,35 @@ describe("filterUiLocales", () => {
     expect(filterUiLocales("419")).toEqual(["es-419"]);
   });
 
+  it("finds languages by a whole country or region code", () => {
+    expect(filterUiLocales("JP")).toEqual(["ja-JP"]);
+    expect(filterUiLocales("hk")).toEqual(["yue"]);
+    expect(filterUiLocales("ua")).toEqual(["uk"]);
+    expect(filterUiLocales("gb")).toEqual(["en"]);
+    expect(filterUiLocales(" US ")).toEqual(["en", "ru"]);
+    expect(filterUiLocales("cz")).toEqual(["cs"]);
+  });
+
+  it("lists exact matches first: the locale code, then a region code, then substrings", () => {
+    expect(filterUiLocales("br")).toEqual(["pt-BR", "he-IL"]);
+    expect(filterUiLocales("ES")[0]).toBe("es");
+    expect(filterUiLocales("es")).toEqual(
+      expect.arrayContaining(["ca-ES", "es", "es-419", "es-MX"])
+    );
+    expect(filterUiLocales("pt")).toEqual(["pt", "pt-BR"]);
+    expect(filterUiLocales("tw")).toEqual(["zh-TW"]);
+    expect(filterUiLocales("us")[0]).toBe("en");
+    // Substring matches keep the registry order.
+    expect(filterUiLocales("chinese")).toEqual(["zh-CN", "zh-TW"]);
+  });
+
+  it("does not match a partial country or region code", () => {
+    // Neither the names nor the codes of Cantonese (HK) and Arabic (SA) contain these letters.
+    expect(filterUiLocales("h")).not.toContain("yue");
+    expect(filterUiLocales("k")).not.toContain("yue");
+    expect(filterUiLocales("s")).not.toContain("ar");
+  });
+
   it("matches extra display names in registry order", () => {
     expect(
       filterUiLocales("ドイツ", { displayNames: { de: "ドイツ語", "ja-JP": "日本語" } })

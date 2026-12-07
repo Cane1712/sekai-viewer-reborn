@@ -344,6 +344,8 @@ describe("homepage layout", () => {
 
     const regionSwitch = document.querySelector("[data-region-switcher]");
     expect(regionSwitch?.querySelector('[aria-current="true"]')?.textContent?.trim()).toBe("JP");
+    // Phones switch the region from the settings menu, so the labelled group hides below md.
+    expect(regionSwitch?.closest('[role="group"]')?.classList).toContain("max-md:hidden");
 
     const quickLinks = screen.getByRole("navigation", { name: "Explore the database" });
     expect([...quickLinks.querySelectorAll("a")].map((link) => link.getAttribute("href"))).toEqual([

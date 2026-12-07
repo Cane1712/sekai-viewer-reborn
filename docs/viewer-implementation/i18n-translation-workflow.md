@@ -61,15 +61,23 @@ locale.
 
 All three sites use `LanguagePicker` and `LanguagePickerDialog` from
 `@platform/ui-shell`. The picker is an ARIA combobox: focus stays in the search
-field, and arrow keys move `aria-activedescendant` through a listbox with a
-"Suggested" group (current locale, then up to three locales from
-`navigator.languages`) and an "All languages" group. The current locale shows a
-check mark in both groups, but only its "All languages" copy is
-`aria-selected="true"`. Both groups lay options out by the picker's container
-width: one column when narrow (phones), two from the `@md` container size, and
-up to three from `@xl`. Search matches native names, English names
+field, and arrow keys move `aria-activedescendant` through the visible options
+of a listbox. With an empty search it lists only a "Suggested" group (current
+locale, then up to three locales from `navigator.languages`; SSR and a browser
+without languages show the current locale alone) followed by a hint, referenced
+by the search field's `aria-describedby`, that other languages are found by name
+or by a country or region code. There is no complete list: a search lists the
+matching languages without a heading and hides the hint, and a search without
+matches shows the no-match status. The current locale shows a check mark and is
+the one `aria-selected="true"` option. Options are laid out by the picker's
+container width: one column when narrow (phones), two from the `@md` container
+size, and up to three from `@xl`. Search matches native names, English names
 (`uiLocaleEnglishNameByCode`), codes, and names in the current interface
-language (`getUiLocaleDisplayNames`) through `filterUiLocales`. Escape in a
+language (`getUiLocaleDisplayNames`) by substring, and ISO country or region
+codes (`jp` finds 日本語, `br` Português (Brasil); a small table in
+`@platform/i18n-runtime`) only as a whole code, through `filterUiLocales`. Results
+list the locale whose code equals the query first, then exact country or region
+code matches, then substring matches, each in registry order. Escape in a
 non-empty search field only clears the query and keeps the popover or dialog
 open; with an empty query, Escape closes it. Keys that belong to an IME
 composition (`isComposing`, or Safari's `keyCode` 229) are ignored.
@@ -85,8 +93,8 @@ the viewport grows past the `sm` breakpoint (for example on rotation); focus
 then falls back to a visible settings trigger. The picker focuses its search
 field only when `autofocus` is set; the `content-site` desktop language popover
 sets it.
-Picker labels are the `settings.*` keys `searchLanguages`,
-`searchLanguagesPlaceholder`, `suggestedLanguages`, `allLanguages`, and
+Picker labels are the `shared.settings.*` keys `searchLanguages`,
+`searchLanguagesPlaceholder`, `suggestedLanguages`, `searchLanguagesHint`, and
 `noMatchingLanguage` (plus `closeLanguageDialog` in `tools-site` and
 `media-lab-site`; `content-site` reuses `closeLabel`).
 
@@ -190,6 +198,15 @@ the shared strings in.
   units put the tracker's duration form first and a reworded key puts the site
   whose English it kept first. Every old key must have exactly the shared
   English, unless the shared key is in `rewordedSharedKeys` in the same module.
+  A shared key added after the migration replaced no per-site key and maps to
+  `[]`. Before step 4 below, every locale needs it in `shared/shared.json`: run
+  `migrate-shared-keys.mjs` in copy mode in the translation repository (it
+  writes the English where nothing is translated) or let Weblate backfill it,
+  because `--delete-old` refuses while any locale lacks a key of
+  `en/shared/shared.json` (`findIncompleteLocales`).
+  `shared.settings.allLanguages` is retired from the UI but stays in
+  `shared.json` and the map until step 4 has run, since `--delete-old` builds
+  its delete list from the map.
 - **Allowlist**: `scripts/i18n/shared-allowlist.json` lists app strings that
   share an English value with a shared key but mean something else, such as
   the automatic recommender mode against the automatic theme, or the Character
@@ -197,7 +214,8 @@ the shared strings in.
   namespace, and key and gives a short reason.
 
 `pnpm i18n:check` runs `scripts/i18n/shared-source.mjs check`, which fails when
-an app key starts with `shared.`, when `shared.json` and the key map disagree,
+an app key starts with `shared.`, when `shared.json` and the key map disagree
+(a key missing from either),
 when an old key in the map is mapped twice or is still in the viewer source,
 when a shared message is not valid ICU, or when an app string repeats a shared
 English value without being mapped or allowlisted (`EQUAL_VALUE_IS_ERROR`).

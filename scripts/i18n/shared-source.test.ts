@@ -87,9 +87,17 @@ describe("checkSharedCatalogue", () => {
     } as typeof input.keyMap;
 
     expect(checkSharedCatalogue(input).errors).toEqual([
-      "shared.action.open is in shared.json but has no old keys in shared-key-map.mjs.",
+      "shared.action.open is in shared.json but not in shared-key-map.mjs.",
       "shared.action.gone is in shared-key-map.mjs but not in shared.json."
     ]);
+  });
+
+  it("accepts a shared key added after the migration with no old keys", () => {
+    const input = fixture();
+    input.shared = { ...input.shared, "shared.action.open": "Open" } as typeof input.shared;
+    input.keyMap = { ...input.keyMap, "shared.action.open": [] } as typeof input.keyMap;
+
+    expect(checkSharedCatalogue(input).errors).toEqual([]);
   });
 
   it("reports mapped keys that are still in the source or mapped twice", () => {

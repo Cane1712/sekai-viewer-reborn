@@ -63,7 +63,7 @@ All detail pages share the same responsive grid:
 ```
 
 - Breadcrumbs: Home → List Title → Detail Title
-- Right actions: debug button (dev only) + region switcher
+- Right actions: debug button (dev only) + region switcher (hidden below `md`, where the settings menu switches the region)
 - Region switcher always uses shared `RegionBadgeSwitch` even for single active region
 
 ## 3. Loading Skeletons

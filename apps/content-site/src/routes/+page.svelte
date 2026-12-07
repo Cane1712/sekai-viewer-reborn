@@ -472,8 +472,9 @@
 <section role="group" use:swipeRegion>
   <div class="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
     <h1 class="text-sm font-semibold text-(--archive-text-muted)">{homeTitle}</h1>
+    <!-- Phones switch the region from the settings menu, so the whole labelled group is hidden. -->
     <div
-      class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2"
+      class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 max-md:hidden"
       role="group"
       aria-labelledby="content-region-label"
     >

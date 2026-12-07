@@ -234,7 +234,7 @@
       search: translate("shared.settings.searchLanguages"),
       searchPlaceholder: translate("shared.settings.searchLanguagesPlaceholder"),
       suggested: translate("shared.settings.suggestedLanguages"),
-      allLanguages: translate("shared.settings.allLanguages"),
+      searchHint: translate("shared.settings.searchLanguagesHint"),
       noMatch: translate("shared.settings.noMatchingLanguage")
     },
     filterLocales: (query: string): string[] =>

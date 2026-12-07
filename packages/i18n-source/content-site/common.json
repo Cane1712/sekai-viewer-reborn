@@ -157,6 +157,7 @@
   "settings.appearance": "Appearance",
   "settings.contentDisplay": "Content Display",
   "settings.gameContentRegion": "Preferred Content Region",
+  "settings.gameContentRegionHint": "Switching also moves this page to the chosen region.",
   "settings.lowMotionMode": "Low Motion Mode",
   "settings.mosaickedSpoilerContent": "Mosaicked Spoiler Content",
   "settings.ongoingFirst": "Ongoing First",

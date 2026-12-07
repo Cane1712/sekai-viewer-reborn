@@ -20,6 +20,7 @@
   const MAX_SUGGESTIONS = 3;
   const id = $props.id();
   const listboxId = `${id}-listbox`;
+  const hintId = `${id}-hint`;
 
   let query = $state("");
   let activeIndex = $state(-1);
@@ -41,16 +42,21 @@
     const current = optionByCode.get(currentLocale);
     return [...(current ? [current] : []), ...suggestions.slice(0, MAX_SUGGESTIONS)];
   });
-  const listedOptions = $derived.by<readonly LanguagePickerOption[]>(() => {
-    if (!searching) return options;
-    const matches = new Set(filterLocales(query.trim()));
-    return options.filter((option) => matches.has(option.code));
+  // Only a search lists languages beyond the suggestions.
+  const matchedOptions = $derived.by<readonly LanguagePickerOption[]>(() => {
+    if (!searching) return [];
+    // Keep the filter's own order: it ranks exact code and region matches first.
+    const matches: LanguagePickerOption[] = [];
+    for (const code of new Set(filterLocales(query.trim()))) {
+      const option = optionByCode.get(code);
+      if (option) matches.push(option);
+    }
+    return matches;
   });
-  // Every option in keyboard order. The current locale is listed in both groups,
-  // but only its "All languages" copy is aria-selected in this single-select listbox.
+  // Every option in keyboard order; the suggestions and the matches are never shown together.
   const visibleOptions = $derived([
     ...suggestedOptions.map((option) => ({ option, id: `${id}-suggested-${option.code}` })),
-    ...listedOptions.map((option) => ({ option, id: `${id}-all-${option.code}` }))
+    ...matchedOptions.map((option) => ({ option, id: `${id}-match-${option.code}` }))
   ]);
   const activeId = $derived(visibleOptions[activeIndex]?.id);
 
@@ -101,18 +107,13 @@
   });
 </script>
 
-{#snippet optionRow(
-  option: LanguagePickerOption,
-  optionId: string,
-  index: number,
-  suggested: boolean
-)}
+{#snippet optionRow(option: LanguagePickerOption, optionId: string, index: number)}
   {@const selected = option.code === currentLocale}
   <div
     id={optionId}
     role="option"
     tabindex="-1"
-    aria-selected={selected && !suggested}
+    aria-selected={selected}
     aria-disabled={disabled || undefined}
     data-locale={option.code}
     class={`flex min-h-11 cursor-pointer items-center gap-2 rounded-field px-2 py-1 text-sm aria-disabled:cursor-not-allowed aria-disabled:opacity-60 [@media(hover:hover)]:hover:bg-base-content/8 ${selected ? "font-semibold" : ""} ${index === activeIndex ? "bg-base-content/10 outline-2 -outline-offset-2 outline-(--archive-focus-ring)" : ""}`}
@@ -156,6 +157,7 @@
     aria-expanded="true"
     aria-autocomplete="list"
     aria-activedescendant={activeId}
+    aria-describedby={searching ? undefined : hintId}
     autocomplete="off"
     spellcheck="false"
     oninput={handleInput}
@@ -178,35 +180,25 @@
           {labels.suggested}
         </div>
         {#each suggestedOptions as option, index (option.code)}
-          {@render optionRow(option, `${id}-suggested-${option.code}`, index, true)}
+          {@render optionRow(option, `${id}-suggested-${option.code}`, index)}
         {/each}
       </div>
     {/if}
-    {#if listedOptions.length > 0}
-      <div
-        role="group"
-        aria-label={labels.allLanguages}
-        class="grid grid-cols-1 gap-x-1 @md:grid-cols-2 @xl:grid-cols-3"
-      >
-        {#if !searching}
-          <div class="col-span-full px-2 pb-1 text-xs font-semibold opacity-70" aria-hidden="true">
-            {labels.allLanguages}
-          </div>
-        {/if}
-        {#each listedOptions as option, index (option.code)}
-          {@render optionRow(
-            option,
-            `${id}-all-${option.code}`,
-            suggestedOptions.length + index,
-            false
-          )}
+    {#if matchedOptions.length > 0}
+      <div class="grid grid-cols-1 gap-x-1 @md:grid-cols-2 @xl:grid-cols-3">
+        {#each matchedOptions as option, index (option.code)}
+          {@render optionRow(option, `${id}-match-${option.code}`, index)}
         {/each}
       </div>
     {/if}
   </div>
 
+  {#if !searching}
+    <p id={hintId} class="px-2 pb-1 text-xs text-(--archive-text-muted)">{labels.searchHint}</p>
+  {/if}
+
   <div role="status">
-    {#if listedOptions.length === 0}
+    {#if searching && matchedOptions.length === 0}
       <p class="px-2 py-3 text-sm text-(--archive-text-muted)">{labels.noMatch}</p>
     {/if}
   </div>

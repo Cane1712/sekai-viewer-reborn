@@ -99,8 +99,8 @@ const findSharedMessageErrors = (shared) => {
 
 const findKeyMapMismatches = (shared, keyMap) => [
   ...Object.keys(shared)
-    .filter((key) => !keyMap[key]?.length)
-    .map((key) => `${key} is in shared.json but has no old keys in shared-key-map.mjs.`),
+    .filter((key) => !Array.isArray(keyMap[key]))
+    .map((key) => `${key} is in shared.json but not in shared-key-map.mjs.`),
   ...Object.keys(keyMap)
     .filter((key) => !(key in shared))
     .map((key) => `${key} is in shared-key-map.mjs but not in shared.json.`)

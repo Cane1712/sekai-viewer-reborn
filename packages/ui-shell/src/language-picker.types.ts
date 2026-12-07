@@ -15,8 +15,11 @@ export type LanguagePickerLabels = {
   searchPlaceholder: string;
   /** Heading of the current language plus browser suggestions. */
   suggested: string;
-  /** Heading of the complete language list. */
-  allLanguages: string;
+  /**
+   * Shown under the suggestions while the search is empty: other languages are
+   * listed only by searching for their name or a country or region code.
+   */
+  searchHint: string;
   /** Shown when the search matches no language. */
   noMatch: string;
 };

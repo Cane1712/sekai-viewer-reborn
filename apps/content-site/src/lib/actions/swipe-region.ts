@@ -13,20 +13,50 @@ type TouchOrigin = {
   target: Element | null;
 };
 
-const isElementVisible = (element: HTMLElement): boolean => {
-  const rect = element.getBoundingClientRect();
-  const style = getComputedStyle(element);
+// Tailwind's `max-md` query, below which `RegionBadgeSwitch` is hidden.
+const COMPACT_SCREEN_QUERY = "(width < 48rem)";
 
+const hasBox = (element: HTMLElement): boolean => {
+  const rect = element.getBoundingClientRect();
+  return rect.width > 0 && rect.height > 0;
+};
+
+const isInViewport = (element: HTMLElement): boolean => {
+  const rect = element.getBoundingClientRect();
   return (
-    rect.width > 0 &&
-    rect.height > 0 &&
     rect.bottom > 0 &&
     rect.top < window.innerHeight &&
     rect.right > 0 &&
-    rect.left < window.innerWidth &&
+    rect.left < window.innerWidth
+  );
+};
+
+const isElementVisible = (element: HTMLElement): boolean => {
+  const style = getComputedStyle(element);
+
+  return (
+    hasBox(element) &&
+    isInViewport(element) &&
     style.display !== "none" &&
     style.visibility !== "hidden"
   );
+};
+
+// On compact screens the switcher is hidden by design, so it counts as shown while the
+// nearest rendered element around it (the page header) is on screen, as the switcher did.
+// Reaching the action's own element means the whole header is hidden: not in view.
+const isHiddenCompactSwitcherInView = (switcher: HTMLElement, boundary: HTMLElement): boolean => {
+  if (hasBox(switcher) || !window.matchMedia(COMPACT_SCREEN_QUERY).matches) {
+    return false;
+  }
+
+  let element = switcher.parentElement;
+  while (element && element !== boundary) {
+    if (hasBox(element)) return isInViewport(element);
+    element = element.parentElement;
+  }
+
+  return false;
 };
 
 const hasHorizontalScrollAncestor = (target: Element | null, boundary: HTMLElement): boolean => {
@@ -60,6 +90,13 @@ const getVisibleRegionOptions = (node: HTMLElement): HTMLElement[] => {
 
     if (activeOption) {
       return options.filter(isElementVisible);
+    }
+
+    if (
+      options.some((option) => option.dataset.regionActive === "true") &&
+      isHiddenCompactSwitcherInView(switcher, node)
+    ) {
+      return options;
     }
   }
 
@@ -169,8 +206,10 @@ export const swipeRegion: Action<HTMLElement> = (node) => {
       event.preventDefault();
     }
 
-    const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (!prefersReducedMotion) {
+    // A switcher hidden on a phone has no box to nudge, so it navigates at once.
+    const animate =
+      !window.matchMedia("(prefers-reduced-motion: reduce)").matches && hasBox(targetOption);
+    if (animate) {
       targetOption.animate(
         [
           { transform: `translateX(${deltaX < 0 ? "0.35rem" : "-0.35rem"})`, opacity: 0.65 },
@@ -185,7 +224,7 @@ export const swipeRegion: Action<HTMLElement> = (node) => {
         navigationTimer = null;
         targetOption.click();
       },
-      prefersReducedMotion ? 0 : FEEDBACK_DURATION_MS
+      animate ? FEEDBACK_DURATION_MS : 0
     );
   };
 

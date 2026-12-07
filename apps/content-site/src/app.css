@@ -49,6 +49,16 @@ body {
   @apply mx-auto flex w-full flex-col px-2;
 }
 
+/* PageHeader's actions row. Phones (below md) do not show the region switch, so the row
+   hides there when it holds nothing else (or nothing yet) and leaves no empty row or gap
+   under the breadcrumbs; other actions, such as the dev debug button, keep it. Unlayered,
+   so it outranks the row's own `flex` utility. */
+@media (width < 48rem) {
+  .page-header-actions:not(:has(> :not([data-region-switcher]))) {
+    display: none;
+  }
+}
+
 /* Music difficulty colors on a daisyUI badge. As a utility it outranks the badge's own
    background and text color, which sit in daisyUI's nested utility layers; the
    music-difficulty-* classes below only set the two variables. */
