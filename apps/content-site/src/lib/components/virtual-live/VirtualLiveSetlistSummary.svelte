@@ -1,6 +1,8 @@
 <script lang="ts">
   import { onDestroy, tick } from "svelte";
   import Icon from "@iconify/svelte";
+  import { getMusicJacketAssetURL } from "#lib/assets/index.js";
+  import AssetImage from "#lib/components/shared/AssetImage.svelte";
   import type { SupportedRegion } from "#lib/domain/regions.js";
   import type { VirtualLiveSetlist } from "#lib/domain/virtual-live.js";
   import type { VirtualLiveTimelineDocument } from "#lib/domain/virtual-live-timeline.js";
@@ -39,6 +41,7 @@
   let timelineController: AbortController | null = null;
   let lastTrigger: HTMLElement | null = null;
   const dialogId = "virtual-live-setlist-dialog";
+  const PREVIEW_COUNT = 4;
   const titleId = `${dialogId}-title`;
   const orderedSetlists = $derived(
     [...setlists].sort(
@@ -114,11 +117,13 @@
   onDestroy(() => timelineController?.abort());
 </script>
 
-<div class="content-card-inset overflow-hidden rounded-xl">
-  <div class="flex flex-col gap-3 p-3 sm:flex-row sm:items-center sm:justify-between sm:p-4">
-    <div>
-      <p class="text-sm font-semibold">{countText}</p>
-      <p class="mt-0.5 text-xs opacity-55">{t("virtualLiveSetlistPreviewLabel")}</p>
+<div class="grid gap-2">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div class="min-w-0">
+      <p class="text-sm font-semibold text-(--archive-text-strong)">{countText}</p>
+      <p class="mt-0.5 text-xs text-(--archive-text-muted)">
+        {t("virtualLiveSetlistPreviewLabel")}
+      </p>
     </div>
     <button
       type="button"
@@ -134,12 +139,38 @@
       />
     </button>
   </div>
-  <ol class="border-t border-base-content/8 px-3 py-2 sm:px-4">
-    {#each orderedSetlists.slice(0, 3) as setlist, index (getRowId(setlist, index))}
-      <li class="flex items-center gap-2 py-1.5 text-xs">
-        <span class="font-mono font-bold opacity-55">{setlist.seq ?? index + 1}</span><span
-          class="truncate font-medium">{getTitle(setlist)}</span
+  <ol class="divide-y divide-(--archive-border-subtle)">
+    {#each orderedSetlists.slice(0, PREVIEW_COUNT) as setlist, index (getRowId(setlist, index))}
+      {@const jacketSrc = setlist.music?.jacketAssetBundleName
+        ? getMusicJacketAssetURL(setlist.music.jacketAssetBundleName, setlist.music.assetRegion)
+        : null}
+      <li class="grid grid-cols-[1.75rem_3rem_minmax(0,1fr)] items-center gap-3 py-2">
+        <span class="text-center text-sm font-bold text-(--archive-text-muted) tabular-nums"
+          >{setlist.seq ?? index + 1}</span
         >
+        <span
+          class="grid size-12 place-items-center overflow-hidden rounded-lg bg-(--archive-surface-sunken) text-(--archive-text-muted)"
+        >
+          {#if jacketSrc}
+            <AssetImage
+              src={jacketSrc}
+              alt=""
+              imageClass="size-full object-cover"
+              buttonClass="block size-full overflow-hidden"
+              loadMode="visible"
+            />
+          {:else}
+            <Icon icon="mdi:account-group" class="size-6" aria-hidden="true" />
+          {/if}
+        </span>
+        <span class="min-w-0">
+          <span class="block truncate text-sm font-semibold text-(--archive-text-strong)"
+            >{getTitle(setlist)}</span
+          >
+          <span class="block truncate text-xs text-(--archive-text-muted)"
+            >{setlist.music?.artist ?? formatType(setlist.virtualLiveSetlistType)}</span
+          >
+        </span>
       </li>
     {/each}
   </ol>

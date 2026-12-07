@@ -3,7 +3,8 @@
   import { getMusicJacketAssetURL } from "#lib/assets/index.js";
   import AssetImage from "#lib/components/shared/AssetImage.svelte";
   import CharacterAvatar from "#lib/components/shared/CharacterAvatar.svelte";
-  import Icon from "@iconify/svelte";
+  import MysekaiDetailSection from "#lib/components/mysekai/MysekaiDetailSection.svelte";
+  import type { Snippet } from "svelte";
   import type { SupportedRegion } from "#lib/domain/regions.js";
   import type {
     VirtualLiveGroupDisplay,
@@ -29,7 +30,8 @@
     imageUnavailableLabel,
     characterLabel,
     formatDate,
-    formatTicketType
+    formatTicketType,
+    footer
   }: {
     group: VirtualLiveGroupDisplay | null;
     screenMv: VirtualLiveScreenMvMusicVocalDisplay | null;
@@ -48,6 +50,8 @@
     characterLabel: string;
     formatDate: (value: string | number | null) => string;
     formatTicketType: (value: string) => string;
+    /** A muted line under the data, such as the resource code; it keeps the panel on its own. */
+    footer?: Snippet;
   } = $props();
 
   const hasText = (value: string | null | undefined): value is string =>
@@ -89,29 +93,29 @@
   };
 </script>
 
-{#if hasAdditionalData}
-  <article class="card content-card-shell shadow-sm">
-    <div class="card-body gap-4 p-3 sm:p-5">
-      <h2
-        class="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.18em] opacity-60"
-      >
-        <Icon icon="mdi:puzzle" class="size-4 shrink-0 translate-y-[0.5px]" aria-hidden="true" />
-        <span>{title}</span>
-      </h2>
-      <div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-1">
+{#if hasAdditionalData || footer}
+  <MysekaiDetailSection {title}>
+    {#if hasAdditionalData}
+      <div class="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-1">
         {#if hasGroup && group}
           <section
-            class="content-card-inset rounded-xl p-3"
+            class="rounded-xl bg-(--archive-surface-sunken) p-3"
             aria-labelledby="virtual-live-group-title"
           >
             <h3
               id="virtual-live-group-title"
-              class="text-xs font-semibold uppercase tracking-[0.16em] opacity-55"
+              class="text-xs font-semibold text-(--archive-text-muted)"
             >
               {groupTitle}
             </h3>
-            {#if hasText(group.name)}<p class="mt-1.5 text-sm font-semibold">{group.name}</p>{/if}
-            {#if getPeriod()}<p class="mt-1 text-xs/5 opacity-65">{getPeriod()}</p>{/if}
+            {#if hasText(group.name)}<p
+                class="mt-1 text-sm font-semibold text-(--archive-text-strong)"
+              >
+                {group.name}
+              </p>{/if}
+            {#if getPeriod()}<p class="mt-1 text-xs/5 text-(--archive-text-muted) tabular-nums">
+                {getPeriod()}
+              </p>{/if}
           </section>
         {/if}
 
@@ -121,18 +125,20 @@
             ? getMusicJacketAssetURL(screenMv.musicAssetBundleName, region)
             : null}
           <section
-            class="content-card-inset rounded-xl p-3"
+            class="rounded-xl bg-(--archive-surface-sunken) p-3"
             aria-labelledby="virtual-live-screen-mv-title"
           >
             <h3
               id="virtual-live-screen-mv-title"
-              class="text-xs font-semibold uppercase tracking-[0.16em] opacity-55"
+              class="text-xs font-semibold text-(--archive-text-muted)"
             >
               {screenMvTitle}
             </h3>
             <div class="mt-1.5 flex min-w-0 items-start gap-3">
               {#if jacketSrc}
-                <div class="size-14 shrink-0 overflow-hidden rounded-lg bg-base-200">
+                <div
+                  class="size-14 shrink-0 overflow-hidden rounded-lg bg-(--archive-surface-default)"
+                >
                   <AssetImage
                     src={jacketSrc}
                     alt={`${musicLabel ?? screenMvTitle} ${musicJacketAltSuffix}`}
@@ -156,7 +162,7 @@
                   {/if}
                 {/if}
                 {#if hasText(screenMv.caption)}<p
-                    class="mt-1 whitespace-pre-line text-xs/5 opacity-70"
+                    class="mt-1 text-xs/5 whitespace-pre-line text-(--archive-text-muted)"
                   >
                     {screenMv.caption}
                   </p>{/if}
@@ -186,20 +192,22 @@
 
         {#if hasPamphlet && pamphlet}
           <section
-            class="content-card-inset rounded-xl p-3"
+            class="rounded-xl bg-(--archive-surface-sunken) p-3"
             aria-labelledby="virtual-live-pamphlet-title"
           >
             <h3
               id="virtual-live-pamphlet-title"
-              class="text-xs font-semibold uppercase tracking-[0.16em] opacity-55"
+              class="text-xs font-semibold text-(--archive-text-muted)"
             >
               {pamphletTitle}
             </h3>
-            {#if hasText(pamphlet.name)}<p class="mt-1.5 text-sm font-semibold">
+            {#if hasText(pamphlet.name)}<p
+                class="mt-1 text-sm font-semibold text-(--archive-text-strong)"
+              >
                 {pamphlet.name}
               </p>{/if}
             {#if hasText(pamphlet.flavorText)}<p
-                class="mt-1 whitespace-pre-line text-xs/5 opacity-70"
+                class="mt-1 text-xs/5 whitespace-pre-line text-(--archive-text-muted)"
               >
                 {pamphlet.flavorText}
               </p>{/if}
@@ -208,13 +216,13 @@
 
         {#if hasTicket && ticket}
           <section
-            class="content-card-inset rounded-xl p-3"
+            class="rounded-xl bg-(--archive-surface-sunken) p-3"
             aria-labelledby="virtual-live-ticket-title"
           >
             <div class="flex flex-wrap items-center justify-between gap-2">
               <h3
                 id="virtual-live-ticket-title"
-                class="text-xs font-semibold uppercase tracking-[0.16em] opacity-55"
+                class="text-xs font-semibold text-(--archive-text-muted)"
               >
                 {ticketTitle}
               </h3>
@@ -224,15 +232,26 @@
                 >
               {/if}
             </div>
-            {#if hasText(ticket.name)}<p class="mt-1.5 text-sm font-semibold">{ticket.name}</p>{/if}
+            {#if hasText(ticket.name)}<p
+                class="mt-1 text-sm font-semibold text-(--archive-text-strong)"
+              >
+                {ticket.name}
+              </p>{/if}
             {#if hasText(ticket.flavorText)}<p
-                class="mt-1 whitespace-pre-line text-xs/5 opacity-70"
+                class="mt-1 text-xs/5 whitespace-pre-line text-(--archive-text-muted)"
               >
                 {ticket.flavorText}
               </p>{/if}
           </section>
         {/if}
       </div>
-    </div>
-  </article>
+    {/if}
+    {#if footer}
+      <div
+        class="flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-(--archive-border-subtle) pt-3 text-xs text-(--archive-text-muted)"
+      >
+        {@render footer()}
+      </div>
+    {/if}
+  </MysekaiDetailSection>
 {/if}

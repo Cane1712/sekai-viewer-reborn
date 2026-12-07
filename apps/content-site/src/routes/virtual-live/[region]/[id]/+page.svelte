@@ -6,13 +6,13 @@
     getCommonMaterialThumbnailURL,
     getGachaTicketThumbnailURL,
     getRemoteAssetEndpointURL,
-    getVirtualLiveBannerAssetURL,
     type AssetServer
   } from "#lib/assets/index.js";
-  import AssetImage from "#lib/components/shared/AssetImage.svelte";
+  import MysekaiDetailSection from "#lib/components/mysekai/MysekaiDetailSection.svelte";
   import RewardItem from "#lib/components/shared/RewardItem.svelte";
   import { getRewardItemIcon, isTitleReward } from "#lib/domain/reward-item.js";
-  import VirtualLiveScheduleSwitcher from "#lib/components/virtual-live/VirtualLiveScheduleSwitcher.svelte";
+  import VirtualLiveDetailHero from "#lib/components/virtual-live/VirtualLiveDetailHero.svelte";
+  import VirtualLiveSessionsPanel from "#lib/components/virtual-live/VirtualLiveSessionsPanel.svelte";
   import VirtualLiveCharacterGrid from "#lib/components/virtual-live/VirtualLiveCharacterGrid.svelte";
   import VirtualLiveSetlistSummary from "#lib/components/virtual-live/VirtualLiveSetlistSummary.svelte";
   import VirtualLiveAdditionalData from "#lib/components/virtual-live/VirtualLiveAdditionalData.svelte";
@@ -25,7 +25,6 @@
   } from "#lib/components/shared/RegionBadgeSwitch.svelte";
   import type { SupportedRegion } from "#lib/domain/regions.js";
   import {
-    getVirtualLiveBannerBundle,
     virtualLiveTypeLabelKey,
     type VirtualLiveReward,
     type VirtualLiveRewardResourceBoxDetail
@@ -33,13 +32,8 @@
   import { createI18nFormatter } from "#lib/i18n/formatter.js";
   import { createI18nTranslator, resolveStreamingMessages } from "#lib/i18n/runtime.js";
   import { formatDisplayDateTime, toTimestampMs } from "#lib/time/date-time.js";
-  import { ImagePreviewDialog } from "@platform/ui-shell";
   import { createPageTitle } from "#lib/page-title.js";
   import type { PageData } from "./$types";
-  import {
-    DETAIL_MEDIA_BUTTON_CLASS,
-    DETAIL_MEDIA_RADIUS_CLASS
-  } from "#lib/styles/detail-media.js";
   import {
     REWARD_CHIP_CLASS,
     REWARD_CHIP_ICON_CLASS,
@@ -55,8 +49,10 @@
   let translate = $derived(createI18nTranslator(data.uiLocale, messages));
   let translationRequestId = 0;
   let debugDialog = $state<HTMLDialogElement | null>(null);
-  let previewOpen = $state(false);
-  const previewFormatOptions = ["webp", "png"];
+  // One clock for the status chip and the sessions. The live renders from a streamed
+  // promise, so whatever reads the clock renders in the browser only.
+  let nowMs = $state(Date.now());
+  const CLOCK_INTERVAL_MS = 30_000;
 
   $effect(() => {
     const requestId = ++translationRequestId;
@@ -99,8 +95,6 @@
       : data.failedToLoadVirtualLiveDataMessage;
   const formatDate = (value: string | number | null): string =>
     formatDisplayDateTime(toTimestampMs(value) ?? value, data.uiLocale);
-  const displayValue = (value: string | number | null): string =>
-    value === null || value === "" ? t("shared.status.notAvailable") : String(value);
   const typeLabel = (type: string | null): string =>
     type
       ? t(virtualLiveTypeLabelKey(type), type.replaceAll("_", " "))
@@ -207,9 +201,11 @@
     }
   };
   $effect(() => {
-    if (data.region || data.virtualLiveId) {
-      previewOpen = false;
-    }
+    nowMs = Date.now();
+    const timer = setInterval(() => {
+      nowMs = Date.now();
+    }, CLOCK_INTERVAL_MS);
+    return () => clearInterval(timer);
   });
 </script>
 
@@ -285,7 +281,8 @@
       breadcrumbClass="md:max-w-[68%]"
     >
       {#snippet actions()}
-        {#if dev && payload.debugVirtualLiveJson}<button
+        <!-- With a live, the debug button sits at the foot of the Additional data panel. -->
+        {#if dev && payload.debugVirtualLiveJson && !payload.virtualLive}<button
             type="button"
             class="btn btn-outline btn-sm min-h-11"
             onclick={() => debugDialog?.showModal()}>{t("debugJsonButton")}</button
@@ -300,137 +297,187 @@
 
     {#if payload.virtualLive}
       {@const live = payload.virtualLive}
-      {@const bannerBundle = getVirtualLiveBannerBundle(live)}
+      {@const showDebugJson = dev && payload.debugVirtualLiveJson !== null}
+      <VirtualLiveDetailHero
+        {live}
+        region={data.region}
+        uiLocale={data.uiLocale}
+        {nowMs}
+        typeLabel={typeLabel(live.virtualLiveType)}
+        {t}
+      />
+
       <div
-        class="grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,min(33%,400px))_minmax(0,1fr)] md:items-start lg:grid-cols-[minmax(0,min(33%,400px))_minmax(0,1fr)]"
+        class="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:items-start"
       >
-        <div class="flex flex-col gap-4">
-          <article class="card content-card-shell overflow-hidden shadow-sm">
-            <div class="card-body items-center gap-3 p-3 text-center sm:p-5">
-              <div
-                class={`content-card-inset aspect-16/7 w-full overflow-hidden ${DETAIL_MEDIA_RADIUS_CLASS}`}
-              >
-                {#if bannerBundle}
-                  {@const bannerSrc = getVirtualLiveBannerAssetURL(bannerBundle, data.region)}
-                  {@const bannerAlt = `${live.name ?? live.id} ${t("virtualLiveBannerAltSuffix")}`}
-                  <AssetImage
-                    src={bannerSrc}
-                    alt={bannerAlt}
-                    imageClass={`h-full w-full object-contain p-4 md:p-6 ${DETAIL_MEDIA_RADIUS_CLASS}`}
-                    buttonClass={DETAIL_MEDIA_BUTTON_CLASS}
-                    interactive={true}
-                    onclick={() => {
-                      previewOpen = true;
-                    }}
-                  />
-                  <ImagePreviewDialog
-                    bind:open={previewOpen}
-                    src={bannerSrc}
-                    alt={bannerAlt}
-                    closeLabel={t("shared.action.close")}
-                    formatOptions={previewFormatOptions}
-                    dialogImageClass="h-auto max-h-[88vh] w-auto max-w-full object-contain rounded-2xl"
-                  />
-                {:else}
-                  <div
-                    class="flex h-full items-center justify-center px-6 text-center text-sm opacity-70"
-                  >
-                    {t("imageUnavailable")}
-                  </div>
-                {/if}
-              </div>
-            </div>
-          </article>
-
-          <article class="card content-card-shell shadow-sm">
-            <div class="card-body gap-4 p-3 sm:p-5">
-              <div class="flex items-start justify-between gap-3">
-                <p
-                  class="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.18em] opacity-60"
-                >
-                  <Icon
-                    icon="mdi:information-outline"
-                    class="size-4 shrink-0 translate-y-[0.5px]"
-                    aria-hidden="true"
-                  />
-                  <span>{t("virtualLiveDetailTitle")}</span>
-                </p>
-                <span
-                  class="badge badge-sm badge-outline shrink-0 self-start border-base-content/20 font-semibold"
-                >
-                  #{live.id}
-                </span>
-              </div>
-
-              <dl class="space-y-2">
-                <div class="content-card-inset rounded-xl p-3 sm:px-4">
-                  <dt class="text-xs font-semibold uppercase tracking-[0.16em] opacity-60">
-                    {t("nameLabel")}
-                  </dt>
-                  <dd class="mt-1 text-sm font-medium">{live.name ?? live.id}</dd>
-                </div>
-                <div class="content-card-inset rounded-xl p-3 sm:px-4">
-                  <dt class="text-xs font-semibold uppercase tracking-[0.16em] opacity-60">
-                    {t("typeLabel")}
-                  </dt>
-                  <dd class="mt-1 text-sm font-medium">{typeLabel(live.virtualLiveType)}</dd>
-                </div>
-                <div class="content-card-inset rounded-xl p-3 sm:px-4">
-                  <dt class="text-xs font-semibold uppercase tracking-[0.16em] opacity-60">
-                    {t("startAt")}
-                  </dt>
-                  <dd class="mt-1 text-sm font-medium">{formatDate(live.startAt)}</dd>
-                </div>
-                <div class="content-card-inset rounded-xl p-3 sm:px-4">
-                  <dt class="text-xs font-semibold uppercase tracking-[0.16em] opacity-60">
-                    {t("endAt")}
-                  </dt>
-                  <dd class="mt-1 text-sm font-medium">{formatDate(live.endAt)}</dd>
-                </div>
-                <div class="content-card-inset rounded-xl p-3 sm:px-4">
-                  <dt class="text-xs font-semibold uppercase tracking-[0.16em] opacity-60">
-                    {t("internalResourceCodeLabel")}
-                  </dt>
-                  <dd class="mt-1 wrap-break-word text-sm font-medium">
-                    {displayValue(live.assetBundleName)}
-                  </dd>
-                </div>
-              </dl>
-            </div>
-          </article>
-
-          {#if live.waitingRoom}
-            <article class="card content-card-shell shadow-sm">
-              <div class="card-body gap-4 p-3 sm:p-5">
-                <h2
-                  class="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.18em] opacity-60"
-                >
-                  <Icon
-                    icon="mdi:door-open"
-                    class="size-4 shrink-0 translate-y-[0.5px]"
-                    aria-hidden="true"
-                  />
-                  <span>{t("virtualLiveWaitingRoomTitle")}</span>
-                </h2>
-                <dl class="space-y-2">
-                  <div class="content-card-inset rounded-xl p-3 sm:px-4">
-                    <dt class="text-xs font-semibold uppercase tracking-[0.16em] opacity-60">
-                      {t("startAt")}
-                    </dt>
-                    <dd class="mt-1 text-sm font-medium">{formatDate(live.waitingRoom.startAt)}</dd>
-                  </div>
-                  <div class="content-card-inset rounded-xl p-3 sm:px-4">
-                    <dt class="text-xs font-semibold uppercase tracking-[0.16em] opacity-60">
-                      {t("endAt")}
-                    </dt>
-                    <dd class="mt-1 text-sm font-medium">{formatDate(live.waitingRoom.endAt)}</dd>
-                  </div>
-                </dl>
-              </div>
-            </article>
+        <div class="flex min-w-0 flex-col gap-4">
+          {#if live.schedules.length > 0}
+            <VirtualLiveSessionsPanel
+              schedules={live.schedules}
+              {nowMs}
+              uiLocale={data.uiLocale}
+              {t}
+            />
           {/if}
 
+          {#if live.setlists.length > 0}
+            <MysekaiDetailSection title={t("virtualLiveSetlistsTitle")}>
+              <VirtualLiveSetlistSummary
+                setlists={live.setlists}
+                region={data.region}
+                virtualLiveId={data.virtualLiveId}
+                title={t("virtualLiveSetlistDialogTitle")}
+                closeLabel={t("shared.action.close")}
+                locale={data.uiLocale}
+                {t}
+                formatType={typeLabel}
+              />
+            </MysekaiDetailSection>
+          {/if}
+
+          {#if live.information && (live.information.summary || live.information.description)}
+            <MysekaiDetailSection title={t("virtualLiveInformationTitle")}>
+              <div class="grid gap-2">
+                {#if live.information.summary}
+                  <p class="text-sm font-semibold text-(--archive-text-strong)">
+                    {live.information.summary}
+                  </p>
+                {/if}
+                {#if live.information.description}
+                  <p class="text-sm/7 whitespace-pre-line text-(--archive-text-muted)">
+                    {live.information.description}
+                  </p>
+                {/if}
+              </div>
+            </MysekaiDetailSection>
+          {/if}
+        </div>
+
+        <div class="flex min-w-0 flex-col gap-4">
+          {#if live.characters.length > 0}
+            <MysekaiDetailSection
+              title={t("virtualLiveCharactersTitle")}
+              count={formatNumber(live.characters.length)}
+            >
+              <VirtualLiveCharacterGrid
+                characters={live.characters}
+                region={data.region}
+                characterLabel={t("shared.game.character")}
+                unavailableLabel={t("shared.status.notAvailable")}
+              />
+            </MysekaiDetailSection>
+          {/if}
+
+          {#if live.totalCheerPointRewards.length > 0}
+            {@const coin = live.virtualItemOverrideCost}
+            {@const surplus = live.totalCheerPointSurplusReward}
+            <MysekaiDetailSection title={t("virtualLiveCheerRewardsTitle")}>
+              {#if coin?.costResourceName}
+                <p class="flex items-center gap-2 text-sm text-(--archive-text-muted)">
+                  {#if coin.costResourceType && coin.costResourceId !== null}
+                    {@const coinIcon = getRewardItemIcon(
+                      {
+                        resourceType: coin.costResourceType,
+                        resourceId: coin.costResourceId
+                      },
+                      data.region
+                    )}
+                    {#if coinIcon}
+                      <img
+                        src={coinIcon.src}
+                        alt=""
+                        class="size-6 shrink-0 object-contain"
+                        loading="lazy"
+                        decoding="async"
+                        onerror={hideBrokenImage}
+                      />
+                    {/if}
+                  {/if}
+                  <span
+                    >{t("virtualLiveCheerRewardsUnit").replace(
+                      "{coin}",
+                      coin.costResourceName
+                    )}</span
+                  >
+                </p>
+              {/if}
+              <ol class="divide-y divide-(--archive-border-subtle)">
+                {#each live.totalCheerPointRewards as reward, rewardIndex (reward.id ?? rewardIndex)}
+                  <li class="flex flex-wrap items-center gap-x-3 gap-y-2 py-2.5">
+                    <span
+                      class="min-w-20 text-sm font-bold text-(--archive-text-strong) tabular-nums"
+                    >
+                      {formatNumber(reward.threshold) ?? t("shared.status.notAvailable")}
+                    </span>
+                    <div class="flex flex-wrap gap-2">
+                      {#each reward.resourceBox?.details ?? [] as detail, detailIndex (getRewardDetailKey(detail, detailIndex))}
+                        {@render rewardDetailChip(detail)}
+                      {/each}
+                    </div>
+                  </li>
+                {/each}
+                {#if surplus && surplus.basePoint !== null && (surplus.resourceBox?.details.length ?? 0) > 0}
+                  <li class="flex flex-wrap items-center gap-x-3 gap-y-2 py-2.5">
+                    <span class="text-sm font-bold text-(--archive-text-strong)">
+                      {tf("virtualLiveCheerRewardsSurplus", { count: surplus.basePoint })}
+                    </span>
+                    <div class="flex flex-wrap gap-2">
+                      {#each surplus.resourceBox?.details ?? [] as detail, detailIndex (getRewardDetailKey(detail, detailIndex))}
+                        {@render rewardDetailChip(detail)}
+                      {/each}
+                    </div>
+                  </li>
+                {/if}
+              </ol>
+            </MysekaiDetailSection>
+          {/if}
+
+          {#if live.rewards.length > 0}
+            {@const rewardGroups = getRewardGroups(live.rewards)}
+            {#if rewardGroups.length > 0}
+              <MysekaiDetailSection title={t("virtualLiveRewardsTitle")}>
+                <div class="grid gap-2.5">
+                  {#each rewardGroups as group, groupIndex (group.virtualLiveType ?? groupIndex)}
+                    <section
+                      class="rounded-xl bg-(--archive-surface-sunken) p-3"
+                      aria-labelledby={`virtual-live-reward-group-${groupIndex}`}
+                    >
+                      <h3
+                        id={`virtual-live-reward-group-${groupIndex}`}
+                        class="text-xs font-semibold text-(--archive-text-muted)"
+                      >
+                        {typeLabel(group.virtualLiveType)}
+                      </h3>
+                      <div class="mt-2 flex flex-wrap gap-2">
+                        {#each group.details as detail, detailIndex (getRewardDetailKey(detail, detailIndex))}
+                          {@render rewardDetailChip(detail)}
+                        {/each}
+                      </div>
+                    </section>
+                  {/each}
+                </div>
+              </MysekaiDetailSection>
+            {/if}
+          {/if}
+
+          {#snippet additionalDataFooter()}
+            {#if live.assetBundleName}
+              <span>{t("internalResourceCodeLabel")}</span>
+              <code class="font-mono wrap-anywhere text-(--archive-text-default)"
+                >{live.assetBundleName}</code
+              >
+            {/if}
+            {#if showDebugJson}
+              <button
+                type="button"
+                class="btn btn-ghost btn-sm ms-auto min-h-11 px-2 text-xs font-semibold text-primary"
+                onclick={() => debugDialog?.showModal()}>{t("debugJsonButton")}</button
+              >
+            {/if}
+          {/snippet}
+          <!-- The footer, and with nothing else the whole panel, is left out when it has nothing to show. -->
           <VirtualLiveAdditionalData
+            footer={live.assetBundleName || showDebugJson ? additionalDataFooter : undefined}
             group={live.virtualLiveGroup}
             screenMv={live.screenMvMusicVocal}
             pamphlet={live.pamphlet}
@@ -450,246 +497,6 @@
             formatTicketType={(value) =>
               t(`virtualLiveTicketType.${value}`, value.replaceAll("_", " "))}
           />
-        </div>
-
-        <div class="flex flex-col gap-4">
-          {#if live.information && (live.information.summary || live.information.description)}
-            <article class="card content-card-shell shadow-sm">
-              <div class="card-body gap-4 p-3 sm:p-5">
-                <section class="space-y-2" aria-labelledby="virtual-live-information-title">
-                  <h2
-                    id="virtual-live-information-title"
-                    class="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.18em] opacity-60"
-                  >
-                    <Icon
-                      icon="mdi:text-box-outline"
-                      class="size-4 shrink-0 translate-y-[0.5px]"
-                      aria-hidden="true"
-                    />
-                    <span>{t("virtualLiveInformationTitle")}</span>
-                  </h2>
-                  <div class="content-card-inset space-y-2 rounded-xl p-3">
-                    {#if live.information.summary}
-                      <p class="text-sm font-semibold">{live.information.summary}</p>
-                    {/if}
-                    {#if live.information.description}
-                      <p class="whitespace-pre-line text-xs/5 opacity-70">
-                        {live.information.description}
-                      </p>
-                    {/if}
-                  </div>
-                </section>
-              </div>
-            </article>
-          {/if}
-
-          {#if live.schedules.length > 0}
-            <article class="card content-card-shell shadow-sm">
-              <div class="card-body gap-4 p-3 sm:p-5">
-                <section class="space-y-2" aria-labelledby="virtual-live-schedules-title">
-                  <h2
-                    id="virtual-live-schedules-title"
-                    class="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.18em] opacity-60"
-                  >
-                    <Icon
-                      icon="mdi:calendar-clock"
-                      class="size-4 shrink-0 translate-y-[0.5px]"
-                      aria-hidden="true"
-                    />
-                    <span>{t("virtualLiveSchedulesTitle")}</span>
-                  </h2>
-                  <VirtualLiveScheduleSwitcher
-                    schedules={live.schedules}
-                    uiLocale={data.uiLocale}
-                    virtualLiveId={data.virtualLiveId}
-                    labelledBy="virtual-live-schedules-title"
-                    unavailableLabel={t("shared.status.notAvailable")}
-                    afterEventLabel={t("virtualLiveScheduleIsAfterEventLabel")}
-                  />
-                </section>
-              </div>
-            </article>
-          {/if}
-
-          {#if live.characters.length > 0}
-            <article class="card content-card-shell shadow-sm">
-              <div class="card-body gap-4 p-3 sm:p-5">
-                <section class="space-y-2" aria-labelledby="virtual-live-characters-title">
-                  <h2
-                    id="virtual-live-characters-title"
-                    class="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.18em] opacity-60"
-                  >
-                    <Icon
-                      icon="mdi:account-group"
-                      class="size-4 shrink-0 translate-y-[0.5px]"
-                      aria-hidden="true"
-                    />
-                    <span>{t("virtualLiveCharactersTitle")}</span>
-                  </h2>
-                  <VirtualLiveCharacterGrid
-                    characters={live.characters}
-                    region={data.region}
-                    characterLabel={t("shared.game.character")}
-                    unavailableLabel={t("shared.status.notAvailable")}
-                  />
-                </section>
-              </div>
-            </article>
-          {/if}
-
-          {#if live.setlists.length > 0}
-            <article class="card content-card-shell shadow-sm">
-              <div class="card-body gap-4 p-3 sm:p-5">
-                <section class="space-y-2" aria-labelledby="virtual-live-setlists-title">
-                  <h2
-                    id="virtual-live-setlists-title"
-                    class="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.18em] opacity-60"
-                  >
-                    <Icon
-                      icon="mdi:playlist-check"
-                      class="size-4 shrink-0 translate-y-[0.5px]"
-                      aria-hidden="true"
-                    />
-                    <span>{t("virtualLiveSetlistsTitle")}</span>
-                  </h2>
-                  <VirtualLiveSetlistSummary
-                    setlists={live.setlists}
-                    region={data.region}
-                    virtualLiveId={data.virtualLiveId}
-                    title={t("virtualLiveSetlistDialogTitle")}
-                    closeLabel={t("shared.action.close")}
-                    locale={data.uiLocale}
-                    {t}
-                    formatType={typeLabel}
-                  />
-                </section>
-              </div>
-            </article>
-          {/if}
-
-          {#if live.totalCheerPointRewards.length > 0}
-            {@const coin = live.virtualItemOverrideCost}
-            {@const surplus = live.totalCheerPointSurplusReward}
-            <article class="card content-card-shell shadow-sm">
-              <div class="card-body gap-4 p-3 sm:p-5">
-                <section class="space-y-2" aria-labelledby="virtual-live-cheer-rewards-title">
-                  <h2
-                    id="virtual-live-cheer-rewards-title"
-                    class="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.18em] opacity-60"
-                  >
-                    <Icon
-                      icon="mdi:gift-outline"
-                      class="size-4 shrink-0 translate-y-[0.5px]"
-                      aria-hidden="true"
-                    />
-                    <span>{t("virtualLiveCheerRewardsTitle")}</span>
-                  </h2>
-                  {#if coin?.costResourceName}
-                    <p class="flex items-center gap-2 text-sm">
-                      {#if coin.costResourceType && coin.costResourceId !== null}
-                        {@const coinIcon = getRewardItemIcon(
-                          {
-                            resourceType: coin.costResourceType,
-                            resourceId: coin.costResourceId
-                          },
-                          data.region
-                        )}
-                        {#if coinIcon}
-                          <img
-                            src={coinIcon.src}
-                            alt=""
-                            class="size-6 shrink-0 object-contain"
-                            loading="lazy"
-                            decoding="async"
-                            onerror={hideBrokenImage}
-                          />
-                        {/if}
-                      {/if}
-                      <span
-                        >{t("virtualLiveCheerRewardsUnit").replace(
-                          "{coin}",
-                          coin.costResourceName
-                        )}</span
-                      >
-                    </p>
-                  {/if}
-                  <ol class="space-y-2">
-                    {#each live.totalCheerPointRewards as reward, rewardIndex (reward.id ?? rewardIndex)}
-                      <li
-                        class="content-card-inset flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl p-3"
-                      >
-                        <span class="min-w-14 text-sm font-semibold tabular-nums">
-                          {formatNumber(reward.threshold) ?? t("shared.status.notAvailable")}
-                        </span>
-                        <div class="flex flex-wrap gap-2">
-                          {#each reward.resourceBox?.details ?? [] as detail, detailIndex (getRewardDetailKey(detail, detailIndex))}
-                            {@render rewardDetailChip(detail)}
-                          {/each}
-                        </div>
-                      </li>
-                    {/each}
-                    {#if surplus && surplus.basePoint !== null && (surplus.resourceBox?.details.length ?? 0) > 0}
-                      <li
-                        class="content-card-inset flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl p-3"
-                      >
-                        <span class="text-sm font-semibold">
-                          {tf("virtualLiveCheerRewardsSurplus", { count: surplus.basePoint })}
-                        </span>
-                        <div class="flex flex-wrap gap-2">
-                          {#each surplus.resourceBox?.details ?? [] as detail, detailIndex (getRewardDetailKey(detail, detailIndex))}
-                            {@render rewardDetailChip(detail)}
-                          {/each}
-                        </div>
-                      </li>
-                    {/if}
-                  </ol>
-                </section>
-              </div>
-            </article>
-          {/if}
-
-          {#if live.rewards.length > 0}
-            {@const rewardGroups = getRewardGroups(live.rewards)}
-            {#if rewardGroups.length > 0}
-              <article class="card content-card-shell shadow-sm">
-                <div class="card-body gap-4 p-3 sm:p-5">
-                  <section class="space-y-2" aria-labelledby="virtual-live-rewards-title">
-                    <h2
-                      id="virtual-live-rewards-title"
-                      class="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.18em] opacity-60"
-                    >
-                      <Icon
-                        icon="mdi:gift-outline"
-                        class="size-4 shrink-0 translate-y-[0.5px]"
-                        aria-hidden="true"
-                      />
-                      <span>{t("virtualLiveRewardsTitle")}</span>
-                    </h2>
-                    <div class="grid gap-2 sm:grid-cols-2">
-                      {#each rewardGroups as group, groupIndex (group.virtualLiveType ?? groupIndex)}
-                        <section
-                          class="content-card-inset rounded-xl p-3"
-                          aria-labelledby={`virtual-live-reward-group-${groupIndex}`}
-                        >
-                          <h3
-                            id={`virtual-live-reward-group-${groupIndex}`}
-                            class="text-xs font-semibold uppercase tracking-[0.16em] opacity-60"
-                          >
-                            {typeLabel(group.virtualLiveType)}
-                          </h3>
-                          <div class="mt-2 flex flex-wrap gap-2">
-                            {#each group.details as detail, detailIndex (getRewardDetailKey(detail, detailIndex))}
-                              {@render rewardDetailChip(detail)}
-                            {/each}
-                          </div>
-                        </section>
-                      {/each}
-                    </div>
-                  </section>
-                </div>
-              </article>
-            {/if}
-          {/if}
         </div>
       </div>
     {:else if !payload.error}

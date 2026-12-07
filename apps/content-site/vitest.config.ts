@@ -121,6 +121,7 @@ export default defineConfig({
         "src/lib/assets/music-video.ts",
         "src/lib/domain/mysekai.ts",
         "src/lib/domain/virtual-live.ts",
+        "src/lib/domain/virtual-live-sessions.ts",
         "src/lib/domain/current-event-stage.ts",
         "src/lib/domain/home-latest.ts",
         "src/lib/domain/gacha-schedule.ts",

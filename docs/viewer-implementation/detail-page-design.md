@@ -355,13 +355,14 @@ This card is **the canonical info card** used by **every detail page** (Event, C
 
 ### Page-Specific Variations (only these)
 
-| Page         | `detailTitleLabel` i18n key | Status values          | Type values       | Extra rows                |
-| ------------ | --------------------------- | ---------------------- | ----------------- | ------------------------- |
-| Event        | `eventDetailTitle`          | upcoming/ongoing/ended | `eventType`       | `unit`, `bannerCharacter` |
-| Card         | `cardDetailTitle`           | —                      | `cardRarityType`  | `unit`, `character`       |
-| Music        | `musicDetailTitle`          | —                      | `musicType`       | `jacketAttr`, `bpm`       |
-| Gacha        | `gachaDetailTitle`          | open/closed            | `gachaType`       | `pickupCount`, `ceiling`  |
-| Virtual Live | `virtualLiveDetailTitle`    | upcoming/ongoing/ended | `virtualLiveType` | —                         |
+| Page  | `detailTitleLabel` i18n key | Status values          | Type values      | Extra rows                |
+| ----- | --------------------------- | ---------------------- | ---------------- | ------------------------- |
+| Event | `eventDetailTitle`          | upcoming/ongoing/ended | `eventType`      | `unit`, `bannerCharacter` |
+| Card  | `cardDetailTitle`           | —                      | `cardRarityType` | `unit`, `character`       |
+| Music | `musicDetailTitle`          | —                      | `musicType`      | `jacketAttr`, `bpm`       |
+| Gacha | `gachaDetailTitle`          | open/closed            | `gachaType`      | `pickupCount`, `ceiling`  |
+
+Virtual Live detail has no info card; its hero and panels are described under "Virtual Live Detail Page" in `docs/content-site-ui-conventions.md`.
 
 **Only** the i18n key, status/type enum values, and optional extra rows (unit, character, etc.) may differ. The **structure, spacing, typography, and inset rows must be identical**.
 
@@ -458,7 +459,7 @@ All small section titles on detail pages use one canonical style. The reference 
 The same style applies to:
 
 - Event detail: Info, Countdown, BGM, Bonus Characters, Rarity Bonus, Featured Cards, Event Musics, Ranking Rewards, Virtual Live
-- Virtual Live detail: Info, Waiting Room, Additional Data, Information, Schedules, Characters, Setlists, Rewards
+- Virtual Live detail: no longer; its panels use `MysekaiDetailSection` titles (see "Virtual Live Detail Page" in `docs/content-site-ui-conventions.md`)
 - Equivalent section headers introduced on Card, Music, or Gacha detail pages
 
 For Virtual Live Waiting Room, show the start and end times only. Do not display
@@ -489,62 +490,13 @@ Do not use `text-sm`, `gap-2`, `tracking-normal`, or icon-only `opacity-70` for 
     </div>
   </article>
 {/if}
-
-{#if schedules.length > 0}
-  <article class="card content-card-shell shadow-sm">
-    <div class="card-body gap-4 p-3 sm:p-5">
-      <section class="space-y-2" aria-labelledby="detail-schedules-title">
-        <h2
-          id="detail-schedules-title"
-          class="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.18em] opacity-60"
-        >
-          <Icon
-            icon="mdi:calendar-clock"
-            class="size-4 shrink-0 translate-y-[0.5px]"
-            aria-hidden="true"
-          />
-          <span>{schedulesTitle}</span>
-        </h2>
-
-        <VirtualLiveScheduleSwitcher
-          {schedules}
-          uiLocale={displayLocale}
-          virtualLiveId={String(id)}
-          labelledBy="detail-schedules-title"
-          unavailableLabel={valueUnavailable}
-          afterEventLabel={scheduleIsAfterEventLabel}
-        />
-      </section>
-    </div>
-  </article>
-{/if}
-
-Virtual Live schedules are **not** rendered as a flat list of cards. The canonical component is
-`VirtualLiveScheduleSwitcher.svelte`, which groups schedules by **local calendar date** and exposes
-one date group at a time behind accessible date tabs. **Schedule switcher behavior (canonical):** -
-**Date grouping + tabs**: schedules are bucketed by their calendar day using `Intl.DateTimeFormat`
-with the browser/UI locale (so grouping and labels are locale-consistent). Each date becomes a
-horizontal `role="tablist"` tab showing the short `weekday month day` label and a count badge. Tabs
-scroll horizontally (`overflow-x-auto`, marked `data-swipe-region-skip` so region swipe does not
-hijack the tab strip). - **One group at a time**: only the active date group's schedules render in a
-`role="tabpanel"` below the tabs. - **Active/next/final default selection**: `defaultGroupKey`
-chooses the active group on load — first a group with a schedule currently in progress (start ≤ now
-≤ end); else the next future date; else the last dated group; else the final group (e.g. an
-"unavailable" group). - **Keyboard navigation**: Arrow Left/Right wrap between tabs, Home/End jump
-to first/last; `tabindex` roving (active tab `0`, others `-1`); selecting via keyboard focuses the
-new tab. - **Swipe exclusion**: the tab strip is marked `data-swipe-region-skip`, so horizontal
-swipe over the tabs performs tab scroll, not region switching. - **Chronological ranges**: within a
-day, schedules are sorted by start time. Each row shows a compact `start time – end time` range
-using the locale time formatter (`hour: "2-digit", minute: "2-digit"`). - **No seq / Order labels**:
-internal `seq` / `Order` values are never shown to users. The `virtualLiveScheduleSeqLabel` i18n key
-was removed. - **Cross-midnight clarity**: when a schedule's end time falls on a different calendar
-day than its start, the end is formatted with the full `weekday month day hour:minute` formatter so
-the date is explicit; same-day ends show time only. - **After Event is secondary**: a schedule with
-`isAfterEvent` renders a small `badge-outline badge-sm` `After Event`
-(`virtualLiveScheduleIsAfterEventLabel`) on the right; it is not a primary sort key or heading. -
-**Unavailable times**: schedules with unparseable start/end times fall into an "unavailable" group
-(`virtualLiveValueUnavailable`) rendered last.
 ```
+
+Virtual Live schedules are **not** rendered as a flat list of cards. `VirtualLiveSessionsPanel.svelte`
+groups every session by local calendar day as wrapping time chips (ended, running, upcoming) with
+"Now playing" and "Next" tiles, a toggle that folds ended sessions away, and a three-day limit with
+its own toggle; the grouping, states, summary, and day window come from the pure helper
+`src/lib/domain/virtual-live-sessions.ts`. See "Virtual Live Detail Page" in `docs/content-site-ui-conventions.md`.
 
 **§7.7 Virtual Live Characters (canonical):**
 
@@ -599,8 +551,11 @@ Virtual Live Additional Data must use `VirtualLiveAdditionalData.svelte` and ren
 the typed related objects as human-readable content, never as raw JSON or a field
 count. Show group name/period, Screen MV song title and link plus vocal metadata and
 performer avatars, pamphlet name/description, and ticket name/description/type.
-Hide internal ids, asset bundle names, sequence and release-condition metadata, and
-omit the entire card when no meaningful content is populated.
+The related objects hide their internal ids, asset bundle names, sequence and
+release-condition metadata. Separately, the page passes a `footer` snippet that
+deliberately shows the live's own internal resource code (and, in development, the
+debug JSON button); the footer is left out when it has neither, and the panel is left
+out when it would contain nothing.
 
 Information, Schedules, Characters, Setlists, and Rewards should remain separate outer cards. Their visual consistency comes from identical card-body padding and identical header markup—not from merging them into one card.
 
@@ -609,7 +564,7 @@ Information, Schedules, Characters, Setlists, and Rewards should remain separate
 | Section         | Icon                     | Inner Layout                                                                                                                           |
 | --------------- | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
 | Information     | `mdi:text-box-outline`   | one `content-card-inset space-y-2 rounded-xl p-3` containing summary + description                                                     |
-| Schedules       | `mdi:calendar-clock`     | `VirtualLiveScheduleSwitcher` — date-grouped accessible tabbed switcher (see §7 canonical behavior); not a flat grid                   |
+| Schedules       | —                        | Virtual Live sessions: see "Virtual Live Detail Page" in `docs/content-site-ui-conventions.md`                                         |
 | Characters      | `mdi:account-group`      | avatar grid via `gameCharacterUnitId`→`gameCharacterId` enrichment (see §7.7); graceful placeholders when unmapped                     |
 | Setlists        | `mdi:playlist-check`     | summary on the page + full ordered list in `VirtualLiveSetlistSummary` accessible scrollable dialog (see §7.8); not a flat inline grid |
 | Rewards         | `mdi:gift-outline`       | `grid gap-2 sm:grid-cols-2`; each row `rounded-xl p-3`                                                                                 |
@@ -939,12 +894,6 @@ Same frame as Events (`EventCardFrame` + `EventAssetImage`), but:
 
 ## 16. Virtual Live Detail Page Compliance
 
-As of the latest alignment, Virtual Live detail page follows this pattern exactly:
-
-- Asset card: banner tab with zoom preview
-- Info card: `#id` badge and useful core metadata. Do not render `rankingAnnounceAt`; it has no meaningful user-facing value.
-- Waiting room card (icon: `door-open`)
-- Additional data card (icon: `puzzle`)
-- Right column: information (`text-box-outline`), schedules (`calendar-clock`), characters (`account-group`), setlists (`playlist-check`), rewards (`gift-outline`)
-
-No standalone hero card with giant H1; title lives inside info card as per pattern.
+The Virtual Live detail page was redesigned with a hero (banner, chips, `h1`, fact tiles) and two
+columns of panels. The current rules are under "Virtual Live Detail Page" in `docs/content-site-ui-conventions.md`. Do not render `rankingAnnounceAt`; it has no
+meaningful user-facing value.
