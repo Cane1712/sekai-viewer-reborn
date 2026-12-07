@@ -37,6 +37,38 @@ describe("resolveChibiModelDescriptor", () => {
     });
   });
 
+  it.each([
+    ["an origin", "https://assets.example.test", "https://assets.example.test"],
+    [
+      "an origin with a path",
+      "https://cdn.example.test/mirror/",
+      "https://cdn.example.test/mirror"
+    ],
+    ["a same-origin path", "/storage", "/storage"],
+    ["a base with surrounding spaces", "  /storage//  ", "/storage"]
+  ])("builds the URLs from %s", (_label, assetBase, expectedBase) => {
+    const bucket = `${expectedBase}/sekai-jp-assets/`;
+
+    expect(resolveChibiModelDescriptor("sd_01ichika_normal", assetBase)).toMatchObject({
+      status: "ok",
+      descriptor: {
+        atlasUrl: `${bucket}area_sd/sd_main/sd_01ichika_normal/sekai_atlas.atlas.txt`,
+        textureUrl: `${bucket}area_sd/sd_main/sd_01ichika_normal/sekai_atlas.png`,
+        skeletonUrl: `${bucket}area_sd/sd_main/base_model/sd_main.skel`
+      }
+    });
+  });
+
+  it.each([
+    ["a blank base", "   "],
+    ["an empty base", ""],
+    ["a base of slashes only", "//"]
+  ])("falls back to the public asset origin for %s", (_label, assetBase) => {
+    expect(resolveChibiModelDescriptor("sd_01ichika_normal", assetBase)).toEqual(
+      resolveChibiModelDescriptor("sd_01ichika_normal")
+    );
+  });
+
   it("returns a descriptor that survives JSON serialization", () => {
     const result = resolveChibiModelDescriptor("sd_01ichika_normal");
 

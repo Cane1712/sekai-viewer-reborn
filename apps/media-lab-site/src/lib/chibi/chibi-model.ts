@@ -1,3 +1,5 @@
+import { stripTrailingSlashes } from "@platform/ui-shell/global-notices";
+
 /**
  * Chibi (Spine 4.1) assets were found only in the JP bucket. Region is an
  * explicit JP-only contract; there is no fallback to other regions.
@@ -6,7 +8,10 @@ export const chibiModelRegions = ["jp"] as const;
 
 export type ChibiModelRegion = (typeof chibiModelRegions)[number];
 
-export const CHIBI_ASSET_BUCKET_URL = "https://storage.sekai.best/sekai-jp-assets/";
+/** The public asset origin, used when no asset base is configured. */
+export const CHIBI_DEFAULT_ASSET_BASE_URL = "https://storage.sekai.best";
+
+const CHIBI_ASSET_BUCKET = "sekai-jp-assets";
 
 /** Every atlas names this texture, which sits in the same folder. */
 export const CHIBI_ATLAS_TEXTURE_FILE = "sekai_atlas.png";
@@ -67,8 +72,15 @@ const invalid = (reason: string): ResolvedChibiModelDescriptor => ({ status: "in
 /**
  * Maps a `costume2ds.spineAssetbundleName` to its asset URLs. A name outside
  * the three known families is rejected instead of being given a guessed path.
+ *
+ * `assetBase` is the remote asset base the site is configured with (an origin
+ * with an optional path, or a same-origin path such as `/storage`); a blank or
+ * missing base falls back to the public asset origin.
  */
-export const resolveChibiModelDescriptor = (modelName: unknown): ResolvedChibiModelDescriptor => {
+export const resolveChibiModelDescriptor = (
+  modelName: unknown,
+  assetBase?: string
+): ResolvedChibiModelDescriptor => {
   if (typeof modelName !== "string" || !CHIBI_MODEL_NAME_PATTERN.test(modelName)) {
     return invalid("Chibi model name must contain only lowercase letters, digits and underscores");
   }
@@ -77,7 +89,9 @@ export const resolveChibiModelDescriptor = (modelName: unknown): ResolvedChibiMo
   if (!layout) return invalid("Chibi model name does not belong to a known family");
   if (modelName === layout.prefix) return invalid("Chibi model name is only a family prefix");
 
-  const modelFolder = `${CHIBI_ASSET_BUCKET_URL}${layout.folder}/${modelName}/`;
+  const base = stripTrailingSlashes(assetBase?.trim() ?? "") || CHIBI_DEFAULT_ASSET_BASE_URL;
+  const bucketUrl = `${base}/${CHIBI_ASSET_BUCKET}/`;
+  const modelFolder = `${bucketUrl}${layout.folder}/${modelName}/`;
 
   return {
     status: "ok",
@@ -87,7 +101,7 @@ export const resolveChibiModelDescriptor = (modelName: unknown): ResolvedChibiMo
       region: "jp",
       atlasUrl: `${modelFolder}${CHIBI_ATLAS_FILE}`,
       textureUrl: `${modelFolder}${CHIBI_ATLAS_TEXTURE_FILE}`,
-      skeletonUrl: `${CHIBI_ASSET_BUCKET_URL}${layout.skeletonPath}`
+      skeletonUrl: `${bucketUrl}${layout.skeletonPath}`
     }
   };
 };

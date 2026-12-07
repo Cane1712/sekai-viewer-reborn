@@ -1,7 +1,8 @@
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 import { mockServerPort, type Costume2dsMode } from "./mock-server";
 
-const ASSET_HOST_PATTERN = "https://storage.sekai.best/**";
+/** Chibi assets sit in the JP bucket under whichever asset base the site is configured with. */
+const ASSET_HOST_PATTERN = "**/sekai-jp-assets/**";
 
 const setCatalogMode = async (request: APIRequestContext, mode: Costume2dsMode): Promise<void> => {
   const response = await request.post(

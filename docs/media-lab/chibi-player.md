@@ -10,10 +10,13 @@ knowledge base: `docs/game-data-knowledge/assets.md`, "Chibi（SD 小人）资�
 
 All under `apps/media-lab-site/src/lib/chibi/`:
 
-- `chibi-model.ts` — `resolveChibiModelDescriptor(name)` maps a
+- `chibi-model.ts` — `resolveChibiModelDescriptor(name, assetBase?)` maps a
   `costume2ds.spineAssetbundleName` to its atlas, texture and skeleton URLs.
   JP only. A name outside the three known families is `invalid`; no path is
-  guessed.
+  guessed. The URLs start at `assetBase`, which the viewer route takes from
+  `PUBLIC_REMOTE_ASSET_BASE_URL` (the same base the Story Reader uses, so a
+  same-origin path such as `/storage` works); a blank base falls back to
+  `https://storage.sekai.best`.
 - `chibi-player.ts` — `createChibiPlayer(runtime).load(descriptor, host, signal)`
   returns a resource with `animations`, `setAnimation`, `resize` and `destroy`.
   It has no browser imports; the runtime is injected.
