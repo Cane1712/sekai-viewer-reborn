@@ -18,7 +18,8 @@ import {
   buildStoryCatalog,
   buildStoryCharacterPicker,
   buildUnitStoryCatalog,
-  type StoryMasterCollections
+  type StoryMasterCollections,
+  type StoryUnitProfile
 } from "#lib/story/story-identity.js";
 import { createStoryRegionAssetUrls, eventBannerImagePath } from "#lib/story/story-urls.js";
 import { getStoryAssetBase } from "#lib/story/story-resolver.server.js";
@@ -177,6 +178,26 @@ const cardPickerPayload = async (
   });
 };
 
+const characterPickerPayload = async (
+  region: StoryRouteRegion,
+  fetcher: typeof fetch
+): Promise<Response> => {
+  // Unit names only label the groups, so a failed unitProfiles load leaves
+  // the picker working with generic headings instead of failing it.
+  const [collections, unitProfiles] = await Promise.all([
+    fetchStoryCollections(region, collectionsForPicker("character"), { fetch: fetcher }),
+    fetchStoryCollection<StoryUnitProfile[]>(region, "unitProfiles", { fetch: fetcher }).catch(
+      (): StoryUnitProfile[] => []
+    )
+  ]);
+  return Response.json({
+    storyType: "character",
+    groups: buildStoryCatalog("character", collections),
+    characters: buildStoryCharacterPicker(collections),
+    unitOptions: unitOptionsOf(unitProfiles)
+  });
+};
+
 const unitCatalogPayload = (
   collections: StoryMasterCollections,
   region: StoryRouteRegion
@@ -244,6 +265,9 @@ export const GET: RequestHandler = async ({ params, fetch, url }) => {
   if (storyType === "card") {
     return cardPickerPayload(region, fetch, url.searchParams);
   }
+  if (storyType === "character") {
+    return characterPickerPayload(region, fetch);
+  }
 
   // Each type fetches only the collections its picker actually reads —
   // cardEpisodes/actionSets run into thousands of rows, so sharing one
@@ -258,13 +282,6 @@ export const GET: RequestHandler = async ({ params, fetch, url }) => {
 
   const groups = buildStoryCatalog(storyType as (typeof storyRouteStoryTypes)[number], collections);
 
-  if (storyType === "character") {
-    return Response.json({
-      storyType,
-      groups,
-      characters: buildStoryCharacterPicker(collections)
-    });
-  }
   if (storyType === "area-talk") {
     return areaTalkPickerPayload(region, fetch, collections, groups);
   }

@@ -74,11 +74,13 @@
     playerModeDescription: translate("storyReader.modes.live2dPlayer.description"),
     rememberChoice: translate("storyReader.modeDialog.remember"),
     cancel: translate("storyReader.modeDialog.cancel"),
+    otherCharacters: translate("storyReader.picker.otherCharacters"),
     regionName: (region) => translate(`region.${region}`),
     episodeNumber: (episodeNo) => tf("storyReader.picker.episodeNumber", { number: episodeNo }),
     storyCount: (count) => tf("storyReader.picker.storyCount", { count }),
     eventCount: (count) => tf("storyReader.picker.eventCount", { count }),
     cardCount: (count) => tf("storyReader.picker.cardCount", { count }),
-    episodeCount: (count) => tf("storyReader.picker.episodeCount", { count })
+    episodeCount: (count) => tf("storyReader.picker.episodeCount", { count }),
+    characterCount: (count) => tf("storyReader.picker.characterCount", { count })
   }}
 />

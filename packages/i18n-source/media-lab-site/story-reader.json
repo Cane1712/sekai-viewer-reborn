@@ -36,6 +36,8 @@
   "storyReader.picker.eventCount": "{count, plural, one {# event} other {# events}}",
   "storyReader.picker.cardCount": "{count, plural, one {# card} other {# cards}}",
   "storyReader.picker.episodeCount": "{count, plural, one {# episode} other {# episodes}}",
+  "storyReader.picker.characterCount": "{count, plural, one {# character} other {# characters}}",
+  "storyReader.picker.otherCharacters": "Other characters",
   "storyReader.player.controls.autoplay": "Autoplay",
   "storyReader.player.controls.bgmVolume": "BGM",
   "storyReader.player.controls.fullscreen": "Fullscreen",

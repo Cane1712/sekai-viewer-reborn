@@ -24,7 +24,8 @@
     type StoryCatalogGroup,
     type StoryCharacterEntry,
     type StoryPickerLabels,
-    type StoryUnitCatalogView
+    type StoryUnitCatalogView,
+    type StoryUnitOption
   } from "./story-picker-view";
 
   /**
@@ -50,6 +51,7 @@
   let characters = $state<StoryCharacterEntry[]>([]);
   let areas = $state<StoryAreaEntry[]>([]);
   let units = $state<StoryUnitCatalogView[]>([]);
+  let unitOptions = $state<StoryUnitOption[]>([]);
   // True until the first catalog answers, so no empty state or zero count flashes before it.
   let loading = $state(true);
   let loadFailed = $state(false);
@@ -67,18 +69,21 @@
         characters?: StoryCharacterEntry[];
         areas?: StoryAreaEntry[];
         units?: StoryUnitCatalogView[];
+        unitOptions?: StoryUnitOption[];
       };
       if (seq !== loadSeq) return;
       groups = payload.groups ?? [];
       characters = payload.characters ?? [];
       areas = payload.areas ?? [];
       units = payload.units ?? [];
+      unitOptions = payload.unitOptions ?? [];
     } catch {
       if (seq !== loadSeq) return;
       groups = [];
       characters = [];
       areas = [];
       units = [];
+      unitOptions = [];
       loadFailed = true;
     } finally {
       if (seq === loadSeq) loading = false;
@@ -203,6 +208,7 @@
       <CharacterStoryPicker
         {labels}
         {characters}
+        {unitOptions}
         query={normalizedQuery}
         storyHref={textHref}
         onOpenStory={openStory}

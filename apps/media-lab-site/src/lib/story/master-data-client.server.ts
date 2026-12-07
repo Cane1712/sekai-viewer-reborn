@@ -289,7 +289,8 @@ const collectionParsers: Record<StoryCollectionName, (raw: unknown[]) => unknown
       const gameCharacter: StoryGameCharacter = {
         id: asNumber(r.id),
         firstName: asString(r.firstName),
-        givenName: asString(r.givenName)
+        givenName: asString(r.givenName),
+        unit: asOptionalString(r.unit)
       };
       return gameCharacter;
     }),

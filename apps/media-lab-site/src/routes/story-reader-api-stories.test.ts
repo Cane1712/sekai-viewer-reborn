@@ -151,16 +151,42 @@ describe("story picker catalog API", () => {
     expect(body.units[0].groups[0].episodes[0].bannerUrl).toContain("story/episode_image/");
   });
 
-  it("returns the character picker payload next to the grouped list", async () => {
+  it("returns the character picker payload with units and their names", async () => {
     mocks.fetchStoryCollections.mockResolvedValue({
       characterProfiles: [{ characterId: 1, scenarioId: "chr1_profile" }],
-      gameCharacters: [{ id: 1, firstName: "Hoshino", givenName: "Ichika" }]
+      gameCharacters: [{ id: 1, firstName: "Hoshino", givenName: "Ichika", unit: "light_sound" }]
     });
+    mocks.fetchStoryCollection.mockResolvedValue(unitProfiles);
     const response = await callGet({ region: "jp", storyType: "character" });
     const body = await response.json();
+    expect(mocks.fetchStoryCollections).toHaveBeenLastCalledWith(
+      "jp",
+      ["characterProfiles", "gameCharacters"],
+      expect.anything()
+    );
+    expect(mocks.fetchStoryCollection).toHaveBeenLastCalledWith(
+      "jp",
+      "unitProfiles",
+      expect.anything()
+    );
     expect(body.storyType).toBe("character");
     expect(body.characters).toHaveLength(1);
+    expect(body.characters[0].unit).toBe("light_sound");
+    expect(body.unitOptions).toEqual([{ value: "light_sound", label: "Leo/need" }]);
     expect(body.groups).toBeTypeOf("object");
+  });
+
+  it("keeps the character picker working when unitProfiles fails to load", async () => {
+    mocks.fetchStoryCollections.mockResolvedValue({
+      characterProfiles: [{ characterId: 1, scenarioId: "chr1_profile" }],
+      gameCharacters: [{ id: 1, firstName: "Hoshino", givenName: "Ichika", unit: "light_sound" }]
+    });
+    mocks.fetchStoryCollection.mockRejectedValue(new Error("upstream down"));
+    const response = await callGet({ region: "jp", storyType: "character" });
+    expect(response.status).toBe(200);
+    const body = await response.json();
+    expect(body.characters).toHaveLength(1);
+    expect(body.unitOptions).toEqual([]);
   });
 
   it("returns the area-talk picker with game-character id mapping", async () => {

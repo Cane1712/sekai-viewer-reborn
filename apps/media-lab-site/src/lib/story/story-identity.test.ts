@@ -103,7 +103,7 @@ const collections: StoryMasterCollections = {
       characterName: "Hoshino Ichika"
     }
   ],
-  gameCharacters: [{ id: 1, firstName: "Hoshino", givenName: "Ichika" }],
+  gameCharacters: [{ id: 1, firstName: "Hoshino", givenName: "Ichika", unit: "light_sound" }],
   actionSets: [
     { id: 1838, areaId: 3, scriptId: "areatalk03_266", scenarioId: "areatalk03_266" },
     { id: 1900, areaId: 4, scriptId: "broken", scenarioId: undefined }
@@ -477,12 +477,14 @@ describe("buildStoryCharacterPicker", () => {
     expect(characters[0]).toMatchObject({
       storyId: "1",
       name: "Hoshino Ichika",
-      avatarUrl: "/chr_ts/chr_ts_1_g1.png"
+      avatarUrl: "/chr_ts/chr_ts_1_g1.png",
+      unit: "light_sound"
     });
     expect(characters[1]).toMatchObject({
       storyId: "27",
       name: null,
-      avatarUrl: null
+      avatarUrl: null,
+      unit: null
     });
   });
 

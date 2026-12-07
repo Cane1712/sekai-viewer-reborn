@@ -22,7 +22,49 @@ export interface StoryCharacterEntry {
   storyId: string;
   name: string | null;
   avatarUrl: string | null;
+  /** Unit slug from `gameCharacters`; `null` when unknown. */
+  unit?: string | null;
 }
+
+/** Units in the game's order; also limits the groups to slugs `UnitIconBadge` supports. */
+export const storyCharacterUnits = [
+  "light_sound",
+  "idol",
+  "street",
+  "theme_park",
+  "school_refusal",
+  "piapro"
+] as const;
+
+export type StoryCharacterUnit = (typeof storyCharacterUnits)[number];
+
+/** One unit section of the character picker; `unit` is `null` for the rest. */
+export interface StoryCharacterUnitGroup {
+  unit: StoryCharacterUnit | null;
+  characters: StoryCharacterEntry[];
+}
+
+const isStoryCharacterUnit = (unit: string | null | undefined): unit is StoryCharacterUnit =>
+  (storyCharacterUnits as readonly (string | null | undefined)[]).includes(unit);
+
+/**
+ * Groups characters by unit in the game's unit order, keeping their order
+ * inside each unit. Units without a member are left out; characters without
+ * a known unit form a final group with `unit: null`.
+ */
+export const groupStoryCharactersByUnit = (
+  characters: StoryCharacterEntry[]
+): StoryCharacterUnitGroup[] => {
+  const groups: StoryCharacterUnitGroup[] = storyCharacterUnits.map((unit) => ({
+    unit,
+    characters: characters.filter((character) => character.unit === unit)
+  }));
+  groups.push({
+    unit: null,
+    characters: characters.filter((character) => !isStoryCharacterUnit(character.unit))
+  });
+  return groups.filter((group) => group.characters.length > 0);
+};
 
 export interface StoryCardEpisodeLink {
   storyId: string;
@@ -311,12 +353,14 @@ export interface StoryPickerLabels {
   playerModeDescription: string;
   rememberChoice: string;
   cancel: string;
+  otherCharacters: string;
   regionName: (region: string) => string;
   episodeNumber: (episodeNo: string) => string;
   storyCount: (count: number) => string;
   eventCount: (count: number) => string;
   cardCount: (count: number) => string;
   episodeCount: (count: number) => string;
+  characterCount: (count: number) => string;
 }
 
 /**

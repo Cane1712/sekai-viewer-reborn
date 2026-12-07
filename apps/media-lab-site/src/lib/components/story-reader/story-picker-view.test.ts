@@ -7,6 +7,7 @@ import {
   filterStoryCharacters,
   filterStoryGroups,
   filterStoryUnits,
+  groupStoryCharactersByUnit,
   nextSortState,
   pickSelectedOrFirst,
   episodeEyebrow,
@@ -33,6 +34,28 @@ describe("story picker filters", () => {
     ];
     expect(filterStoryCharacters(characters, "ichika").map((c) => c.characterId)).toEqual([1]);
     expect(filterStoryCharacters(characters, "2").map((c) => c.characterId)).toEqual([2]);
+  });
+
+  it("groups characters by unit in the game's order, unknown units last", () => {
+    const character = (characterId: number, unit?: string | null) => ({
+      characterId,
+      storyId: String(characterId),
+      name: null,
+      avatarUrl: null,
+      unit
+    });
+    const groups = groupStoryCharactersByUnit([
+      character(21, "piapro"),
+      character(99, null),
+      character(5, "idol"),
+      character(1, "light_sound"),
+      character(98, "collab"),
+      character(2, "light_sound")
+    ]);
+    expect(groups.map((group) => group.unit)).toEqual(["light_sound", "idol", "piapro", null]);
+    expect(groups[0].characters.map((c) => c.characterId)).toEqual([1, 2]);
+    expect(groups[3].characters.map((c) => c.characterId)).toEqual([99, 98]);
+    expect(groupStoryCharactersByUnit([])).toEqual([]);
   });
 
   it("keeps an area when a talk or the area itself matches", () => {

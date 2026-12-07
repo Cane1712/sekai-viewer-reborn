@@ -179,6 +179,8 @@ export interface StoryGameCharacter {
   id: number;
   firstName: string;
   givenName: string;
+  /** Unit slug (e.g. `light_sound`; `piapro` for the Virtual Singers). */
+  unit?: string;
 }
 
 export interface StoryUnitProfile {
@@ -774,12 +776,14 @@ export interface StoryCharacterPickerItem {
   name: string | null;
   /** App-relative local bust URL; `null` shows a generic avatar. */
   avatarUrl: string | null;
+  /** Unit slug from `gameCharacters`; `null` when unknown. */
+  unit: string | null;
 }
 
 /**
  * Builds the character picker list from the character profile stories,
- * resolving names against `gameCharacters` and avatars against the local
- * bust thumbnails.
+ * resolving names and units against `gameCharacters` and avatars against
+ * the local bust thumbnails.
  */
 export const buildStoryCharacterPicker = (
   collections: StoryMasterCollections
@@ -796,7 +800,8 @@ export const buildStoryCharacterPicker = (
         characterId: profile.characterId,
         storyId: String(profile.characterId),
         name,
-        avatarUrl: localCharacterAvatarUrl(profile.characterId)
+        avatarUrl: localCharacterAvatarUrl(profile.characterId),
+        unit: gameCharacter?.unit || null
       };
     });
 

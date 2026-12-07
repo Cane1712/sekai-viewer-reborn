@@ -119,6 +119,22 @@ const areaPayload = {
   ]
 };
 
+const characterPayload = {
+  groups: [],
+  characters: [
+    { characterId: 1, storyId: "1", name: "Hoshino Ichika", avatarUrl: null, unit: "light_sound" },
+    { characterId: 2, storyId: "2", name: "Tenma Saki", avatarUrl: null, unit: "light_sound" },
+    { characterId: 5, storyId: "5", name: "Hanasato Minori", avatarUrl: null, unit: "idol" },
+    { characterId: 21, storyId: "21", name: "Hatsune Miku", avatarUrl: null, unit: "piapro" },
+    { characterId: 27, storyId: "27", name: null, avatarUrl: null, unit: null }
+  ],
+  // `idol` has no profile name, so its heading falls back to the unit slug.
+  unitOptions: [
+    { value: "piapro", label: "VIRTUAL SINGER" },
+    { value: "light_sound", label: "Leo/need" }
+  ]
+};
+
 let fetchMock: ReturnType<typeof vi.fn>;
 
 const respond = (url: string): unknown => {
@@ -127,6 +143,7 @@ const respond = (url: string): unknown => {
   if (url.endsWith("/unit")) return unitsPayload;
   if (url.includes("/card?")) return cardPayload;
   if (url.endsWith("/area-talk")) return areaPayload;
+  if (url.endsWith("/character")) return characterPayload;
   return specialPayload;
 };
 
@@ -314,6 +331,56 @@ describe("story picker page", () => {
     await fireEvent.click(within(areas).getByRole("button", { name: /Stage SEKAI/ }));
     expect(screen.queryByRole("link", { name: /areatalk_classroom/ })).toBeNull();
     expect(screen.getByRole("link", { name: /areatalk_stage/ })).toBeTruthy();
+  });
+
+  it("groups character tiles under unit headings in the game's order", async () => {
+    renderPicker("character");
+
+    expect(await screen.findByText("JP · 5 stories")).toBeTruthy();
+    const headings = screen.getAllByRole("heading", { level: 2 });
+    expect(headings.map((heading) => heading.textContent?.replace(/\s+/g, " ").trim())).toEqual([
+      "Leo/need 2 characters",
+      "idol 1 character",
+      "VIRTUAL SINGER 1 character",
+      "Other characters 1 character"
+    ]);
+    expect(headings.map((heading) => heading.id)).toEqual([
+      "character-unit-light_sound",
+      "character-unit-idol",
+      "character-unit-piapro",
+      "character-unit-other"
+    ]);
+    // Only unit groups carry the unit badge; the unknown group has none.
+    expect(headings.map((heading) => heading.querySelector(".unit-icon-frame") !== null)).toEqual([
+      true,
+      true,
+      true,
+      false
+    ]);
+    const leoNeed = screen.getByRole("region", { name: /Leo\/need/ });
+    expect(
+      within(leoNeed)
+        .getAllByRole("link")
+        .map((link) => link.getAttribute("href"))
+    ).toEqual(["/story-reader/jp/character/1", "/story-reader/jp/character/2"]);
+    const other = headings[3].closest("section") as HTMLElement;
+    expect(within(other).getByText("#27")).toBeTruthy();
+  });
+
+  it("hides unit groups without a matching character and keeps the no-match state", async () => {
+    renderPicker("character");
+    await screen.findByRole("link", { name: "Hatsune Miku" });
+
+    const search = screen.getByLabelText("Search by title or ID…");
+    await fireEvent.input(search, { target: { value: "miku" } });
+    expect(screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.id)).toEqual([
+      "character-unit-piapro"
+    ]);
+    expect(screen.queryByRole("link", { name: "Hoshino Ichika" })).toBeNull();
+
+    await fireEvent.input(search, { target: { value: "nobody" } });
+    expect(screen.queryAllByRole("heading", { level: 2 })).toEqual([]);
+    expect(screen.getByRole("status").textContent).toContain("No stories match your search.");
   });
 
   it.each(["unit", "event", "card"])(
