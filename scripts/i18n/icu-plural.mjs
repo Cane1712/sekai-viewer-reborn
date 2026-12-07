@@ -58,6 +58,28 @@ export const findInvalidPluralMessages = (messages) =>
     }));
   });
 
+const NAMED_ELEMENT_TYPES = new Set([1, 2, 3, 4, SELECT_ELEMENT_TYPE, PLURAL_ELEMENT_TYPE]);
+
+const collectArgumentNames = (elements) =>
+  elements.flatMap((element) => [
+    ...(NAMED_ELEMENT_TYPES.has(element.type) ? [element.value] : []),
+    ...collectArgumentNames(childrenOf(element))
+  ]);
+
+/**
+ * Returns the sorted, distinct argument names a message uses, including those inside plural
+ * or select branches, or `null` when the message does not parse. Repeats are ignored because
+ * a translation may need more plural branches than English, each repeating `{name}`.
+ */
+export const messageArgumentNames = (message) => {
+  try {
+    const ast = new IntlMessageFormat(message, "en", undefined, { ignoreTag: true }).getAst();
+    return [...new Set(collectArgumentNames(ast))].sort();
+  } catch {
+    return null;
+  }
+};
+
 export const formatInvalidPluralMessages = (label, invalid) =>
   `Invalid ICU plural messages in ${label}:\n${invalid
     .map(({ key, reason }) => `  - ${key}: ${reason}`)

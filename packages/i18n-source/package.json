@@ -29,6 +29,7 @@
     "./media-lab-site/common.json": "./media-lab-site/common.json",
     "./media-lab-site/home.json": "./media-lab-site/home.json",
     "./media-lab-site/live2d.json": "./media-lab-site/live2d.json",
-    "./media-lab-site/story-reader.json": "./media-lab-site/story-reader.json"
+    "./media-lab-site/story-reader.json": "./media-lab-site/story-reader.json",
+    "./shared/shared.json": "./shared/shared.json"
   }
 }

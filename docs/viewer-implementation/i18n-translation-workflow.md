@@ -12,6 +12,7 @@ Source strings are authored in `packages/i18n-source/<site>/*.json` inside
 | `content-site`   | `packages/i18n-source/content-site`   | `<locale>/<namespace>.json`                |
 | `tools-site`     | `packages/i18n-source/tools-site`     | `<locale>/tools-site/<namespace>.json`     |
 | `media-lab-site` | `packages/i18n-source/media-lab-site` | `<locale>/media-lab-site/<namespace>.json` |
+| shared catalogue | `packages/i18n-source/shared`         | `<locale>/shared/shared.json`              |
 
 The sites reuse namespace names such as `common`, so every site other than
 `content-site` syncs into its own subdirectory. `content-site` stays at the
@@ -156,6 +157,90 @@ For each locale it merges the `…One` text into the main key as
 substitute) and deletes the `…One` key. Locales with only an `other` form
 (Japanese, Korean, Chinese, and others) and pairs whose texts match keep the
 plain main text. The script is idempotent and validates its output.
+
+## Shared Catalogue
+
+`packages/i18n-source/shared/shared.json` holds strings that mean the same in
+every site, so translators translate them once. It syncs to
+`<locale>/shared/shared.json` in `sekai-i18n-reborn`. **No app reads it yet**:
+the sites keep their own keys until rollout step 3 below.
+
+- **What goes in**: a string with the same meaning in two or more sites, such as
+  shell and sidebar labels, the language picker, theme names, common actions
+  (Close, Retry), statuses (Not available), game terms (Character, Rarity, event
+  types), and time units. Merge by meaning, not by equal English: site titles,
+  error-page texts, region names, and tab, category, or mode names that share
+  their English with a field label stay per site.
+- **Naming**: every key starts with `shared.` and then a group:
+  `shared.shell.*`, `shared.settings.*`, `shared.theme.*`, `shared.action.*`,
+  `shared.status.*`, `shared.game.*`, or `shared.time.*`. App keys must never
+  start with `shared.`.
+- **Key map**: `scripts/i18n/shared-key-map.mjs` lists, for each shared key, the
+  per-site keys it replaces, in the order the migration prefers their
+  translations: content-site, tools-site, media-lab-site, except that the time
+  units put the tracker's duration form first and a reworded key puts the site
+  whose English it kept first. Every old key must have exactly the shared
+  English, unless the shared key is in `rewordedSharedKeys` in the same module.
+- **Allowlist**: `scripts/i18n/shared-allowlist.json` lists app strings that
+  share an English value with a shared key but mean something else, such as
+  the automatic recommender mode against the automatic theme, or the Character
+  category tab against the Character field label. Each entry names the site,
+  namespace, and key and gives a short reason.
+
+`pnpm i18n:check` runs `scripts/i18n/shared-source.mjs check`, which fails when
+an app key starts with `shared.`, when `shared.json` and the key map disagree,
+when a mapped key is missing, has other English (outside the reworded list), or
+uses other placeholder names, when a reworded key no longer differs, or when a
+shared message is not valid ICU. An app string that repeats a shared English
+value and is neither mapped nor allowlisted is only a warning for now;
+`EQUAL_VALUE_IS_ERROR` in that script turns it into an error once the apps use
+the shared keys.
+
+### Rollout
+
+1. **Viewer**: add the shared source, sync target, check, key map, and
+   migration script. Apps are unchanged and keep their old keys.
+2. **Translations**: one PR. The source sync alone adds `en/shared/shared.json`
+   and fails the validator with a missing `shared/shared.json` in the 28 other
+   locales, so run the migration in copy mode on the source-sync PR branch and
+   merge both together:
+
+   ```bash
+   node scripts/i18n/migrate-shared-keys.mjs --target ../sekai-i18n-reborn --dry-run
+   node scripts/i18n/migrate-shared-keys.mjs --target ../sekai-i18n-reborn
+   ```
+
+   For each locale and shared key it takes the first translated old key in map
+   order (an old value equal to its own English counts as untranslated), skips
+   values whose placeholder names differ from the shared English, and writes the
+   shared English when nothing is translated. It keeps an existing translated
+   shared value, prints every conflict with all candidates and the winner, warns
+   about shared keys that `en` no longer has, and checks every locale before
+   writing anything. `--overrides <json>` picks winners explicitly, as
+   `{ "<locale>": { "<shared key>": "<site>/<namespace>:<old key>" } }`.
+
+   In the translation repository, `python3 scripts/validate_dictionaries.py`
+   compares every locale with `en/`. To validate against this repository's
+   source instead, pass every site, the shared catalogue included:
+
+   ```bash
+   python3 scripts/validate_dictionaries.py \
+     --source-dir <viewer>/packages/i18n-source/content-site \
+     --site-source-dir tools-site=<viewer>/packages/i18n-source/tools-site \
+     --site-source-dir media-lab-site=<viewer>/packages/i18n-source/media-lab-site \
+     --site-source-dir shared=<viewer>/packages/i18n-source/shared
+   ```
+
+3. **Viewer**: the apps load the `shared` namespace, switch to the shared keys,
+   and drop the old source keys; flip `EQUAL_VALUE_IS_ERROR`. Old keys stay in
+   the translation repository, so deployed older versions keep working.
+4. **Translations**: once no deployed viewer uses the old keys, remove them in
+   every locale with a pruning source sync plus
+   `migrate-shared-keys.mjs --delete-old`. It refuses while this repository's
+   source still has a mapped key, while a locale lacks a complete
+   `shared/shared.json`, and, unless `--force`, while a translated old value
+   would be lost because its shared value is still English. Do not edit the old
+   keys between steps 2 and 4.
 
 ## Lessons Learned
 

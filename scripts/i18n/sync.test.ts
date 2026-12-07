@@ -56,4 +56,17 @@ describe("i18n source sync", () => {
       siteSyncTargets.length
     );
   });
+
+  it("syncs the shared catalogue to <locale>/shared/shared.json", async () => {
+    expect(siteSyncTargets).toContainEqual({ site: "shared", targetSubdirectory: "shared" });
+
+    const sharedSource = resolve(process.cwd(), "../../packages/i18n-source/shared");
+    const sharedTarget = join(workDir, "translations/en/shared");
+    expect(await syncSiteSource({ sourceDir: sharedSource, targetDir: sharedTarget })).toEqual([
+      "shared"
+    ]);
+    expect(await readFile(join(sharedTarget, "shared.json"), "utf8")).toBe(
+      await readFile(join(sharedSource, "shared.json"), "utf8")
+    );
+  });
 });

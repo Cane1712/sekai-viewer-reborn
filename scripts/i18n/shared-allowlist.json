@@ -1,0 +1,56 @@
+[
+  {
+    "site": "tools-site",
+    "namespace": "common",
+    "key": "shell.title",
+    "reason": "Brand title in the tools-site shell header, not the link to the content site."
+  },
+  {
+    "site": "tools-site",
+    "namespace": "common",
+    "key": "home.tool.recommender.feature.auto",
+    "reason": "Automatic recommender mode, not the automatic theme."
+  },
+  {
+    "site": "tools-site",
+    "namespace": "music-recommender",
+    "key": "musicRecommender.modeAuto",
+    "reason": "Automatic recommender mode, not the automatic theme."
+  },
+  {
+    "site": "tools-site",
+    "namespace": "music-recommender",
+    "key": "musicRecommender.planLiveBonusUnknown",
+    "reason": "Means the live bonus is unknown; translations may differ from not available."
+  },
+  {
+    "site": "tools-site",
+    "namespace": "music-recommender",
+    "key": "musicRecommender.planPlayTimeUnknown",
+    "reason": "Means the play time is unknown; translations may differ from not available."
+  },
+  {
+    "site": "content-site",
+    "namespace": "honor",
+    "key": "honor.category.character",
+    "reason": "Category or tab name, plural in several languages; not the singular field label."
+  },
+  {
+    "site": "content-site",
+    "namespace": "mission",
+    "key": "mission.tab.characterMissionV2s",
+    "reason": "Category or tab name, plural in several languages; not the singular field label."
+  },
+  {
+    "site": "content-site",
+    "namespace": "stamp",
+    "key": "stamp.category.character",
+    "reason": "Category or tab name, plural in several languages; not the singular field label."
+  },
+  {
+    "site": "tools-site",
+    "namespace": "music-recommender",
+    "key": "musicRecommender.modeCheerfulCarnival",
+    "reason": "Recommender mode name, not the event type."
+  }
+]

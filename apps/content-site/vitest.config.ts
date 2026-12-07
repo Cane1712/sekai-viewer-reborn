@@ -71,6 +71,8 @@ export default defineConfig({
       "src/**/*.test.ts",
       "../../scripts/i18n/content-site-source.test.ts",
       "../../scripts/i18n/migrate-plural-one-keys.test.ts",
+      "../../scripts/i18n/migrate-shared-keys.test.ts",
+      "../../scripts/i18n/shared-source.test.ts",
       "../../scripts/i18n/sync.test.ts"
     ],
     setupFiles: ["../../test/setup.js"],

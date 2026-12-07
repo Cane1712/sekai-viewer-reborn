@@ -8,10 +8,12 @@ const repoRoot = path.resolve(scriptDir, "../..");
 
 // content-site dictionaries sit at the locale root because deployed viewers already load them
 // from there. The other sites reuse namespace names such as `common`, so each gets a subdirectory.
+// `shared` holds strings common to the sites; `shared-source.mjs check` guards it like a site.
 export const siteSyncTargets = [
   { site: "content-site", targetSubdirectory: "" },
   { site: "tools-site", targetSubdirectory: "tools-site" },
-  { site: "media-lab-site", targetSubdirectory: "media-lab-site" }
+  { site: "media-lab-site", targetSubdirectory: "media-lab-site" },
+  { site: "shared", targetSubdirectory: "shared" }
 ];
 
 const readJson = async (filePath) => JSON.parse(await readFile(filePath, "utf8"));
