@@ -28,6 +28,8 @@ export interface StoryCastMember {
   /** Resolved display name; falls back to the costume type. */
   name: string;
   costumeType: string;
+  /** Game character id (1-26) for the local bust; mob/sub cast omit it. */
+  characterId?: number;
 }
 
 export interface StoryVoiceCharacter {
@@ -66,6 +68,13 @@ export interface StoryTextDocument {
   cast: StoryCastMember[];
   rows: StoryTextRow[];
 }
+
+/** Cast members to list, one per display name, in appearance order. */
+export const uniqueCastByName = <T extends Pick<StoryCastMember, "name">>(cast: T[]): T[] =>
+  cast.filter(
+    (member, index) =>
+      member.name && cast.findIndex((other) => other.name === member.name) === index
+  );
 
 const resolveCastName = (
   character2d: StoryCharacter2D | undefined,
@@ -252,7 +261,10 @@ export const flattenScenarioToRows = (
     return {
       character2dId: ap.Character2dId,
       name: resolveCastName(character2d, names) || ap.CostumeType,
-      costumeType: ap.CostumeType
+      costumeType: ap.CostumeType,
+      ...(character2d?.characterType === "game_character"
+        ? { characterId: character2d.characterId }
+        : {})
     };
   });
 

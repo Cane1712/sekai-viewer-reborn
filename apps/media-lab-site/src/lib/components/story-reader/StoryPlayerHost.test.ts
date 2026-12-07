@@ -42,6 +42,8 @@ const labels = {
   statusFinished: "Story finished",
   cancel: "Cancel",
   warnings: "Warnings",
+  volume: "Volume",
+  playback: "Playback",
   phaseAssets: "Assets",
   phaseModels: "Models",
   phaseModelFiles: "Model files",
@@ -393,6 +395,18 @@ describe("StoryPlayerHost", () => {
     expect(phaseOf(container)).toBe("idle");
   });
 
+  it("shows AUTO as pressed with the success colour while autoplay is on", async () => {
+    const { container } = renderHost({ autoStart: true });
+    await waitFor(() => expect(phaseOf(container)).toBe("ready"));
+
+    const auto = screen.getByRole("button", { name: labels.autoplay });
+    expect(auto.getAttribute("aria-pressed")).toBe("false");
+    await fireEvent.click(auto);
+    expect(auto.getAttribute("aria-pressed")).toBe("true");
+    expect(auto.className).toContain("btn-success");
+    expect(sessions[0].setAutoplay).toHaveBeenLastCalledWith(true);
+  });
+
   it("offers a reload action only when the page provides one", async () => {
     const onReload = vi.fn();
     const { container, unmount } = renderHost({ autoStart: true, onReload });
@@ -495,5 +509,7 @@ describe("StoryPlayerHost", () => {
       bgmVolume: 0.6,
       seVolume: 0
     });
+    expect(slider(labels.bgmVolume).getAttribute("aria-valuetext")).toBe("60%");
+    expect(screen.getByRole("region", { name: labels.volume }).textContent).toContain("30%");
   });
 });

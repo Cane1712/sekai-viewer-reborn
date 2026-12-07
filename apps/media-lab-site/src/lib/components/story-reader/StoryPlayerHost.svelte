@@ -12,6 +12,7 @@
     type StoryLoadFailureKind
   } from "#lib/story/story-load-failure.js";
   import { deriveStoryPlayerStatus } from "#lib/story/story-player-status.js";
+  import { focusRing, panelClass, panelHeadingClass } from "./story-reader-classes";
 
   /**
    * Browser-only Live2D story player host. Mounts the ported playback engine
@@ -53,6 +54,8 @@
       statusFinished: string;
       cancel: string;
       warnings: string;
+      volume: string;
+      playback: string;
       phaseAssets: string;
       phaseModels: string;
       phaseModelFiles: string;
@@ -62,6 +65,7 @@
   }
 
   let { documentReference, labels, autoStart = false, onReload }: Props = $props();
+  const uid = $props.id();
 
   let stageHost: HTMLDivElement | undefined = $state();
   let stageContainer: HTMLDivElement | undefined = $state();
@@ -415,15 +419,27 @@
 
   // Icon-only buttons on the stage; the label lives in the tooltip and
   // aria-label. Disabled ones stay legible so an unavailable step does not
-  // read as a missing one.
-  const controlButtonBase = "btn btn-circle btn-sm touch-target border-0 shadow-none";
+  // read as a missing one. 44px from `md`; narrower stages keep the compact
+  // size with a 44px hit area so the bar still fits across the stage.
+  const controlButtonBase =
+    "btn btn-circle btn-sm touch-target border-0 shadow-none md:size-11 md:min-h-11";
   const controlButtonIdle =
-    "bg-black/60 text-white hover:bg-black/80 disabled:bg-black/60 disabled:text-white/50";
+    "bg-transparent text-white hover:bg-white/15 disabled:bg-transparent disabled:text-white/50";
+  // One rounded bar holding the stage controls at the top end of the stage.
+  const controlBar =
+    "absolute inset-e-2 top-2 z-10 flex items-center gap-2 rounded-full bg-black/60 p-1 md:inset-e-3 md:top-3 md:gap-1.5";
   const controlButtonClass = `${controlButtonBase} ${controlButtonIdle}`;
 
   // Largest 16:9 box that fits the screen's height, so a screen wider than
   // 16:9 gets side bars instead of a stage cut off at the bottom.
   const fittedStageWidth = "min(100%, calc(100dvh * 16 / 9))";
+
+  const percent = (value: number): string => `${Math.round(value * 100)}%`;
+  const volumeSliders = $derived([
+    { label: labels.voiceVolume, get: () => voiceVolume, set: (v: number) => (voiceVolume = v) },
+    { label: labels.bgmVolume, get: () => bgmVolume, set: (v: number) => (bgmVolume = v) },
+    { label: labels.seVolume, get: () => seVolume, set: (v: number) => (seVolume = v) }
+  ]);
 
   const applyVolume = (): void => {
     session?.setVolume({
@@ -530,7 +546,7 @@
   <p class="sr-only" role="status" aria-live="polite">{statusText}</p>
   <div
     bind:this={stageContainer}
-    class={`relative aspect-video w-full overflow-hidden rounded-xl border border-base-content/10 bg-black ${
+    class={`relative aspect-video w-full overflow-hidden rounded-2xl border border-(--archive-border-subtle) bg-black ${
       isCoarsePointer && !isFullscreen ? "mx-auto" : ""
     }`}
     style:width={isCoarsePointer && !isFullscreen ? fittedStageWidth : undefined}
@@ -551,7 +567,7 @@
     ></div>
     {#if loadStarted && playerState !== "loading" && !loadFailed && interfaceHidden}
       <div
-        class="absolute top-2 right-2 z-10 opacity-50 transition-opacity hover:opacity-100 focus-within:opacity-100"
+        class={`${controlBar} opacity-50 transition-opacity hover:opacity-100 focus-within:opacity-100`}
       >
         <button
           type="button"
@@ -564,7 +580,7 @@
         </button>
       </div>
     {:else if loadStarted && playerState !== "loading" && !loadFailed}
-      <div class="absolute top-2 right-2 z-10 flex flex-wrap items-center justify-end gap-1.5">
+      <div class={controlBar}>
         <button
           type="button"
           class={controlButtonClass}
@@ -608,7 +624,7 @@
         <button
           type="button"
           class={`${controlButtonBase} text-[10px] font-bold tracking-wide ${
-            autoplay ? "btn-success" : controlButtonIdle
+            autoplay ? "btn-success text-success-content" : controlButtonIdle
           }`}
           aria-pressed={autoplay}
           aria-label={labels.autoplay}
@@ -661,7 +677,7 @@
     {/if}
     {#if logOpen && !interfaceHidden}
       <div
-        class="absolute top-12 right-0 bottom-0 z-20 flex w-80 max-w-[85%] flex-col bg-black/85 text-white max-sm:inset-x-0 max-sm:top-auto max-sm:h-3/5 max-sm:w-full max-sm:max-w-none"
+        class="absolute inset-e-0 top-12 bottom-0 z-20 md:top-17 flex w-80 max-w-[85%] flex-col bg-black/85 text-white max-sm:inset-x-0 max-sm:top-auto max-sm:h-3/5 max-sm:w-full max-sm:max-w-none"
         role="dialog"
         aria-label={labels.textLog}
         tabindex="-1"
@@ -727,7 +743,7 @@
       </div>
     {/if}
     {#if loadFailed}
-      <div class="absolute inset-0 grid place-items-center bg-black/70 text-base-100">
+      <div class="absolute inset-0 grid place-items-center bg-black/70 text-white">
         <div class="flex flex-col items-center gap-3 px-6 text-center">
           <p class="flex items-center gap-2 text-sm" role="alert">
             <Icon icon="mdi:alert-circle-outline" class="size-5" aria-hidden="true" />
@@ -738,7 +754,7 @@
           {#if loadFailureKind !== "media-missing"}
             <button
               type="button"
-              class="btn btn-sm btn-outline touch-target border-white/40 text-white hover:border-white hover:bg-white/10 hover:text-white"
+              class="btn min-h-11 rounded-xl border-white/40 text-white btn-outline hover:border-white hover:bg-white/10 hover:text-white"
               onclick={() => startLoading()}
             >
               <Icon icon="mdi:reload" class="size-4" aria-hidden="true" />
@@ -748,7 +764,7 @@
         </div>
       </div>
     {:else if portraitGate}
-      <div class="absolute inset-0 z-20 grid place-items-center bg-black/80 text-base-100">
+      <div class="absolute inset-0 z-20 grid place-items-center bg-black/80 text-white">
         <div class="flex flex-col items-center gap-4 px-6 text-center">
           <Icon
             icon="mdi:phone-rotate-landscape"
@@ -779,7 +795,7 @@
       </div>
     {:else if playerState === "loading"}
       <div
-        class="absolute inset-0 grid place-items-center bg-black/70 text-base-100"
+        class="absolute inset-0 grid place-items-center bg-black/70 text-white"
         role="status"
         aria-live="polite"
         aria-busy="true"
@@ -790,7 +806,7 @@
           {#if loadPhases.length > 0}
             <div class="flex w-full flex-col gap-1.5">
               {#each loadPhases as phase (phase.type)}
-                <div class="flex items-center gap-2 text-xs text-base-100/80">
+                <div class="flex items-center gap-2 text-xs text-white/80">
                   <span class="w-20 shrink-0 truncate text-end">{phase.name}</span>
                   <progress
                     class="progress progress-primary h-2 grow"
@@ -801,12 +817,12 @@
                 </div>
               {/each}
             </div>
-            <p class="w-full truncate text-center text-xs text-base-100/70">
+            <p class="w-full truncate text-center text-xs text-white/70">
               {currentLoadItem}
             </p>
           {/if}
           {#if scenarioProgress}
-            <div class="flex w-full items-center gap-2 text-xs text-base-100/80">
+            <div class="flex w-full items-center gap-2 text-xs text-white/80">
               <span class="w-20 shrink-0 truncate text-end">{labels.phaseAssets}</span>
               {#if scenarioProgress.totalBytes !== null}
                 <progress
@@ -827,7 +843,7 @@
           {/if}
           <button
             type="button"
-            class="btn btn-sm btn-outline touch-target border-white/40 text-white hover:border-white hover:bg-white/10 hover:text-white"
+            class="btn min-h-11 rounded-xl border-white/40 text-white btn-outline hover:border-white hover:bg-white/10 hover:text-white"
             onclick={cancelLoading}
           >
             {labels.cancel}
@@ -845,14 +861,14 @@
     {#if playerState !== "loading" && !loadFailed && !portraitGate && !interfaceHidden}
       {#if autoplay}
         <span
-          class="badge badge-success pointer-events-none absolute right-3 bottom-3 font-bold tracking-wide"
+          class="badge badge-success pointer-events-none absolute inset-e-3 bottom-3 font-bold tracking-wide"
           aria-hidden="true"
         >
           AUTO
         </span>
       {:else if playerState === "ready" && !selectableChoices}
         <span
-          class="pointer-events-none absolute right-3 bottom-3 rounded-field bg-black/45 px-2 py-0.5 text-xs text-white/80"
+          class="pointer-events-none absolute inset-e-3 bottom-3 rounded-field bg-black/45 px-2 py-0.5 text-xs text-white/80"
           aria-hidden="true"
         >
           {labels.tapToContinue}
@@ -861,74 +877,69 @@
     {/if}
   </div>
 
-  <div class="grid gap-4 rounded-xl border border-base-content/10 bg-base-100 p-4 sm:grid-cols-2">
-    <label class="flex items-center justify-between gap-3">
-      <span class="text-sm text-base-content/70">{labels.textAnimation}</span>
-      <input
-        type="checkbox"
-        class="toggle toggle-primary"
-        bind:checked={textAnimation}
-        onchange={() => session?.setTextAnimation(textAnimation)}
-      />
-    </label>
-    <label class="flex items-center gap-3">
-      <span class="w-20 shrink-0 text-sm text-base-content/70">{labels.voiceVolume}</span>
-      <input
-        type="range"
-        class="range range-primary range-sm grow"
-        min="0"
-        max="1"
-        step="0.05"
-        bind:value={voiceVolume}
-        oninput={applyVolume}
-      />
-    </label>
-    <label class="flex items-center gap-3">
-      <span class="w-20 shrink-0 text-sm text-base-content/70">{labels.bgmVolume}</span>
-      <input
-        type="range"
-        class="range range-primary range-sm grow"
-        min="0"
-        max="1"
-        step="0.05"
-        bind:value={bgmVolume}
-        oninput={applyVolume}
-      />
-    </label>
-    <label class="flex items-center gap-3">
-      <span class="w-20 shrink-0 text-sm text-base-content/70">{labels.seVolume}</span>
-      <input
-        type="range"
-        class="range range-primary range-sm grow"
-        min="0"
-        max="1"
-        step="0.05"
-        bind:value={seVolume}
-        oninput={applyVolume}
-      />
-    </label>
-    {#if reloadable}
-      <div class="flex justify-end sm:col-span-2">
+  <div class="grid items-start gap-4 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+    <section aria-labelledby={`${uid}-volume`} class={`${panelClass} p-4 sm:p-5`}>
+      <h2 id={`${uid}-volume`} class={`${panelHeadingClass} mb-2`}>{labels.volume}</h2>
+      {#each volumeSliders as slider (slider.label)}
+        <label
+          class="grid min-h-11 grid-cols-[minmax(4rem,max-content)_minmax(0,1fr)_3rem] items-center gap-3"
+        >
+          <span class="text-sm text-(--archive-text-default)">{slider.label}</span>
+          <input
+            type="range"
+            class={`range range-primary range-sm w-full ${focusRing}`}
+            min="0"
+            max="1"
+            step="0.05"
+            aria-valuetext={percent(slider.get())}
+            bind:value={slider.get, slider.set}
+            oninput={applyVolume}
+          />
+          <span
+            class="text-end text-sm text-(--archive-text-muted) tabular-nums"
+            aria-hidden="true"
+          >
+            {percent(slider.get())}
+          </span>
+        </label>
+      {/each}
+    </section>
+    <section aria-labelledby={`${uid}-playback`} class={`${panelClass} p-4 sm:p-5`}>
+      <h2 id={`${uid}-playback`} class={`${panelHeadingClass} mb-2`}>{labels.playback}</h2>
+      <label class="flex min-h-11 items-center justify-between gap-3">
+        <span class="text-sm font-semibold text-(--archive-text-default)">
+          {labels.textAnimation}
+        </span>
+        <input
+          type="checkbox"
+          class={`toggle toggle-primary ${focusRing}`}
+          bind:checked={textAnimation}
+          onchange={() => session?.setTextAnimation(textAnimation)}
+        />
+      </label>
+      {#if reloadable}
         <button
           type="button"
-          class="btn btn-sm btn-outline touch-target"
+          class={`btn mt-2 min-h-11 w-full rounded-xl border-(--archive-border-subtle) bg-transparent btn-outline ${focusRing}`}
           onclick={() => onReload?.()}
         >
           <Icon icon="mdi:reload" class="size-4" aria-hidden="true" />
           {labels.reload}
         </button>
-      </div>
-    {/if}
+      {/if}
+    </section>
   </div>
 
   {#if warnings.length > 0}
-    <details class="collapse collapse-arrow rounded-xl border border-base-content/10 bg-base-100">
-      <summary class="collapse-title text-sm font-semibold">
+    <details class={`collapse collapse-arrow ${panelClass}`}>
+      <summary
+        class={`collapse-title min-h-11 text-sm font-semibold text-(--archive-text-strong) ${focusRing}`}
+      >
         <span class="badge badge-warning badge-sm me-2">{warnings.length}</span>
         {labels.warnings}
       </summary>
       <div class="collapse-content">
-        <ul class="flex list-disc flex-col gap-1 ps-5 text-xs text-base-content/60">
+        <ul class="flex list-disc flex-col gap-1 ps-5 text-xs text-(--archive-text-muted)">
           {#each warnings as warning (warning)}
             <li class="break-all">{warning}</li>
           {/each}

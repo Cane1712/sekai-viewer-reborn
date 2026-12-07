@@ -68,7 +68,8 @@ export const load: PageServerLoad = async ({ params, fetch, url }) => {
       storySource: resolution.source,
       assetBase: getStoryAssetBase(),
       cast: document_.cast,
-      rows
+      rows,
+      neighbors: page.value.neighbors
     };
   } catch {
     return {

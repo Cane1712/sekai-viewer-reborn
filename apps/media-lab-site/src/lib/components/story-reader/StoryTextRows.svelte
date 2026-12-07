@@ -1,5 +1,6 @@
 <script lang="ts">
   import Icon from "@iconify/svelte";
+  import { tick } from "svelte";
   import { SvelteSet } from "svelte/reactivity";
   import {
     AudioPlayer,
@@ -8,6 +9,7 @@
     VoicePlayButton
   } from "@platform/ui-shell";
   import { localCharacterAvatarUrl } from "#lib/story/character-avatar.js";
+  import { focusRing } from "./story-reader-classes";
 
   /**
    * Script-style (台本) rendering of flattened scenario rows. All labels are
@@ -73,6 +75,21 @@
   // Background images stay unloaded until revealed row by row; the set holds
   // the indexes the user has explicitly expanded.
   const revealedBackgrounds = new SvelteSet<number>();
+  let list: HTMLOListElement | undefined = $state();
+
+  // The reveal button is replaced by the preview trigger; hand keyboard
+  // focus over so it is not dropped to the document body.
+  const revealBackground = async (index: number): Promise<void> => {
+    revealedBackgrounds.add(index);
+    await tick();
+    list?.querySelector<HTMLButtonElement>(`[data-background-row="${index}"] button`)?.focus();
+  };
+
+  // Media and cue rows sit in a sunken inset aligned with the line text
+  // column on wide screens.
+  const mediaInset = "my-1 rounded-xl bg-(--archive-surface-sunken) md:ms-14";
+  const talkBodyClass = (monologue: boolean | undefined): string =>
+    monologue ? "italic text-(--archive-text-muted)" : "text-(--archive-text-strong)";
 
   const openBackgroundPreview = (row: StoryTextRowView): void => {
     if (!row.imageUrl) return;
@@ -82,87 +99,100 @@
   };
 </script>
 
-<ol class="flex flex-col gap-3">
+<ol bind:this={list} class="flex flex-col gap-1">
   {#each rows as row, index (index)}
     <li>
       {#if row.kind === "talk"}
-        <article class="card bg-base-100 shadow-sm ring-1 ring-base-content/10">
-          <div class="card-body gap-2 p-4">
-            <!-- Name + body form their own column so the tall voice button
-                 centers against the whole block instead of stretching the
-                 name row. -->
-            <div class="flex items-center justify-between gap-2">
-              <div class="flex min-w-0 flex-col items-start gap-2">
-                <div class="flex items-center gap-1.5">
-                  {#if row.characterId}
-                    {@const avatarUrl = localCharacterAvatarUrl(row.characterId)}
-                    {#if avatarUrl}
-                      <img
-                        src={avatarUrl}
-                        alt=""
-                        loading="lazy"
-                        class="size-6 shrink-0 rounded-full object-cover object-top"
-                      />
-                    {/if}
-                  {/if}
-                  <span class="badge badge-outline badge-primary">{row.name}</span>
-                </div>
-                <p class="text-base/7 whitespace-pre-wrap" class:italic={row.monologue}>
-                  {row.body}
-                </p>
-              </div>
-              {#if row.voiceUrls && row.voiceUrls.length > 0}
-                <VoicePlayButton
-                  sources={row.voiceUrls}
-                  playLabel={labels.voicePlay}
-                  stopLabel={labels.voiceStop}
-                  errorLabel={labels.voiceUnavailable}
-                />
-              {/if}
-            </div>
+        {@const avatarUrl = row.characterId ? localCharacterAvatarUrl(row.characterId) : null}
+        <article
+          class="grid grid-cols-[2.25rem_minmax(0,1fr)_auto] items-start gap-3 rounded-xl px-1 py-2 transition-colors duration-150 focus-within:bg-(--archive-surface-default) hover:bg-(--archive-surface-default) motion-reduce:transition-none md:grid-cols-[2.75rem_minmax(0,1fr)_auto] md:p-2.5"
+        >
+          <span
+            class="flex size-9 items-center justify-center overflow-hidden rounded-full bg-(--archive-surface-sunken) text-(--archive-text-muted) md:size-11"
+            aria-hidden="true"
+          >
+            {#if avatarUrl}
+              <img
+                src={avatarUrl}
+                alt=""
+                loading="lazy"
+                class="size-full object-cover object-top"
+              />
+            {:else}
+              <Icon icon="mdi:account" class="size-5" />
+            {/if}
+          </span>
+          <div class="flex min-w-0 flex-col gap-0.5">
+            <p class="text-sm font-bold text-primary">{row.name}</p>
+            <p class={`text-base/7 whitespace-pre-wrap ${talkBodyClass(row.monologue)}`}>
+              {row.body}
+            </p>
           </div>
+          {#if row.voiceUrls && row.voiceUrls.length > 0}
+            <VoicePlayButton
+              sources={row.voiceUrls}
+              playLabel={labels.voicePlay}
+              stopLabel={labels.voiceStop}
+              errorLabel={labels.voiceUnavailable}
+            />
+          {/if}
         </article>
       {:else if row.kind === "background"}
-        <figure class="overflow-hidden rounded-xl border border-base-content/10">
-          <figcaption
-            class="flex items-center gap-1 bg-base-200/60 px-3 py-2 text-xs text-base-content/60"
-          >
-            <Icon icon="mdi:image-outline" class="size-4" aria-hidden="true" />
-            {labels.backgroundLabel}
-          </figcaption>
+        <figure
+          class={`${mediaInset} flex max-w-md items-center gap-3 p-2`}
+          data-background-row={index}
+        >
           {#if row.imageUrl && revealedBackgrounds.has(index)}
             <ImagePreviewTrigger
               src={row.imageUrl}
               alt={row.name ?? labels.backgroundLabel}
               ariaLabel={labels.backgroundLabel}
-              imageClass="max-h-72 w-full bg-base-200/40 object-contain"
+              buttonClass={`block aspect-video w-36 shrink-0 cursor-zoom-in overflow-hidden rounded-lg bg-(--archive-surface-default) ${focusRing}`}
+              imageClass="size-full object-cover"
               onclick={() => openBackgroundPreview(row)}
             />
-          {:else if row.imageUrl}
-            <button
-              type="button"
-              class="flex w-full items-center justify-center gap-1.5 bg-base-200/40 p-3 text-xs font-semibold text-base-content/60 outline-none transition-colors hover:bg-base-200/70 hover:text-base-content focus-visible:ring-2 focus-visible:ring-primary/60"
-              onclick={() => revealedBackgrounds.add(index)}
-            >
-              <Icon icon="mdi:image-outline" class="size-4" aria-hidden="true" />
-              {labels.showBackground}
-            </button>
+            <figcaption class="flex min-w-0 items-center gap-1.5 text-sm font-semibold">
+              <Icon icon="mdi:image-outline" class="size-4 shrink-0" aria-hidden="true" />
+              {labels.backgroundLabel}
+            </figcaption>
+          {:else}
+            <figcaption class="contents">
+              {#if row.imageUrl}
+                <!-- Backgrounds stay unloaded until asked for (data saving):
+                     the compact row itself is the reveal control. -->
+                <button
+                  type="button"
+                  class={`flex min-h-11 w-full items-center gap-3 rounded-lg text-start transition-colors duration-150 hover:text-primary motion-reduce:transition-none ${focusRing}`}
+                  onclick={() => void revealBackground(index)}
+                >
+                  <span
+                    class="flex aspect-video w-36 shrink-0 items-center justify-center rounded-lg bg-(--archive-surface-default) text-(--archive-text-muted)"
+                    aria-hidden="true"
+                  >
+                    <Icon icon="mdi:image-outline" class="size-6" />
+                  </span>
+                  <span class="flex min-w-0 flex-col">
+                    <span class="text-sm font-semibold">{labels.backgroundLabel}</span>
+                    <span class="text-xs text-(--archive-text-muted)">{labels.showBackground}</span>
+                  </span>
+                </button>
+              {:else}
+                <span class="flex min-h-11 items-center gap-1.5 px-1 text-sm font-semibold">
+                  <Icon icon="mdi:image-outline" class="size-4 shrink-0" aria-hidden="true" />
+                  {labels.backgroundLabel}
+                </span>
+              {/if}
+            </figcaption>
           {/if}
         </figure>
       {:else if row.kind === "bgm"}
-        <div class="rounded-xl border border-base-content/10 bg-base-100 px-3 py-2">
-          <div class="flex items-center gap-1.5">
-            <Icon
-              icon="mdi:music-note-outline"
-              class="size-4 text-base-content/60"
-              aria-hidden="true"
-            />
-            <span class="text-xs font-semibold tracking-wide text-base-content/60 uppercase">
-              {labels.bgmLabel}
-            </span>
+        <div class={`${mediaInset} max-w-xl p-3`}>
+          <div class="flex items-center gap-1.5 text-(--archive-text-muted)">
+            <Icon icon="mdi:music-note-outline" class="size-4" aria-hidden="true" />
+            <span class="text-xs font-bold tracking-wide uppercase">{labels.bgmLabel}</span>
           </div>
           {#if row.url}
-            <div class="mt-1">
+            <div class="mt-2">
               <AudioPlayer
                 src={row.url}
                 title={row.name ?? labels.bgmLabel}
@@ -188,15 +218,13 @@
           {/if}
         </div>
       {:else if row.kind === "se"}
-        <div
-          class="flex items-center gap-2 rounded-xl border border-base-content/10 bg-base-100 px-3 py-2"
-        >
+        <div class={`${mediaInset} flex min-h-11 max-w-md items-center gap-2 px-3 py-1`}>
           <Icon
             icon="mdi:music-note-outline"
-            class="size-4 text-base-content/60"
+            class="size-4 shrink-0 text-(--archive-text-muted)"
             aria-hidden="true"
           />
-          <span class="text-sm text-base-content/70">
+          <span class="grow text-sm text-(--archive-text-muted)">
             {row.stop === true ? labels.seStopLabel : labels.seLabel}
           </span>
           {#if row.urls && !row.stop && row.urls.length > 0}
@@ -210,40 +238,36 @@
           {/if}
         </div>
       {:else if row.kind === "fullscreen-text"}
-        <blockquote class="rounded-xl border border-primary/20 bg-primary/5 px-4 py-3">
-          <div class="flex items-start justify-between gap-2">
-            <div class="flex flex-col gap-1">
-              <span
-                class="text-[0.65rem] font-semibold tracking-wide text-base-content/50 uppercase"
-              >
-                {labels.fullscreenLabel}
-              </span>
-              <p class="text-base/7 font-semibold whitespace-pre-wrap">{row.text}</p>
-            </div>
-            {#if row.voiceUrls && row.voiceUrls.length > 0}
-              <VoicePlayButton
-                sources={row.voiceUrls}
-                playLabel={labels.voicePlay}
-                stopLabel={labels.voiceStop}
-                errorLabel={labels.voiceUnavailable}
-              />
-            {/if}
+        <blockquote
+          class="my-1.5 flex items-start justify-between gap-2 rounded-xl border-s-4 border-primary bg-primary/10 px-4 py-3 md:ms-14"
+        >
+          <div class="flex flex-col gap-1">
+            <span class="text-xs font-bold tracking-wide text-(--archive-text-muted) uppercase">
+              {labels.fullscreenLabel}
+            </span>
+            <p class="text-base/7 whitespace-pre-wrap text-(--archive-text-strong)">{row.text}</p>
           </div>
+          {#if row.voiceUrls && row.voiceUrls.length > 0}
+            <VoicePlayButton
+              sources={row.voiceUrls}
+              playLabel={labels.voicePlay}
+              stopLabel={labels.voiceStop}
+              errorLabel={labels.voiceUnavailable}
+            />
+          {/if}
         </blockquote>
       {:else if row.kind === "telop"}
-        <p class="text-center text-sm/6 font-semibold text-base-content/70">{row.text}</p>
+        <p class="py-2 text-center text-sm/6 text-(--archive-text-muted)">{row.text}</p>
       {:else if row.kind === "movie"}
-        <div
-          class="flex items-center gap-2 rounded-xl border border-base-content/10 bg-base-100 px-3 py-2"
-        >
+        <div class={`${mediaInset} flex min-h-11 max-w-md items-center gap-2 px-3 py-1`}>
           <Icon
             icon="mdi:movie-open-outline"
-            class="size-4 text-base-content/60"
+            class="size-4 shrink-0 text-(--archive-text-muted)"
             aria-hidden="true"
           />
           {#if row.fallbackUrl}
             <a
-              class="link link-hover text-sm text-primary"
+              class={`inline-flex min-h-11 items-center text-sm font-semibold text-primary hover:underline ${focusRing}`}
               href={row.fallbackUrl}
               target="_blank"
               rel="noreferrer"
@@ -251,7 +275,7 @@
               {labels.movieLabel}
             </a>
           {:else}
-            <span class="text-sm text-base-content/70">{labels.movieLabel}</span>
+            <span class="text-sm text-(--archive-text-muted)">{labels.movieLabel}</span>
           {/if}
         </div>
       {/if}

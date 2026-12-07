@@ -10,7 +10,7 @@ const registeredIconNames = addIcon.mock.calls.map(([name]) => name);
 
 describe("media-lab-site mdi icon registration", () => {
   it("registers all shell icons synchronously", () => {
-    expect(registeredIconNames).toHaveLength(55);
+    expect(registeredIconNames).toHaveLength(56);
     expect(registeredIconNames).toEqual([
       "mdi:menu",
       "mdi:close",
@@ -66,7 +66,8 @@ describe("media-lab-site mdi icon registration", () => {
       "mdi:hand-heart",
       "mdi:database-outline",
       "mdi:open-in-new",
-      "mdi:chevron-right"
+      "mdi:chevron-right",
+      "mdi:account"
     ]);
   });
 });

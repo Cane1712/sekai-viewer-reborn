@@ -1,11 +1,21 @@
 <script lang="ts">
   import Icon from "@iconify/svelte";
+  import StoryEpisodeNav from "#lib/components/story-reader/StoryEpisodeNav.svelte";
   import StoryReaderHeader from "#lib/components/story-reader/StoryReaderHeader.svelte";
   import StoryPlayerHost from "#lib/components/story-reader/StoryPlayerHost.svelte";
   import { getContentSiteSourceHref } from "#lib/content-site.js";
   import { createI18nTranslator } from "#lib/i18n/runtime.js";
   import type { StoryRouteStoryType } from "#lib/live2d/story-route.js";
+  import {
+    alertClass,
+    neutralAlertClass
+  } from "#lib/components/story-reader/story-reader-classes.js";
   import { readerBackPath } from "#lib/story/story-picker.js";
+  import {
+    readerCrumbStoryType,
+    readerHeading,
+    storyReaderHref
+  } from "#lib/story/story-reader-header.js";
   import { createPageTitle } from "#lib/page-title.js";
   import type { PageData } from "./$types";
 
@@ -38,22 +48,18 @@
     profile: translate("storyReader.storyType.profile")
   }) satisfies Record<StoryRouteStoryType, string>;
 
-  // The back link returns to the picker list page this story was opened
-  // from; profile has no picker surface and falls back to the unit list.
-  const backLabels = $derived({
-    unit: translate("storyReader.picker.backToUnits"),
-    event: translate("storyReader.picker.backToEvents"),
-    character: translate("storyReader.picker.backToCharacters"),
-    card: translate("storyReader.picker.backToCards"),
-    "area-talk": translate("storyReader.picker.backToAreas"),
-    special: translate("storyReader.picker.backToSpecials"),
-    profile: translate("storyReader.picker.backToUnits")
-  }) satisfies Record<StoryRouteStoryType, string>;
-
   const subtitle = $derived(
     [data.story?.chapterTitle, data.story?.episodeTitle]
       .filter((part) => part && part.length > 0)
       .join(" · ") || undefined
+  );
+  const heading = $derived(
+    readerHeading({
+      chapterTitle: data.story?.chapterTitle,
+      episodeTitle: data.story?.episodeTitle,
+      modeTitle: translate("storyReader.player.title"),
+      kicker: translate("storyReader.player.kicker")
+    })
   );
   const playerReady = $derived(data.readerStatus === "ok");
   // Generated PageData types flatten the load union into optional fields;
@@ -76,10 +82,15 @@
 <section aria-labelledby="story-reader-player-title" class="flex flex-col gap-6">
   <StoryReaderHeader
     identity={data.identity}
-    backHref={readerBackPath(data.identity.storyType)}
-    backLabel={backLabels[data.identity.storyType]}
-    kicker={translate("storyReader.player.kicker")}
-    title={translate("storyReader.player.title")}
+    titleId="story-reader-player-title"
+    breadcrumb={{
+      label: translate("storyReader.breadcrumb.label"),
+      rootLabel: translate("shared.shell.storyReader"),
+      href: readerBackPath(data.identity.storyType),
+      storyTypeLabel: storyTypeLabels[readerCrumbStoryType(data.identity.storyType)]
+    }}
+    eyebrow={heading.eyebrow}
+    title={heading.heading}
     metaLabels={{
       region: translate("shared.game.region"),
       storyType: translate("storyReader.meta.storyType"),
@@ -87,11 +98,20 @@
     }}
     regionLabel={translate(`region.${data.identity.region}`)}
     storyTypeLabel={storyTypeLabels[data.identity.storyType]}
-    {subtitle}
     bannerUrl={data.story?.bannerUrl}
-    switchModeHref={`/story-reader/${data.identity.region}/${data.identity.storyType}/${data.identity.storyId}`}
-    switchModeLabel={translate("storyReader.player.switchToTextOnly")}
-    switchModeHint={translate("storyReader.player.switchToTextOnlyHint")}
+    mode="player"
+    modeSwitch={{
+      label: translate("storyReader.modeSwitch.label"),
+      text: {
+        href: storyReaderHref("text", data.identity, data.identity.storyId),
+        label: translate("storyReader.modes.textOnly.title"),
+        hint: translate("storyReader.player.switchToTextOnlyHint")
+      },
+      player: {
+        href: storyReaderHref("player", data.identity, data.identity.storyId),
+        label: translate("storyReader.modes.live2dPlayer.title")
+      }
+    }}
     {sourceHref}
     sourceLabel={data.storySource ? sourceLabels[data.storySource.kind] : undefined}
     externalLinkLabel={translate("shared.shell.opensInNewWindow")}
@@ -136,6 +156,8 @@
           statusFinished: translate("storyReader.player.status.finished"),
           cancel: translate("storyReader.modeDialog.cancel"),
           warnings: translate("storyReader.player.warnings"),
+          volume: translate("storyReader.player.volume"),
+          playback: translate("storyReader.player.playback"),
           phaseAssets: translate("storyReader.player.loading.phase.assets"),
           phaseModels: translate("storyReader.player.loading.phase.models"),
           phaseModelFiles: translate("storyReader.player.loading.phase.modelFiles"),
@@ -145,51 +167,29 @@
       />
     {/key}
     {#if data.neighbors && (data.neighbors.previous || data.neighbors.next)}
-      <nav aria-label={translate("storyReader.player.nav.label")} class="grid gap-3 sm:grid-cols-2">
-        {#if data.neighbors.previous}
-          <a
-            class="btn h-auto justify-start gap-3 py-3 text-start btn-outline sm:col-start-1"
-            href={`/live2d/story-reader/${data.identity.region}/${data.identity.storyType}/${data.neighbors.previous.storyId}`}
-            rel="prev"
-          >
-            <Icon icon="mdi:arrow-left" class="size-5 shrink-0" aria-hidden="true" />
-            <span class="flex min-w-0 flex-col items-start">
-              <span class="text-xs font-normal text-base-content/60">
-                {translate("storyReader.player.nav.previous")}
-              </span>
-              <span class="max-w-full truncate">{data.neighbors.previous.title}</span>
-            </span>
-          </a>
-        {/if}
-        {#if data.neighbors.next}
-          <a
-            class="btn h-auto justify-end gap-3 py-3 text-end btn-outline sm:col-start-2"
-            href={`/live2d/story-reader/${data.identity.region}/${data.identity.storyType}/${data.neighbors.next.storyId}`}
-            rel="next"
-          >
-            <span class="flex min-w-0 flex-col items-end">
-              <span class="text-xs font-normal text-base-content/60">
-                {translate("storyReader.player.nav.next")}
-              </span>
-              <span class="max-w-full truncate">{data.neighbors.next.title}</span>
-            </span>
-            <Icon icon="mdi:arrow-right" class="size-5 shrink-0" aria-hidden="true" />
-          </a>
-        {/if}
-      </nav>
+      <StoryEpisodeNav
+        neighbors={data.neighbors}
+        variant="cards"
+        hrefFor={(storyId) => storyReaderHref("player", data.identity, storyId)}
+        labels={{
+          nav: translate("storyReader.player.nav.label"),
+          previous: translate("storyReader.player.nav.previous"),
+          next: translate("storyReader.player.nav.next")
+        }}
+      />
     {/if}
   {:else if data.readerStatus === "region-unavailable"}
-    <div class="alert alert-soft" role="status">
+    <div class={neutralAlertClass} role="status">
       <Icon icon="mdi:alert-circle-outline" class="size-5 shrink-0" aria-hidden="true" />
       <span>{translate("storyReader.state.regionUnavailable")}</span>
     </div>
   {:else if data.readerStatus === "unavailable"}
-    <div class="alert alert-soft alert-warning" role="alert">
+    <div class={`${alertClass} alert-warning`} role="alert">
       <Icon icon="mdi:alert-circle-outline" class="size-5 shrink-0" aria-hidden="true" />
       <span>{translate("storyReader.state.unavailable")}</span>
     </div>
   {:else if data.readerStatus === "unsupported-story"}
-    <div class="alert alert-soft" role="status">
+    <div class={neutralAlertClass} role="status">
       <Icon icon="mdi:progress-wrench" class="size-5 shrink-0" aria-hidden="true" />
       <span>{translate("storyReader.state.unsupported")}</span>
     </div>

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildVoiceCharacterLookup,
   flattenScenarioToRows,
+  uniqueCastByName,
   type StoryCastNameTables
 } from "./scenario-rows";
 import {
@@ -83,6 +84,22 @@ const buildScenario = (overrides: Partial<IScenarioData> = {}): IScenarioData =>
   ...overrides
 });
 
+describe("uniqueCastByName", () => {
+  it("keeps the first member per display name and drops unnamed ones", () => {
+    expect(
+      uniqueCastByName([
+        { name: "Ichika", characterId: 1 },
+        { name: "" },
+        { name: "Saki", characterId: 2 },
+        { name: "Ichika", characterId: 1 }
+      ])
+    ).toEqual([
+      { name: "Ichika", characterId: 1 },
+      { name: "Saki", characterId: 2 }
+    ]);
+  });
+});
+
 describe("buildVoiceCharacterLookup", () => {
   it("maps character2d ids to asset identity", () => {
     expect(voiceCharacters.get(0)).toEqual({
@@ -125,7 +142,12 @@ describe("flattenScenarioToRows", () => {
       { isCardStory: false, isActionSet: false }
     );
     expect(document_.cast).toEqual([
-      { character2dId: 0, name: "星乃一歌", costumeType: "v2_01ichika_school01" },
+      {
+        character2dId: 0,
+        name: "星乃一歌",
+        costumeType: "v2_01ichika_school01",
+        characterId: 1
+      },
       { character2dId: 1, name: "モブ子", costumeType: "v2_02saki_school01" },
       { character2dId: 9, name: "v2_unknown", costumeType: "v2_unknown" }
     ]);

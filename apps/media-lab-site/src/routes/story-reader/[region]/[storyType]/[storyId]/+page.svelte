@@ -1,11 +1,25 @@
 <script lang="ts">
   import Icon from "@iconify/svelte";
+  import StoryEpisodeNav from "#lib/components/story-reader/StoryEpisodeNav.svelte";
   import StoryReaderHeader from "#lib/components/story-reader/StoryReaderHeader.svelte";
   import StoryTextRows from "#lib/components/story-reader/StoryTextRows.svelte";
+  import {
+    alertClass,
+    neutralAlertClass,
+    panelClass,
+    panelHeadingClass
+  } from "#lib/components/story-reader/story-reader-classes.js";
   import { getContentSiteSourceHref } from "#lib/content-site.js";
   import { createI18nTranslator } from "#lib/i18n/runtime.js";
   import type { StoryRouteStoryType } from "#lib/live2d/story-route.js";
+  import { localCharacterAvatarUrl } from "#lib/story/character-avatar.js";
+  import { uniqueCastByName } from "#lib/story/scenario-rows.js";
   import { readerBackPath } from "#lib/story/story-picker.js";
+  import {
+    readerCrumbStoryType,
+    readerHeading,
+    storyReaderHref
+  } from "#lib/story/story-reader-header.js";
   import { createPageTitle } from "#lib/page-title.js";
   import type { PageProps } from "./$types";
 
@@ -29,28 +43,22 @@
     profile: translate("storyReader.storyType.profile")
   }) satisfies Record<StoryRouteStoryType, string>;
 
-  // The back link returns to the picker list page this story was opened
-  // from; profile has no picker surface and falls back to the unit list.
-  const backLabels = $derived({
-    unit: translate("storyReader.picker.backToUnits"),
-    event: translate("storyReader.picker.backToEvents"),
-    character: translate("storyReader.picker.backToCharacters"),
-    card: translate("storyReader.picker.backToCards"),
-    "area-talk": translate("storyReader.picker.backToAreas"),
-    special: translate("storyReader.picker.backToSpecials"),
-    profile: translate("storyReader.picker.backToUnits")
-  }) satisfies Record<StoryRouteStoryType, string>;
-
   const subtitle = $derived(
     [data.story?.chapterTitle, data.story?.episodeTitle]
       .filter((part) => part && part.length > 0)
       .join(" · ") || undefined
   );
+  const heading = $derived(
+    readerHeading({
+      chapterTitle: data.story?.chapterTitle,
+      episodeTitle: data.story?.episodeTitle,
+      modeTitle: translate("storyReader.textOnly.title")
+    })
+  );
   const readerReady = $derived(data.readerStatus === "ok");
-  const castNames = $derived(
-    (data.cast ?? [])
-      .map((member) => member.name)
-      .filter((name, index, names) => name && names.indexOf(name) === index)
+  const castMembers = $derived(uniqueCastByName(data.cast ?? []));
+  const neighbors = $derived(
+    data.neighbors && (data.neighbors.previous || data.neighbors.next) ? data.neighbors : null
   );
 </script>
 
@@ -66,9 +74,15 @@
 <section aria-labelledby="story-reader-text-title" class="flex flex-col gap-6">
   <StoryReaderHeader
     identity={data.identity}
-    backHref={readerBackPath(data.identity.storyType)}
-    backLabel={backLabels[data.identity.storyType]}
-    title={translate("storyReader.textOnly.title")}
+    titleId="story-reader-text-title"
+    breadcrumb={{
+      label: translate("storyReader.breadcrumb.label"),
+      rootLabel: translate("shared.shell.storyReader"),
+      href: readerBackPath(data.identity.storyType),
+      storyTypeLabel: storyTypeLabels[readerCrumbStoryType(data.identity.storyType)]
+    }}
+    eyebrow={heading.eyebrow}
+    title={heading.heading}
     metaLabels={{
       region: translate("shared.game.region"),
       storyType: translate("storyReader.meta.storyType"),
@@ -76,86 +90,156 @@
     }}
     regionLabel={translate(`region.${data.identity.region}`)}
     storyTypeLabel={storyTypeLabels[data.identity.storyType]}
-    {subtitle}
     bannerUrl={data.story?.bannerUrl}
-    switchModeHref={`/live2d/story-reader/${data.identity.region}/${data.identity.storyType}/${data.identity.storyId}`}
-    switchModeLabel={translate("storyReader.textOnly.switchToPlayer")}
-    switchModeHint={translate("storyReader.textOnly.switchToPlayerHint")}
+    mode="text"
+    modeSwitch={{
+      label: translate("storyReader.modeSwitch.label"),
+      text: {
+        href: storyReaderHref("text", data.identity, data.identity.storyId),
+        label: translate("storyReader.modes.textOnly.title")
+      },
+      player: {
+        href: storyReaderHref("player", data.identity, data.identity.storyId),
+        label: translate("storyReader.modes.live2dPlayer.title"),
+        hint: translate("storyReader.textOnly.switchToPlayerHint")
+      }
+    }}
     {sourceHref}
     sourceLabel={data.storySource ? sourceLabels[data.storySource.kind] : undefined}
     externalLinkLabel={translate("shared.shell.opensInNewWindow")}
   />
 
   {#if readerReady}
-    {#if castNames.length > 0}
-      <div class="flex flex-wrap items-center gap-2">
-        <span class="text-xs font-semibold tracking-wide text-base-content/60 uppercase">
-          {translate("storyReader.textOnly.cast")}
-        </span>
-        {#each castNames as name (name)}
-          <span class="badge badge-outline badge-secondary">{name}</span>
-        {/each}
+    <!-- DOM order is the phone reading order: cast, text, episodes. From
+         `lg` the cast and episodes panels form a side column beside the text;
+         the second row takes the remaining height so the episodes panel stays
+         in view (sticky) once the cast has scrolled past. -->
+    <div
+      class="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_16rem] lg:grid-rows-[auto_minmax(0,1fr)] lg:items-start lg:gap-x-6 lg:gap-y-3"
+    >
+      {#if castMembers.length > 0}
+        <section
+          aria-labelledby="story-reader-cast-title"
+          class={`${panelClass} p-4 lg:col-start-2 lg:row-start-1`}
+        >
+          <h2 id="story-reader-cast-title" class={`${panelHeadingClass} mb-3`}>
+            {translate("storyReader.textOnly.cast")}
+          </h2>
+          <ul class="flex flex-wrap gap-x-4 gap-y-2 lg:flex-col">
+            {#each castMembers as member (member.name)}
+              {@const avatarUrl = member.characterId
+                ? localCharacterAvatarUrl(member.characterId)
+                : null}
+              <li
+                class="flex min-w-0 items-center gap-2.5 text-sm font-semibold text-(--archive-text-strong)"
+              >
+                <span
+                  class="flex size-7 shrink-0 items-center justify-center overflow-hidden rounded-full bg-(--archive-surface-sunken) text-(--archive-text-muted)"
+                  aria-hidden="true"
+                >
+                  {#if avatarUrl}
+                    <img
+                      src={avatarUrl}
+                      alt=""
+                      loading="lazy"
+                      class="size-full object-cover object-top"
+                    />
+                  {:else}
+                    <Icon icon="mdi:account" class="size-4" />
+                  {/if}
+                </span>
+                <span class="truncate">{member.name}</span>
+              </li>
+            {/each}
+          </ul>
+        </section>
+      {/if}
+      <div class="min-w-0 lg:col-start-1 lg:row-span-2 lg:row-start-1">
+        <div class="max-w-190">
+          <StoryTextRows
+            rows={data.rows ?? []}
+            labels={{
+              voicePlay: translate("shared.action.playVoice"),
+              voiceStop: translate("storyReader.textOnly.voice.stop"),
+              voiceUnavailable: translate("shared.status.voiceUnavailable"),
+              backgroundLabel: translate("storyReader.textOnly.row.background"),
+              showBackground: translate("storyReader.textOnly.row.showBackground"),
+              bgmLabel: translate("storyReader.textOnly.row.bgm"),
+              seLabel: translate("storyReader.textOnly.row.se"),
+              seStopLabel: translate("storyReader.textOnly.row.seStop"),
+              fullscreenLabel: translate("storyReader.textOnly.row.fullscreen"),
+              movieLabel: translate("storyReader.textOnly.row.movie"),
+              previewClose: translate("shared.action.close"),
+              previewDownload: translate("storyReader.textOnly.preview.download"),
+              previewOpenInNewWindow: translate("storyReader.textOnly.preview.openInNewWindow"),
+              audioPlay: translate("shared.action.play"),
+              audioPause: translate("shared.action.pause"),
+              audioDownload: translate("storyReader.textOnly.audio.download"),
+              audioDownloadClose: translate("storyReader.textOnly.audio.downloadClose"),
+              audioVolume: translate("storyReader.textOnly.audio.volume"),
+              audioSeek: translate("storyReader.textOnly.audio.seek"),
+              audioUnavailable: translate("storyReader.textOnly.audio.unavailable"),
+              audioDownloadPreparing: translate(
+                "storyReader.textOnly.audio.downloadProgress.preparing"
+              ),
+              audioDownloadFetchingAudio: translate(
+                "storyReader.textOnly.audio.downloadProgress.fetchingAudio"
+              ),
+              audioDownloadFetchingCover: translate(
+                "storyReader.textOnly.audio.downloadProgress.fetchingCover"
+              ),
+              audioDownloadWritingMetadata: translate(
+                "storyReader.textOnly.audio.downloadProgress.writingMetadata"
+              ),
+              audioDownloadFinalizing: translate(
+                "storyReader.textOnly.audio.downloadProgress.finalizing"
+              ),
+              audioDownloadReady: translate("storyReader.textOnly.audio.downloadProgress.ready"),
+              audioDownloadFailed: translate("shared.status.downloadFailed"),
+              audioDownloadCancelled: translate("shared.status.downloadCancelled")
+            }}
+          />
+        </div>
       </div>
-    {/if}
 
-    <StoryTextRows
-      rows={data.rows ?? []}
-      labels={{
-        voicePlay: translate("shared.action.playVoice"),
-        voiceStop: translate("storyReader.textOnly.voice.stop"),
-        voiceUnavailable: translate("shared.status.voiceUnavailable"),
-        backgroundLabel: translate("storyReader.textOnly.row.background"),
-        showBackground: translate("storyReader.textOnly.row.showBackground"),
-        bgmLabel: translate("storyReader.textOnly.row.bgm"),
-        seLabel: translate("storyReader.textOnly.row.se"),
-        seStopLabel: translate("storyReader.textOnly.row.seStop"),
-        fullscreenLabel: translate("storyReader.textOnly.row.fullscreen"),
-        movieLabel: translate("storyReader.textOnly.row.movie"),
-        previewClose: translate("shared.action.close"),
-        previewDownload: translate("storyReader.textOnly.preview.download"),
-        previewOpenInNewWindow: translate("storyReader.textOnly.preview.openInNewWindow"),
-        audioPlay: translate("shared.action.play"),
-        audioPause: translate("shared.action.pause"),
-        audioDownload: translate("storyReader.textOnly.audio.download"),
-        audioDownloadClose: translate("storyReader.textOnly.audio.downloadClose"),
-        audioVolume: translate("storyReader.textOnly.audio.volume"),
-        audioSeek: translate("storyReader.textOnly.audio.seek"),
-        audioUnavailable: translate("storyReader.textOnly.audio.unavailable"),
-        audioDownloadPreparing: translate("storyReader.textOnly.audio.downloadProgress.preparing"),
-        audioDownloadFetchingAudio: translate(
-          "storyReader.textOnly.audio.downloadProgress.fetchingAudio"
-        ),
-        audioDownloadFetchingCover: translate(
-          "storyReader.textOnly.audio.downloadProgress.fetchingCover"
-        ),
-        audioDownloadWritingMetadata: translate(
-          "storyReader.textOnly.audio.downloadProgress.writingMetadata"
-        ),
-        audioDownloadFinalizing: translate(
-          "storyReader.textOnly.audio.downloadProgress.finalizing"
-        ),
-        audioDownloadReady: translate("storyReader.textOnly.audio.downloadProgress.ready"),
-        audioDownloadFailed: translate("shared.status.downloadFailed"),
-        audioDownloadCancelled: translate("shared.status.downloadCancelled")
-      }}
-    />
+      {#if neighbors}
+        <section
+          aria-labelledby="story-reader-episodes-title"
+          class={`${panelClass} p-4 lg:sticky lg:top-24 lg:col-start-2 lg:row-start-2`}
+        >
+          <h2 id="story-reader-episodes-title" class={`${panelHeadingClass} mb-3`}>
+            {translate("storyReader.textOnly.episodes")}
+          </h2>
+          <StoryEpisodeNav
+            {neighbors}
+            variant="panel"
+            hrefFor={(storyId) => storyReaderHref("text", data.identity, storyId)}
+            labels={{
+              nav: translate("storyReader.player.nav.label"),
+              previous: translate("storyReader.player.nav.previous"),
+              next: translate("storyReader.player.nav.next")
+            }}
+          />
+        </section>
+      {/if}
+    </div>
   {:else if data.readerStatus === "region-unavailable"}
-    <div class="alert alert-soft" role="status">
+    <div class={neutralAlertClass} role="status">
       <Icon icon="mdi:alert-circle-outline" class="size-5 shrink-0" aria-hidden="true" />
       <span>{translate("storyReader.state.regionUnavailable")}</span>
     </div>
   {:else if data.readerStatus === "unavailable"}
-    <div class="alert alert-soft alert-warning" role="alert">
+    <div class={`${alertClass} alert-warning`} role="alert">
       <Icon icon="mdi:alert-circle-outline" class="size-5 shrink-0" aria-hidden="true" />
       <span>{translate("storyReader.state.unavailable")}</span>
     </div>
   {:else if data.readerStatus === "scenario-error"}
-    <div class="alert alert-soft alert-error" role="alert">
+    <div class={`${alertClass} alert-error`} role="alert">
       <Icon icon="mdi:alert-circle-outline" class="size-5 shrink-0" aria-hidden="true" />
       <span>{translate("storyReader.state.scenarioError")}</span>
     </div>
   {:else if data.readerStatus === "unsupported-story"}
-    <div class="alert alert-soft" role="status">
+    <div class={neutralAlertClass} role="status">
       <Icon icon="mdi:progress-wrench" class="size-5 shrink-0" aria-hidden="true" />
       <span>{translate("storyReader.state.unsupported")}</span>
     </div>
