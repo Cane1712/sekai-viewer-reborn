@@ -109,6 +109,8 @@ const RELEASE_0_5_0: SiteUpdate = {
     "updates.release.0.5.0.change.latest",
     "updates.release.0.5.0.change.layout",
     "updates.release.0.5.0.change.quickNav",
+    "updates.release.0.5.0.change.regionSettings",
+    "updates.release.0.5.0.change.languageMenu",
     "updates.release.0.5.0.change.gettingStarted",
     "updates.release.0.5.0.change.characters",
     "updates.release.0.5.0.change.gachas",

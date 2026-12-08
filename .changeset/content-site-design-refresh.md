@@ -61,7 +61,7 @@ Refresh the design across the site, Media Lab, the tools site, and the account s
 
 **Support.** The page opens with its title and a short introduction. The donation options and the other ways to help sit side by side on wide screens and stack on phones. Each way to help is a row with its icon, its name, a short note on what it is for (following on X for updates and announcements, GitHub for reporting issues or suggesting changes), and a mark that it opens in a new window. When no donation options are available, the donations panel says so and that they will appear there.
 
-**Update log.** The log is now a timeline: on wide screens each version sits beside a line, with its title, summary, and changes next to it; on phones the version sits above its notes. The version you are using is shown under the page title, and its notes are marked "Current".
+**Update log.** The log is now a timeline: on wide screens each version sits beside a line, with its title, summary, and changes next to it; on phones the version sits above its notes. The version you are using is shown under the page title, and its notes are marked "Current". The 0.5.0 notes also cover switching regions from the settings menu on phones and the slimmer language menu.
 
 **Control sizes.** Buttons, links that look like buttons, inputs, drop-downs, and tabs now share one 44px height across the site. The list toolbar buttons (sort, view, and filters), "View all" links, "Load more" and retry buttons, the news pager, the debug, rate, and setlist buttons on detail pages, the MySekai material filters and soundtrack play and download buttons, the card stats and skill level controls, and the close buttons in dialogs were smaller and now match the rest.
 
