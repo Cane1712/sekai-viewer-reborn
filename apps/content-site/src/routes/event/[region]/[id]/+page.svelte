@@ -513,18 +513,18 @@
         <div class="flex min-w-0 flex-col gap-4">
           {#await data.unitProfiles}
             <div
-              class="card content-card-shell animate-pulse shadow-sm motion-reduce:animate-none"
+              class="card content-card-shell shadow-sm"
               role="status"
               aria-busy="true"
               aria-label={detailLoadingLabel}
             >
-              <div class="card-body gap-4 p-3 sm:p-5">
-                <div class="h-4 w-2/5 rounded bg-base-300"></div>
+              <div class="card-body gap-4 p-3 sm:p-5" aria-hidden="true">
+                <div class="skeleton h-4 w-2/5 rounded"></div>
                 <div class="space-y-2">
-                  <div class="h-12 rounded-xl bg-base-300"></div>
-                  <div class="h-12 rounded-xl bg-base-300"></div>
-                  <div class="h-12 rounded-xl bg-base-300"></div>
-                  <div class="h-12 rounded-xl bg-base-300"></div>
+                  <div class="skeleton h-16 rounded-xl"></div>
+                  <div class="skeleton h-16 rounded-xl"></div>
+                  <div class="skeleton h-16 rounded-xl"></div>
+                  <div class="skeleton h-16 rounded-xl"></div>
                 </div>
               </div>
             </div>
@@ -553,14 +553,14 @@
           {/await}
           {#await data.unitProfiles}
             <div
-              class="card content-card-shell animate-pulse shadow-sm motion-reduce:animate-none"
+              class="card content-card-shell shadow-sm"
               role="status"
               aria-busy="true"
               aria-label={detailLoadingLabel}
             >
-              <div class="card-body gap-4 p-3 sm:p-5">
-                <div class="h-4 w-2/5 rounded bg-base-300"></div>
-                <div class="h-24 rounded-[1.75rem] bg-base-300 sm:h-28"></div>
+              <div class="card-body gap-4 p-3 sm:p-5" aria-hidden="true">
+                <div class="skeleton h-4 w-2/5 rounded"></div>
+                <div class="skeleton h-24 rounded-[1.75rem] sm:h-28"></div>
               </div>
             </div>
           {:then unitProfiles}

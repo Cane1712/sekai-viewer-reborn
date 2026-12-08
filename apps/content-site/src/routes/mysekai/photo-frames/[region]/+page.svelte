@@ -70,6 +70,11 @@
   const countLabel = $derived(
     status === "ready" ? tf("mysekai.photoFrame.count", { count: visibleFrames.length }) : null
   );
+
+  // Grid and tile frame shared by the loaded list and its loading placeholder.
+  const FRAME_GRID_CLASS = "grid grid-cols-2 items-stretch gap-3 md:grid-cols-3 lg:grid-cols-4";
+  const FRAME_TILE_CLASS =
+    "content-card-shell flex h-full min-w-0 flex-col gap-2 rounded-2xl p-2 sm:p-2.5";
 </script>
 
 <svelte:head><title>{createPageTitle(`${title} ${regionLabels[data.region]}`)}</title></svelte:head>
@@ -96,13 +101,25 @@
   onSearch={(query) => void goto(listHref(data.region, query), { reset: false })}
   onRetry={() => void refreshAll()}
 >
-  <ul class="grid grid-cols-2 items-stretch gap-3 md:grid-cols-3 lg:grid-cols-4">
+  {#snippet loadingPlaceholder()}
+    <!-- Same tiles as the loaded list: the frame preview above its name and description. -->
+    <div class={FRAME_GRID_CLASS}>
+      {#each Array.from({ length: 12 }) as _, index (index)}
+        <div class={FRAME_TILE_CLASS}>
+          <div class="skeleton aspect-988/950 w-full rounded-xl"></div>
+          <div class="space-y-1.5 px-0.5">
+            <div class="skeleton h-5 w-3/4 rounded"></div>
+            <div class="skeleton h-3 w-full rounded"></div>
+          </div>
+        </div>
+      {/each}
+    </div>
+  {/snippet}
+  <ul class={FRAME_GRID_CLASS}>
     {#each visibleFrames as frame (frame.id)}
       {@const previewSrc = getMysekaiPhotoFrameURL(frame.assetbundleName)}
       <li class="min-w-0">
-        <figure
-          class="content-card-shell flex h-full min-w-0 flex-col gap-2 rounded-2xl p-2 sm:p-2.5"
-        >
+        <figure class={FRAME_TILE_CLASS}>
           <span
             class="relative flex aspect-988/950 w-full items-center justify-center overflow-hidden rounded-xl bg-(--archive-surface-sunken)"
           >

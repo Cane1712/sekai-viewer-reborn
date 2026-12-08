@@ -43,6 +43,10 @@ repeated here. This file covers only what differs or is specific to the tools.
   gap move under the score; from `64rem` the reward gets its own column.
 - Keep a `th scope="row"` per row and an explicit row action button with an
   accessible name; a clickable `<tr>` is only a pointer shortcut.
+- While the rows load, render the same table (header and column classes
+  included) with `skeleton` blocks in its cells and `aria-hidden` on it, beside
+  a visually hidden status, so the column queries above shape the placeholder
+  too (the tracker ranking and the Music Recommender results).
 
 ## Controls
 

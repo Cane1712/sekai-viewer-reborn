@@ -16,7 +16,12 @@
   import RegionBadgeSwitch, {
     type RegionBadgeOption
   } from "#lib/components/shared/RegionBadgeSwitch.svelte";
-  import { CardThumbnail, PlaceholderImage, UnitIconBadge } from "@platform/ui-shell";
+  import {
+    CardThumbnail,
+    PlaceholderImage,
+    TabRowSkeleton,
+    UnitIconBadge
+  } from "@platform/ui-shell";
   import { resolveCanonicalUnitSlug, resolveUnitLogoUrl } from "#lib/domain/unit-icon.js";
   import { formatShortDate } from "#lib/domain/home-latest.js";
   import { getTablistTargetIndex } from "#lib/a11y/tablist.js";
@@ -140,6 +145,11 @@
     "border-t md:border-t-0 md:border-s",
     "border-s border-t md:border-t-0"
   ];
+  // Hero layout shared by the loaded header and its loading placeholder: avatar, name, and
+  // the action buttons (their own row below md).
+  const HERO_GRID_CLASS =
+    "grid grid-cols-[auto_minmax(0,1fr)] items-center gap-4 p-4 sm:p-6 md:grid-cols-[auto_minmax(0,1fr)_auto] md:gap-6";
+  const HERO_ACTIONS_CLASS = "col-span-full flex flex-wrap gap-2 md:col-span-1 md:justify-end";
   const sectionTabs = ["profile", "rank", "missions"] as const;
   type SectionTab = (typeof sectionTabs)[number];
   let activeSection = $state<SectionTab>("profile");
@@ -198,12 +208,19 @@
       <div class="flex flex-col gap-4" aria-hidden="true">
         <div class="card content-card-shell overflow-hidden shadow-sm">
           <div class="skeleton h-1 rounded-none"></div>
-          <div class="flex items-center gap-4 p-4 sm:p-6 md:gap-6">
+          <div class={HERO_GRID_CLASS}>
             <div class="skeleton size-18 shrink-0 rounded-full md:size-28"></div>
-            <div class="flex min-w-0 flex-1 flex-col gap-2">
-              <div class="skeleton h-8 w-28 rounded-lg"></div>
+            <div class="flex min-w-0 flex-col gap-2">
+              <div class="flex items-center gap-2.5">
+                <div class="skeleton h-8 w-28 rounded-lg"></div>
+                <div class="skeleton h-4 w-8 rounded"></div>
+              </div>
               <div class="skeleton h-8 w-2/3 rounded md:h-10"></div>
               <div class="skeleton h-4 w-1/3 rounded"></div>
+            </div>
+            <div class={HERO_ACTIONS_CLASS}>
+              <div class="skeleton h-11 w-44 rounded-xl"></div>
+              <div class="skeleton h-11 w-28 rounded-xl"></div>
             </div>
           </div>
           <div
@@ -217,7 +234,7 @@
             {/each}
           </div>
         </div>
-        <div class="skeleton h-11 w-72 max-w-full rounded-lg"></div>
+        <TabRowSkeleton count={sectionTabs.length} />
         <div class="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
           <div class="skeleton h-64 rounded-2xl"></div>
           <div class="skeleton h-48 rounded-2xl"></div>
@@ -268,9 +285,7 @@
         aria-labelledby="character-name"
       >
         <div class="h-1 bg-(--character-accent)" aria-hidden="true"></div>
-        <div
-          class="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-4 p-4 sm:p-6 md:grid-cols-[auto_minmax(0,1fr)_auto] md:gap-6"
-        >
+        <div class={HERO_GRID_CLASS}>
           <CharacterAvatar
             src={getLocalCharacterThumbnailAssetURL(character.id)}
             label={character.name}
@@ -312,7 +327,7 @@
               </p>
             {/if}
           </div>
-          <div class="col-span-full flex flex-wrap gap-2 md:col-span-1 md:justify-end">
+          <div class={HERO_ACTIONS_CLASS}>
             {#if storyHref}
               <a
                 href={storyHref}

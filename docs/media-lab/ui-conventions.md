@@ -61,7 +61,8 @@ bg-(--archive-surface-default)`, an inset row is
   `md`, and one below.
 - Selection and search are page state, not URL state. The chosen category and character are kept while a search hides them (the page shows the first match without overwriting the choice), so clearing the search restores them. While a query is active, a polite live line announces the number of matches (`live2d.modelSelector.matchCount`); with no query and no listable model, the page shows the empty text instead of the no-match text. The loading state is a
   visually hidden status plus an `aria-hidden` skeleton of the tab row, chip
-  row, and list; catalog errors keep the alert with "Try again" and "Back to
+  row, and list (model rows in the row frame); the Chibi catalogue uses the same
+  skeleton; catalog errors keep the alert with "Try again" and "Back to
   home".
 
 ## Card story picker (`/story-reader/card`)
@@ -75,8 +76,13 @@ bg-(--archive-surface-default)`, an inset row is
 - A tile is a link to its first episode in the text reader; a plain click
   opens the episode dialog instead, and modified or middle clicks follow the
   link.
-- The toolbar, filters, paging, and loading, empty, and error states are
-  unchanged; the grid has no sunken results field (content-site's
+- The toolbar, filters, paging, and empty and error states are unchanged;
+  the first load shows a visually hidden status and an `aria-hidden` skeleton
+  of the same grid and tile (16:9 art, title line, character row), as the
+  site's card list does. The event picker does the same with its
+  `BannerListCard` grid, and the unit, character, area talk, and special
+  pickers show their own list shapes (`PickerSkeleton.svelte`). The grid has
+  no sunken results field (content-site's
   `archive-results-field` is site CSS).
 
 ## Not yet redesigned

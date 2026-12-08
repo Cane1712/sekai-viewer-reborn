@@ -144,6 +144,16 @@
     observer.observe(sentinel);
     return () => observer.disconnect();
   });
+
+  // Row and list classes shared by the loaded lists and their loading placeholders.
+  const MEMBER_LIST_CLASS =
+    "divide-y divide-(--archive-border-subtle) border-t border-(--archive-border-subtle) lg:grid lg:grid-cols-2 lg:gap-x-8 lg:divide-y-0";
+  const MEMBER_ROW_CLASS =
+    "grid min-w-0 gap-3 py-3 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] md:gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(12rem,1fr)] lg:border-b lg:border-(--archive-border-subtle) lg:py-4";
+  const PREVIEW_LIST_CLASS =
+    "divide-y divide-(--archive-border-subtle) border-t border-(--archive-border-subtle)";
+  const PREVIEW_ROW_CLASS =
+    "grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-2.5 text-sm";
 </script>
 
 {#snippet heading(group: MissionCatalogueGroup)}
@@ -166,8 +176,7 @@
         onclick={() => selectFamily(group.family)}
       />
     {:else if group.status === "loading"}
-      <span class="h-4 w-20 shrink-0 rounded bg-(--archive-surface-sunken)" aria-hidden="true"
-      ></span>
+      <span class="skeleton h-4 w-20 shrink-0 rounded" aria-hidden="true"></span>
     {:else}
       <span class="shrink-0 text-sm wrap-anywhere text-(--archive-text-muted) tabular-nums">
         {group.countLabel}
@@ -177,13 +186,9 @@
 {/snippet}
 
 {#snippet members(group: MissionCatalogueGroup)}
-  <ul
-    class="divide-y divide-(--archive-border-subtle) border-t border-(--archive-border-subtle) lg:grid lg:grid-cols-2 lg:gap-x-8 lg:divide-y-0"
-  >
+  <ul class={MEMBER_LIST_CLASS}>
     {#each group.items as item (item.key)}
-      <li
-        class="grid min-w-0 gap-3 py-3 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] md:gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(12rem,1fr)] lg:border-b lg:border-(--archive-border-subtle) lg:py-4"
-      >
+      <li class={MEMBER_ROW_CLASS}>
         <div class="min-w-0 space-y-2">
           <h3 class="text-base font-medium wrap-anywhere text-(--archive-text-strong)">
             {item.sentence}
@@ -234,12 +239,12 @@
      line is hidden from assistive technology; a reward without an icon shows its name in its
      chip, so the line leaves it out. -->
 {#snippet previewRows(group: MissionCatalogueGroup)}
-  <ul class="divide-y divide-(--archive-border-subtle) border-t border-(--archive-border-subtle)">
+  <ul class={PREVIEW_LIST_CLASS}>
     {#each group.items as item (item.key)}
       {@const iconNames = (item.rewards ?? [])
         .filter((reward) => hasRewardIcon(reward.detail))
         .map((reward) => reward.label)}
-      <li class="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-2.5 text-sm">
+      <li class={PREVIEW_ROW_CLASS}>
         <div class="min-w-0">
           <p class="wrap-anywhere text-(--archive-text-default)">{item.sentence}</p>
           {#if iconNames.length}
@@ -311,11 +316,23 @@
   {#snippet loadingPlaceholder()}
     <div class="flex flex-col gap-4">
       {#each Array.from({ length: loadingGroupCount }) as _, index (index)}
-        <div
-          class="content-card-shell flex min-h-16 items-center justify-between gap-4 rounded-2xl p-4"
-        >
-          <div class="h-5 w-40 max-w-1/2 rounded bg-(--archive-surface-sunken)"></div>
-          <div class="h-4 w-28 max-w-1/3 rounded bg-(--archive-surface-sunken)"></div>
+        <!-- A family card: the heading row, then mission rows like the loaded list. -->
+        <div class="content-card-shell min-w-0 rounded-2xl p-4">
+          <div class="flex items-center justify-between gap-3 pb-4">
+            <div class="skeleton h-5 w-40 max-w-1/2 rounded"></div>
+            <div class="skeleton h-4 w-20 max-w-1/3 rounded"></div>
+          </div>
+          <div class={MEMBER_LIST_CLASS}>
+            {#each ["w-4/5", "w-3/5", "w-2/3", "w-3/4"] as width (width)}
+              <div class={MEMBER_ROW_CLASS}>
+                <div class="space-y-2">
+                  <div class="skeleton h-5 rounded {width}"></div>
+                  <div class="skeleton h-4 w-1/3 rounded"></div>
+                </div>
+                <div class="skeleton h-5 w-28 rounded"></div>
+              </div>
+            {/each}
+          </div>
         </div>
       {/each}
     </div>
@@ -338,12 +355,13 @@
             {#if overview}
               {#if group.status === "loading"}
                 <p role="status" class="sr-only">{group.statusLabel}</p>
-                <div
-                  class="space-y-3 border-t border-(--archive-border-subtle) py-3"
-                  aria-hidden="true"
-                >
+                <div class={PREVIEW_LIST_CLASS} aria-hidden="true">
                   {#each ["w-4/5", "w-3/5", "w-2/3", "w-3/4"] as width (width)}
-                    <div class="h-4 rounded bg-(--archive-surface-sunken) {width}"></div>
+                    <!-- One preview row: the goal beside its reward chips. -->
+                    <div class={PREVIEW_ROW_CLASS}>
+                      <div class="skeleton h-5 rounded {width}"></div>
+                      <div class="skeleton h-7 w-16 rounded-lg"></div>
+                    </div>
                   {/each}
                 </div>
               {:else if group.status === "error"}

@@ -136,8 +136,14 @@ describe("tracker page UI contract", () => {
     );
     expect(trackerSource).toContain('class="tracker-skeleton-controls"');
     expect(trackerSource).toContain('class="tracker-ranking-skeleton"');
-    expect(trackerSource).toContain('class="tracker-skeleton-table"');
-    expect(trackerSource).toContain('class="tracker-skeleton-row"');
+    // The ranking placeholder is the ranking table itself, header and responsive columns
+    // included, with one row per rank of the chosen ladder.
+    expect(trackerSource).toContain("{#snippet rankingTableSkeleton()}");
+    expect(trackerSource).toContain(
+      '<div class="tracker-table-wrap tools-panel rounded-box" aria-hidden="true">'
+    );
+    expect(trackerSource).toContain('<th class="tracker-numeric tracker-col-gap">');
+    expect(trackerSource).not.toContain("tracker-skeleton-row");
     expect(trackerSource).not.toContain("tracker-skeleton-card");
     expect(trackerSource).toContain('aria-label={translate("tracker.loading")}');
     expect(trackerSource).toContain('aria-busy="true"');
@@ -220,7 +226,7 @@ describe("tracker page UI contract", () => {
     expect(source).toContain("let trackerResult = $state<EventTrackerResult | null>(null);");
     expect(source).toContain("const isTrackerLoading = $derived(trackerResult === null);");
     expect(source).toContain('class="tracker-ranking-skeleton"');
-    expect(source).toContain('class="skeleton h-9 w-12"');
+    expect(source).toContain("{@render rankingTableSkeleton()}");
     expect(source).toContain('role="status"');
     expect(source).toContain('aria-busy="true"');
     expect(source).not.toContain("tracker-heading-skeleton");
@@ -878,7 +884,7 @@ describe("tracker page UI contract", () => {
     expect(source).toContain('class="tracker-ranking-loading"');
     expect(source).toContain('class="tracker-graph-loading" role="status"');
     expect(source).toContain('class="tracker-graph-skeleton"');
-    expect(source).toContain('class="tracker-graph-skeleton-plot"');
+    expect(source).toContain('class="tracker-graph-skeleton-plot skeleton"');
     expect(source).toContain('class="tracker-graph-message"');
     expect(source).not.toContain("tracker.rankCount");
     expect(source).not.toContain("tracker.viewRankingHistory");
@@ -1119,7 +1125,7 @@ describe("tracker page UI contract", () => {
     expect(source).toContain('class="tracker-graph-panel"');
     expect(source).toContain("height: clamp(18rem, 52vw, 24.5rem);");
     expect(source).toContain("animation: tracker-graph-fade-in 180ms ease-out forwards;");
-    expect(source).toContain("@keyframes tracker-graph-skeleton-pulse");
+    expect(source).not.toContain("@keyframes tracker-graph-skeleton-pulse");
     expect(source).toContain("@media (prefers-reduced-motion: reduce)");
   });
 

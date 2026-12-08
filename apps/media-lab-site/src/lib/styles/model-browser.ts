@@ -13,7 +13,11 @@ export const getCatalogTabClass = (active: boolean): string =>
 export const getCharacterChipClass = (active: boolean): string =>
   `btn h-11 min-h-11 gap-2 rounded-full ps-1.5 pe-3 font-semibold whitespace-nowrap ${active ? "btn-primary border-transparent text-primary-content" : "btn-ghost border-(--archive-border-subtle) text-(--archive-text-muted)"} ${focusRing}`;
 
-export const modelRowLinkClass = `group flex min-h-11 items-center gap-3 rounded-xl border border-(--archive-border-subtle) bg-(--archive-surface-default) px-4 py-3 transition-colors duration-150 hover:border-primary/50 motion-reduce:transition-none ${focusRing}`;
+/** The model row's frame alone, shared by the link and its loading placeholder. */
+export const modelRowFrameClass =
+  "flex min-h-11 items-center gap-3 rounded-xl border border-(--archive-border-subtle) bg-(--archive-surface-default) px-4 py-3";
+
+export const modelRowLinkClass = `group ${modelRowFrameClass} transition-colors duration-150 hover:border-primary/50 motion-reduce:transition-none ${focusRing}`;
 
 export const modelRowArrowClass =
   "size-5 shrink-0 text-(--archive-text-muted) transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-primary rtl:group-hover:-translate-x-0.5 motion-reduce:transition-none rtl:-scale-x-100";

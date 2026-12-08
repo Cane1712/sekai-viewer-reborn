@@ -15,6 +15,14 @@
   import { CardListTile, CardThumbnail, UnitIconBadge } from "@platform/ui-shell";
   import { resolveCardRarityCount } from "@platform/ui-shell/card-thumbnail";
   import { formatUnitFallbackLabel } from "#lib/domain/unit-profile.js";
+  import {
+    CARD_LIST_AGENDA_CARD_CLASS,
+    CARD_LIST_AGENDA_COPY_CLASS,
+    CARD_LIST_AGENDA_ROW_CLASS,
+    CARD_LIST_AGENDA_THUMBS_CLASS,
+    CARD_LIST_COMFY_BODY_CLASS,
+    CARD_LIST_COMFY_THUMBS_CLASS
+  } from "#lib/styles/card-list.js";
 
   type CardListCardItem = {
     id: string;
@@ -333,8 +341,8 @@
       {@render spoilerOverlay()}
     </div>
   {:else if viewMode === "agenda"}
-    <div class="grid grid-cols-[8rem_1fr] gap-3 p-3 sm:grid-cols-[12rem_1fr] sm:gap-4">
-      <div class="grid grid-cols-2 gap-2 self-center">
+    <div class={CARD_LIST_AGENDA_ROW_CLASS}>
+      <div class={CARD_LIST_AGENDA_THUMBS_CLASS}>
         {#if !isTrainedOnlyCard()}
           {@render placedThumbImage(false)}
         {/if}
@@ -342,9 +350,7 @@
           {@render placedThumbImage(true)}
         {/if}
       </div>
-      <div
-        class="flex min-w-0 flex-col justify-center gap-2 border-l border-(--archive-border-subtle) pl-3 sm:pl-4"
-      >
+      <div class={CARD_LIST_AGENDA_COPY_CLASS}>
         {@render metaBadges()}
         <h2 class="line-clamp-2 text-base/snug font-semibold">{getCardTitle()}</h2>
         <p class="truncate text-sm opacity-70">{getCharacterLabel()}</p>
@@ -356,8 +362,8 @@
       </div>
     </div>
   {:else if viewMode === "comfy"}
-    <div class="card-body items-center gap-3 p-3 sm:p-4 text-center">
-      <div class="grid w-full max-w-34 grid-cols-2 gap-2">
+    <div class={CARD_LIST_COMFY_BODY_CLASS}>
+      <div class={CARD_LIST_COMFY_THUMBS_CLASS}>
         {#if !isTrainedOnlyCard()}
           {@render placedThumbImage(false)}
         {/if}
@@ -392,7 +398,7 @@
   unit={item.unit}
   supportUnit={getSupportUnit()}
   idText={`${idLabel}${item.id}`}
-  class={viewMode === "agenda" ? "min-h-34" : ""}
+  class={viewMode === "agenda" ? CARD_LIST_AGENDA_CARD_CLASS : ""}
   body={viewMode === "grid" && !isSpoilerPlaceholderVisible() ? undefined : otherBody}
 />
 

@@ -31,6 +31,11 @@
   import type { UnitProfileMap } from "#lib/server/unit-profiles.js";
   import Icon from "@iconify/svelte";
   import { createPageTitle } from "#lib/page-title.js";
+  import {
+    MUSIC_LIST_AGENDA_GRID_CLASS,
+    MUSIC_LIST_AGENDA_ROW_CLASS,
+    MUSIC_LIST_GRID_CLASS
+  } from "#lib/styles/music-list.js";
   import type { PageData } from "./$types";
 
   type MusicListPagePayload = MusicListPage;
@@ -104,6 +109,10 @@
   let hasAppendDraft = $state(false);
   let levelDraft = $state("");
   let viewMode = $state<MusicListViewMode>("grid");
+  // The results and their loading placeholder share the view's grid.
+  const resultsGridClass = $derived(
+    viewMode === "agenda" ? MUSIC_LIST_AGENDA_GRID_CLASS : MUSIC_LIST_GRID_CLASS
+  );
   let filterDialog: HTMLDialogElement | null = $state(null);
   let filterOnboarding: { requestOpen: (openFilters: () => void) => void } | undefined = $state();
   let hasTriedRestoreViewMode = $state(false);
@@ -1002,16 +1011,29 @@
       role="status"
       aria-busy="true"
       aria-label={musicListLoading}
-      class="archive-results-field grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6"
+      class={`archive-results-field ${resultsGridClass}`}
     >
       {#each Array.from({ length: 12 }, (_, index) => index) as index (index)}
         <div class="archive-card-skeleton overflow-hidden rounded-2xl border" aria-hidden="true">
-          <div class="skeleton aspect-square w-full rounded-none"></div>
-          <div class="flex flex-col gap-2 p-2.5 sm:p-3">
-            <div class="skeleton h-4 w-3/4 rounded"></div>
-            <div class="skeleton h-3 w-1/2 rounded"></div>
-            <div class="skeleton h-5 w-4/5 rounded-md"></div>
-          </div>
+          {#if viewMode === "agenda"}
+            <!-- Agenda row: the square jacket beside the title, composer, meta, and levels. -->
+            <div class={MUSIC_LIST_AGENDA_ROW_CLASS}>
+              <div class="skeleton aspect-square rounded-xl"></div>
+              <div class="flex min-w-0 flex-col gap-1.5">
+                <div class="skeleton h-5 w-3/4 rounded"></div>
+                <div class="skeleton h-4 w-1/2 rounded"></div>
+                <div class="skeleton h-3 w-2/3 rounded"></div>
+                <div class="skeleton h-5 w-4/5 rounded-md"></div>
+              </div>
+            </div>
+          {:else}
+            <div class="skeleton aspect-square w-full rounded-none"></div>
+            <div class="flex flex-col gap-2 p-2.5 sm:p-3">
+              <div class="skeleton h-4 w-3/4 rounded"></div>
+              <div class="skeleton h-3 w-1/2 rounded"></div>
+              <div class="skeleton h-5 w-4/5 rounded-md"></div>
+            </div>
+          {/if}
         </div>
       {/each}
     </div>
@@ -1020,13 +1042,7 @@
       <div class="alert alert-error">{errorMessage}</div>
     </div>
   {:else}
-    <div
-      class={`archive-results-field ${
-        viewMode === "agenda"
-          ? "grid grid-cols-1 items-stretch gap-4 md:grid-cols-2 xl:grid-cols-3"
-          : "grid grid-cols-2 items-stretch gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6"
-      }`}
-    >
+    <div class={`archive-results-field ${resultsGridClass}`}>
       {#each visibleItems as item (item.id)}
         <MusicListCard
           href={resolve("/music/[region]/[id]", { region: data.region, id: item.id })}

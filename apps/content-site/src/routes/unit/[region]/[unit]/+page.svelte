@@ -100,9 +100,9 @@
   <div class="grid grid-cols-2 gap-x-3 gap-y-4 sm:grid-cols-3 xl:grid-cols-6" aria-hidden="true">
     {#each Array.from({ length: 6 }) as _, index (index)}
       <div class="min-w-0">
-        <div class="aspect-square w-full rounded-xl bg-(--archive-surface-sunken)"></div>
-        <div class="mt-2 h-4 w-3/4 rounded bg-(--archive-surface-sunken)"></div>
-        <div class="mt-1 h-3 w-1/2 rounded bg-(--archive-surface-sunken)"></div>
+        <div class="skeleton aspect-square w-full rounded-xl"></div>
+        <div class="skeleton mt-2 h-4 w-3/4 rounded"></div>
+        <div class="skeleton mt-1 h-3 w-1/2 rounded"></div>
       </div>
     {/each}
   </div>
@@ -203,18 +203,51 @@
     </PageHeader>
     <div
       class="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:items-start"
+      role="status"
       aria-busy="true"
+      aria-label={t("detailLoading", "Loading details...")}
     >
-      <div class="card content-card-shell animate-pulse motion-reduce:animate-none">
-        <div class="card-body min-h-80"></div>
+      <!-- Profile card: accent bar, logo plate, name, and the profile sentence. -->
+      <div class="card content-card-shell overflow-hidden" aria-hidden="true">
+        <div class="skeleton h-1 rounded-none"></div>
+        <div class="card-body items-center gap-4 p-5 sm:p-6">
+          <div class="skeleton h-34 w-full rounded-2xl sm:h-38"></div>
+          <div class="skeleton h-9 w-2/3 rounded"></div>
+          <div class="w-full space-y-2">
+            {#each Array.from({ length: 4 }) as _, index (index)}
+              <div class="skeleton h-4 rounded {index === 3 ? 'w-2/3' : 'w-full'}"></div>
+            {/each}
+          </div>
+        </div>
       </div>
-      <div class="flex flex-col gap-4">
-        <div class="card content-card-shell animate-pulse motion-reduce:animate-none">
-          <div class="card-body min-h-64"></div>
+      <div class="flex flex-col gap-4" aria-hidden="true">
+        <!-- Members: avatar tiles, four across from sm. -->
+        <div class="card content-card-shell">
+          <div class="card-body gap-4 p-4 sm:p-5">
+            <div class="skeleton h-5 w-24 rounded"></div>
+            <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              {#each Array.from({ length: 4 }) as _, index (index)}
+                <div
+                  class="content-card-inset flex flex-col items-center gap-2 rounded-2xl px-2 py-4"
+                >
+                  <div class="skeleton size-20 rounded-full"></div>
+                  <div class="skeleton h-5 w-3/4 rounded"></div>
+                </div>
+              {/each}
+            </div>
+          </div>
         </div>
-        <div class="card content-card-shell animate-pulse motion-reduce:animate-none">
-          <div class="card-body min-h-56"></div>
-        </div>
+        {#if data.songTag}
+          <!-- Songs: the heading row, then the jacket grid. -->
+          <div class="card content-card-shell">
+            <div class="card-body gap-4 p-4 sm:p-5">
+              <div class="flex min-h-11 items-center justify-between gap-3">
+                <div class="skeleton h-5 w-28 rounded"></div>
+              </div>
+              {@render songSkeleton()}
+            </div>
+          </div>
+        {/if}
       </div>
     </div>
   {:then result}

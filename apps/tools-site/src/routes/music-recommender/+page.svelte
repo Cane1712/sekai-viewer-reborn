@@ -589,17 +589,45 @@
       </div>
 
       {#if isSubmitting}
-        <div class="results-state tools-panel rounded-box" role="status">
-          {#each [0, 1, 2] as row (row)}
-            <div class="result-skeleton" aria-hidden="true">
-              <span class="skeleton h-5 w-6"></span><span class="skeleton size-11"></span><span
-                class="grid gap-2"
-                ><span class="skeleton h-4 w-2/3"></span><span class="skeleton h-3 w-1/3"
-                ></span></span
-              ><span class="skeleton h-5 w-20"></span>
-            </div>
-          {/each}
-          <span class="sr-only">{translate("musicRecommender.loading")}</span>
+        <!-- The results table itself, header included, with placeholder rows. -->
+        <p role="status" class="sr-only">{translate("musicRecommender.loading")}</p>
+        <div class="results-table-wrap tools-panel rounded-box" aria-busy="true">
+          <table class="results-table" aria-hidden="true">
+            <thead>
+              <tr>
+                <th class="rank-heading">#</th>
+                <th>{translate("musicRecommender.song")}</th>
+                {#each METRIC_COLUMNS as column (column)}
+                  <th class="numeric metric-heading" class:secondary-metric={metric !== column}
+                    >{translate(
+                      column === "score" ? "musicRecommender.score" : "musicRecommender.eventPoints"
+                    )}</th
+                  >
+                {/each}
+              </tr>
+            </thead>
+            <tbody>
+              {#each Array.from({ length: 10 }, (_, row) => row) as row (row)}
+                <tr>
+                  <td class="rank-cell"><span class="skeleton mx-auto block size-4"></span></td>
+                  <td>
+                    <span class="song-cell">
+                      <span class="skeleton song-jacket"></span>
+                      <span class="grid min-w-0 flex-1 gap-2">
+                        <span class="skeleton block h-4 w-2/3"></span>
+                        <span class="skeleton block h-3 w-1/3"></span>
+                      </span>
+                    </span>
+                  </td>
+                  {#each METRIC_COLUMNS as column (column)}
+                    <td class="numeric" class:secondary-metric={metric !== column}>
+                      <span class="skeleton ms-auto block h-4 w-16"></span>
+                    </td>
+                  {/each}
+                </tr>
+              {/each}
+            </tbody>
+          </table>
         </div>
       {:else if data.status === "unavailable"}
         <div class="results-state results-message tools-panel rounded-box" role="alert">
@@ -950,15 +978,6 @@
   .results-message small {
     max-width: 34rem;
     line-height: 1.5;
-  }
-
-  .result-skeleton {
-    display: grid;
-    grid-template-columns: 1.5rem 2.75rem minmax(0, 1fr) 5rem;
-    gap: 0.875rem;
-    align-items: center;
-    padding-block: 0.75rem;
-    border-bottom: 1px solid var(--archive-border-subtle);
   }
 
   .results-table-wrap {

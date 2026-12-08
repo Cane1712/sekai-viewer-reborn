@@ -1499,6 +1499,63 @@
   </div>
 {/snippet}
 
+<!-- The ranking table itself, header and responsive columns included, with one placeholder
+     row per rank of the chosen ladder. -->
+{#snippet rankingTableSkeleton()}
+  <div class="tracker-table-wrap tools-panel rounded-box" aria-hidden="true">
+    <table class="table tracker-table">
+      <thead>
+        <tr>
+          <th>{translate("tracker.rank")}</th>
+          <th>{translate("tracker.player")}</th>
+          <th class="tracker-numeric">{translate("tracker.score")}</th>
+          <th class="tracker-numeric tracker-col-speed">{translate("tracker.speed")}</th>
+          <th class="tracker-numeric tracker-col-gap">{translate("tracker.gapToAbove")}</th>
+          <th class="tracker-col-reward">{translate("tracker.degree")}</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {#each getTrackerRankLadder(ladder) as rank (rank)}
+          <tr>
+            <th
+              ><span class="skeleton block h-5 w-12"></span><span
+                class="skeleton mt-1 block h-3 w-10"
+              ></span></th
+            >
+            <td>
+              <div class="tracker-player-cell">
+                <span class="skeleton block size-10 shrink-0 rounded-lg"></span><span
+                  class="skeleton block h-4 w-full max-w-40"
+                ></span>
+              </div>
+              <div class="tracker-inline-reward">
+                <span class="skeleton block aspect-19/4 w-48 max-w-full"></span>
+              </div>
+            </td>
+            <td class="tracker-numeric">
+              <span class="skeleton ms-auto block h-5 w-20"></span>
+              <span class="tracker-inline-metrics"
+                ><span class="skeleton ms-auto h-3 w-14"></span></span
+              >
+            </td>
+            <td class="tracker-numeric tracker-col-speed"
+              ><span class="skeleton ms-auto block h-4 w-16"></span></td
+            >
+            <td class="tracker-numeric tracker-col-gap"
+              ><span class="skeleton ms-auto block h-4 w-14"></span></td
+            >
+            <td class="tracker-col-reward">
+              <span class="skeleton block aspect-19/4 w-48 max-w-full"></span>
+            </td>
+            <td class="tracker-row-icon"><span class="block size-11"></span></td>
+          </tr>
+        {/each}
+      </tbody>
+    </table>
+  </div>
+{/snippet}
+
 {#snippet leaderAvatar(leaderCard: TrackerLeaderCard | null | undefined)}
   {@const art = getCardArt(leaderCard)}
   {#if leaderCard && art}
@@ -1606,15 +1663,7 @@
             class="skeleton h-11 w-28 rounded-field"
           ></span><span class="skeleton h-11 w-full max-w-80 rounded-field"></span>
         </div>
-        <div class="tracker-skeleton-table" aria-hidden="true">
-          {#each getTrackerRankLadder(ladder) as rank (rank)}
-            <div class="tracker-skeleton-row">
-              <span class="skeleton h-9 w-12"></span><span class="skeleton h-5 w-full max-w-48"
-              ></span><span class="skeleton h-5 w-20"></span><span class="skeleton h-5 w-16"
-              ></span><span class="skeleton h-5 w-16"></span>
-            </div>
-          {/each}
-        </div>
+        {@render rankingTableSkeleton()}
       </div>
     </section>
   {:else}
@@ -1863,10 +1912,16 @@
                 role="status"
                 aria-label={translate("tracker.snapshotLoading")}
               >
-                <span class="skeleton h-3 w-28" aria-hidden="true"></span>
-                <span class="skeleton h-11 w-full rounded-field" aria-hidden="true"></span>
-                <span class="skeleton h-3 w-32" aria-hidden="true"></span>
-                <span class="skeleton h-11 w-full rounded-field" aria-hidden="true"></span>
+                <span class="grid gap-1" aria-hidden="true"
+                  ><span class="skeleton h-4 w-28"></span><span
+                    class="skeleton h-11 w-full rounded-field"
+                  ></span></span
+                >
+                <span class="grid gap-1" aria-hidden="true"
+                  ><span class="skeleton h-4 w-32"></span><span
+                    class="skeleton h-11 w-full rounded-field"
+                  ></span></span
+                >
               </div>
             {:else}
               <p
@@ -1913,9 +1968,9 @@
             >
               {#if chapters === null}
                 <span class="tracker-ranking-tabs-loading" aria-hidden="true">
-                  <span class="skeleton h-11 w-32 rounded-box"></span>
-                  <span class="skeleton h-11 w-28 rounded-box"></span>
-                  <span class="skeleton h-11 w-28 rounded-box"></span>
+                  <span class="skeleton h-11 w-32 rounded-full"></span>
+                  <span class="skeleton h-11 w-28 rounded-full"></span>
+                  <span class="skeleton h-11 w-28 rounded-full"></span>
                 </span>
               {:else}
                 <button
@@ -2016,15 +2071,7 @@
             aria-label={translate("tracker.loading")}
             aria-busy="true"
           >
-            <div class="tracker-skeleton-table" aria-hidden="true">
-              {#each getTrackerRankLadder(ladder) as rank (rank)}
-                <div class="tracker-skeleton-row">
-                  <span class="skeleton h-9 w-12"></span><span class="skeleton h-5 w-full max-w-48"
-                  ></span><span class="skeleton h-5 w-20"></span><span class="skeleton h-5 w-16"
-                  ></span><span class="skeleton h-5 w-16"></span>
-                </div>
-              {/each}
-            </div>
+            {@render rankingTableSkeleton()}
           </div>
         {:else if isInvalidSelection}
           <div class="tracker-ranking-result-message">
@@ -2542,9 +2589,9 @@
           <div class="tracker-graph-loading" role="status">
             <span class="sr-only">{translate("tracker.graphLoading")}</span>
             <div class="tracker-graph-skeleton" aria-hidden="true">
-              <span class="tracker-graph-skeleton-heading"></span>
-              <span class="tracker-graph-skeleton-plot"></span>
-              <span class="tracker-graph-skeleton-axis"></span>
+              <span class="tracker-graph-skeleton-heading skeleton"></span>
+              <span class="tracker-graph-skeleton-plot skeleton"></span>
+              <span class="tracker-graph-skeleton-axis skeleton"></span>
             </div>
           </div>
         {:else if graphStatus === "available"}
@@ -3093,25 +3140,6 @@
     flex-wrap: wrap;
     gap: 0.625rem;
   }
-  .tracker-skeleton-table {
-    display: grid;
-    overflow: hidden;
-    border: 1px solid var(--archive-border-subtle);
-    border-radius: var(--radius-box);
-    background: var(--archive-surface-sunken);
-  }
-  .tracker-skeleton-row {
-    display: grid;
-    grid-template-columns: 4.5rem minmax(8rem, 1.6fr) 6rem 6rem 6rem;
-    align-items: center;
-    gap: 1rem;
-    min-height: 4.2rem;
-    padding: 0.75rem 1rem;
-    border-bottom: 1px solid var(--archive-border-subtle);
-  }
-  .tracker-skeleton-row:last-child {
-    border-bottom: 0;
-  }
   .tracker-table-wrap {
     position: relative;
     overflow-x: auto;
@@ -3441,47 +3469,25 @@
     min-height: 0;
     place-items: center;
   }
+  /* The panel's heading row (1rem text plus its 0.5rem margin), then the chart. The blocks
+     are daisyUI skeletons, so they share the app's one pulse and its reduced-motion rule. */
   .tracker-graph-skeleton {
     display: grid;
     width: 100%;
     height: 100%;
-    grid-template-rows: 1.25rem minmax(0, 1fr) 0.75rem;
-    gap: 0.75rem;
-    padding: 0.25rem 0;
+    grid-template-rows: 1.5rem minmax(0, 1fr) 0.75rem;
+    gap: 0.5rem;
   }
   .tracker-graph-skeleton-heading,
   .tracker-graph-skeleton-plot,
   .tracker-graph-skeleton-axis {
     display: block;
-    border-radius: var(--radius-box);
-    background: color-mix(in srgb, var(--color-base-content) 10%, transparent);
-    animation: tracker-graph-skeleton-pulse 1.6s ease-in-out infinite;
   }
   .tracker-graph-skeleton-heading {
     width: 42%;
   }
-  .tracker-graph-skeleton-plot {
-    border: 1px solid color-mix(in srgb, var(--color-base-content) 10%, transparent);
-    background:
-      linear-gradient(
-        color-mix(in srgb, var(--color-base-content) 8%, transparent) 1px,
-        transparent 1px
-      ),
-      linear-gradient(
-        90deg,
-        color-mix(in srgb, var(--color-base-content) 8%, transparent) 1px,
-        transparent 1px
-      ),
-      color-mix(in srgb, var(--color-base-content) 4%, transparent);
-    background-size:
-      100% 25%,
-      20% 100%,
-      auto;
-    animation-delay: 100ms;
-  }
   .tracker-graph-skeleton-axis {
     width: 68%;
-    animation-delay: 200ms;
   }
   .tracker-graph-panel {
     min-height: 0;
@@ -3506,24 +3512,10 @@
       opacity: 1;
     }
   }
-  @keyframes tracker-graph-skeleton-pulse {
-    0%,
-    100% {
-      opacity: 0.55;
-    }
-    50% {
-      opacity: 1;
-    }
-  }
   @media (prefers-reduced-motion: reduce) {
     .tracker-graph-panel {
       animation: none;
       opacity: 1;
-    }
-    .tracker-graph-skeleton-heading,
-    .tracker-graph-skeleton-plot,
-    .tracker-graph-skeleton-axis {
-      animation: none;
     }
   }
   @media (max-width: 47.999rem) {
@@ -3542,14 +3534,6 @@
     }
     .tracker-time-control {
       min-width: 100%;
-    }
-    .tracker-skeleton-row {
-      grid-template-columns: 3.25rem minmax(0, 1fr) 4.5rem;
-      gap: 0.75rem;
-    }
-    .tracker-skeleton-row > :nth-child(4),
-    .tracker-skeleton-row > :nth-child(5) {
-      display: none;
     }
     .tracker-detail-grid {
       grid-template-columns: 1fr;

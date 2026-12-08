@@ -266,6 +266,9 @@
     if (selectedEventEpisodes) parts.push(labels.episodeCount(selectedEventEpisodes.length));
     return parts.join(" · ");
   });
+
+  // The event list grid, shared by the loaded list and its loading placeholder.
+  const EVENT_GRID_CLASS = "grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3";
 </script>
 
 {#snippet banner(url: string | null, className: string)}
@@ -397,11 +400,7 @@
 
   {#if events.length > 0}
     <div class="relative" aria-busy={loading}>
-      <ul
-        bind:this={eventList}
-        class="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3"
-        role="list"
-      >
+      <ul bind:this={eventList} class={EVENT_GRID_CLASS} role="list">
         {#each events as event (event.eventId)}
           {@const eventUnitLabel = unitLabel(event.unit)}
           <li class="min-w-0" data-event-id={event.eventId}>
@@ -436,7 +435,26 @@
       {/if}
     </div>
   {:else if loading}
-    <PickerStatus kind="loading" text={labels.loading} />
+    <!-- The event list's grid and BannerListCard shape: the banner, then the title and meta
+         rows (as on the content site's event list). -->
+    <div>
+      <p role="status" class="sr-only">{labels.loading}</p>
+      <div class={EVENT_GRID_CLASS} aria-busy="true" aria-hidden="true">
+        {#each Array.from({ length: 12 }, (_, index) => index) as index (index)}
+          <div class={`flex flex-col overflow-hidden ${panelClass}`}>
+            <div class="skeleton aspect-61/26 rounded-none"></div>
+            <div class="flex flex-col gap-1 p-3">
+              <div class="flex h-7 items-center">
+                <div class="skeleton h-4 w-3/4 rounded"></div>
+              </div>
+              <div class="flex h-5 items-center">
+                <div class="skeleton h-3 w-1/2 rounded"></div>
+              </div>
+            </div>
+          </div>
+        {/each}
+      </div>
+    </div>
   {:else if eventListFailed}
     <PickerStatus
       kind="error"

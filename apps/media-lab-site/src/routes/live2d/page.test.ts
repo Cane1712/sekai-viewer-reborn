@@ -223,6 +223,12 @@ describe("Live2D studio page", () => {
 
     expect(screen.getByRole("status").textContent).toContain("Model catalog");
     expect(screen.queryByRole("search")).toBeNull();
+    // The placeholder keeps the loaded rows' frame and grid, hidden from assistive technology.
+    const placeholder = document.querySelector('[aria-hidden="true"] .md\\:grid-cols-2');
+    expect(placeholder?.className).toContain("lg:grid-cols-3");
+    expect(placeholder?.children).toHaveLength(6);
+    expect(placeholder?.firstElementChild?.className).toContain("rounded-xl border");
+    expect(placeholder?.querySelectorAll(".skeleton").length).toBe(12);
   });
 
   it("offers a retry when the catalog request fails", async () => {

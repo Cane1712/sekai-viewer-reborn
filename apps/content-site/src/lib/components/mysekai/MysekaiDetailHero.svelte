@@ -40,7 +40,7 @@
       {#if tags}
         <div class="flex flex-wrap gap-1.5">{@render tags()}</div>
       {:else if !title}
-        <div class="h-5 w-32 rounded-full bg-(--archive-surface-sunken)"></div>
+        <div class="skeleton h-5 w-32 rounded-full"></div>
       {/if}
       {#if title}
         <h1
@@ -50,7 +50,7 @@
           {title}
         </h1>
       {:else}
-        <div class="h-8 w-2/3 rounded bg-(--archive-surface-sunken)"></div>
+        <div class="skeleton h-8 w-2/3 rounded"></div>
       {/if}
       {@render children?.()}
     </div>

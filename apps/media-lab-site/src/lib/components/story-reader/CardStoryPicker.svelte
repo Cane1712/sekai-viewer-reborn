@@ -9,7 +9,7 @@
   import PickerSegments from "./PickerSegments.svelte";
   import PickerStatus from "./PickerStatus.svelte";
   import StoryPickerHead from "./StoryPickerHead.svelte";
-  import { focusRing } from "./picker-styles";
+  import { focusRing, panelClass } from "./picker-styles";
   import {
     copyCardFilters,
     countActiveCardFilters,
@@ -382,7 +382,22 @@
     {/if}
   </div>
 {:else if loading}
-  <PickerStatus kind="loading" text={labels.loading} />
+  <!-- The card list's grid and CardListTile shape: 16:9 art, the title line, and the
+       character row (as on the content site's card list). -->
+  <div>
+    <p role="status" class="sr-only">{labels.loading}</p>
+    <div class={CARD_LIST_GRID_CLASS} aria-busy="true" aria-hidden="true">
+      {#each Array.from({ length: 12 }, (_, index) => index) as index (index)}
+        <div class={`overflow-hidden ${panelClass}`}>
+          <div class="skeleton aspect-video w-full rounded-none"></div>
+          <div class="flex flex-col gap-1 p-2.5 sm:p-3">
+            <div class="skeleton h-5 w-3/4 rounded"></div>
+            <div class="skeleton h-7 w-1/2 rounded"></div>
+          </div>
+        </div>
+      {/each}
+    </div>
+  </div>
 {:else if cardListFailed}
   <PickerStatus
     kind="error"

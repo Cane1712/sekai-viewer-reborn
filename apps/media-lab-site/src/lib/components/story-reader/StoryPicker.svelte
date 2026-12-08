@@ -12,6 +12,7 @@
   import CharacterStoryPicker from "./CharacterStoryPicker.svelte";
   import EventStoryPicker from "./EventStoryPicker.svelte";
   import PickerSearch from "./PickerSearch.svelte";
+  import PickerSkeleton from "./PickerSkeleton.svelte";
   import PickerStatus from "./PickerStatus.svelte";
   import StoryGroupRows from "./StoryGroupRows.svelte";
   import StoryPickerHead from "./StoryPickerHead.svelte";
@@ -188,7 +189,7 @@
     </StoryPickerHead>
 
     {#if loading}
-      <PickerStatus kind="loading" text={labels.loading} />
+      <PickerSkeleton {storyType} text={labels.loading} />
     {:else if loadFailed}
       <PickerStatus
         kind="error"

@@ -33,32 +33,34 @@
             data-testid="detail-skeleton-facts"
           >
             {#each Array(factCells) as _, index (index)}
-              <div class="h-14 rounded-xl bg-(--archive-surface-sunken)"></div>
+              <div class="skeleton h-14 rounded-xl"></div>
             {/each}
           </div>
         {:else}
           <!-- The material's description and harvest sites. -->
-          <div class="h-4 w-full max-w-prose rounded bg-(--archive-surface-sunken)"></div>
-          <div class="h-6 w-1/2 rounded-full bg-(--archive-surface-sunken)"></div>
+          <div class="skeleton h-4 w-full max-w-prose rounded"></div>
+          <div class="skeleton h-6 w-1/2 rounded-full"></div>
         {/if}
       </MysekaiDetailHero>
+      <!-- Furniture keeps two columns (material costs beside how to obtain), the craftable
+           case; the loaded page stacks them only for furniture without a blueprint. -->
       <div
         class={`grid grid-cols-1 items-start gap-4 ${kind === "material" ? "" : "lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]"}`}
       >
         {#each kind === "material" ? [0] : [0, 1] as index (index)}
           <div class="content-card-shell rounded-2xl p-4 sm:p-5">
-            <div class="h-5 w-32 rounded bg-(--archive-surface-sunken)"></div>
+            <div class="skeleton h-5 w-32 rounded"></div>
             {#if kind === "material"}
               <!-- The furniture tiles it is used in. -->
               <div class="mt-4 grid grid-cols-3 gap-2 sm:grid-cols-4 sm:gap-3 lg:grid-cols-6">
                 {#each Array(6) as _, tile (tile)}
-                  <div class="aspect-square rounded-xl bg-(--archive-surface-sunken)"></div>
+                  <div class="skeleton aspect-square rounded-xl"></div>
                 {/each}
               </div>
             {:else}
               <div class="mt-4 grid gap-2">
                 {#each [0, 1, 2] as row (row)}
-                  <div class="h-14 rounded-xl bg-(--archive-surface-sunken)"></div>
+                  <div class="skeleton h-14 rounded-xl"></div>
                 {/each}
               </div>
             {/if}

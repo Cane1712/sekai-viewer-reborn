@@ -401,7 +401,7 @@ describe("story picker page", () => {
     expect(screen.getByRole("status").textContent).toContain("No stories match your search.");
   });
 
-  it.each(["unit", "event", "card"])(
+  it.each(["unit", "event", "card", "character", "area-talk", "special"])(
     "shows the %s picker as loading, without an empty state or count, before the first response",
     async (storyType) => {
       vi.useFakeTimers();
@@ -409,6 +409,14 @@ describe("story picker page", () => {
       try {
         const expectLoading = (): void => {
           expect(screen.getByRole("status").textContent).toContain("Loading story list…");
+          // The list's shape as skeleton blocks, hidden from assistive technology.
+          // The status stays outside the busy placeholder so the announcement is not held back.
+          const status = screen.getByRole("status");
+          expect(status.closest('[aria-busy="true"]')).toBeNull();
+          const placeholder = status.parentElement!.querySelector(
+            '[aria-busy="true"][aria-hidden="true"]'
+          );
+          expect(placeholder?.querySelector(".skeleton")).toBeTruthy();
           expect(
             screen.queryByText("No stories are available for this region and story type yet.")
           ).toBeNull();

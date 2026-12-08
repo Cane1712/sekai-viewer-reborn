@@ -75,7 +75,7 @@ streamed payload pending branch. Pass the route-specific `kind` (`card`, `event`
 markup.
 
 The shared component mirrors the final responsive column structure and varies the
-media ratio, tab rail, metadata-row count, and right-column content density by
+media ratio, tab rail (as many tabs as the page shows: event 5, card 4, gacha 3), metadata-row count, and right-column content density by
 detail type. Gacha, event, and music open with a hero, and music follows it with
 the full-width player and two columns from `lg`; the other details use the
 standard `md` two-column breakpoint. This reserves a

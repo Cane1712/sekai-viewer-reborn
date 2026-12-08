@@ -182,6 +182,26 @@
   onSearch={(name) => navigateQuery({ name })}
   onRetry={() => void refreshAll()}
 >
+  {#snippet loadingPlaceholder()}
+    <!-- Same rows as the loaded list: the jacket and title, the play and download buttons. -->
+    <div class="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+      {#each Array.from({ length: 12 }) as _, index (index)}
+        <div class="content-card-shell flex items-center gap-2 rounded-2xl p-2">
+          <div class="flex min-w-0 flex-1 items-center gap-3 p-1">
+            <div class="skeleton size-12 shrink-0 rounded-xl"></div>
+            <div class="min-w-0 flex-1 space-y-1.5">
+              <div class="skeleton h-5 w-3/4 rounded"></div>
+              <div class="skeleton h-3 w-1/2 rounded"></div>
+            </div>
+          </div>
+          <div class="skeleton size-11 shrink-0 rounded-full"></div>
+          <div class="flex size-11 shrink-0 items-center justify-center">
+            <div class="skeleton size-5 rounded"></div>
+          </div>
+        </div>
+      {/each}
+    </div>
+  {/snippet}
   <ul class="grid items-start gap-3 md:grid-cols-2 xl:grid-cols-3">
     {#each list.items as record (record.id)}
       {#if record.soundTrack}

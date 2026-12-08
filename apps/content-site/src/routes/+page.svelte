@@ -46,6 +46,14 @@
   import { getContentDisplaySettings } from "#lib/settings/content-display.js";
   import { getHomeSiteUpdateNotice } from "#lib/home-site-update-notice.js";
   import type { HomeRegionData } from "#lib/server/home-page-data.js";
+  import {
+    CURRENT_EVENT_BACKDROP_CLASS,
+    CURRENT_EVENT_BOTTOM_SCRIM_CLASS,
+    CURRENT_EVENT_CONTENT_ART_CLASS,
+    CURRENT_EVENT_CONTENT_CLASS,
+    CURRENT_EVENT_SCRIM_CLASS,
+    CURRENT_EVENT_STAGE_CLASS
+  } from "#lib/styles/current-event-stage.js";
   import type { PageData } from "./$types";
 
   const HOME_I18N_NAMESPACES = ["common", "home", "event", "error"] as const;
@@ -441,6 +449,9 @@
   // Clear of the stage's corner "View all" link: below it on phones, beside it from `sm` up.
   const STAGE_MESSAGE_CLASS =
     "content-card-shell rounded-3xl px-6 pt-14 pb-6 text-center text-sm sm:px-28 sm:pt-6";
+  // A news row: date, tag, title, and the link button; shared with its loading placeholder.
+  const NEWS_ROW_CLASS =
+    "grid grid-cols-[auto_minmax(0,auto)_minmax(0,1fr)] items-center gap-x-2 gap-y-1 py-2 sm:grid-cols-[4.5rem_5rem_minmax(0,1fr)_auto] sm:gap-x-3";
   const LATEST_DUO_CLASS =
     "grid grid-cols-1 gap-7 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:gap-8";
 </script>
@@ -514,25 +525,38 @@
       class="absolute inset-e-2 top-2 z-10 rounded-full bg-(--archive-surface-default)/80"
     />
     {#await currentEventPromise}
-      <div
-        class="relative isolate overflow-hidden rounded-3xl border border-(--archive-border-subtle) bg-(--archive-surface-default)"
-        aria-busy="true"
-      >
+      <div class={CURRENT_EVENT_STAGE_CLASS} aria-busy="true">
         <span class="sr-only" role="status" aria-live="polite">{latestDataLoadingEvents}</span>
+        <!-- The same full-bleed backdrop stage and scrim as CurrentEventCard: a 224px art block
+             above the content on phones, behind it from md. -->
+        <div class={CURRENT_EVENT_BACKDROP_CLASS} aria-hidden="true">
+          <div class="skeleton size-full rounded-none"></div>
+          <div class={CURRENT_EVENT_SCRIM_CLASS}></div>
+          <div class={CURRENT_EVENT_BOTTOM_SCRIM_CLASS}></div>
+        </div>
         <div
-          class="absolute inset-x-0 top-0 -z-10 h-56 bg-(--archive-surface-sunken) md:inset-y-0 md:inset-e-auto md:h-auto md:w-140"
-          aria-hidden="true"
-        ></div>
-        <div
-          class="flex flex-col gap-3 p-4 pt-44 md:min-h-100 md:max-w-140 md:gap-4 md:px-8 md:pt-7 md:pb-6"
+          class={`${CURRENT_EVENT_CONTENT_CLASS} ${CURRENT_EVENT_CONTENT_ART_CLASS}`}
           aria-hidden="true"
         >
-          <div class="h-5 w-40 animate-pulse rounded bg-base-300"></div>
-          <div class="h-26 w-52 animate-pulse rounded bg-base-300 md:h-36 md:w-75"></div>
-          <div class="h-8 w-4/5 animate-pulse rounded bg-base-300"></div>
-          <div class="h-10 w-64 max-w-full animate-pulse rounded bg-base-300 md:mt-auto"></div>
-          <div class="h-1 w-full animate-pulse rounded bg-base-300"></div>
-          <div class="h-11 w-40 animate-pulse rounded-field bg-base-300"></div>
+          <div class="skeleton h-5 w-40 rounded"></div>
+          <div class="skeleton h-26 w-52 rounded md:h-36 md:w-75"></div>
+          <div class="skeleton h-8 w-4/5 rounded"></div>
+          <div class="skeleton h-5 w-56 max-w-full rounded"></div>
+          <div class="mt-1 flex flex-col gap-2 md:mt-auto">
+            <div class="skeleton h-4 w-24 rounded"></div>
+            <div class="skeleton h-8 w-64 max-w-full rounded md:h-10"></div>
+          </div>
+          <div class="flex flex-col gap-2">
+            <div class="skeleton h-1 w-full rounded-full"></div>
+            <div class="flex justify-between gap-3">
+              <div class="skeleton h-4 w-16 rounded"></div>
+              <div class="skeleton h-4 w-24 rounded"></div>
+            </div>
+          </div>
+          <div class="mt-1 flex gap-3">
+            <div class="skeleton h-11 flex-1 rounded-field md:w-40 md:flex-none"></div>
+            <div class="skeleton h-11 flex-1 rounded-field md:w-40 md:flex-none"></div>
+          </div>
         </div>
       </div>
     {:then card}
@@ -600,32 +624,32 @@
         <div role="status" aria-busy="true" aria-label={latestDataLoading}>
           <div class="flex flex-col gap-7" aria-hidden="true">
             <div>
-              <div class="mb-2 h-11 w-20 animate-pulse rounded bg-base-300"></div>
+              <div class="skeleton mb-2 h-11 w-20 rounded"></div>
               <div class="flex gap-3 overflow-hidden md:grid md:grid-cols-4 md:gap-4">
                 {#each [1, 2, 3, 4] as skeleton (skeleton)}
                   <div class="w-[68%] shrink-0 md:w-auto">
-                    <div class="aspect-video animate-pulse rounded-xl bg-base-300"></div>
-                    <div class="mt-2 h-4 w-3/4 animate-pulse rounded bg-base-300"></div>
-                    <div class="mt-1 h-3 w-1/2 animate-pulse rounded bg-base-300"></div>
+                    <div class="skeleton aspect-video rounded-xl"></div>
+                    <div class="skeleton mt-2 h-4 w-3/4 rounded"></div>
+                    <div class="skeleton mt-1 h-3 w-1/2 rounded"></div>
                   </div>
                 {/each}
               </div>
             </div>
             <div class={LATEST_DUO_CLASS}>
               <div class="min-w-0">
-                <div class="mb-2 h-11 w-20 animate-pulse rounded bg-base-300"></div>
+                <div class="skeleton mb-2 h-11 w-20 rounded"></div>
                 {#each [1, 2, 3] as skeleton (skeleton)}
                   <div class="flex items-center gap-3 py-3">
-                    <div class="size-14 shrink-0 animate-pulse rounded-lg bg-base-300"></div>
-                    <div class="h-4 w-3/4 animate-pulse rounded bg-base-300"></div>
+                    <div class="skeleton size-14 shrink-0 rounded-lg"></div>
+                    <div class="skeleton h-4 w-3/4 rounded"></div>
                   </div>
                 {/each}
               </div>
               <div class="min-w-0">
-                <div class="mb-2 h-11 w-20 animate-pulse rounded bg-base-300"></div>
+                <div class="skeleton mb-2 h-11 w-20 rounded"></div>
                 <div class="grid grid-cols-2 gap-3 md:gap-4">
                   {#each [1, 2] as skeleton (skeleton)}
-                    <div class="aspect-488/208 animate-pulse rounded-xl bg-base-300"></div>
+                    <div class="skeleton aspect-488/208 rounded-xl"></div>
                   {/each}
                 </div>
               </div>
@@ -794,10 +818,14 @@
         {#await newsPromise}
           <div class="divide-y divide-(--archive-border-subtle)" aria-busy="true">
             {#each [1, 2, 3, 4, 5] as skeleton (skeleton)}
-              <div class="flex items-center gap-3 py-4" aria-hidden="true">
-                <div class="h-4 w-12 shrink-0 animate-pulse rounded bg-base-300"></div>
-                <div class="h-4 w-16 shrink-0 animate-pulse rounded bg-base-300"></div>
-                <div class="h-4 flex-1 animate-pulse rounded bg-base-300"></div>
+              <!-- Same 4-column row as the loaded news item: date, tag, title, link button. -->
+              <div class={NEWS_ROW_CLASS} aria-hidden="true">
+                <div class="skeleton h-4 w-12 rounded"></div>
+                <div class="skeleton h-4 w-16 rounded"></div>
+                <div class="col-span-full flex min-h-11 items-center sm:col-span-1">
+                  <div class="skeleton h-4 w-full rounded"></div>
+                </div>
+                <div class="col-start-3 row-start-1 size-11 justify-self-end sm:col-start-4"></div>
               </div>
             {/each}
             <span class="sr-only" role="status" aria-live="polite">{homeNewsLoading}</span>
@@ -814,9 +842,7 @@
           {:else}
             <ul class="divide-y divide-(--archive-border-subtle)">
               {#each visibleNews(result) as item (item.id)}
-                <li
-                  class="grid grid-cols-[auto_minmax(0,auto)_minmax(0,1fr)] items-center gap-x-2 gap-y-1 py-2 sm:grid-cols-[4.5rem_5rem_minmax(0,1fr)_auto] sm:gap-x-3"
-                >
+                <li class={NEWS_ROW_CLASS}>
                   <time
                     class="text-xs text-(--archive-text-muted) tabular-nums"
                     datetime={new Date(item.startAt).toISOString()}

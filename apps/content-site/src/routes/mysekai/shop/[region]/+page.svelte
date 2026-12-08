@@ -247,6 +247,21 @@
   onSearch={(query) => navigate(selectedType, query)}
   onRetry={() => void refreshAll()}
 >
+  {#snippet loadingPlaceholder()}
+    <!-- Same rows as the loaded list: the item icon, its name and limit, and the price. -->
+    <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+      {#each Array.from({ length: 12 }) as _, index (index)}
+        <div class={cardClass}>
+          <div class="skeleton size-13 rounded-xl"></div>
+          <div class="min-w-0 space-y-1.5">
+            <div class="skeleton h-5 w-3/4 rounded"></div>
+            <div class="skeleton h-3 w-1/2 rounded"></div>
+          </div>
+          <div class="skeleton h-6.5 w-16 rounded-full"></div>
+        </div>
+      {/each}
+    </div>
+  {/snippet}
   <ul class="grid items-stretch gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
     {#each visibleItems as item (item.id)}
       {@const href = materialHref(item)}

@@ -295,38 +295,40 @@
 </script>
 
 {#snippet statsCardSkeleton()}
-  <!-- Under the Stats tab, so the title stays for assistive technology only. -->
+  <!-- Under the Stats tab, so the title stays for assistive technology only. The status sits
+       outside the busy card so its announcement is not held back. -->
+  <p role="status" class="sr-only">{currentTranslate("detailLoading")}</p>
   <article class="card content-card-shell shadow-sm" aria-busy="true">
     <div class="card-body gap-4 p-3 sm:p-5">
       <h2 class="sr-only">{cardStatsTitle}</h2>
 
-      <div class="space-y-3">
+      <div class="space-y-3" aria-hidden="true">
         <div class="content-card-inset rounded-xl p-3 sm:px-4">
           <div class="flex items-center justify-between gap-4">
-            <div class="h-4 w-20 animate-pulse rounded bg-base-300"></div>
-            <div class="h-11 w-20 animate-pulse rounded bg-base-300"></div>
+            <div class="skeleton h-4 w-20 rounded"></div>
+            <div class="skeleton h-11 w-20 rounded"></div>
           </div>
-          <div class="mt-3 h-3 animate-pulse rounded-full bg-base-300"></div>
+          <div class="skeleton mt-3 h-3 rounded-full"></div>
         </div>
 
         <div class="content-card-inset space-y-3 rounded-xl p-3 sm:px-4">
           <div class="flex items-center justify-between gap-3">
-            <div class="h-4 w-32 animate-pulse rounded bg-base-300"></div>
-            <div class="h-5 w-10 animate-pulse rounded-full bg-base-300"></div>
+            <div class="skeleton h-4 w-32 rounded"></div>
+            <div class="skeleton h-5 w-10 rounded-full"></div>
           </div>
           <div class="space-y-2">
-            <div class="h-4 w-24 animate-pulse rounded bg-base-300"></div>
+            <div class="skeleton h-4 w-24 rounded"></div>
             <div class="flex gap-2">
-              <div class="h-11 w-12 animate-pulse rounded-lg bg-base-300"></div>
-              <div class="h-11 w-12 animate-pulse rounded-lg bg-base-300"></div>
+              <div class="skeleton h-11 w-12 rounded-lg"></div>
+              <div class="skeleton h-11 w-12 rounded-lg"></div>
             </div>
           </div>
           <div>
             <div class="flex items-center justify-between gap-4">
-              <div class="h-4 w-28 animate-pulse rounded bg-base-300"></div>
-              <div class="h-11 w-16 animate-pulse rounded bg-base-300"></div>
+              <div class="skeleton h-4 w-28 rounded"></div>
+              <div class="skeleton h-11 w-16 rounded"></div>
             </div>
-            <div class="mt-3 h-3 animate-pulse rounded-full bg-base-300"></div>
+            <div class="skeleton mt-3 h-3 rounded-full"></div>
           </div>
         </div>
 
@@ -334,8 +336,8 @@
           {#each [0, 1, 2] as panelKey (panelKey)}
             <div class="content-card-inset rounded-xl px-3 sm:px-4 py-2.5">
               <div class="flex items-center justify-between gap-4">
-                <div class="h-4 w-28 animate-pulse rounded bg-base-300"></div>
-                <div class="h-6 w-20 animate-pulse rounded bg-base-300"></div>
+                <div class="skeleton h-4 w-28 rounded"></div>
+                <div class="skeleton h-6 w-20 rounded"></div>
               </div>
             </div>
           {/each}
@@ -343,23 +345,23 @@
 
         <div class="content-card-inset rounded-xl p-3 sm:px-4">
           <div class="flex items-center justify-between gap-4">
-            <div class="h-4 w-24 animate-pulse rounded bg-base-300"></div>
-            <div class="h-5 w-20 animate-pulse rounded bg-base-300"></div>
+            <div class="skeleton h-4 w-24 rounded"></div>
+            <div class="skeleton h-5 w-20 rounded"></div>
           </div>
           <div class="mt-3 space-y-2">
-            <div class="h-3 w-full animate-pulse rounded bg-base-300"></div>
-            <div class="h-3 w-5/6 animate-pulse rounded bg-base-300"></div>
-            <div class="h-3 w-4/6 animate-pulse rounded bg-base-300"></div>
+            <div class="skeleton h-3 w-full rounded"></div>
+            <div class="skeleton h-3 w-5/6 rounded"></div>
+            <div class="skeleton h-3 w-4/6 rounded"></div>
           </div>
         </div>
 
         <div class="pt-2">
           <div class="content-card-inset rounded-xl px-3 sm:px-4 py-2.5">
             <div class="flex items-center justify-between gap-4">
-              <div class="h-4 w-20 animate-pulse rounded bg-base-300"></div>
-              <div class="h-6 w-24 animate-pulse rounded bg-base-300"></div>
+              <div class="skeleton h-4 w-20 rounded"></div>
+              <div class="skeleton h-6 w-24 rounded"></div>
             </div>
-            <div class="mt-2 h-2 animate-pulse rounded-full bg-base-300"></div>
+            <div class="skeleton mt-2 h-2 rounded-full"></div>
           </div>
         </div>
       </div>

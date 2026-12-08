@@ -1,10 +1,16 @@
 <script lang="ts">
   import { page } from "$app/state";
+  import { TabRowSkeleton } from "@platform/ui-shell";
   import { tCommon } from "#lib/i18n/runtime.js";
 
   type DetailSkeletonKind = "card" | "event" | "music" | "gacha" | "virtual-live";
 
   let { kind }: { kind: DetailSkeletonKind } = $props();
+
+  // Tabs each page shows below its hero; the gacha Description tab only appears when the
+  // gacha has text, so its skeleton shows the common three.
+  const TAB_COUNTS: Partial<Record<DetailSkeletonKind, number>> = { event: 5, card: 4, gacha: 3 };
+  const tabCount = $derived(TAB_COUNTS[kind] ?? 0);
 
   const loadingLabel = $derived(
     tCommon(String(page.data.uiLocale ?? ""), "detailLoading", "Loading details...")
@@ -36,46 +42,107 @@
           </div>
         </div>
       </div>
-      <div aria-hidden="true" class="flex h-11 gap-4 border-b border-(--archive-border-subtle)">
-        <div class="skeleton my-3 h-5 w-20 rounded"></div>
-        <div class="skeleton my-3 h-5 w-24 rounded opacity-70"></div>
-        <div class="skeleton my-3 h-5 w-16 rounded opacity-50"></div>
-      </div>
+      <TabRowSkeleton count={tabCount} />
       <div
         aria-hidden="true"
         class="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:items-start"
       >
-        <div class="card content-card-shell shadow-sm">
-          <div class="card-body gap-4 p-3 sm:p-5">
-            <div class="skeleton h-3 w-28 rounded"></div>
-            {#if kind === "card"}
-              <!-- Skill level control, effects, and description. -->
-              <div class="skeleton h-20 rounded-xl"></div>
-              <div class="skeleton h-16 rounded-xl"></div>
-              <div class="skeleton h-16 rounded-xl"></div>
-            {:else if kind === "event"}
-              <!-- Bonus character rows. -->
-              <div class="grid gap-2 sm:grid-cols-2">
-                {#each Array(6) as _, index (index)}
+        <div class="flex min-w-0 flex-col gap-4">
+          <div class="card content-card-shell shadow-sm">
+            <div class="card-body gap-4 p-3 sm:p-5">
+              <div class="skeleton h-4 w-28 rounded"></div>
+              {#if kind === "card"}
+                <!-- Skill level control, effects, and description. -->
+                <div class="skeleton h-20 rounded-xl"></div>
+                <div class="skeleton h-16 rounded-xl"></div>
+                <div class="skeleton h-16 rounded-xl"></div>
+              {:else if kind === "event"}
+                <!-- Bonus character rows, then the rarity bonus table. -->
+                <div class="grid gap-2 sm:grid-cols-2">
+                  {#each Array(6) as _, index (index)}
+                    <div class="skeleton h-18 rounded-xl"></div>
+                  {/each}
+                </div>
+                <div class="skeleton h-4 w-28 rounded"></div>
+                <div class="skeleton h-36 rounded-xl"></div>
+              {:else}
+                <!-- Pick-up cards: square thumbnails with the name and weight below. -->
+                <div class="grid grid-cols-3 gap-x-2.5 gap-y-3 sm:grid-cols-4 md:grid-cols-6">
+                  {#each Array(6) as _, index (index)}
+                    <div class="flex flex-col gap-1.5">
+                      <div class="skeleton aspect-square rounded-lg"></div>
+                      <div class="skeleton mx-auto h-3 w-4/5 rounded"></div>
+                      <div class="skeleton mx-auto h-3 w-1/2 rounded"></div>
+                    </div>
+                  {/each}
+                </div>
+              {/if}
+            </div>
+          </div>
+          {#if kind === "gacha"}
+            <!-- Summary. -->
+            <div class="card content-card-shell shadow-sm">
+              <div class="card-body gap-3 p-3 sm:p-5">
+                <div class="skeleton h-4 w-24 rounded"></div>
+                <div class="skeleton h-20 rounded-xl"></div>
+              </div>
+            </div>
+          {/if}
+        </div>
+        <div class="flex min-w-0 flex-col gap-4">
+          {#if kind === "gacha"}
+            <!-- Rarity rates (one bar per rarity), then the costs. -->
+            <div class="card content-card-shell shadow-sm">
+              <div class="card-body gap-4 p-3 sm:p-5">
+                <div class="skeleton h-4 w-28 rounded"></div>
+                <div class="content-card-inset space-y-3 rounded-xl p-3 sm:px-4">
+                  {#each Array(3) as _, index (index)}
+                    <div
+                      class="grid grid-cols-[minmax(0,7rem)_minmax(0,1fr)_auto] items-center gap-3"
+                    >
+                      <div class="skeleton h-4 w-16 rounded"></div>
+                      <div class="skeleton h-2 rounded-full"></div>
+                      <div class="skeleton h-4 w-12 rounded"></div>
+                    </div>
+                  {/each}
+                </div>
+              </div>
+            </div>
+            <div class="card content-card-shell shadow-sm">
+              <div class="card-body gap-4 p-3 sm:p-5">
+                <div class="skeleton h-4 w-24 rounded"></div>
+                {#each Array(2) as _, index (index)}
+                  <div class="skeleton h-12 rounded-xl"></div>
+                {/each}
+              </div>
+            </div>
+          {/if}
+          <!-- The info card: labelled rows on the inset surface. -->
+          <div class="card content-card-shell shadow-sm">
+            <div class="card-body gap-4 p-3 sm:p-5">
+              <div class="skeleton h-4 w-24 rounded"></div>
+              <div class="space-y-2">
+                {#each Array(kind === "card" ? 3 : 4) as _, index (index)}
                   <div class="skeleton h-16 rounded-xl"></div>
                 {/each}
               </div>
-            {:else}
-              <div class="grid grid-cols-3 gap-2.5 sm:grid-cols-4 md:grid-cols-6">
-                {#each Array(6) as _, index (index)}
-                  <div class="skeleton aspect-square rounded-lg"></div>
-                {/each}
+            </div>
+          </div>
+          {#if kind === "event"}
+            <!-- The BGM player, then the event's virtual live. -->
+            <div class="card content-card-shell shadow-sm">
+              <div class="card-body gap-4 p-3 sm:p-5">
+                <div class="skeleton h-4 w-24 rounded"></div>
+                <div class="skeleton h-24 rounded-[1.75rem] sm:h-28"></div>
               </div>
-            {/if}
-          </div>
-        </div>
-        <div class="card content-card-shell shadow-sm">
-          <div class="card-body gap-4 p-3 sm:p-5">
-            <div class="skeleton h-3 w-28 rounded"></div>
-            {#each Array(3) as _, index (index)}
-              <div class="skeleton h-4 w-full rounded"></div>
-            {/each}
-          </div>
+            </div>
+            <div class="card content-card-shell shadow-sm">
+              <div class="card-body gap-2 p-3 sm:p-4">
+                <div class="skeleton h-4 w-28 rounded"></div>
+                <div class="skeleton h-24 rounded-xl"></div>
+              </div>
+            </div>
+          {/if}
         </div>
       </div>
     </div>

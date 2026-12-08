@@ -1,6 +1,7 @@
 <script lang="ts">
   import { navigating } from "$app/state";
   import Icon from "@iconify/svelte";
+  import { TabRowSkeleton } from "@platform/ui-shell";
   import CharacterChipAvatar from "#lib/components/CharacterChipAvatar.svelte";
   import {
     describeChibiModelName,
@@ -19,6 +20,7 @@
     getCatalogTabClass,
     getCharacterChipClass,
     modelRowArrowClass,
+    modelRowFrameClass,
     modelRowLinkClass
   } from "#lib/styles/model-browser.js";
   import { tick } from "svelte";
@@ -276,22 +278,27 @@
       {translate("chibi.catalog.noMatch")}
     </p>
   {:else if catalog === null}
+    <!-- The loaded catalogue's shape: the tab row, the character chips, the group heading, and
+         model rows in the row frame itself. -->
     <div class="flex min-w-0 flex-col gap-4" aria-hidden="true">
-      <div class="flex gap-2 border-b border-(--archive-border-subtle)">
-        {#each [0, 1] as slot (slot)}
-          <div class="my-1.5 h-8 w-32 rounded-lg bg-(--archive-surface-sunken)"></div>
-        {/each}
-      </div>
-      <div class="flex gap-2 overflow-hidden">
+      <TabRowSkeleton count={2} />
+      <div class="flex gap-2 overflow-hidden pb-1">
         {#each Array.from({ length: 8 }) as _, slot (slot)}
-          <div class="h-11 w-32 shrink-0 rounded-full bg-(--archive-surface-sunken)"></div>
+          <div class="skeleton h-11 w-32 shrink-0 rounded-full"></div>
         {/each}
       </div>
-      <div class="h-7 w-48 rounded bg-(--archive-surface-sunken)"></div>
-      <div class="grid gap-2 md:grid-cols-2 lg:grid-cols-3">
-        {#each Array.from({ length: 6 }) as _, slot (slot)}
-          <div class="h-16 rounded-xl bg-(--archive-surface-sunken)"></div>
-        {/each}
+      <div class="flex flex-col gap-3">
+        <div class="skeleton h-7 w-48 rounded"></div>
+        <div class="grid gap-2 md:grid-cols-2 lg:grid-cols-3">
+          {#each Array.from({ length: 6 }) as _, slot (slot)}
+            <div class={modelRowFrameClass}>
+              <div class="flex min-w-0 flex-1 flex-col gap-1">
+                <div class="skeleton h-5 w-2/3 rounded"></div>
+                <div class="skeleton h-3.5 w-1/2 rounded"></div>
+              </div>
+            </div>
+          {/each}
+        </div>
       </div>
     </div>
   {:else}

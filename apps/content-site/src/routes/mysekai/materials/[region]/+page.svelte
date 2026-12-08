@@ -110,6 +110,11 @@
   );
   const siteNames = (material: MysekaiMaterial): string =>
     material.sites.map((site) => site.name).join(" · ");
+
+  // Grid and row frame shared by the loaded list and its loading placeholder.
+  const MATERIAL_GRID_CLASS = "grid items-stretch gap-3 sm:grid-cols-2 lg:grid-cols-3";
+  const MATERIAL_ROW_CLASS =
+    "content-card-shell grid h-full min-w-0 grid-cols-[3.5rem_minmax(0,1fr)] items-center gap-3 rounded-2xl p-3";
 </script>
 
 <svelte:head><title>{createPageTitle(`${title} ${regionLabels[data.region]}`)}</title></svelte:head>
@@ -160,7 +165,21 @@
   onSearch={(query) => navigate(selectedTab, query)}
   onRetry={() => void refreshAll()}
 >
-  <ul class="grid items-stretch gap-3 sm:grid-cols-2 lg:grid-cols-3">
+  {#snippet loadingPlaceholder()}
+    <!-- Same rows as the loaded list: the icon box beside the name and the sites line. -->
+    <div class={MATERIAL_GRID_CLASS}>
+      {#each Array.from({ length: 12 }) as _, index (index)}
+        <div class={MATERIAL_ROW_CLASS}>
+          <div class="skeleton size-14 rounded-xl"></div>
+          <div class="min-w-0 space-y-1.5">
+            <div class="skeleton h-5 w-3/4 rounded"></div>
+            <div class="skeleton h-3 w-1/2 rounded"></div>
+          </div>
+        </div>
+      {/each}
+    </div>
+  {/snippet}
+  <ul class={MATERIAL_GRID_CLASS}>
     {#each visibleMaterials as material (material.id)}
       {@const iconSrc = getMysekaiMaterialIconURL(material.iconAssetbundleName)}
       {@const rarity = getMysekaiMaterialRarity(material.mysekaiMaterialRarityType)}
@@ -171,7 +190,7 @@
             region: data.region,
             id: String(material.id)
           })}
-          class="content-card-shell grid h-full min-w-0 grid-cols-[3.5rem_minmax(0,1fr)] items-center gap-3 rounded-2xl p-3 outline-none transition-[transform,border-color,background-color] duration-180 hover-lift hover:border-primary/35 hover:bg-(--archive-surface-raised) focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 motion-reduce:transition-none"
+          class="{MATERIAL_ROW_CLASS} outline-none transition-[transform,border-color,background-color] duration-180 hover-lift hover:border-primary/35 hover:bg-(--archive-surface-raised) focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 motion-reduce:transition-none"
         >
           <span
             class="relative flex size-14 items-center justify-center overflow-hidden rounded-xl bg-(--archive-surface-sunken)"

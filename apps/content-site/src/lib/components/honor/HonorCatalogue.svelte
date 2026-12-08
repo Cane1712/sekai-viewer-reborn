@@ -445,9 +445,9 @@
     <div class="grid items-start gap-4 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
       {#each Array.from({ length: 12 }) as _, index (index)}
         <div class="content-card-shell min-h-32 rounded-2xl p-4">
-          <div class="aspect-19/4 w-full max-w-95 rounded-lg bg-(--archive-surface-sunken)"></div>
-          <div class="mt-3 h-4 w-3/4 rounded bg-(--archive-surface-sunken)"></div>
-          <div class="mt-2 h-3 w-1/2 rounded bg-(--archive-surface-sunken)"></div>
+          <div class="skeleton aspect-19/4 w-full max-w-95 rounded-lg"></div>
+          <div class="skeleton mt-3 h-4 w-3/4 rounded"></div>
+          <div class="skeleton mt-2 h-3 w-1/2 rounded"></div>
         </div>
       {/each}
     </div>

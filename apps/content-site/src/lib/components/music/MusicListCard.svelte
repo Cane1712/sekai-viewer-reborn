@@ -6,6 +6,7 @@
   import type { SupportedRegion } from "#lib/domain/regions.js";
   import { formatShortDate } from "#lib/domain/home-latest.js";
   import { getMusicDifficultyClass, sortByMusicDifficulty } from "#lib/domain/music-difficulty.js";
+  import { MUSIC_LIST_AGENDA_ROW_CLASS } from "#lib/styles/music-list.js";
 
   type MusicListItem = {
     id: string;
@@ -162,7 +163,7 @@
       {@render spoilerOverlay()}
     {/if}
     {#if viewMode === "agenda"}
-      <div class="grid grid-cols-[5.5rem_1fr] items-center gap-3 p-3 sm:grid-cols-[6.5rem_1fr]">
+      <div class={MUSIC_LIST_AGENDA_ROW_CLASS}>
         {#if isSpoilerPlaceholderVisible()}
           <div class="aspect-square rounded-xl bg-base-200/60"></div>
         {:else if item.assetBundleName}

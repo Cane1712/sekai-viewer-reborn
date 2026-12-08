@@ -131,9 +131,9 @@
     <div class="grid grid-cols-2 gap-2 sm:gap-3 md:grid-cols-3 lg:grid-cols-4">
       {#each Array.from({ length: 12 }) as _, index (index)}
         <div class="content-card-shell rounded-2xl p-2 sm:p-3">
-          <div class="aspect-644/478 w-full rounded-xl bg-(--archive-surface-sunken)"></div>
-          <div class="mt-2 h-4 w-3/4 rounded bg-(--archive-surface-sunken)"></div>
-          <div class="mt-1.5 h-3 w-1/4 rounded bg-(--archive-surface-sunken)"></div>
+          <div class="skeleton aspect-644/478 w-full rounded-xl"></div>
+          <div class="skeleton mt-2 h-4 w-3/4 rounded"></div>
+          <div class="skeleton mt-1.5 h-3 w-1/4 rounded"></div>
         </div>
       {/each}
     </div>

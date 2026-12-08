@@ -30,6 +30,14 @@
     type RegionBadgeOption
   } from "#lib/components/shared/RegionBadgeSwitch.svelte";
   import { CARD_LIST_GRID_CLASS, PlaceholderImage, UnitIconBadge } from "@platform/ui-shell";
+  import {
+    CARD_LIST_AGENDA_CARD_CLASS,
+    CARD_LIST_AGENDA_COPY_CLASS,
+    CARD_LIST_AGENDA_ROW_CLASS,
+    CARD_LIST_AGENDA_THUMBS_CLASS,
+    CARD_LIST_COMFY_BODY_CLASS,
+    CARD_LIST_COMFY_THUMBS_CLASS
+  } from "#lib/styles/card-list.js";
   import type { CardListPage, CardListItem as CardListItemType } from "#lib/server/card-list.js";
   import { createPageTitle } from "#lib/page-title.js";
   import type { PageData } from "./$types";
@@ -1138,11 +1146,39 @@
               <div class="skeleton h-7 w-1/2 rounded"></div>
             </div>
           </div>
+        {:else if viewMode === "agenda"}
+          <!-- Matches the agenda row: two square thumbnails beside the badges, title, character,
+               and release date. -->
+          <div
+            class={`archive-card-skeleton rounded-2xl border ${CARD_LIST_AGENDA_CARD_CLASS}`}
+            aria-hidden="true"
+          >
+            <div class={CARD_LIST_AGENDA_ROW_CLASS}>
+              <div class={CARD_LIST_AGENDA_THUMBS_CLASS}>
+                <div class="skeleton aspect-square rounded-xl"></div>
+                <div class="skeleton aspect-square rounded-xl"></div>
+              </div>
+              <div class={CARD_LIST_AGENDA_COPY_CLASS}>
+                <div class="skeleton h-5 w-28 rounded-full"></div>
+                <div class="skeleton h-5 w-3/4 rounded"></div>
+                <div class="skeleton h-4 w-1/2 rounded"></div>
+                <div class="skeleton h-3 w-2/3 rounded"></div>
+              </div>
+            </div>
+          </div>
         {:else}
-          <div class="archive-card-skeleton rounded-2xl border p-4" aria-hidden="true">
-            <div class="skeleton h-48 w-full rounded-xl"></div>
-            <div class="mt-3 skeleton h-4 w-3/4 rounded"></div>
-            <div class="mt-2 skeleton h-3 w-1/2 rounded"></div>
+          <!-- Matches the comfy tile: two square thumbnails above centred badges, title, and
+               character. -->
+          <div class="archive-card-skeleton rounded-2xl border" aria-hidden="true">
+            <div class={CARD_LIST_COMFY_BODY_CLASS}>
+              <div class={CARD_LIST_COMFY_THUMBS_CLASS}>
+                <div class="skeleton aspect-square rounded-xl"></div>
+                <div class="skeleton aspect-square rounded-xl"></div>
+              </div>
+              <div class="skeleton h-5 w-24 rounded-full"></div>
+              <div class="skeleton h-4 w-3/4 rounded"></div>
+              <div class="skeleton h-3 w-1/2 rounded"></div>
+            </div>
           </div>
         {/if}
       {/each}

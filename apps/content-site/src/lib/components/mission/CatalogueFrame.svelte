@@ -196,8 +196,8 @@
         <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-hidden="true">
           {#each [0, 1, 2, 3, 4, 5] as index (index)}
             <div class="content-card-shell min-h-40 rounded-2xl p-4">
-              <div class="h-16 rounded-xl bg-(--archive-surface-sunken)"></div>
-              <div class="mt-4 h-4 w-3/4 rounded bg-(--archive-surface-sunken)"></div>
+              <div class="skeleton h-16 rounded-xl"></div>
+              <div class="skeleton mt-4 h-4 w-3/4 rounded"></div>
             </div>
           {/each}
         </div>

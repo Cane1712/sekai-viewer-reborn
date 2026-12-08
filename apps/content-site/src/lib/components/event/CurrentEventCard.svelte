@@ -23,6 +23,14 @@
   } from "#lib/domain/current-event-stage.js";
   import { formatDisplayDateTime } from "#lib/time/date-time.js";
   import { getEventTrackerHref } from "#lib/tools-site.js";
+  import {
+    CURRENT_EVENT_BACKDROP_CLASS,
+    CURRENT_EVENT_BOTTOM_SCRIM_CLASS,
+    CURRENT_EVENT_CONTENT_ART_CLASS,
+    CURRENT_EVENT_CONTENT_CLASS,
+    CURRENT_EVENT_SCRIM_CLASS,
+    CURRENT_EVENT_STAGE_CLASS
+  } from "#lib/styles/current-event-stage.js";
 
   type CurrentEventSummary = {
     id: string;
@@ -155,15 +163,9 @@
 </script>
 
 <!-- The current event "stage": event backdrop art behind a start-to-end scrim, content on top. -->
-<article
-  class="relative isolate overflow-hidden rounded-3xl border border-(--archive-border-subtle) bg-(--archive-surface-default)"
-  aria-labelledby={titleId}
->
+<article class={CURRENT_EVENT_STAGE_CLASS} aria-labelledby={titleId}>
   {#if mode === "art"}
-    <div
-      class="pointer-events-none absolute inset-x-0 top-0 -z-10 h-56 md:inset-y-0 md:h-auto"
-      aria-hidden="true"
-    >
+    <div class={CURRENT_EVENT_BACKDROP_CLASS} aria-hidden="true">
       {#key backgroundRetry.requestKey}
         {@const snapshot = backgroundRetry.requestSnapshot}
         <img
@@ -177,17 +179,13 @@
           onerror={() => snapshot && backgroundRetry.handleImageError(snapshot)}
         />
       {/key}
-      <div
-        class="absolute inset-0 bg-linear-to-b from-transparent from-50% to-(--archive-surface-default) md:from-(--archive-surface-default) md:from-0% md:via-(--archive-surface-default)/85 md:via-32% md:to-transparent md:to-78% ltr:md:bg-linear-to-r rtl:md:bg-linear-to-l"
-      ></div>
-      <div
-        class="absolute inset-0 hidden bg-linear-to-t from-(--archive-surface-default)/75 to-transparent to-40% md:block"
-      ></div>
+      <div class={CURRENT_EVENT_SCRIM_CLASS}></div>
+      <div class={CURRENT_EVENT_BOTTOM_SCRIM_CLASS}></div>
     </div>
   {/if}
 
   <div
-    class={`flex flex-col gap-3 p-4 md:max-w-140 md:gap-4 md:px-8 md:pt-7 md:pb-6 ${mode === "art" ? "pt-44 md:min-h-100" : ""}`}
+    class={`${CURRENT_EVENT_CONTENT_CLASS} ${mode === "art" ? CURRENT_EVENT_CONTENT_ART_CLASS : ""}`}
   >
     <!-- Without art above it, the row needs end padding to stay clear of the home page's corner "View all" link. -->
     <p

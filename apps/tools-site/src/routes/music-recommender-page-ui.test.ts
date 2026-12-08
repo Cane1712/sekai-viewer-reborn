@@ -115,6 +115,9 @@ describe("music recommender UI contract", () => {
     expect(source).toContain("let noSkill = $state");
     expect(source).toContain("Array.from({ length: 6 }");
     expect(source).toContain('"musicRecommender.incomplete"');
+    // The loading state is the results table itself, header included, so nothing shifts.
+    expect(source).toContain('<table class="results-table" aria-hidden="true">');
+    expect(source).not.toContain("result-skeleton");
     expect(source).toContain('data.status === "unavailable"');
     expect(source).toContain("getUnavailableMessageKey(data.reasonCode)");
     expect(source).toContain("FIELD_DETAIL_REASON_CODES.has(data.reasonCode)");

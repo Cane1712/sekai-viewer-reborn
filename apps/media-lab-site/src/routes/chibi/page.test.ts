@@ -55,6 +55,24 @@ describe("Chibi studio page", () => {
     ).toBe("/chr_ts/chr_ts_1_g1.png");
   });
 
+  it("shows the catalogue's shape while the catalog loads", () => {
+    render(Page, {
+      props: {
+        data: {
+          uiLocale: "en",
+          i18nMessages: getLocalI18nMessages(mediaLabI18nNamespaces),
+          catalog: new Promise<ChibiCatalog>(() => {})
+        } as never
+      }
+    });
+
+    expect(screen.getByRole("status")).toBeTruthy();
+    const placeholder = document.querySelector('[aria-hidden="true"] .md\\:grid-cols-2');
+    expect(placeholder?.className).toContain("lg:grid-cols-3");
+    expect(placeholder?.children).toHaveLength(6);
+    expect(placeholder?.querySelectorAll(".skeleton").length).toBe(12);
+  });
+
   it("filters the loaded models and hides groups without a match", async () => {
     await renderReady();
 
