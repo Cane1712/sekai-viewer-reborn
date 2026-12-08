@@ -88,6 +88,54 @@ describe("music detail page load", () => {
     expect(result.seo).toBe(null);
   });
 
+  it.each([
+    [{ data: { regions: ["en", "tw", "kr"], regionLimited: true } }, true, ["en", "tw", "kr"]],
+    [{ data: { regions: ["en", "jp"], regionLimited: false } }, false, ["en", "jp"]],
+    [{ data: { regions: ["en"], regionLimited: null } }, false, ["en"]],
+    [{ error: { error: { code: "INTERNAL" } } }, false, ["en"]]
+  ])(
+    "resolves the regions and regionLimited from one availability response %j",
+    async (availability, regionLimited, availableRegions) => {
+      getMusicsByRegionByIdDetail.mockResolvedValue({ data: { music: { id: "371", title: "S" } } });
+      getMusicsRegionsByIdAvailability.mockResolvedValue(availability);
+
+      const pageUrl = new URL("https://viewer.example/music/en/371");
+      const result = (await load({
+        params: { region: "en", id: "371" },
+        url: pageUrl,
+        request: new Request(pageUrl),
+        cookies: { get: () => undefined },
+        fetch: vi.fn()
+      } as unknown as Parameters<typeof load>[0])) as {
+        availability: Promise<{ regions: string[]; regionLimited: boolean }>;
+      };
+
+      await expect(result.availability).resolves.toEqual({
+        regions: availableRegions,
+        regionLimited
+      });
+      expect(getMusicsRegionsByIdAvailability).toHaveBeenCalledTimes(1);
+    }
+  );
+
+  it("falls back to the current region, not limited, when availability rejects", async () => {
+    getMusicsByRegionByIdDetail.mockResolvedValue({ data: {} });
+    getMusicsRegionsByIdAvailability.mockRejectedValue(new Error("offline"));
+
+    const pageUrl = new URL("https://viewer.example/music/jp/1");
+    const result = (await load({
+      params: { region: "jp", id: "1" },
+      url: pageUrl,
+      request: new Request(pageUrl),
+      cookies: { get: () => undefined },
+      fetch: vi.fn()
+    } as unknown as Parameters<typeof load>[0])) as {
+      availability: Promise<{ regions: string[]; regionLimited: boolean }>;
+    };
+
+    await expect(result.availability).resolves.toEqual({ regions: ["jp"], regionLimited: false });
+  });
+
   it("server-renders the embed for Discord's crawler", async () => {
     getMusicsByRegionByIdDetail.mockResolvedValue({
       data: {

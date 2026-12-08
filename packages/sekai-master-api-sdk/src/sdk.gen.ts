@@ -417,6 +417,11 @@ export const getMobCharactersByRegionList = <ThrowOnError extends boolean = fals
 
 /**
  * Get available regions for a music id
+ *
+ * regions lists the successfully synced regions whose master data holds the music ID.
+ * regionLimited is true when JP is successfully synced and holds musics, has no record with the ID,
+ * and another successfully synced region has it (an overseas-only song); false otherwise, including
+ * an ID no region has; null while JP is not successfully synced or holds no musics.
  */
 export const getMusicsRegionsByIdAvailability = <ThrowOnError extends boolean = false>(options: Options<GetMusicsRegionsByIdAvailabilityData, ThrowOnError>): RequestResult<GetMusicsRegionsByIdAvailabilityResponses, GetMusicsRegionsByIdAvailabilityErrors, ThrowOnError> => (options.client ?? client).get<GetMusicsRegionsByIdAvailabilityResponses, GetMusicsRegionsByIdAvailabilityErrors, ThrowOnError>({ url: '/musics/regions/{id}/availability', ...options });
 

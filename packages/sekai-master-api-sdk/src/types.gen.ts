@@ -1114,6 +1114,10 @@ export type SharedMusicDifficultyResponse = {
 export type SharedMusicListItemResponse = {
     arranger?: unknown;
     assetbundleName?: unknown;
+    /**
+     * Successfully synced regions whose master data holds this music ID.
+     */
+    availableRegions: Array<string>;
     categories?: Array<string>;
     composer?: unknown;
     creatorArtist?: SharedMusicArtistResponse;
@@ -1125,6 +1129,13 @@ export type SharedMusicListItemResponse = {
     lyricist?: unknown;
     pronunciation?: unknown;
     publishedAt?: unknown;
+    /**
+     * True when JP is successfully synced and holds musics but has no record
+     * with this ID while another successfully synced region has it (an
+     * overseas-only song); false otherwise, including an ID no region has;
+     * null while JP is not successfully synced or holds no musics.
+     */
+    regionLimited: boolean | null;
     releaseCondition?: SharedReleaseConditionResponse;
     selfDancerPosition?: unknown;
     seq?: unknown;
@@ -1160,6 +1171,17 @@ export type SharedMusicOriginalResponse = {
     id: string;
     musicId: string;
     videoLink: string;
+};
+
+export type SharedMusicRegionAvailabilityResponse = {
+    /**
+     * True when JP is successfully synced and holds musics but has no record
+     * with this ID while another successfully synced region has it (an
+     * overseas-only song); false otherwise, including an ID no region has;
+     * null while JP is not successfully synced or holds no musics.
+     */
+    regionLimited: boolean | null;
+    regions: Array<string>;
 };
 
 export type SharedMusicSoundTrackCategoryResponse = {
@@ -5164,7 +5186,7 @@ export type GetMusicsRegionsByIdAvailabilityResponses = {
     /**
      * OK
      */
-    200: SharedRegionAvailabilityResponse;
+    200: SharedMusicRegionAvailabilityResponse;
 };
 
 export type GetMusicsRegionsByIdAvailabilityResponse = GetMusicsRegionsByIdAvailabilityResponses[keyof GetMusicsRegionsByIdAvailabilityResponses];
@@ -5222,6 +5244,10 @@ export type GetMusicsByRegionListData = {
          * Filter musics by whether they have append difficulty
          */
         hasAppend?: boolean;
+        /**
+         * Filter musics by whether they are region-limited (see regionLimited on the items). Returns 503 REGION_DATA_NOT_READY while JP is not successfully synced or holds no musics
+         */
+        regionLimited?: boolean;
         /**
          * Sort field
          */

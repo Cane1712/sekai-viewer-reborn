@@ -2,7 +2,7 @@
   import { resolve } from "$app/paths";
   import MusicJacketHero from "#lib/components/music/MusicJacketHero.svelte";
   import type { MusicDetail } from "#lib/domain/music-detail.js";
-  import type { SupportedRegion } from "#lib/domain/regions.js";
+  import { formatRegionList, type SupportedRegion } from "#lib/domain/regions.js";
   import { resolveCanonicalUnitSlug } from "#lib/domain/unit-icon.js";
   import { unitCodeByMusicTag } from "#lib/domain/unit-profile.js";
   import { formatDisplayDateTime } from "#lib/time/date-time.js";
@@ -11,6 +11,7 @@
     music,
     region,
     availableRegions,
+    regionLimited = false,
     displayLocale,
     labels,
     getCategoryLabel,
@@ -19,6 +20,7 @@
     music: MusicDetail;
     region: SupportedRegion;
     availableRegions: SupportedRegion[];
+    regionLimited?: boolean;
     displayLocale: string;
     labels: {
       id: string;
@@ -29,6 +31,8 @@
       jacketAltSuffix: string;
       imageUnavailable: string;
       close: string;
+      regionLimited: string;
+      regionLimitedHint: string;
     };
     getCategoryLabel: (value: string) => string;
     getTagLabel: (value: string) => string;
@@ -50,6 +54,12 @@
     ].filter((credit): credit is { label: string; value: string } => Boolean(credit.value))
   );
   const titleId = $derived(`music-hero-${region}-${music.id}`);
+  // "Exclusive · EN / TW / KR" for a song that is not on the JP server.
+  const regionLimitedText = $derived(
+    regionLimited
+      ? [labels.regionLimited, formatRegionList(availableRegions)].filter(Boolean).join(" · ")
+      : null
+  );
 </script>
 
 <section
@@ -89,6 +99,14 @@
         {#each music.categories as category (category)}
           <span class={NEUTRAL_CHIP_CLASS}>{getCategoryLabel(category)}</span>
         {/each}
+        {#if regionLimitedText}
+          <span
+            class="badge badge-sm badge-info font-semibold"
+            title={labels.regionLimitedHint}
+            data-testid="music-region-limited"
+            >{regionLimitedText}<span class="sr-only">, {labels.regionLimitedHint}</span></span
+          >
+        {/if}
         <span class={NEUTRAL_CHIP_CLASS}>{labels.id}{music.id}</span>
       </div>
       <h1

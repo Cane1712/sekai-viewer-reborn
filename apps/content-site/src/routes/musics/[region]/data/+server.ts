@@ -7,6 +7,7 @@ import {
   fetchMusicListPage,
   hasMusicListFilters,
   logMusicListFilterDebug,
+  MusicRegionDataNotReadyError,
   parseMusicListQueryState
 } from "#lib/server/music-list.js";
 import type { RequestHandler } from "./$types";
@@ -19,7 +20,7 @@ const parsePageNumber = (value: string | null): number => {
 export const GET: RequestHandler = async ({ params, url }) => {
   const region = normalizeRegion(params.region);
   const page = parsePageNumber(url.searchParams.get("page"));
-  const queryState = parseMusicListQueryState(url.searchParams);
+  const queryState = parseMusicListQueryState(url.searchParams, region);
   const hasFilters = hasMusicListFilters(queryState);
 
   logMusicListFilterDebug("data request", {
@@ -47,7 +48,8 @@ export const GET: RequestHandler = async ({ params, url }) => {
         queryState.hasAppend,
         queryState.categories,
         queryState.tags,
-        queryState.level
+        queryState.level,
+        queryState.regionLimited
       );
       catalogItemCount = catalog.length;
       musicListPage = createMusicListPage(catalog, queryState, page);
@@ -75,6 +77,9 @@ export const GET: RequestHandler = async ({ params, url }) => {
       hasFilters,
       error
     });
+    if (error instanceof MusicRegionDataNotReadyError) {
+      return Response.json({ error: true, code: "REGION_DATA_NOT_READY" }, { status: 503 });
+    }
     return Response.json({ error: true }, { status: 500 });
   }
 };

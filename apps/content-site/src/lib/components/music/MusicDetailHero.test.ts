@@ -22,10 +22,18 @@ const labels = {
   publishedAt: "Release Date",
   jacketAltSuffix: "jacket",
   imageUnavailable: "Image unavailable",
-  close: "Close"
+  close: "Close",
+  regionLimited: "Exclusive",
+  regionLimitedHint: "Not on the Japanese server"
 };
 
-const renderHero = (overrides: Partial<MusicDetail> = {}) =>
+const renderHero = (
+  overrides: Partial<MusicDetail> = {},
+  availability: {
+    availableRegions?: ("jp" | "en" | "tw" | "kr" | "cn")[];
+    regionLimited?: boolean;
+  } = {}
+) =>
   render(MusicDetailHero, {
     music: {
       id: "782",
@@ -43,6 +51,7 @@ const renderHero = (overrides: Partial<MusicDetail> = {}) =>
     availableRegions: ["jp"],
     displayLocale: "en",
     labels,
+    ...availability,
     getCategoryLabel: (value: string) => `category:${value}`,
     getTagLabel: (value: string) => `tag:${value}`
   });
@@ -70,6 +79,28 @@ describe("MusicDetailHero", () => {
     expect(text).toContain("tag:other");
     expect(text).toContain("category:mv_2d");
     expect(text).toContain("#782");
+  });
+
+  it("tags a region-exclusive song with the servers that have it, in region order", () => {
+    const { getByTestId } = renderHero(
+      {},
+      { availableRegions: ["tw", "en", "kr"], regionLimited: true }
+    );
+
+    const tag = getByTestId("music-region-limited");
+    // The hint is screen-reader text too, so its meaning does not depend on hover.
+    expect(tag.textContent?.trim()).toBe("Exclusive · EN / TW / KR, Not on the Japanese server");
+    expect(tag.querySelector(".sr-only")?.textContent).toBe(", Not on the Japanese server");
+    expect(tag.getAttribute("title")).toBe("Not on the Japanese server");
+  });
+
+  it("shows no region tag unless the song is region-exclusive", () => {
+    const plain = renderHero();
+    expect(plain.queryByTestId("music-region-limited")).toBeNull();
+    plain.unmount();
+
+    const notLimited = renderHero({}, { availableRegions: ["jp", "en"], regionLimited: false });
+    expect(notLimited.queryByTestId("music-region-limited")).toBeNull();
   });
 
   it("lists the known credits and release date, skipping missing ones", () => {

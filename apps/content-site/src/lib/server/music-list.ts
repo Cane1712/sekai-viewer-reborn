@@ -3,6 +3,7 @@ import {
   getMusicsByRegionList,
   type GetMusicsByRegionListData
 } from "@platform/sekai-master-api-sdk";
+import { supportedRegions } from "#lib/domain/regions.js";
 import { musicTagByUnitCode } from "#lib/server/unit-profiles.js";
 
 export type MusicListItem = {
@@ -19,6 +20,10 @@ export type MusicListItem = {
   difficultyLevels: { difficulty: string; level: string }[];
   levels: string[];
   publishedAt: string | number | null;
+  /** Regions that hold the song, in the site's region order. */
+  availableRegions: string[];
+  /** True only for a song that is not on the JP server but is on another one. */
+  regionLimited: boolean;
 };
 
 export type MusicListPage = {
@@ -57,6 +62,7 @@ export type MusicListQueryState = {
   vocalCharacter: string[];
   tags: string[];
   hasAppend: boolean;
+  regionLimited: boolean;
   level: string;
   spoiler: boolean;
 };
@@ -64,6 +70,14 @@ export type MusicListQueryState = {
 export const DEFAULT_MUSIC_LIST_PAGE_SIZE = 24;
 const MUSIC_CATALOG_REQUEST_PAGE_SIZE = 1000;
 const MUSIC_CATALOG_CACHE_DURATION_MS = 60_000;
+
+/** The region-exclusive filter cannot run until the API has synced JP data. */
+export class MusicRegionDataNotReadyError extends Error {
+  constructor() {
+    super("Region availability data is not ready.");
+    this.name = "MusicRegionDataNotReadyError";
+  }
+}
 
 const catalogCache = new Map<string, { expiresAt: number; items: MusicListItem[] }>();
 const catalogInFlight = new Map<string, Promise<MusicListItem[]>>();
@@ -252,7 +266,11 @@ export const parseMusicListItem = (payload: unknown): MusicListItem | null => {
       ["musicDifficulties", "difficulties", "levels", "level"],
       ["level", "playLevel", "musicLevel", "name"]
     ),
-    publishedAt: getDateValue(root.publishedAt ?? root.published_at)
+    publishedAt: getDateValue(root.publishedAt ?? root.published_at),
+    availableRegions: supportedRegions.filter((region) =>
+      getStringList(root.availableRegions).includes(region)
+    ),
+    regionLimited: root.regionLimited === true
   };
 };
 
@@ -275,7 +293,14 @@ const normalizeMusicTagFilters = (values: string[]): string[] =>
 const normalizeLegacyVocalUnitFilters = (values: string[]): string[] =>
   values.map((value) => musicTagByUnitCode[value] ?? value);
 
-export const parseMusicListQueryState = (searchParams: URLSearchParams): MusicListQueryState => {
+/**
+ * `region` drops the region-exclusive filter on JP, which never holds a region-exclusive song,
+ * so a stored or shared `regionLimited=true` cannot leave a JP visitor on an empty list.
+ */
+export const parseMusicListQueryState = (
+  searchParams: URLSearchParams,
+  region?: string
+): MusicListQueryState => {
   const legacyVocalUnitTags = normalizeLegacyVocalUnitFilters(
     parseMultiValueParam(searchParams, "vocal_unit")
   );
@@ -297,6 +322,7 @@ export const parseMusicListQueryState = (searchParams: URLSearchParams): MusicLi
       searchParams.get("hasAppend") === "true" ||
       searchParams.get("has_append") === "true" ||
       parseMultiValueParam(searchParams, "difficulty").includes("append"),
+    regionLimited: region !== "jp" && searchParams.get("regionLimited") === "true",
     level: (searchParams.get("playLevel") ?? searchParams.get("level"))?.trim() ?? "",
     spoiler: searchParams.get("spoiler") === "true"
   };
@@ -311,6 +337,7 @@ export const hasMusicListFilters = (queryState: MusicListQueryState): boolean =>
   queryState.vocalCharacter.length > 0 ||
   queryState.tags.length > 0 ||
   queryState.hasAppend ||
+  queryState.regionLimited ||
   queryState.level.length > 0;
 
 /**
@@ -332,6 +359,9 @@ export const logMusicListFilterDebug = (label: string, details: Record<string, u
 
   console.debug("[content-site:music-filter]", label, details);
 };
+
+const isRegionDataNotReady = (error: unknown): boolean =>
+  getObject(getObject(error)?.error)?.code === "REGION_DATA_NOT_READY";
 
 const normalizeCategories = (values: string[]): string[] => [
   ...new Set(values.map((value) => value.trim()).filter(Boolean))
@@ -366,7 +396,8 @@ const fetchMusicCatalogFromApi = async (
   hasAppend: boolean,
   categoryQuery: string,
   tagQuery: string,
-  normalizedPlayLevel: string
+  normalizedPlayLevel: string,
+  regionLimited: boolean
 ): Promise<MusicListItem[]> => {
   const items: MusicListItem[] = [];
   let page = 1;
@@ -384,12 +415,16 @@ const fetchMusicCatalogFromApi = async (
         tag: tagQuery || undefined,
         playLevel: normalizedPlayLevel || undefined,
         hasAppend: hasAppend || undefined,
+        regionLimited: regionLimited || undefined,
         sort_by: "publishedAt",
         sort_order: "desc"
       }
     });
 
     if (response.error) {
+      if (isRegionDataNotReady(response.error)) {
+        throw new MusicRegionDataNotReadyError();
+      }
       throw new Error("Failed to load music catalog.");
     }
 
@@ -412,14 +447,15 @@ export const fetchMusicCatalog = async (
   hasAppend: boolean,
   categories: string[],
   tags: string[],
-  playLevel: string
+  playLevel: string,
+  regionLimited = false
 ): Promise<MusicListItem[]> => {
   const normalizedCategories = normalizeCategories(categories);
   const categoryQuery = normalizedCategories.join(",");
   const normalizedTags = normalizeMusicTagFilters(tags);
   const tagQuery = normalizedTags.join(",");
   const normalizedPlayLevel = playLevel.trim();
-  const key = `${baseUrl}|${region}|${includeSpoilerContent ? "spoiler" : "public"}|${hasAppend ? "append" : "all"}|${categoryQuery}|${tagQuery}|${normalizedPlayLevel}`;
+  const key = `${baseUrl}|${region}|${includeSpoilerContent ? "spoiler" : "public"}|${hasAppend ? "append" : "all"}|${categoryQuery}|${tagQuery}|${normalizedPlayLevel}|${regionLimited ? "limited" : "any"}`;
   const now = Date.now();
   const cached = catalogCache.get(key);
   if (cached && cached.expiresAt > now) {
@@ -438,7 +474,8 @@ export const fetchMusicCatalog = async (
     hasAppend,
     categoryQuery,
     tagQuery,
-    normalizedPlayLevel
+    normalizedPlayLevel,
+    regionLimited
   )
     .then((items) => {
       catalogCache.set(key, {

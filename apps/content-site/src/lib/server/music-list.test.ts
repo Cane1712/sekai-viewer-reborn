@@ -19,6 +19,7 @@ import {
   parseMusicCategories,
   parseMusicListItem,
   parseMusicListPage,
+  MusicRegionDataNotReadyError,
   parseMusicListQueryState
 } from "./music-list";
 import type { MusicListItem, MusicListQueryState } from "./music-list";
@@ -43,6 +44,8 @@ const makeListItem = (overrides: Partial<MusicListItem> = {}): MusicListItem => 
   difficultyLevels: [],
   levels: [],
   publishedAt: null,
+  availableRegions: [],
+  regionLimited: false,
   ...overrides
 });
 
@@ -57,6 +60,7 @@ const makeQueryState = (overrides: Partial<MusicListQueryState> = {}): MusicList
   vocalCharacter: [],
   tags: [],
   hasAppend: false,
+  regionLimited: false,
   level: "",
   spoiler: false,
   ...overrides
@@ -188,6 +192,27 @@ describe("fetchMusicCatalog category propagation", () => {
     });
   });
 
+  it("requests only region-exclusive songs when asked, under its own cache key", async () => {
+    mockSinglePage([makeItem("371", [])]);
+
+    await fetchMusicCatalog("https://limited.test", "en", false, false, [], [], "");
+    await fetchMusicCatalog("https://limited.test", "en", false, false, [], [], "", true);
+
+    expect(getMusicsByRegionList).toHaveBeenCalledTimes(2);
+    expect(getMusicsByRegionList.mock.calls[0][0].query.regionLimited).toBeUndefined();
+    expect(getMusicsByRegionList.mock.calls[1][0].query.regionLimited).toBe(true);
+  });
+
+  it("reports region data that is not ready yet as its own error", async () => {
+    getMusicsByRegionList.mockResolvedValueOnce({
+      error: { error: { code: "REGION_DATA_NOT_READY", message: "not ready" } }
+    });
+
+    await expect(
+      fetchMusicCatalog("https://not-ready.test", "en", false, false, [], [], "", true)
+    ).rejects.toBeInstanceOf(MusicRegionDataNotReadyError);
+  });
+
   it("throws when the catalog API returns an error", async () => {
     getMusicsByRegionList.mockResolvedValueOnce({ error: { status: 503 } });
 
@@ -292,8 +317,24 @@ describe("music list parsing", () => {
         { difficulty: "master", level: "append" }
       ],
       levels: ["30", "append"],
-      publishedAt: 123
+      publishedAt: 123,
+      availableRegions: [],
+      regionLimited: false
     });
+  });
+
+  it("keeps the regions that hold a song in region order and marks only region-exclusive ones", () => {
+    expect(
+      parseMusicListItem({
+        id: "371",
+        title: "Overseas only",
+        availableRegions: ["tw", "unknown", "en", "kr"],
+        regionLimited: true
+      })
+    ).toMatchObject({ availableRegions: ["en", "tw", "kr"], regionLimited: true });
+    expect(
+      parseMusicListItem({ id: "1", title: "Unknown", availableRegions: "jp", regionLimited: null })
+    ).toMatchObject({ availableRegions: ["jp"], regionLimited: false });
   });
 
   it("supports scalar and object list aliases and date aliases", () => {
@@ -401,6 +442,7 @@ describe("music list query state", () => {
     searchParams.set("playLevel", " 30 ");
     searchParams.set("level", "29");
     searchParams.set("spoiler", "true");
+    searchParams.set("regionLimited", "true");
 
     expect(parseMusicListQueryState(searchParams)).toEqual({
       sortBy: "id",
@@ -413,6 +455,7 @@ describe("music list query state", () => {
       vocalCharacter: ["1"],
       tags: ["original", "light_music_club"],
       hasAppend: true,
+      regionLimited: true,
       level: "30",
       spoiler: true
     });
@@ -445,6 +488,22 @@ describe("music list query state", () => {
     expect(parseMusicListQueryState(new URLSearchParams(query)).hasAppend).toBe(expected);
   });
 
+  it.each([
+    ["regionLimited=true", true],
+    ["regionLimited=false", false],
+    ["", false]
+  ])("parses region-exclusive query %j", (query, expected) => {
+    expect(parseMusicListQueryState(new URLSearchParams(query)).regionLimited).toBe(expected);
+  });
+
+  it("ignores the region-exclusive filter on JP, which never holds a region-exclusive song", () => {
+    const searchParams = new URLSearchParams("regionLimited=true");
+
+    expect(parseMusicListQueryState(searchParams, "jp").regionLimited).toBe(false);
+    expect(hasMusicListFilters(parseMusicListQueryState(searchParams, "jp"))).toBe(false);
+    expect(parseMusicListQueryState(searchParams, "en").regionLimited).toBe(true);
+  });
+
   it("detects each local filter and permits only the default paginated sort", () => {
     expect(hasMusicListFilters(makeQueryState())).toBe(false);
     for (const override of [
@@ -456,6 +515,7 @@ describe("music list query state", () => {
       { vocalCharacter: ["1"] },
       { tags: ["original"] },
       { hasAppend: true },
+      { regionLimited: true },
       { level: "30" }
     ]) {
       expect(hasMusicListFilters(makeQueryState(override))).toBe(true);
@@ -709,6 +769,7 @@ describe("createMusicListPage multi-category semantics", () => {
         vocalCharacter: [],
         tags: [],
         hasAppend: false,
+        regionLimited: false,
         level: "",
         spoiler: false
       },
@@ -869,7 +930,9 @@ describe("buildMusicListFilterMeta", () => {
       difficulties: ["expert", "easy"],
       difficultyLevels: [],
       levels: [],
-      publishedAt: null
+      publishedAt: null,
+      availableRegions: [],
+      regionLimited: false
     };
 
     expect(buildMusicListFilterMeta([item])).toEqual({

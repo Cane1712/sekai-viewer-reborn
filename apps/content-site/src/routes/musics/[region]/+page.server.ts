@@ -9,6 +9,7 @@ import {
   getDefaultMusicListFilterMeta,
   hasMusicListFilters,
   logMusicListFilterDebug,
+  MusicRegionDataNotReadyError,
   parseMusicListQueryState
 } from "#lib/server/music-list.js";
 import type { MusicListPage } from "#lib/server/music-list.js";
@@ -16,11 +17,12 @@ import { fetchUnitProfiles, toUnitProfileMap } from "#lib/server/unit-profiles.j
 import type { PageServerLoad } from "./$types";
 
 type InitialPageResult =
-  { page: MusicListPage; loadFailed: false } | { page: MusicListPage; loadFailed: true };
+  | { page: MusicListPage; loadFailed: false }
+  | { page: MusicListPage; loadFailed: true; regionDataNotReady: boolean };
 
 export const load: PageServerLoad = async ({ params, url }) => {
   const region = normalizeRegion(params.region);
-  const queryState = parseMusicListQueryState(url.searchParams);
+  const queryState = parseMusicListQueryState(url.searchParams, region);
   const hasFilters = hasMusicListFilters(queryState);
 
   logMusicListFilterDebug("initial request", {
@@ -52,7 +54,8 @@ export const load: PageServerLoad = async ({ params, url }) => {
           queryState.hasAppend,
           queryState.categories,
           queryState.tags,
-          queryState.level
+          queryState.level,
+          queryState.regionLimited
         ).then((catalog) => createMusicListPage(catalog, queryState, 1))
   )
     .then((page) => {
@@ -76,7 +79,11 @@ export const load: PageServerLoad = async ({ params, url }) => {
         error
       });
 
-      return { page: createMusicListPage([], queryState, 1), loadFailed: true as const };
+      return {
+        page: createMusicListPage([], queryState, 1),
+        loadFailed: true as const,
+        regionDataNotReady: error instanceof MusicRegionDataNotReadyError
+      };
     });
 
   // Attach noop catch to prevent unhandled rejection before SvelteKit renders

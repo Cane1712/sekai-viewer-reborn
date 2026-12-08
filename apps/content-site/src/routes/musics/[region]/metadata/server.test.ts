@@ -47,6 +47,7 @@ const makeQueryState = (overrides: Partial<MusicListQueryState> = {}): MusicList
   vocalCharacter: [],
   tags: [],
   hasAppend: false,
+  regionLimited: false,
   level: "",
   spoiler: false,
   ...overrides
@@ -65,7 +66,9 @@ const makeItem = (id: string): MusicListItem => ({
   difficulties: [],
   difficultyLevels: [],
   levels: [],
-  publishedAt: null
+  publishedAt: null,
+  availableRegions: [],
+  regionLimited: false
 });
 
 const runGet = (region: string, search = "") =>
@@ -123,7 +126,8 @@ describe("music list metadata endpoint", () => {
       false,
       ["vivid"],
       [],
-      ""
+      "",
+      false
     );
     expect(buildMusicListFilterMeta).toHaveBeenCalledWith(catalog);
   });
@@ -148,7 +152,8 @@ describe("music list metadata endpoint", () => {
       false,
       [],
       [],
-      "30"
+      "30",
+      false
     );
     expect(buildMusicListFilterMeta).not.toHaveBeenCalled();
   });

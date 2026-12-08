@@ -5,6 +5,7 @@
 "@apps/tools-site": minor
 "@platform/i18n-runtime": patch
 "@platform/i18n-source": patch
+"@platform/sekai-master-api-sdk": patch
 "@platform/ui-shell": patch
 "@platform/ui-tokens": patch
 ---
@@ -26,6 +27,8 @@ Refresh the design across the site, Media Lab, the tools site, and the account s
 **Card detail.** The page opens with a header that shows the card art with its in-game frame, rarity stars, and attribute (switching between normal and trained art, with the card gallery and the full-size art viewer as before) beside the ID, type, name, character, unit, attribute, rarity, and release date. The content is split into Overview, Stats, Side Stories, and Related tabs. Overview holds the skill beside the card info, which keeps only what the header does not show (support unit, gacha phrase with its voice, and resource code); Related holds the related events and gachas. The stats and skill controls keep their values when you switch tabs.
 
 **Song list.** Song tiles are more compact: the square jacket, the title, the composer, the ID with the release date, and one coloured pill per difficulty level, which names its difficulty when you hover it. The list view keeps the unit tags and MV types. Sorting, filters, the grid and list views, infinite loading and retry, and spoiler hiding work as before.
+
+**Region-exclusive songs.** Songs that are not on the Japanese server but are on another one carry an "Exclusive" tag that names the servers that have them (for example "Exclusive · EN / TW / KR"): on the song page header, over the jacket in the song grid, and with the tags in the list view. The song filters add "Region-exclusive songs only"; while region data is not ready yet, the list says so instead of failing. The master API SDK adds each song's available regions and region-exclusive flag, and the region-exclusive list filter.
 
 **Song detail.** The page opens with a header that shows the jacket (tap it to enlarge), the unit, MV type, and ID, the title, and the composer, arranger, lyricist, and release date. The player with its vocal versions, previews, music videos, and downloads follows at full width. Below it, the difficulties list each level in its colour with the note count, a bar comparing note counts, and a chart preview link, beside the song info, which now holds only what the header does not show: the audio lead-in time, the video links, and the internal resource code. Chart preview links name their difficulty and say that they open in a new window.
 

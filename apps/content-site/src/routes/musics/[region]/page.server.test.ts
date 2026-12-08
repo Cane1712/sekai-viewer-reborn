@@ -5,6 +5,10 @@ const { getMasterApiBaseUrl } = vi.hoisted(() => ({
 }));
 vi.mock("#lib/server/config.js", () => ({ getMasterApiBaseUrl }));
 
+const { MusicRegionDataNotReadyError } = vi.hoisted(() => ({
+  MusicRegionDataNotReadyError: class extends Error {}
+}));
+
 const {
   canUsePaginatedMusicList,
   createMusicListPage,
@@ -33,6 +37,7 @@ vi.mock("#lib/server/music-list.js", () => ({
   getDefaultMusicListFilterMeta,
   hasMusicListFilters,
   logMusicListFilterDebug,
+  MusicRegionDataNotReadyError,
   parseMusicListQueryState
 }));
 
@@ -61,6 +66,7 @@ const makeQueryState = (overrides: Partial<MusicListQueryState> = {}): MusicList
   vocalCharacter: [],
   tags: [],
   hasAppend: false,
+  regionLimited: false,
   level: "",
   spoiler: false,
   ...overrides
@@ -79,7 +85,9 @@ const makeItem = (id: string): MusicListItem => ({
   difficulties: [],
   difficultyLevels: [],
   levels: [],
-  publishedAt: null
+  publishedAt: null,
+  availableRegions: [],
+  regionLimited: false
 });
 
 const makePage = (id: string): MusicListPage => ({
@@ -103,7 +111,7 @@ const runLoad = (region: string, search = "") =>
 
 type MusicPageLoadResult = {
   region: string;
-  initialPage: Promise<{ page: MusicListPage; loadFailed: boolean }>;
+  initialPage: Promise<{ page: MusicListPage; loadFailed: boolean; regionDataNotReady?: boolean }>;
   initialQuery: MusicListQueryState;
   filterMeta: MusicListFilterMeta;
   unitProfiles: Promise<unknown>;
@@ -171,6 +179,7 @@ describe("music list page load", () => {
       categories: ["vivid"],
       tags: ["original"],
       hasAppend: true,
+      regionLimited: true,
       level: "30",
       spoiler: true
     });
@@ -193,7 +202,8 @@ describe("music list page load", () => {
       true,
       ["vivid"],
       ["original"],
-      "30"
+      "30",
+      true
     );
     expect(createMusicListPage).toHaveBeenCalledWith(catalog, queryState, 1);
     expect(fetchMusicListPage).not.toHaveBeenCalled();
@@ -210,8 +220,30 @@ describe("music list page load", () => {
 
     const result = (await runLoad("jp")) as unknown as MusicPageLoadResult;
 
-    await expect(result.initialPage).resolves.toEqual({ page: emptyPage, loadFailed: true });
+    await expect(result.initialPage).resolves.toEqual({
+      page: emptyPage,
+      loadFailed: true,
+      regionDataNotReady: false
+    });
     expect(createMusicListPage).toHaveBeenCalledWith([], queryState, 1);
+  });
+
+  it("flags a region-exclusive request whose region data is not ready yet", async () => {
+    const queryState = makeQueryState({ regionLimited: true });
+    const emptyPage = makePage("empty");
+    parseMusicListQueryState.mockReturnValue(queryState);
+    hasMusicListFilters.mockReturnValue(true);
+    canUsePaginatedMusicList.mockReturnValue(false);
+    fetchMusicCatalog.mockRejectedValueOnce(new MusicRegionDataNotReadyError());
+    createMusicListPage.mockReturnValue(emptyPage);
+
+    const result = (await runLoad("en", "?regionLimited=true")) as unknown as MusicPageLoadResult;
+
+    await expect(result.initialPage).resolves.toEqual({
+      page: emptyPage,
+      loadFailed: true,
+      regionDataNotReady: true
+    });
   });
 
   it("falls back to an empty unit-profile map when profile loading rejects", async () => {

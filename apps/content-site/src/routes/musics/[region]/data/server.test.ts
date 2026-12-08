@@ -5,6 +5,10 @@ const { getMasterApiBaseUrl } = vi.hoisted(() => ({
 }));
 vi.mock("#lib/server/config.js", () => ({ getMasterApiBaseUrl }));
 
+const { MusicRegionDataNotReadyError } = vi.hoisted(() => ({
+  MusicRegionDataNotReadyError: class extends Error {}
+}));
+
 const {
   canUsePaginatedMusicList,
   createMusicListPage,
@@ -29,6 +33,7 @@ vi.mock("#lib/server/music-list.js", () => ({
   fetchMusicListPage,
   hasMusicListFilters,
   logMusicListFilterDebug,
+  MusicRegionDataNotReadyError,
   parseMusicListQueryState
 }));
 
@@ -46,6 +51,7 @@ const makeQueryState = (overrides: Partial<MusicListQueryState> = {}): MusicList
   vocalCharacter: [],
   tags: [],
   hasAppend: false,
+  regionLimited: false,
   level: "",
   spoiler: false,
   ...overrides
@@ -64,7 +70,9 @@ const makeItem = (id: string): MusicListItem => ({
   difficulties: [],
   difficultyLevels: [],
   levels: [],
-  publishedAt: null
+  publishedAt: null,
+  availableRegions: [],
+  regionLimited: false
 });
 
 const makePage = (id: string): MusicListPage => ({
@@ -141,6 +149,7 @@ describe("music list data endpoint", () => {
       categories: ["vivid"],
       tags: ["original"],
       hasAppend: true,
+      regionLimited: true,
       level: "30",
       spoiler: true
     });
@@ -163,7 +172,8 @@ describe("music list data endpoint", () => {
       true,
       ["vivid"],
       ["original"],
-      "30"
+      "30",
+      true
     );
     expect(createMusicListPage).toHaveBeenCalledWith(catalog, queryState, 3);
     expect(fetchMusicListPage).not.toHaveBeenCalled();
@@ -177,6 +187,19 @@ describe("music list data endpoint", () => {
 
     expect(response.status).toBe(500);
     await expect(response.json()).resolves.toEqual({ error: true });
+  });
+
+  it("answers 503 when the region-exclusive filter cannot run yet", async () => {
+    canUsePaginatedMusicList.mockReturnValue(false);
+    fetchMusicCatalog.mockRejectedValueOnce(new MusicRegionDataNotReadyError());
+
+    const response = await runGet("en", "?regionLimited=true");
+
+    expect(response.status).toBe(503);
+    await expect(response.json()).resolves.toEqual({
+      error: true,
+      code: "REGION_DATA_NOT_READY"
+    });
   });
 
   it("returns a server error when the catalog request fails", async () => {

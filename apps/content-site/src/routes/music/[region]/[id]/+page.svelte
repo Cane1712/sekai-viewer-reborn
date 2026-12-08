@@ -64,6 +64,8 @@
   let jacketAltSuffix = $state(getInitialI18nText("musicJacketAltSuffix"));
   let imageUnavailableLabel = $state(getInitialI18nText("imageUnavailable"));
   let closeLabel = $state(getInitialI18nText("shared.action.close"));
+  let regionLimitedLabel = $state(getInitialI18nText("musicRegionLimitedLabel"));
+  let regionLimitedHint = $state(getInitialI18nText("musicRegionLimitedHint"));
   let noMusicLabel = $state(getInitialI18nText("failedToLoadMusicData"));
   let musicPreviewShortLabel = $state(getInitialI18nText("musicPreviewShortLabel"));
   let musicPreviewLongLabel = $state(getInitialI18nText("musicPreviewLongLabel"));
@@ -140,6 +142,8 @@
     jacketAltSuffix = translate("musicJacketAltSuffix");
     imageUnavailableLabel = translate("imageUnavailable");
     closeLabel = translate("shared.action.close");
+    regionLimitedLabel = translate("musicRegionLimitedLabel");
+    regionLimitedHint = translate("musicRegionLimitedHint");
     noMusicLabel = translate("failedToLoadMusicData");
     musicPreviewShortLabel = translate("musicPreviewShortLabel");
     musicPreviewLongLabel = translate("musicPreviewLongLabel");
@@ -288,7 +292,7 @@
       breadcrumbClass="md:max-w-[68%]"
     >
       {#snippet actions()}
-        {#await data.availableRegions then availableRegions}
+        {#await data.availability then { regions: availableRegions }}
           <RegionBadgeSwitch options={getRegionBadgeOptions(getRegionOptions(availableRegions))} />
         {/await}
       {/snippet}
@@ -300,11 +304,12 @@
 
     {#if payload.music}
       {@const music = payload.music}
-      {#await data.availableRegions then availableRegions}
+      {#await data.availability then { regions: availableRegions, regionLimited }}
         <MusicDetailHero
           {music}
           region={data.region}
           {availableRegions}
+          {regionLimited}
           displayLocale={data.uiLocale}
           labels={{
             id: idLabel,
@@ -314,7 +319,9 @@
             publishedAt: publishedAtLabel,
             jacketAltSuffix,
             imageUnavailable: imageUnavailableLabel,
-            close: closeLabel
+            close: closeLabel,
+            regionLimited: regionLimitedLabel,
+            regionLimitedHint
           }}
           {getCategoryLabel}
           {getTagLabel}
@@ -402,12 +409,12 @@
         </div>
       {/await}
     {:else if !payload.error}
-      {#await data.availableRegions}
+      {#await data.availability}
         <div class="alert">
           <span class="loading loading-spinner loading-sm"></span>
           {noMusicLabel}
         </div>
-      {:then availableRegions}
+      {:then { regions: availableRegions }}
         <div class="alert alert-error">{getUnavailableError(availableRegions)}</div>
       {/await}
     {/if}

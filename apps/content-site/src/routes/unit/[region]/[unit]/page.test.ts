@@ -50,7 +50,9 @@ const song = (id: string, title: string, composer: string | null): MusicListItem
   difficulties: [],
   difficultyLevels: [],
   levels: [],
-  publishedAt: null
+  publishedAt: null,
+  availableRegions: [],
+  regionLimited: false
 });
 
 const leoNeed: Payload = {

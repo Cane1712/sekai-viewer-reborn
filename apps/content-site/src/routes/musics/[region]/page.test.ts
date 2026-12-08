@@ -35,14 +35,23 @@ afterEach(() => {
   window.localStorage.clear();
 });
 
-const messages: Record<string, string> = { musicListListLoading: "Loading songs..." };
+const messages: Record<string, string> = {
+  musicListListLoading: "Loading songs...",
+  musicListLoadFailed: "Failed to load songs.",
+  musicListRegionDataNotReady: "Region availability is not ready yet.",
+  musicListRegionLimitedOnlyLabel: "Region-exclusive songs only"
+};
 
-// The first page never resolves, so the list stays on its loading placeholders.
-const renderLoadingPage = () =>
+const emptyPage = {
+  items: [],
+  pagination: { page: 1, pageSize: 24, hasNext: false, total: 0, totalPages: 1 }
+};
+
+const renderPage = (region: string, initialPage: Promise<unknown>) =>
   render(MusicsPage, {
     data: {
-      region: "jp",
-      initialPage: new Promise(() => {}),
+      region,
+      initialPage,
       initialQuery: {
         sortBy: "publishedAt",
         sortOrder: "desc",
@@ -54,6 +63,7 @@ const renderLoadingPage = () =>
         vocalCharacter: [],
         tags: [],
         hasAppend: false,
+        regionLimited: false,
         level: "",
         spoiler: false
       },
@@ -76,6 +86,21 @@ const renderLoadingPage = () =>
       sidebarCollapsed: false
     } as unknown as PageData
   });
+
+// The first page never resolves, so the list stays on its loading placeholders.
+const renderLoadingPage = () => renderPage("jp", new Promise(() => {}));
+
+// A saved region-exclusive filter makes the page reload its first page through the data endpoint.
+const renderWithSavedRegionLimitedFilter = (region: string, response: Response) => {
+  const fetchMock = vi.fn<(input: RequestInfo | URL) => Promise<Response>>(async () => response);
+  vi.stubGlobal("fetch", fetchMock);
+  window.localStorage.setItem(
+    `content-site:music-list-filters:${region}`,
+    JSON.stringify({ regionLimited: true, name: "song" })
+  );
+  renderPage(region, Promise.resolve({ page: emptyPage, loadFailed: false }));
+  return fetchMock;
+};
 
 const loadingRegion = (): HTMLElement => screen.getByRole("status", { name: "Loading songs..." });
 
@@ -103,5 +128,48 @@ describe("song list loading placeholders", () => {
     const first = loadingRegion().querySelector(":scope > .archive-card-skeleton");
     expect(first?.querySelector(":scope > .skeleton.aspect-square.w-full")).toBeTruthy();
     expect(first?.querySelector(`[class="${MUSIC_LIST_AGENDA_ROW_CLASS}"]`)).toBeNull();
+  });
+});
+
+describe("region-exclusive filter", () => {
+  it("shows the not-ready answer as a warning", async () => {
+    const fetchMock = renderWithSavedRegionLimitedFilter(
+      "en",
+      Response.json({ error: true, code: "REGION_DATA_NOT_READY" }, { status: 503 })
+    );
+
+    const alert = await screen.findByText("Region availability is not ready yet.");
+    expect(alert.className).toContain("alert-warning");
+    expect(String(fetchMock.mock.calls[0]?.[0])).toContain("regionLimited=true");
+  });
+
+  it.each([
+    ["another 503", Response.json({ error: true }, { status: 503 })],
+    ["an unparsable 503", new Response("Service Unavailable", { status: 503 })],
+    ["a 500", Response.json({ error: true }, { status: 500 })]
+  ])("shows %s as a load failure", async (_label, response) => {
+    renderWithSavedRegionLimitedFilter("en", response);
+
+    const alert = await screen.findByText("Failed to load songs.");
+    expect(alert.className).toContain("alert-error");
+  });
+
+  it("offers the filter outside JP only", () => {
+    renderLoadingPage();
+    expect(screen.queryByText("Region-exclusive songs only")).toBeNull();
+    cleanup();
+
+    renderPage("en", new Promise(() => {}));
+    expect(screen.getByText("Region-exclusive songs only")).toBeTruthy();
+  });
+
+  it("ignores a saved region-exclusive filter on JP", async () => {
+    const fetchMock = renderWithSavedRegionLimitedFilter(
+      "jp",
+      Response.json(emptyPage, { status: 200 })
+    );
+
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    expect(String(fetchMock.mock.calls[0]?.[0])).not.toContain("regionLimited");
   });
 });

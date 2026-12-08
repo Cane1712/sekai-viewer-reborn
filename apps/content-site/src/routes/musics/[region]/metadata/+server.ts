@@ -12,7 +12,7 @@ import type { RequestHandler } from "./$types";
 
 export const GET: RequestHandler = async ({ params, url }) => {
   const region = normalizeRegion(params.region);
-  const queryState = parseMusicListQueryState(url.searchParams);
+  const queryState = parseMusicListQueryState(url.searchParams, region);
   const hasFilters = hasMusicListFilters(queryState);
 
   logMusicListFilterDebug("metadata request", {
@@ -31,7 +31,8 @@ export const GET: RequestHandler = async ({ params, url }) => {
       queryState.hasAppend,
       queryState.categories,
       queryState.tags,
-      queryState.level
+      queryState.level,
+      queryState.regionLimited
     );
     const filterMeta = buildMusicListFilterMeta(catalog);
 
