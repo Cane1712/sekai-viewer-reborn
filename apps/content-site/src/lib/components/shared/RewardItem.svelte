@@ -3,7 +3,7 @@
   import type { SupportedRegion } from "#lib/domain/regions.js";
   import { getRewardItemIcon } from "#lib/domain/reward-item.js";
   import { titlePreviewKindOf } from "#lib/domain/title-preview.js";
-  import { ImagePreviewDialog } from "@platform/ui-shell";
+  import { ImagePreviewDialog, PlaceholderImage } from "@platform/ui-shell";
   import {
     REWARD_CHIP_BUTTON_CLASS,
     REWARD_CHIP_CLASS,
@@ -74,7 +74,7 @@
 </script>
 
 {#snippet iconImage()}
-  <img
+  <PlaceholderImage
     src={src ?? undefined}
     alt=""
     class={chip ? REWARD_CHIP_ICON_CLASS : "size-14 shrink-0 object-contain"}

@@ -1,6 +1,6 @@
 <script lang="ts">
   import Icon from "@iconify/svelte";
-  import { UnitIconBadge } from "@platform/ui-shell";
+  import { PlaceholderImage, UnitIconBadge } from "@platform/ui-shell";
   import PickerStatus from "./PickerStatus.svelte";
   import { tileClass } from "./picker-styles";
   import {
@@ -71,11 +71,12 @@
                 onclick={(event) => onOpenStory(event, character.storyId)}
               >
                 <span
-                  class="flex size-16 items-center justify-center overflow-hidden rounded-full border border-(--archive-border-subtle) bg-(--archive-surface-sunken) text-(--archive-text-muted)"
+                  class="relative flex size-16 items-center justify-center overflow-hidden rounded-full border border-(--archive-border-subtle) bg-(--archive-surface-sunken) text-(--archive-text-muted)"
                   aria-hidden="true"
                 >
                   {#if character.avatarUrl}
-                    <img
+                    <PlaceholderImage
+                      placeholder="parent"
                       src={character.avatarUrl}
                       alt=""
                       loading="lazy"

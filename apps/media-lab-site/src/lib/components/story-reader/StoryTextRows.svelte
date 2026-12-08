@@ -6,6 +6,7 @@
     AudioPlayer,
     ImagePreviewDialog,
     ImagePreviewTrigger,
+    PlaceholderImage,
     VoicePlayButton
   } from "@platform/ui-shell";
   import { localCharacterAvatarUrl } from "#lib/story/character-avatar.js";
@@ -108,11 +109,12 @@
           class="grid grid-cols-[2.25rem_minmax(0,1fr)_auto] items-start gap-3 rounded-xl px-1 py-2 transition-colors duration-150 focus-within:bg-(--archive-surface-default) hover:bg-(--archive-surface-default) motion-reduce:transition-none md:grid-cols-[2.75rem_minmax(0,1fr)_auto] md:p-2.5"
         >
           <span
-            class="flex size-9 items-center justify-center overflow-hidden rounded-full bg-(--archive-surface-sunken) text-(--archive-text-muted) md:size-11"
+            class="relative flex size-9 items-center justify-center overflow-hidden rounded-full bg-(--archive-surface-sunken) text-(--archive-text-muted) md:size-11"
             aria-hidden="true"
           >
             {#if avatarUrl}
-              <img
+              <PlaceholderImage
+                placeholder="parent"
                 src={avatarUrl}
                 alt=""
                 loading="lazy"

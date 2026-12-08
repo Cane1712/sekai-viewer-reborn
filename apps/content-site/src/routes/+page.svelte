@@ -32,12 +32,12 @@
     HOME_NEWS_COUNT
   } from "#lib/domain/home-latest.js";
   import { openGameNewsTarget } from "#lib/game-news-navigation.js";
-  import { CardFrameOverlay } from "@platform/ui-shell";
   import {
     createCardFrameLabels,
     getCardFrameLabel
   } from "#lib/components/card/card-presentation.js";
   import CurrentEventCard from "#lib/components/event/CurrentEventCard.svelte";
+  import HomeLatestCardArt from "#lib/components/card/HomeLatestCardArt.svelte";
   import RegionBadgeSwitch from "#lib/components/shared/RegionBadgeSwitch.svelte";
   import AssetImage from "#lib/components/shared/AssetImage.svelte";
   import ViewAllLink from "#lib/components/shared/ViewAllLink.svelte";
@@ -656,18 +656,7 @@
                           class="card-hover-lift relative isolate aspect-video overflow-hidden rounded-xl bg-(--archive-surface-sunken)"
                           data-home-card-stage
                         >
-                          {#if art.src}
-                            <AssetImage
-                              src={art.src}
-                              fallbackSrc={art.fallbackSrc ?? undefined}
-                              alt=""
-                              fallbackLabel={card.id}
-                              loadMode="visible"
-                              imageClass="size-full object-cover"
-                              buttonClass="block size-full"
-                            />
-                          {/if}
-                          <CardFrameOverlay {card} />
+                          <HomeLatestCardArt {card} {art} fallbackLabel={card.id} />
                         </div>
                         <p class="mt-2 truncate text-sm font-semibold text-(--archive-text-strong)">
                           {card.prefix ?? card.id}

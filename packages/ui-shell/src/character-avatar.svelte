@@ -1,5 +1,6 @@
 <script lang="ts">
   import { getStaticCharacterColor } from "./character-colors";
+  import PlaceholderImage from "./placeholder-image.svelte";
 
   type Variant = "xs" | "sm" | "default" | "lg";
 
@@ -51,9 +52,10 @@
   aria-hidden={decorative ? "true" : undefined}
 >
   {#if src}
-    <img
+    <PlaceholderImage
       {src}
       alt=""
+      placeholder="parent"
       class={imageClass ?? defaultImageClass[variant]}
       loading="lazy"
       decoding="async"

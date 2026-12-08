@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { PlaceholderImage } from "@platform/ui-shell";
   import { goto, refreshAll } from "$app/navigation";
   import { resolve } from "$app/paths";
   import { page } from "$app/state";
@@ -173,10 +174,11 @@
           class="content-card-shell grid h-full min-w-0 grid-cols-[3.5rem_minmax(0,1fr)] items-center gap-3 rounded-2xl p-3 outline-none transition-[transform,border-color,background-color] duration-180 hover-lift hover:border-primary/35 hover:bg-(--archive-surface-raised) focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 motion-reduce:transition-none"
         >
           <span
-            class="flex size-14 items-center justify-center overflow-hidden rounded-xl bg-(--archive-surface-sunken)"
+            class="relative flex size-14 items-center justify-center overflow-hidden rounded-xl bg-(--archive-surface-sunken)"
           >
             {#if iconSrc}
-              <img
+              <PlaceholderImage
+                placeholder="parent"
                 src={iconSrc}
                 alt=""
                 class="size-12 object-contain"

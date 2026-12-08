@@ -23,7 +23,7 @@
   import AssetImage from "#lib/components/shared/AssetImage.svelte";
   import RewardItem from "#lib/components/shared/RewardItem.svelte";
   import HonorSummary from "#lib/components/honor/HonorSummary.svelte";
-  import { CardThumbnail, UnitIconBadge } from "@platform/ui-shell";
+  import { CardThumbnail, PlaceholderImage, UnitIconBadge } from "@platform/ui-shell";
   import { formatDisplayDateTime } from "#lib/time/date-time.js";
   import { SvelteSet, SvelteURLSearchParams } from "svelte/reactivity";
   import type {
@@ -607,7 +607,7 @@
     aria-label={getRewardDetailLabel(detail)}
   >
     {#if imageSrc}
-      <img
+      <PlaceholderImage
         src={imageSrc}
         alt=""
         class={REWARD_CHIP_ICON_CLASS}

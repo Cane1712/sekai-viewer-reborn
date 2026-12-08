@@ -2,6 +2,7 @@ import { fireEvent, render } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { describe, expect, it, vi } from "vitest";
 import AssetImage from "./asset-image.svelte";
+import AssetImageSettledHost from "./test-fixtures/asset-image-settled-host.svelte";
 
 describe("AssetImage", () => {
   it("applies initial and changed sources without losing retry behavior", async () => {
@@ -64,6 +65,50 @@ describe("AssetImage", () => {
       expect(disconnect).toHaveBeenCalled();
     } finally {
       globalThis.IntersectionObserver = originalIntersectionObserver;
+    }
+  });
+
+  it("shows the skeleton placeholder until the image loads, then reports it settled", async () => {
+    const { container } = render(AssetImageSettledHost, { src: "/art.png" });
+    await tick();
+
+    expect(container.querySelector(".skeleton")).not.toBeNull();
+    expect(container.querySelector(".loading-spinner")).toBeNull();
+    expect(container.querySelector("output")?.textContent).toBe("pending");
+
+    await fireEvent.load(container.querySelector("img")!);
+
+    expect(container.querySelector(".skeleton")).toBeNull();
+    expect(container.querySelector("output")?.textContent).toBe("settled");
+  });
+
+  it("reports interactive images settled once the preview image loads", async () => {
+    const { container } = render(AssetImageSettledHost, { src: "/art.png", interactive: true });
+    await tick();
+
+    expect(container.querySelector(".skeleton")).not.toBeNull();
+    expect(container.querySelector("output")?.textContent).toBe("pending");
+
+    await fireEvent.load(container.querySelector("img")!);
+
+    expect(container.querySelector(".skeleton")).toBeNull();
+    expect(container.querySelector("output")?.textContent).toBe("settled");
+  });
+
+  it("marks an image that loaded before hydration as loaded on mount", async () => {
+    const complete = vi.spyOn(HTMLImageElement.prototype, "complete", "get").mockReturnValue(true);
+    const naturalWidth = vi
+      .spyOn(HTMLImageElement.prototype, "naturalWidth", "get")
+      .mockReturnValue(320);
+    try {
+      const { container } = render(AssetImageSettledHost, { src: "/cached.png" });
+      await tick();
+
+      expect(container.querySelector(".skeleton")).toBeNull();
+      expect(container.querySelector("output")?.textContent).toBe("settled");
+    } finally {
+      complete.mockRestore();
+      naturalWidth.mockRestore();
     }
   });
 });

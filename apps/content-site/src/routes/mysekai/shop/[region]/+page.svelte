@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { PlaceholderImage } from "@platform/ui-shell";
   import { goto, refreshAll } from "$app/navigation";
   import { resolve } from "$app/paths";
   import { page } from "$app/state";
@@ -183,10 +184,11 @@
   {@const iconSrc = resourceIcon(item.resources[0])}
   {@const limit = limitLabel(item)}
   <span
-    class="flex size-13 items-center justify-center overflow-hidden rounded-xl bg-(--archive-surface-sunken)"
+    class="relative flex size-13 items-center justify-center overflow-hidden rounded-xl bg-(--archive-surface-sunken)"
   >
     {#if iconSrc}
-      <img
+      <PlaceholderImage
+        placeholder="parent"
         src={iconSrc}
         alt=""
         class="size-11 object-contain"

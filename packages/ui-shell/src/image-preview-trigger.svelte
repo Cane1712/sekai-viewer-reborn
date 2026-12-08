@@ -18,6 +18,8 @@
     imageClass?: string;
     retryPolicy?: ImageRetryPolicy;
     disabled?: boolean;
+    /** Bind to learn when the image has loaded or finally failed. */
+    settled?: boolean;
     onclick?: () => void;
     children?: Snippet;
   };
@@ -32,6 +34,7 @@
     imageClass = "h-auto max-h-full w-full object-contain",
     retryPolicy = STATIC_ASSET_RETRY_POLICY,
     disabled = false,
+    settled = $bindable(),
     onclick,
     children
   }: Props = $props();
@@ -42,6 +45,10 @@
 
   $effect.pre(() => {
     imageRetry.setSources(src, fallbackSrc, retryPolicy);
+  });
+
+  $effect(() => {
+    settled = imageRetry.imageLoaded;
   });
 
   onDestroy(() => imageRetry.dispose());
@@ -61,12 +68,9 @@
     <div class="group relative size-full overflow-hidden">
       {#if !imageRetry.imageLoaded}
         <div
-          class="image-preview-loading absolute inset-0 flex items-center justify-center bg-[linear-gradient(135deg,rgba(255,255,255,0.05),rgba(0,0,0,0.08),rgba(255,255,255,0.05))] animate-pulse motion-reduce:animate-none in-data-low-motion:animate-none"
+          class="image-preview-loading skeleton absolute inset-0 rounded-[inherit]"
           aria-hidden="true"
-        >
-          <span class="loading loading-spinner loading-md text-base-content/60" aria-hidden="true"
-          ></span>
-        </div>
+        ></div>
       {/if}
       {#key imageRetry.requestKey}
         {@const requestSnapshot = imageRetry.requestSnapshot}
@@ -76,6 +80,9 @@
           class={`${imageClass} transition-[opacity,transform] duration-280 ease-out motion-reduce:transition-none in-data-low-motion:transition-none ${imageRetry.imageLoaded ? "scale-100 opacity-100" : "scale-[1.02] opacity-0 motion-reduce:scale-100 in-data-low-motion:scale-100"}`}
           onload={() => requestSnapshot && imageRetry.handleImageLoad(requestSnapshot)}
           onerror={() => requestSnapshot && imageRetry.handleImageError(requestSnapshot)}
+          {@attach (image) => {
+            if (requestSnapshot) imageRetry.syncCompleteImage(image, requestSnapshot);
+          }}
         />
       {/key}
       {#if imageRetry.imageLoaded}

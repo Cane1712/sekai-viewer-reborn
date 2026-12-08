@@ -4,7 +4,7 @@
   import CharacterAvatar from "#lib/components/shared/CharacterAvatar.svelte";
   import type { SupportedRegion } from "#lib/domain/regions.js";
   import type { VirtualLiveSetlistMusicDisplay } from "#lib/domain/virtual-live.js";
-  import { AudioPlayer } from "@platform/ui-shell";
+  import { AudioPlayer, PlaceholderImage } from "@platform/ui-shell";
 
   let {
     music,
@@ -48,7 +48,7 @@
 
 <div class="grid gap-3 sm:grid-cols-[5rem_minmax(0,1fr)]">
   {#if jacketUrl}
-    <img
+    <PlaceholderImage
       src={jacketUrl}
       alt={music.title}
       class="size-20 rounded-xl object-cover shadow-sm"

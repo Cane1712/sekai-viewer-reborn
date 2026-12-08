@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { PlaceholderImage } from "@platform/ui-shell";
   import Icon from "@iconify/svelte";
 
   /**
@@ -11,7 +12,8 @@
 </script>
 
 {#if showImage}
-  <img
+  <PlaceholderImage
+    placeholder="parent"
     {src}
     alt=""
     class="block size-full object-cover"

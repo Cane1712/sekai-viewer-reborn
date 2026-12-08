@@ -1,4 +1,4 @@
-import { cleanup, render } from "@testing-library/svelte";
+import { cleanup, fireEvent, render } from "@testing-library/svelte";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CardThumbnail } from "@platform/ui-shell";
 import {
@@ -17,7 +17,7 @@ afterEach(cleanup);
 describe("card training presentation", () => {
   it.each(["rarity_3", "rarity_4"])(
     "uses after-training assets and stars for trained-only %s cards",
-    (rarityType) => {
+    async (rarityType) => {
       const card = {
         rarityType,
         assetBundleName: "special-card",
@@ -40,6 +40,7 @@ describe("card training presentation", () => {
         alt: "Special card",
         loadMode: "immediate"
       });
+      await fireEvent.load(getByAltText("Special card"));
       expect(getByAltText("Special card").getAttribute("src")).toBe(presentation.src);
       expect(
         container.querySelectorAll('image[href$="/rarity_star_afterTraining.png"]')
@@ -48,7 +49,7 @@ describe("card training presentation", () => {
     }
   );
 
-  it.each([false, true])("preserves ordinary cards' selected trained=%s state", (trained) => {
+  it.each([false, true])("preserves ordinary cards' selected trained=%s state", async (trained) => {
     const card = {
       rarityType: "rarity_4",
       assetBundleName: "ordinary-card",
@@ -60,13 +61,14 @@ describe("card training presentation", () => {
       `ordinary-card_${trained ? "after_training" : "normal"}.webp`
     );
     expect(presentation.fallbackSrc).toBeNull();
-    const { container } = render(CardThumbnail, {
+    const { container, getByAltText } = render(CardThumbnail, {
       ...presentation,
       rarityType: card.rarityType,
       rarityCount: 4,
       alt: "Ordinary card",
       loadMode: "immediate"
     });
+    await fireEvent.load(getByAltText("Ordinary card"));
     expect(
       container.querySelectorAll(
         `image[href$="/rarity_star_${trained ? "afterTraining" : "normal"}.png"]`
@@ -104,7 +106,7 @@ describe("card training presentation", () => {
 
   it.each([false, true])(
     "preserves the birthday icon with caller-selected trained=%s",
-    (trained) => {
+    async (trained) => {
       const presentation = getCardThumbnailPresentation(
         {
           rarityType: "rarity_birthday",
@@ -114,12 +116,13 @@ describe("card training presentation", () => {
         "jp",
         trained
       );
-      const { container } = render(CardThumbnail, {
+      const { container, getByAltText } = render(CardThumbnail, {
         ...presentation,
         rarityType: "rarity_birthday",
         alt: "Birthday card",
         loadMode: "immediate"
       });
+      await fireEvent.load(getByAltText("Birthday card"));
       expect(presentation.src).toContain(
         `birthday-card_${trained ? "after_training" : "normal"}.webp`
       );

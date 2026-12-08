@@ -39,8 +39,23 @@
   const trainable = $derived(rarityType === "rarity_3" || rarityType === "rarity_4");
   const trainedOnly = $derived(isTrainedOnlyCard(card));
   const split = $derived(trainable && !trainedOnly && normalArt !== null && trainedArt !== null);
+  const artMode = $derived.by((): "trained" | "split" | "normal" | null => {
+    if (trainedOnly && trainedArt) return "trained";
+    if (trainable && trainedArt && normalArt) return "split";
+    return normalArt ? "normal" : null;
+  });
 
   let artVisible = $state(false);
+  // The frame, stars, and attribute wait for the art, so they never float on an empty stage.
+  let normalSettled = $state(false);
+  let trainedSettled = $state(false);
+  const artSettled = $derived(
+    artMode === "split"
+      ? normalSettled && trainedSettled
+      : artMode === "trained"
+        ? trainedSettled
+        : normalSettled
+  );
   let gridContentNode: HTMLDivElement | null = $state(null);
   let previousArtKey: string | null = null;
 
@@ -51,6 +66,8 @@
       .join("\0");
     if (previousArtKey !== null && previousArtKey !== artKey) {
       artVisible = false;
+      normalSettled = false;
+      trainedSettled = false;
     }
     previousArtKey = artKey;
   });
@@ -105,56 +122,72 @@
         {/if}
         <div class="card-grid-content" bind:this={gridContentNode}>
           <div class="card-grid-image-container">
-            {#if trainedOnly && trainedArt && artVisible}
-              <CardGridImage
-                src={trainedArt.src}
-                fallbackSrc={trainedArt.fallbackSrc}
-                alt={imageAlt}
-                class="card-grid-single-image"
-                loading="lazy"
-                decoding="async"
-              />
-            {:else if trainable && trainedArt && normalArt && artVisible}
-              <div class="card-grid-split-stage">
-                <div class="card-grid-split-wrapper card-grid-split-wrapper-left">
-                  <CardGridImage
-                    src={normalArt.src}
-                    fallbackSrc={normalArt.fallbackSrc}
-                    alt={imageAlt}
-                    class="card-grid-split-image card-grid-split-image-left"
-                    loading="lazy"
-                    decoding="async"
-                  />
+            {#if artMode && artVisible}
+              {#if artMode === "trained" && trainedArt}
+                <CardGridImage
+                  src={trainedArt.src}
+                  fallbackSrc={trainedArt.fallbackSrc}
+                  alt={imageAlt}
+                  class="card-grid-single-image"
+                  loading="lazy"
+                  decoding="async"
+                  bind:settled={trainedSettled}
+                />
+              {:else if artMode === "split" && trainedArt && normalArt}
+                <div class="card-grid-split-stage">
+                  <div class="card-grid-split-wrapper card-grid-split-wrapper-left">
+                    <CardGridImage
+                      src={normalArt.src}
+                      fallbackSrc={normalArt.fallbackSrc}
+                      alt={imageAlt}
+                      class="card-grid-split-image card-grid-split-image-left"
+                      loading="lazy"
+                      decoding="async"
+                      bind:settled={normalSettled}
+                    />
+                  </div>
+                  <div class="card-grid-split-wrapper card-grid-split-wrapper-right">
+                    <CardGridImage
+                      src={trainedArt.src}
+                      fallbackSrc={trainedArt.fallbackSrc}
+                      alt={imageAlt}
+                      class="card-grid-split-image card-grid-split-image-right"
+                      loading="lazy"
+                      decoding="async"
+                      bind:settled={trainedSettled}
+                    />
+                  </div>
                 </div>
-                <div class="card-grid-split-wrapper card-grid-split-wrapper-right">
-                  <CardGridImage
-                    src={trainedArt.src}
-                    fallbackSrc={trainedArt.fallbackSrc}
-                    alt={imageAlt}
-                    class="card-grid-split-image card-grid-split-image-right"
-                    loading="lazy"
-                    decoding="async"
-                  />
-                </div>
-              </div>
-            {:else if normalArt && artVisible}
-              <CardGridImage
-                src={normalArt.src}
-                fallbackSrc={normalArt.fallbackSrc}
-                alt={imageAlt}
-                class="card-grid-single-image"
-                loading="lazy"
-                decoding="async"
-              />
-            {:else}
+              {:else if normalArt}
+                <CardGridImage
+                  src={normalArt.src}
+                  fallbackSrc={normalArt.fallbackSrc}
+                  alt={imageAlt}
+                  class="card-grid-single-image"
+                  loading="lazy"
+                  decoding="async"
+                  bind:settled={normalSettled}
+                />
+              {/if}
+            {:else if !artMode}
               <div
                 class="flex size-full items-center justify-center px-6 text-center text-sm opacity-70"
               >
                 {title}
               </div>
             {/if}
+            {#if artMode && !(artVisible && artSettled)}
+              <!-- Still until the tile is in view and its art is loading. -->
+              <div
+                class={[
+                  "skeleton absolute inset-0 rounded-[inherit]",
+                  !artVisible && "animate-none"
+                ]}
+                aria-hidden="true"
+              ></div>
+            {/if}
           </div>
-          {#if artVisible}
+          {#if artVisible && (!artMode || artSettled)}
             <CardFrameOverlay {card} split={trainable && !trainedOnly} />
           {/if}
         </div>

@@ -12,7 +12,7 @@
   import ViewAllLink from "#lib/components/shared/ViewAllLink.svelte";
   import { groupCharactersByUnit } from "#lib/domain/character-groups.js";
   import { resolveCanonicalUnitSlug, resolveUnitLogoUrl } from "#lib/domain/unit-icon.js";
-  import { getUnitIconBorderColor } from "@platform/ui-shell";
+  import { PlaceholderImage, getUnitIconBorderColor } from "@platform/ui-shell";
   import { regionLabels, supportedRegions } from "#lib/domain/regions.js";
   import { createI18nFormatter } from "#lib/i18n/formatter.js";
   import { createI18nTranslator, resolveStreamingMessages } from "#lib/i18n/runtime.js";
@@ -152,10 +152,11 @@
             {/if}
             {#if logoUrl}
               <span
-                class="flex h-11 shrink-0 items-center rounded-xl border border-base-content/10 bg-(--archive-surface-asset-backdrop) px-2.5 py-1 sm:h-13"
+                class="relative flex h-11 shrink-0 items-center rounded-xl border border-base-content/10 bg-(--archive-surface-asset-backdrop) px-2.5 py-1 sm:h-13"
                 aria-hidden="true"
               >
-                <img
+                <PlaceholderImage
+                  placeholder="parent"
                   src={logoUrl}
                   alt=""
                   class="h-full w-auto max-w-36 object-contain sm:max-w-44"

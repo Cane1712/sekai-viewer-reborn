@@ -144,6 +144,16 @@ export class ImageRetryController {
     this.imageFailed = false;
   }
 
+  /**
+   * Mark the request loaded when its image element already holds a decoded image, for
+   * example a server-rendered image that loaded before hydration attached `onload`.
+   */
+  public syncCompleteImage(image: HTMLImageElement, snapshot: ImageRetryRequestSnapshot): void {
+    if (image.complete && image.naturalWidth > 0) {
+      this.handleImageLoad(snapshot);
+    }
+  }
+
   /** Handle an image error for the request represented by a keyed snapshot. */
   public handleImageError(snapshot: ImageRetryRequestSnapshot): void {
     if (!this.isCurrentRequest(snapshot)) {

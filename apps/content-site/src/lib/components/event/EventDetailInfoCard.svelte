@@ -8,7 +8,7 @@
   import type { SupportedRegion } from "#lib/domain/regions.js";
   import { formatUnitFallbackLabel } from "#lib/domain/unit-profile.js";
   import CharacterAvatar from "#lib/components/shared/CharacterAvatar.svelte";
-  import { UnitIconBadge } from "@platform/ui-shell";
+  import { PlaceholderImage, UnitIconBadge } from "@platform/ui-shell";
   import { resolveCanonicalUnitSlug } from "#lib/domain/unit-icon.js";
   import Icon from "@iconify/svelte";
   import type { I18nTranslator } from "@platform/i18n-runtime";
@@ -94,7 +94,7 @@
       </p>
       <div class="flex items-center gap-1.5">
         {#if event.eventPointIcon}
-          <img
+          <PlaceholderImage
             src={getEventPointIconAssetURL(event.eventPointIcon, region)}
             alt=""
             aria-hidden="true"

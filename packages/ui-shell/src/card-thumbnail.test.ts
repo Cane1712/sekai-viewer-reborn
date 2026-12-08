@@ -195,7 +195,7 @@ describe("CardThumbnail retry and visibility behavior", () => {
 });
 
 describe("CardThumbnail icons", () => {
-  it("pins the attribute icon to the top-left corner with its top-left artwork", () => {
+  it("draws the frame and icons only once the artwork has loaded", async () => {
     const { container } = render(CardThumbnail, {
       src: "/thumbnail.png",
       alt: "Card",
@@ -203,6 +203,50 @@ describe("CardThumbnail icons", () => {
       rarityCount: 4,
       loadMode: "immediate"
     });
+
+    expect(container.querySelector(".skeleton")).not.toBeNull();
+    expect(container.querySelector('img[src$="/cardFrame_S_4.png"]')).toBeNull();
+    expect(container.querySelector("svg")).toBeNull();
+
+    await fireEvent.load(getContentImage(container));
+
+    expect(container.querySelector(".skeleton")).toBeNull();
+    expect(container.querySelector('img[src$="/cardFrame_S_4.png"]')).not.toBeNull();
+    expect(container.querySelector("svg")).not.toBeNull();
+  });
+
+  it("draws the frame and icons once the artwork has finally failed", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue({ status: 404 } as Response);
+    const { container } = render(CardThumbnail, {
+      src: "/missing-thumbnail.png",
+      alt: "Card",
+      attr: "cool",
+      rarityCount: 4,
+      loadMode: "immediate"
+    });
+    expect(container.querySelector('img[src$="/cardFrame_S_4.png"]')).toBeNull();
+
+    await fireEvent.error(getContentImage(container));
+    await flushEffects();
+
+    expect(container.querySelector(".skeleton")).toBeNull();
+    expect(container.querySelector('img[src$="/cardFrame_S_4.png"]')).not.toBeNull();
+    expect(container.querySelector('svg image[href*="icon_attribute_cool"]')).not.toBeNull();
+    expect(container.querySelectorAll('svg image[href$="/rarity_star_normal.png"]')).toHaveLength(
+      4
+    );
+    vi.restoreAllMocks();
+  });
+
+  it("pins the attribute icon to the top-left corner with its top-left artwork", async () => {
+    const { container } = render(CardThumbnail, {
+      src: "/thumbnail.png",
+      alt: "Card",
+      attr: "cool",
+      rarityCount: 4,
+      loadMode: "immediate"
+    });
+    await fireEvent.load(getContentImage(container));
 
     const attrIcon = Array.from(container.querySelectorAll("svg image")).find((image) =>
       image.getAttribute("href")?.includes("icon_attribute_cool")

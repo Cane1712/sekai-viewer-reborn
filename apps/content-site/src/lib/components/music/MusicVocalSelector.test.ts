@@ -198,7 +198,8 @@ describe("MusicVocalSelector character ownership", () => {
 
     const npc = vocalGroup("Original");
     const noCharacter = vocalGroup("No character");
-    expect(npc.querySelectorAll('span[aria-hidden="true"]')).toHaveLength(1);
+    // One decorative avatar (its loading placeholder is a separate decorative overlay).
+    expect(npc.querySelectorAll('span[aria-hidden="true"]:not(.skeleton)')).toHaveLength(1);
     expect(npc.querySelector("a")).toBeNull();
     expect(noCharacter.querySelector('span[aria-label="Character"]')).toBeNull();
     expect(noCharacter.querySelector("a")).toBeNull();

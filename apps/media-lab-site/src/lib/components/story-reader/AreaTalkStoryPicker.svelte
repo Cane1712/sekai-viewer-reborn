@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { PlaceholderImage } from "@platform/ui-shell";
   import Icon from "@iconify/svelte";
   import AssetImage from "@platform/ui-shell/asset-image";
   import { useRegionSelection } from "#lib/region-selection.svelte.js";
@@ -112,7 +113,7 @@
             <span class="flex shrink-0 items-center -space-x-2.5" aria-hidden="true">
               {#if talk.characterIds.length > 0}
                 {#each talk.characterIds.slice(0, 6) as castId (castId)}
-                  <img
+                  <PlaceholderImage
                     src={localCharacterAvatarUrl(castId) ?? undefined}
                     alt=""
                     loading="lazy"

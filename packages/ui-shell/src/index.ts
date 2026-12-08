@@ -6,6 +6,7 @@ export { default as RegionSwitcher } from "./region-switcher.svelte";
 export { default as ImagePreviewDialog } from "./image-preview-dialog.svelte";
 export { default as ImagePreviewTrigger } from "./image-preview-trigger.svelte";
 export { default as AssetImage } from "./asset-image.svelte";
+export { default as PlaceholderImage } from "./placeholder-image.svelte";
 export { default as AudioPlayer } from "./audio-player.svelte";
 export { default as CirclePlayButton } from "./circle-play-button.svelte";
 export { default as VoicePlayButton } from "./voice-play-button.svelte";

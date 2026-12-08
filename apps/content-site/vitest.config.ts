@@ -128,6 +128,7 @@ export default defineConfig({
         "src/lib/domain/gacha-schedule.ts",
         "src/lib/domain/event-list-order.ts",
         "src/lib/components/card/card-presentation.ts",
+        "src/lib/components/card/HomeLatestCardArt.svelte",
         "src/lib/domain/stamp.ts",
         "src/lib/domain/game-news-list.ts",
         "src/lib/domain/comic.ts",

@@ -295,6 +295,7 @@
 
   /* The banner keeps the game's 488×208 ratio, so it is never cropped or stretched. */
   .home-event-banner {
+    position: relative;
     display: block;
     aspect-ratio: 488 / 208;
     width: 100%;

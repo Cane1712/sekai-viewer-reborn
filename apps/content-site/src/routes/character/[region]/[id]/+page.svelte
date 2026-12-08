@@ -16,7 +16,7 @@
   import RegionBadgeSwitch, {
     type RegionBadgeOption
   } from "#lib/components/shared/RegionBadgeSwitch.svelte";
-  import { CardThumbnail, UnitIconBadge } from "@platform/ui-shell";
+  import { CardThumbnail, PlaceholderImage, UnitIconBadge } from "@platform/ui-shell";
   import { resolveCanonicalUnitSlug, resolveUnitLogoUrl } from "#lib/domain/unit-icon.js";
   import { formatShortDate } from "#lib/domain/home-latest.js";
   import { getTablistTargetIndex } from "#lib/a11y/tablist.js";
@@ -287,9 +287,10 @@
             >
               {#if unitLogoUrl}
                 <span
-                  class="flex h-8 items-center rounded-lg border border-base-content/10 bg-(--archive-surface-asset-backdrop) px-2 py-1"
+                  class="relative flex h-8 items-center rounded-lg border border-base-content/10 bg-(--archive-surface-asset-backdrop) px-2 py-1"
                 >
-                  <img
+                  <PlaceholderImage
+                    placeholder="parent"
                     src={unitLogoUrl}
                     alt=""
                     aria-hidden="true"

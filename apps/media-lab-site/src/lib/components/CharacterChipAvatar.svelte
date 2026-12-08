@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { PlaceholderImage } from "@platform/ui-shell";
   import Icon from "@iconify/svelte";
 
   /**
@@ -11,11 +12,17 @@
 </script>
 
 <span
-  class="flex size-7 shrink-0 items-center justify-center overflow-hidden rounded-full border border-(--archive-border-subtle) bg-(--archive-surface-sunken)"
+  class="relative flex size-7 shrink-0 items-center justify-center overflow-hidden rounded-full border border-(--archive-border-subtle) bg-(--archive-surface-sunken)"
   aria-hidden="true"
 >
   {#if src && src !== failedSrc}
-    <img {src} alt="" class="size-full object-cover object-top" onerror={() => (failedSrc = src)} />
+    <PlaceholderImage
+      placeholder="parent"
+      {src}
+      alt=""
+      class="size-full object-cover object-top"
+      onerror={() => (failedSrc = src)}
+    />
   {:else}
     <Icon icon="mdi:account" class="size-4" />
   {/if}

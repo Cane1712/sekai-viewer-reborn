@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { PlaceholderImage } from "@platform/ui-shell";
   import { resolve } from "$app/paths";
   import { swipeRegion } from "#lib/actions/swipe-region.js";
   import PageHeader from "#lib/components/shared/PageHeader.svelte";
@@ -100,7 +101,8 @@
     <MysekaiDetailHero title={material.name}>
       {#snippet media()}
         {#if iconSrc}
-          <img
+          <PlaceholderImage
+            placeholder="parent"
             src={iconSrc}
             alt=""
             class={DETAIL_HERO_IMAGE_CLASS}

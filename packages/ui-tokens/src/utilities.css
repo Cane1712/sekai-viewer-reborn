@@ -72,3 +72,39 @@
     }
   }
 }
+
+/* Loading placeholder: restyle daisyUI's `skeleton` once for every app. Its default fill
+   (base-300) matches the dark sunken surface, and it sweeps a gradient on every item.
+   Here it is a translucent mid tone between base-content and base-100, so it reads on the
+   sunken, default, and raised surfaces and on the white asset backdrop in every palette,
+   with a simple opacity pulse (DESIGN.md §6). `:where()` keeps it at zero specificity so
+   `bg-*` or `animate-none` utilities on the same element still win, while being outside
+   daisyUI's nested layer lets it replace daisyUI's own declarations. */
+@layer utilities {
+  :where(.skeleton) {
+    background-color: color-mix(
+      in oklab,
+      color-mix(in oklab, var(--color-base-content) 50%, var(--color-base-100)) 35%,
+      transparent
+    );
+    background-image: none;
+    will-change: auto;
+    animation: archive-skeleton-pulse 1.6s ease-in-out infinite;
+  }
+
+  :root[data-low-motion] :where(.skeleton) {
+    animation: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :where(.skeleton) {
+      animation: none;
+    }
+  }
+}
+
+@keyframes archive-skeleton-pulse {
+  50% {
+    opacity: 0.6;
+  }
+}

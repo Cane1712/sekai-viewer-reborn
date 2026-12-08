@@ -56,6 +56,7 @@ describe("CardListCard trained-only artwork and stars", () => {
       await tick();
       const images = getAllByAltText("Special card artwork");
       expect(images).toHaveLength(1);
+      await fireEvent.load(images[0]);
       expect(images[0].getAttribute("src")).toContain("after_training.webp");
       expect(
         container.querySelectorAll('image[href$="/rarity_star_afterTraining.png"]')
@@ -74,6 +75,9 @@ describe("CardListCard trained-only artwork and stars", () => {
       item: { ...props.item, initialSpecialTrainingStatus: "not_done" }
     });
     await tick();
+    for (const image of getAllByAltText("Special card artwork")) {
+      await fireEvent.load(image);
+    }
     const sources = getAllByAltText("Special card artwork").map((image) =>
       image.getAttribute("src")
     );

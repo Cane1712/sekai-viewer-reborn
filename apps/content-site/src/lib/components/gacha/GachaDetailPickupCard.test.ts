@@ -1,4 +1,4 @@
-import { cleanup, render } from "@testing-library/svelte";
+import { cleanup, fireEvent, render } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import GachaDetailPickupCard from "./GachaDetailPickupCard.svelte";
@@ -38,6 +38,7 @@ describe("GachaDetailPickupCard training presentation", () => {
       ]
     });
     await tick();
+    await fireEvent.load(getByAltText("Pickup card artwork"));
     expect(getByAltText("Pickup card artwork").getAttribute("src")).toContain(
       `/sekai-jp-assets/thumbnail/chara/pickup-card_${artworkState}.webp`
     );

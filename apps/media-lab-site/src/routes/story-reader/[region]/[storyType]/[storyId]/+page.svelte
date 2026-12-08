@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { PlaceholderImage } from "@platform/ui-shell";
   import Icon from "@iconify/svelte";
   import StoryEpisodeNav from "#lib/components/story-reader/StoryEpisodeNav.svelte";
   import StoryReaderHeader from "#lib/components/story-reader/StoryReaderHeader.svelte";
@@ -134,11 +135,12 @@
                 class="flex min-w-0 items-center gap-2.5 text-sm font-semibold text-(--archive-text-strong)"
               >
                 <span
-                  class="flex size-7 shrink-0 items-center justify-center overflow-hidden rounded-full bg-(--archive-surface-sunken) text-(--archive-text-muted)"
+                  class="relative flex size-7 shrink-0 items-center justify-center overflow-hidden rounded-full bg-(--archive-surface-sunken) text-(--archive-text-muted)"
                   aria-hidden="true"
                 >
                   {#if avatarUrl}
-                    <img
+                    <PlaceholderImage
+                      placeholder="parent"
                       src={avatarUrl}
                       alt=""
                       loading="lazy"

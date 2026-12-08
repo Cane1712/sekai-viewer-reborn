@@ -53,6 +53,8 @@
   } = $props();
 
   let previewOpen = $state(false);
+  // The frame, stars, and attribute wait for the art, so they never float on an empty box.
+  let artSettled = $state(false);
   let galleryOpen = $state(false);
   const previewFormatOptions = ["webp", "png"];
   const normalizedPreviewFormatOptions = previewFormatOptions
@@ -157,6 +159,7 @@
         interactive={true}
         imageClass="size-full object-cover"
         onclick={openPreview}
+        bind:settled={artSettled}
       />
       <ImagePreviewDialog
         bind:open={previewOpen}
@@ -175,7 +178,9 @@
         <span class="font-medium">{imageUnavailableLabel}</span>
       </div>
     {/if}
-    <CardFrameOverlay {card} trained={isTrainedTab(resolvedTab)} />
+    {#if !imageUrl || artSettled}
+      <CardFrameOverlay {card} trained={isTrainedTab(resolvedTab)} />
+    {/if}
   </div>
 
   <div class="flex w-full justify-end">

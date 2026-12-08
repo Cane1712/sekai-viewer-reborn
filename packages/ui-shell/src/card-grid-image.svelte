@@ -13,7 +13,8 @@
     class: className = "",
     loading = "lazy",
     decoding = "async",
-    retryPolicy = STATIC_ASSET_RETRY_POLICY
+    retryPolicy = STATIC_ASSET_RETRY_POLICY,
+    settled = $bindable()
   }: {
     src: string;
     fallbackSrc?: string | null;
@@ -22,6 +23,8 @@
     loading?: "eager" | "lazy";
     decoding?: "async" | "auto" | "sync";
     retryPolicy?: ImageRetryPolicy;
+    /** Bind to learn when the art has loaded or finally failed. */
+    settled?: boolean;
   } = $props();
 
   const getInitialRetrySources = (): [string, string | undefined, ImageRetryPolicy] => [
@@ -35,6 +38,10 @@
     imageRetry.setSources(src, fallbackSrc ?? undefined, retryPolicy);
   });
 
+  $effect(() => {
+    settled = imageRetry.imageLoaded;
+  });
+
   onDestroy(() => imageRetry.dispose());
 </script>
 
@@ -43,10 +50,17 @@
   <img
     src={imageRetry.requestUrl}
     {alt}
-    class={className}
+    class={[
+      className,
+      "transition-opacity duration-280 ease-out motion-reduce:transition-none in-data-low-motion:transition-none",
+      !imageRetry.imageLoaded && "opacity-0"
+    ]}
     {loading}
     {decoding}
     onload={() => requestSnapshot && imageRetry.handleImageLoad(requestSnapshot)}
     onerror={() => requestSnapshot && imageRetry.handleImageError(requestSnapshot)}
+    {@attach (image) => {
+      if (requestSnapshot) imageRetry.syncCompleteImage(image, requestSnapshot);
+    }}
   />
 {/key}

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { PlaceholderImage } from "@platform/ui-shell";
   import { browser, dev } from "$app/env";
   import { resolve } from "$app/paths";
   import { swipeRegion } from "#lib/actions/swipe-region.js";
@@ -227,7 +228,7 @@
       aria-label={detail.resourceName ?? getRewardDetailLabel(detail)}
     >
       {#if imageSrc}
-        <img
+        <PlaceholderImage
           src={imageSrc}
           alt=""
           class={REWARD_CHIP_ICON_CLASS}
@@ -383,7 +384,7 @@
                       data.region
                     )}
                     {#if coinIcon}
-                      <img
+                      <PlaceholderImage
                         src={coinIcon.src}
                         alt=""
                         class="size-6 shrink-0 object-contain"
