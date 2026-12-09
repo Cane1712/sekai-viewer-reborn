@@ -1,7 +1,15 @@
 <script lang="ts">
   import Icon from "@iconify/svelte";
   import { SvelteURLSearchParams } from "svelte/reactivity";
-  import { CARD_LIST_GRID_CLASS, CardListTile, UnitIconBadge } from "@platform/ui-shell";
+  import {
+    CARD_LIST_GRID_CLASS,
+    CARD_LIST_TILE_COPY_CLASS,
+    CARD_LIST_TILE_META_PLACEHOLDER_CLASS,
+    LIST_CARD_ID_CLASS,
+    CARD_LIST_TILE_TITLE_CLASS,
+    CardListTile,
+    UnitIconBadge
+  } from "@platform/ui-shell";
   import { useRegionSelection } from "#lib/region-selection.svelte.js";
   import { localCharacterAvatarUrl } from "#lib/story/character-avatar.js";
   import PickerLoadMore from "./PickerLoadMore.svelte";
@@ -241,7 +249,7 @@
       card.rarityType ? cardRarityLabel(card.rarityType) : null,
       card.attr ? formatCardOptionLabel(card.attr) : null,
       card.unit ? unitLabel(card.unit) : null,
-      card.supportUnit ? unitLabel(card.supportUnit) : null
+      card.supportUnit ? `${labels.filterSupportUnit}: ${unitLabel(card.supportUnit)}` : null
     ]
       .filter(Boolean)
       .join(", ");
@@ -382,17 +390,18 @@
     {/if}
   </div>
 {:else if loading}
-  <!-- The card list's grid and CardListTile shape: 16:9 art, the title line, and the
-       character row (as on the content site's card list). -->
+  <!-- The card list's grid and CardListTile shape: 16:9 art, the ID line, the title line,
+       and the character row (as on the content site's card list). -->
   <div>
     <p role="status" class="sr-only">{labels.loading}</p>
     <div class={CARD_LIST_GRID_CLASS} aria-busy="true" aria-hidden="true">
       {#each Array.from({ length: 12 }, (_, index) => index) as index (index)}
         <div class={`overflow-hidden ${panelClass}`}>
           <div class="skeleton aspect-video w-full rounded-none"></div>
-          <div class="flex flex-col gap-1 p-2.5 sm:p-3">
-            <div class="skeleton h-5 w-3/4 rounded"></div>
-            <div class="skeleton h-7 w-1/2 rounded"></div>
+          <div class={CARD_LIST_TILE_COPY_CLASS}>
+            <div class={`skeleton h-lh w-12 rounded ${LIST_CARD_ID_CLASS}`}></div>
+            <div class={`skeleton h-lh w-3/4 rounded ${CARD_LIST_TILE_TITLE_CLASS}`}></div>
+            <div class={`skeleton ${CARD_LIST_TILE_META_PLACEHOLDER_CLASS}`}></div>
           </div>
         </div>
       {/each}

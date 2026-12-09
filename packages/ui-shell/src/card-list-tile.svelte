@@ -1,6 +1,13 @@
 <script lang="ts">
   import CardFrameOverlay from "./card-frame-overlay.svelte";
   import CardGridImage from "./card-grid-image.svelte";
+  import {
+    CARD_LIST_SUPPORT_UNIT_BADGE_CLASS,
+    CARD_LIST_TILE_COPY_CLASS,
+    CARD_LIST_TILE_META_CLASS,
+    CARD_LIST_TILE_TITLE_CLASS
+  } from "./card-list-grid";
+  import { LIST_CARD_ID_CLASS } from "./list-card-id";
   import type { CardListTileProps } from "./card-list-tile.types";
   import { isTrainedOnlyCard } from "./card-thumbnail-data";
   import CharacterAvatar from "./character-avatar.svelte";
@@ -8,8 +15,9 @@
 
   /**
    * Catalogue card list tile: landscape card art in the in-game frame (hovering a
-   * side of a trainable card shows that artwork in full), then the title and a row
-   * with the character, unit badges, and the card ID. The whole card is one link.
+   * side of a trainable card shows that artwork in full), then the card ID line, the
+   * title, and a row with the character and unit badge (a virtual singer card's support
+   * unit is a smaller badge on the unit badge's corner). The whole card is one link.
    * Art loads once the tile scrolls into view.
    */
   let {
@@ -192,10 +200,13 @@
           {/if}
         </div>
       </div>
-      <!-- Compact copy: one title line, then the character, unit badges, and the ID. -->
-      <div class="archive-card-copy card-body gap-1 p-2.5 sm:p-3">
-        <h2 class="truncate text-sm/snug font-semibold sm:text-base/snug">{title}</h2>
-        <p class="flex min-w-0 items-center gap-1.5 text-xs text-(--archive-text-muted)">
+      <!-- Compact copy: the ID line, one title line, then the character and unit badges. -->
+      <div class={`archive-card-copy ${CARD_LIST_TILE_COPY_CLASS}`}>
+        <hgroup class="flex min-w-0 flex-col gap-1">
+          <p class={LIST_CARD_ID_CLASS}>{idText}</p>
+          <h2 class={CARD_LIST_TILE_TITLE_CLASS}>{title}</h2>
+        </hgroup>
+        <p class={CARD_LIST_TILE_META_CLASS}>
           {#if characterId !== null}
             <CharacterAvatar
               src={characterAvatarSrc}
@@ -207,13 +218,25 @@
             />
           {/if}
           <span class="min-w-0 flex-1 truncate">{characterName}</span>
-          {#if unit}
-            <UnitIconBadge {unit} variant="sm" />
+          {#if unit && supportUnit}
+            <!-- The support unit is a smaller badge on the unit's lower inline-end corner;
+                 the end margin keeps it inside the card. -->
+            <span class="relative me-2.5 inline-flex shrink-0">
+              <UnitIconBadge {unit} variant="sm" />
+              <UnitIconBadge
+                unit={supportUnit}
+                variant="sm"
+                class={CARD_LIST_SUPPORT_UNIT_BADGE_CLASS}
+              />
+            </span>
+          {:else}
+            {#if unit}
+              <UnitIconBadge {unit} variant="sm" />
+            {/if}
+            {#if supportUnit}
+              <UnitIconBadge unit={supportUnit} variant="sm" />
+            {/if}
           {/if}
-          {#if supportUnit}
-            <UnitIconBadge unit={supportUnit} variant="sm" />
-          {/if}
-          <span class="shrink-0 tabular-nums">{idText}</span>
         </p>
       </div>
     {/if}

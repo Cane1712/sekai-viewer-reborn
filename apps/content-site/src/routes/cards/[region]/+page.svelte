@@ -39,7 +39,15 @@
   import RegionBadgeSwitch, {
     type RegionBadgeOption
   } from "#lib/components/shared/RegionBadgeSwitch.svelte";
-  import { CARD_LIST_GRID_CLASS, PlaceholderImage, UnitIconBadge } from "@platform/ui-shell";
+  import {
+    CARD_LIST_GRID_CLASS,
+    CARD_LIST_TILE_COPY_CLASS,
+    CARD_LIST_TILE_META_PLACEHOLDER_CLASS,
+    LIST_CARD_ID_CLASS,
+    CARD_LIST_TILE_TITLE_CLASS,
+    PlaceholderImage,
+    UnitIconBadge
+  } from "@platform/ui-shell";
   import {
     CARD_LIST_AGENDA_CARD_CLASS,
     CARD_LIST_AGENDA_COPY_CLASS,
@@ -1283,12 +1291,14 @@
     >
       {#each Array.from({ length: 12 }, (_, index) => index) as index (index)}
         {#if viewMode === "grid"}
-          <!-- Matches the grid card: 16:9 art, one title line, and the character row. -->
+          <!-- Matches the grid card: 16:9 art, the ID line, one title line, and the character
+               row. -->
           <div class="archive-card-skeleton overflow-hidden rounded-2xl border" aria-hidden="true">
             <div class="skeleton aspect-video w-full rounded-none"></div>
-            <div class="flex flex-col gap-1 p-2.5 sm:p-3">
-              <div class="skeleton h-5 w-3/4 rounded"></div>
-              <div class="skeleton h-7 w-1/2 rounded"></div>
+            <div class={CARD_LIST_TILE_COPY_CLASS}>
+              <div class={`skeleton h-lh w-12 rounded ${LIST_CARD_ID_CLASS}`}></div>
+              <div class={`skeleton h-lh w-3/4 rounded ${CARD_LIST_TILE_TITLE_CLASS}`}></div>
+              <div class={`skeleton ${CARD_LIST_TILE_META_PLACEHOLDER_CLASS}`}></div>
             </div>
           </div>
         {:else if viewMode === "agenda"}
@@ -1343,6 +1353,7 @@
           {cardListCharacterFallback}
           {cardListReleaseLabel}
           {cardImageAltSuffix}
+          supportUnitLabel={cardListFilterSupportUnitLabel}
           frameLabels={cardFrameLabels}
           getUnitLabel={getUnitOptionLabel}
           displayLocale={data.uiLocale}

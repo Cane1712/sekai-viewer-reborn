@@ -96,11 +96,11 @@ describe("CardStoryPicker tiles", () => {
     expect(link.getAttribute("aria-haspopup")).toBe("dialog");
   });
 
-  it("names the rarity, attribute, units, and ID that the tile shows as icons", async () => {
+  it("names the rarity, attribute, unit, support unit, and ID that the tile shows as icons", async () => {
     const { link } = await renderPicker();
 
     expect(link.getAttribute("aria-label")).toBe(
-      "Virtual Singer card #701, 4*, Cool, VIRTUAL SINGER, Leo/need"
+      "Virtual Singer card #701, 4*, Cool, VIRTUAL SINGER, filterSupportUnit: Leo/need"
     );
   });
 

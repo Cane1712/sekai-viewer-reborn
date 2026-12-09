@@ -27,6 +27,7 @@ const props = {
   cardListCharacterFallback: "Character",
   cardListReleaseLabel: "Release",
   cardImageAltSuffix: "artwork",
+  supportUnitLabel: "Support unit",
   frameLabels: createCardFrameLabels(
     (key) => ({ "cardRarity.rarity_4": "4 stars", cool: "Cool" })[key] ?? key
   ),
@@ -113,7 +114,7 @@ describe("CardListCard link label", () => {
 });
 
 describe("CardListCard grid copy", () => {
-  it("shows one title line and a row with the character and the ID", () => {
+  it("shows the ID line above one title line, then a row with the character", () => {
     vi.stubGlobal("IntersectionObserver", undefined);
     const { getByRole } = render(CardListCard, {
       ...props,
@@ -123,8 +124,10 @@ describe("CardListCard grid copy", () => {
 
     const title = getByRole("heading", { level: 2, name: "Special card" });
     expect(title.className).toContain("truncate");
-    const meta = title.nextElementSibling as HTMLElement;
-    expect(meta.textContent?.replace(/\s+/g, " ").trim()).toBe("Toya ID1");
+    expect(title.previousElementSibling?.textContent?.trim()).toBe("ID1");
+    expect(title.parentElement?.tagName).toBe("HGROUP");
+    const meta = title.parentElement?.nextElementSibling as HTMLElement;
+    expect(meta.textContent?.replace(/\s+/g, " ").trim()).toBe("Toya");
     expect(meta.querySelector('[aria-hidden="true"]')).not.toBeNull();
   });
 
@@ -132,8 +135,9 @@ describe("CardListCard grid copy", () => {
     vi.stubGlobal("IntersectionObserver", undefined);
     const { getByRole } = render(CardListCard, { ...props, viewMode: "grid" });
 
-    const meta = getByRole("heading", { level: 2 }).nextElementSibling as HTMLElement;
-    expect(meta.textContent?.replace(/\s+/g, " ").trim()).toBe("Character ID1");
+    const meta = getByRole("heading", { level: 2 }).parentElement
+      ?.nextElementSibling as HTMLElement;
+    expect(meta.textContent?.replace(/\s+/g, " ").trim()).toBe("Character");
     expect(meta.querySelector('[aria-hidden="true"]')).toBeNull();
   });
 });
@@ -148,27 +152,35 @@ describe("CardListCard unit badges", () => {
       item: { ...props.item, characterId: 12, characterName: "Toya", unit: "street" }
     });
 
-    const meta = getByRole("heading", { level: 2 }).nextElementSibling as HTMLElement;
+    const meta = getByRole("heading", { level: 2 }).parentElement
+      ?.nextElementSibling as HTMLElement;
     expect(meta.querySelectorAll('img[src*="street"]')).toHaveLength(1);
     expect(getByRole("link").getAttribute("aria-label")).toBe(
       "Special card ID1, 4 stars, Cool, Vivid BAD SQUAD"
     );
   });
 
-  it("adds the support unit for virtual singer cards", () => {
-    vi.stubGlobal("IntersectionObserver", undefined);
-    const { getByRole } = render(CardListCard, {
-      ...props,
-      viewMode: "grid",
-      item: { ...props.item, characterId: 21, unit: "piapro", supportUnit: "light_sound" }
-    });
+  it.each(["grid", "agenda", "comfy"] as const)(
+    "puts the support unit on the unit badge's corner for virtual singer cards in %s view",
+    (viewMode) => {
+      vi.stubGlobal("IntersectionObserver", undefined);
+      const { container, getByRole } = render(CardListCard, {
+        ...props,
+        viewMode,
+        item: { ...props.item, characterId: 21, unit: "piapro", supportUnit: "light_sound" }
+      });
 
-    const meta = getByRole("heading", { level: 2 }).nextElementSibling as HTMLElement;
-    expect(meta.querySelectorAll("img").length).toBeGreaterThanOrEqual(3);
-    expect(getByRole("link").getAttribute("aria-label")).toBe(
-      "Special card ID1, 4 stars, Cool, Piapro, Light Sound"
-    );
-  });
+      const supportBadge = container
+        .querySelector('img[src*="light_sound"]')
+        ?.closest(".unit-icon-frame") as HTMLElement;
+      expect(supportBadge.className).toContain("absolute!");
+      expect(supportBadge.className).toContain("-end-3");
+      expect(supportBadge.parentElement?.querySelector('img[src*="piapro"]')).not.toBeNull();
+      expect(getByRole("link").getAttribute("aria-label")).toBe(
+        "Special card ID1, 4 stars, Cool, Piapro, Support unit: Light Sound"
+      );
+    }
+  );
 });
 
 describe("CardListCard bodies inside the shared tile", () => {
@@ -210,6 +222,8 @@ describe("CardListCard spoiler placeholder", () => {
     expect(getByText("Spoiler")).toBeTruthy();
     expect(container.querySelector(".archive-card-placeholder.aspect-video")).not.toBeNull();
     expect(container.querySelector(".card-grid-stage")).toBeNull();
+    // The placeholder copy keeps the tile's ID, title, and character lines.
+    expect(container.querySelectorAll(".card-body > .archive-card-sheen")).toHaveLength(3);
   });
 
   it("reveals the card on a plain click instead of following the link", async () => {
