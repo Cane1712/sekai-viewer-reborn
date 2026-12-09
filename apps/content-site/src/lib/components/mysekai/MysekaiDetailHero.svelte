@@ -1,4 +1,9 @@
 <script lang="ts">
+  import {
+    STAGE_CARD_CLASS,
+    STAGE_PADDING_CLASS,
+    STAGE_TITLE_CLASS
+  } from "#lib/styles/stage-card.js";
   import type { Snippet } from "svelte";
 
   let {
@@ -20,13 +25,14 @@
   const titleId = $props.id();
 </script>
 
+<!-- The stage card without a backdrop: the image stays at its natural size. -->
 <section
-  class="card content-card-shell shadow-sm"
+  class={STAGE_CARD_CLASS}
   aria-labelledby={title ? titleId : undefined}
   data-testid="detail-hero"
 >
   <div
-    class="grid gap-4 p-4 sm:grid-cols-[10rem_minmax(0,1fr)] sm:items-center sm:p-5 lg:grid-cols-[11rem_minmax(0,1fr)] lg:gap-6"
+    class={`grid gap-4 sm:grid-cols-[10rem_minmax(0,1fr)] sm:items-center lg:grid-cols-[11rem_minmax(0,1fr)] lg:gap-6 ${STAGE_PADDING_CLASS}`}
   >
     <!-- The game's hero images are 128–152px, so the frame stays a small square (10rem, 11rem
          from lg) that hugs the artwork drawn at its natural size, on phones too. -->
@@ -43,10 +49,7 @@
         <div class="skeleton h-5 w-32 rounded-full"></div>
       {/if}
       {#if title}
-        <h1
-          id={titleId}
-          class="text-2xl/tight font-extrabold tracking-tight wrap-break-word text-(--archive-text-strong) md:text-3xl/tight"
-        >
+        <h1 id={titleId} class={STAGE_TITLE_CLASS}>
           {title}
         </h1>
       {:else}

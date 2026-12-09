@@ -5,6 +5,12 @@ export { default as BrandLockup } from "./brand-lockup.svelte";
 export { default as RegionSwitcher } from "./region-switcher.svelte";
 export { default as ImagePreviewDialog } from "./image-preview-dialog.svelte";
 export { default as ImagePreviewTrigger } from "./image-preview-trigger.svelte";
+export { default as GalleryDialog } from "./gallery-dialog.svelte";
+export type {
+  GalleryDialogItem,
+  GalleryDialogLabels,
+  GalleryDialogProps
+} from "./gallery-dialog.types";
 export { default as AssetImage } from "./asset-image.svelte";
 export { default as PlaceholderImage } from "./placeholder-image.svelte";
 export { default as AudioPlayer } from "./audio-player.svelte";

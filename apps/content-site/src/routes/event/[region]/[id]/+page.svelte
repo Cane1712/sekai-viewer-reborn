@@ -4,7 +4,6 @@
   import { swipeRegion } from "#lib/actions/swipe-region.js";
   import type { SupportedRegion } from "#lib/domain/regions.js";
   import EventDebugDialog from "#lib/components/shared/EventDebugDialog.svelte";
-  import EventDetailAssetCard from "#lib/components/event/EventDetailAssetCard.svelte";
   import EventDetailBgmCard from "#lib/components/event/EventDetailBgmCard.svelte";
   import EventDetailDataCard, {
     type EventDetailDataSection
@@ -24,11 +23,16 @@
   import { getEventStoryReaderHref } from "#lib/media-lab-site.js";
   import { createPageTitle } from "#lib/page-title.js";
   import DiscordEmbedHead from "#lib/components/shared/DiscordEmbedHead.svelte";
+  import { GalleryDialog } from "@platform/ui-shell";
+  import {
+    GALLERY_FORMAT_OPTIONS,
+    createGalleryLabels,
+    getEventGalleryItems
+  } from "#lib/domain/detail-gallery.js";
   import type { PageProps } from "./$types";
 
-  type EventAssetTab = "banner" | "title" | "background" | "characters";
-  type EventDetailTab = "overview" | "cards" | "musics" | "rewards" | "images";
-  const detailTabs: EventDetailTab[] = ["overview", "cards", "musics", "rewards", "images"];
+  type EventDetailTab = "overview" | "cards" | "musics" | "rewards";
+  const detailTabs: EventDetailTab[] = ["overview", "cards", "musics", "rewards"];
 
   let { data }: PageProps = $props();
   const getInitialMessages = (): Record<string, string> =>
@@ -40,7 +44,7 @@
     createI18nTranslator(data.uiLocale, getInitialMessages())(key);
   let debugDialog: HTMLDialogElement | null = $state(null);
   let displayLocale = $state<string>("");
-  let activeAssetTab = $state<EventAssetTab>("banner");
+  let galleryOpen = $state(false);
   let activeDetailTab = $state<EventDetailTab>("overview");
   let homeLabel = $state(getInitialI18nText("shared.shell.home"));
   let eventListTitle = $state(getInitialI18nText("navigation.events"));
@@ -92,7 +96,6 @@
   let charactersTabLabel = $state(getInitialI18nText("eventAssetTabs.characters"));
   let eventInfoTitle = $state(getInitialI18nText("eventInfoTitle"));
   let eventTabOverviewLabel = $state(getInitialI18nText("eventTab.overview"));
-  let eventTabImagesLabel = $state(getInitialI18nText("eventTab.images"));
   let currentEventLabel = $state(getInitialI18nText("eventListCurrentEvent"));
   let upcomingEventLabel = $state(getInitialI18nText("eventStatus.upcoming"));
   let endedEventLabel = $state(getInitialI18nText("eventEnded"));
@@ -105,6 +108,9 @@
   let debugEventJsonButtonLabel = $state(getInitialI18nText("debugJsonButton"));
   let debugEventJsonTitle = $state(getInitialI18nText("debugEventJsonTitle"));
   let closeLabel = $state(getInitialI18nText("shared.action.close"));
+  let galleryButtonLabel = $state(getInitialI18nText("gallery.button"));
+  let galleryTitle = $state(getInitialI18nText("gallery.title"));
+  let galleryLabels = $state(createGalleryLabels(getInitialI18nText));
   let detailLoadingLabel = $state(getInitialI18nText("detailLoading"));
   let bannerCharacterLabel = $state(getInitialI18nText("bannerCharacterLabel"));
   let internalResourceCodeLabel = $state(getInitialI18nText("internalResourceCodeLabel"));
@@ -195,7 +201,6 @@
     charactersTabLabel = translate("eventAssetTabs.characters");
     eventInfoTitle = translate("eventInfoTitle");
     eventTabOverviewLabel = translate("eventTab.overview");
-    eventTabImagesLabel = translate("eventTab.images");
     currentEventLabel = translate("eventListCurrentEvent");
     upcomingEventLabel = translate("eventStatus.upcoming");
     endedEventLabel = translate("eventEnded");
@@ -208,6 +213,9 @@
     debugEventJsonButtonLabel = translate("debugJsonButton");
     debugEventJsonTitle = translate("debugEventJsonTitle");
     closeLabel = translate("shared.action.close");
+    galleryButtonLabel = translate("gallery.button");
+    galleryTitle = translate("gallery.title");
+    galleryLabels = createGalleryLabels(translate);
     detailLoadingLabel = translate("detailLoading");
     bannerCharacterLabel = translate("bannerCharacterLabel");
     internalResourceCodeLabel = translate("internalResourceCodeLabel");
@@ -261,6 +269,13 @@
     activeDetailTab = "overview";
   });
 
+  // The gallery shows one item's images: close it for another item or region.
+  $effect.pre(() => {
+    void data.region;
+    void data.eventId;
+    galleryOpen = false;
+  });
+
   const getStatusLabels = (): Record<CurrentEventPhase, string> => ({
     ongoing: currentEventLabel,
     upcoming: upcomingEventLabel,
@@ -279,9 +294,7 @@
         ? eventFeaturedCardsTitle
         : tab === "musics"
           ? eventMusicsLabel
-          : tab === "rewards"
-            ? eventRankingRewardsTitle
-            : eventTabImagesLabel;
+          : eventRankingRewardsTitle;
   const detailTabId = (tab: EventDetailTab): string => `event-detail-tab-${tab}`;
   const detailPanelId = (tab: EventDetailTab): string => `event-detail-panel-${tab}`;
   const handleDetailTabKeydown = (event: KeyboardEvent, index: number): void => {
@@ -419,6 +432,13 @@
 
     {#if payload.event}
       {@const event = payload.event}
+      {@const galleryItems = getEventGalleryItems(event, data.region, {
+        banner: bannerTabLabel,
+        title: titleTabLabel,
+        background: backgroundTabLabel,
+        characters: charactersTabLabel,
+        bannerAltSuffix
+      })}
       {#snippet eventData(sections: EventDetailDataSection[], hideTitle = false)}
         <EventDetailDataCard
           {sections}
@@ -472,7 +492,21 @@
           startsIn: countdownStartsInLabel,
           timeUnits: getTimeUnitLabels()
         }}
+        gallery={galleryItems.length > 0
+          ? { label: galleryButtonLabel, onclick: () => (galleryOpen = true) }
+          : null}
       />
+
+      {#if galleryItems.length > 0}
+        <GalleryDialog
+          bind:open={galleryOpen}
+          title={event.title}
+          eyebrow={galleryTitle}
+          items={galleryItems}
+          formatOptions={GALLERY_FORMAT_OPTIONS}
+          labels={galleryLabels}
+        />
+      {/if}
 
       <div
         role="tablist"
@@ -623,28 +657,6 @@
         hidden={activeDetailTab !== "rewards"}
       >
         {@render eventData(["rewards"], true)}
-      </div>
-
-      <div
-        id={detailPanelId("images")}
-        role="tabpanel"
-        aria-labelledby={detailTabId("images")}
-        tabindex="0"
-        hidden={activeDetailTab !== "images"}
-        class="max-w-3xl"
-      >
-        <EventDetailAssetCard
-          {event}
-          region={data.region}
-          bind:activeTab={activeAssetTab}
-          bannerLabel={bannerTabLabel}
-          titleLabel={titleTabLabel}
-          backgroundLabel={backgroundTabLabel}
-          charactersLabel={charactersTabLabel}
-          {bannerAltSuffix}
-          {imageUnavailableLabel}
-          {closeLabel}
-        />
       </div>
     {:else if !payload.error}
       {#await data.availableRegions}

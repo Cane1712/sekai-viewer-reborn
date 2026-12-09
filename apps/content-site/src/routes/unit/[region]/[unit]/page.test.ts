@@ -14,6 +14,7 @@ vi.mock("$app/env/public", async (importOriginal) => ({
 }));
 
 import UnitPage from "./+page.svelte";
+import { STAGE_CARD_CLASS, STAGE_TITLE_CLASS } from "#lib/styles/stage-card.js";
 
 type PageData = ComponentProps<typeof UnitPage>["data"];
 type Payload = Awaited<PageData["payload"]>;
@@ -104,6 +105,9 @@ describe("Unit page", () => {
 
     const heading = await screen.findByRole("heading", { level: 1, name: "Leo/need" });
     const hero = heading.closest("article")!;
+    // The stage card without a backdrop, with the shared title scale.
+    expect(hero.className).toBe(STAGE_CARD_CLASS);
+    expect(heading.className).toBe(STAGE_TITLE_CLASS);
     expect(within(hero).getByText("Four childhood friends.")).toBeTruthy();
     // The logo is decorative: the heading already names the unit.
     expect(hero.querySelector("img")?.getAttribute("alt")).toBe("");

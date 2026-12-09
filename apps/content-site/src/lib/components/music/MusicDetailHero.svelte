@@ -1,11 +1,17 @@
 <script lang="ts">
   import { resolve } from "$app/paths";
   import MusicJacketHero from "#lib/components/music/MusicJacketHero.svelte";
+  import DetailHeroStage from "#lib/components/shared/DetailHeroStage.svelte";
   import type { MusicDetail } from "#lib/domain/music-detail.js";
   import { formatRegionList, type SupportedRegion } from "#lib/domain/regions.js";
   import { resolveCanonicalUnitSlug } from "#lib/domain/unit-icon.js";
   import { unitCodeByMusicTag } from "#lib/domain/unit-profile.js";
   import { formatDisplayDateTime } from "#lib/time/date-time.js";
+  import {
+    STAGE_CONTENT_CLASS,
+    STAGE_CONTENT_JACKET_CLASS,
+    STAGE_TITLE_CLASS
+  } from "#lib/styles/stage-card.js";
 
   let {
     music,
@@ -62,72 +68,67 @@
   );
 </script>
 
-<section
-  class="card content-card-shell overflow-hidden shadow-sm"
-  aria-labelledby={titleId}
-  data-testid="music-detail-hero"
+<!-- The music stage has no backdrop: the large square jacket sits above the text on phones
+     and beside it from md. -->
+<DetailHeroStage
+  {titleId}
+  testId="music-detail-hero"
+  contentClass={music.assetBundleName ? STAGE_CONTENT_JACKET_CLASS : STAGE_CONTENT_CLASS}
 >
-  <div
-    class={`grid items-center gap-4 p-3 sm:p-5 ${music.assetBundleName ? "grid-cols-[7rem_minmax(0,1fr)] sm:grid-cols-[10rem_minmax(0,1fr)] lg:grid-cols-[14rem_minmax(0,1fr)] lg:items-end lg:gap-6" : ""}`}
-  >
-    {#if music.assetBundleName}
-      <!-- The jacket keeps its square ratio and stays below its own size (740px). -->
-      <MusicJacketHero
-        {music}
-        {region}
-        {availableRegions}
-        jacketAltSuffix={labels.jacketAltSuffix}
-        imageUnavailableLabel={labels.imageUnavailable}
-        closeLabel={labels.close}
-      />
-    {/if}
+  {#if music.assetBundleName}
+    <!-- The jacket keeps its square ratio and stays below its own size (740px). -->
+    <MusicJacketHero
+      {music}
+      {region}
+      {availableRegions}
+      jacketAltSuffix={labels.jacketAltSuffix}
+      imageUnavailableLabel={labels.imageUnavailable}
+      closeLabel={labels.close}
+    />
+  {/if}
 
-    <div class="flex min-w-0 flex-col gap-2">
-      <div class="flex flex-wrap gap-1.5">
-        {#each music.tags as tag (tag)}
-          {@const unitSlug = resolveCanonicalUnitSlug(unitCodeByMusicTag[tag])}
-          {#if unitSlug}
-            <a
-              href={resolve("/unit/[region]/[unit]", { region, unit: unitSlug })}
-              class={`${UNIT_CHIP_CLASS} outline-none transition-colors duration-150 hover:bg-primary/25 focus-visible:ring-2 focus-visible:ring-primary/60`}
-              >{getTagLabel(tag)}</a
-            >
-          {:else}
-            <span class={UNIT_CHIP_CLASS}>{getTagLabel(tag)}</span>
-          {/if}
-        {/each}
-        {#each music.categories as category (category)}
-          <span class={NEUTRAL_CHIP_CLASS}>{getCategoryLabel(category)}</span>
-        {/each}
-        {#if regionLimitedText}
-          <span
-            class="badge badge-sm badge-info font-semibold"
-            title={labels.regionLimitedHint}
-            data-testid="music-region-limited"
-            >{regionLimitedText}<span class="sr-only">, {labels.regionLimitedHint}</span></span
+  <div class="flex min-w-0 flex-col gap-2">
+    <div class="flex flex-wrap gap-1.5">
+      {#each music.tags as tag (tag)}
+        {@const unitSlug = resolveCanonicalUnitSlug(unitCodeByMusicTag[tag])}
+        {#if unitSlug}
+          <a
+            href={resolve("/unit/[region]/[unit]", { region, unit: unitSlug })}
+            class={`${UNIT_CHIP_CLASS} outline-none transition-colors duration-150 hover:bg-primary/25 focus-visible:ring-2 focus-visible:ring-primary/60`}
+            >{getTagLabel(tag)}</a
           >
+        {:else}
+          <span class={UNIT_CHIP_CLASS}>{getTagLabel(tag)}</span>
         {/if}
-        <span class={NEUTRAL_CHIP_CLASS}>{labels.id}{music.id}</span>
-      </div>
-      <h1
-        id={titleId}
-        class="text-2xl/tight font-extrabold tracking-tight wrap-break-word text-(--archive-text-strong) md:text-3xl/tight"
-      >
-        {music.title}
-      </h1>
-      {#if credits.length > 0}
-        <dl class="flex flex-wrap gap-x-5 gap-y-1 text-sm" data-testid="music-detail-credits">
-          {#each credits as credit (credit.label)}
-            <!-- wrap-anywhere lets a long unbroken name wrap inside a 320px screen. -->
-            <div class="flex max-w-full min-w-0 gap-1.5">
-              <dt class="shrink-0 text-(--archive-text-muted)">{credit.label}</dt>
-              <dd class="min-w-0 font-semibold wrap-anywhere text-(--archive-text-strong)">
-                {credit.value}
-              </dd>
-            </div>
-          {/each}
-        </dl>
+      {/each}
+      {#each music.categories as category (category)}
+        <span class={NEUTRAL_CHIP_CLASS}>{getCategoryLabel(category)}</span>
+      {/each}
+      {#if regionLimitedText}
+        <span
+          class="badge badge-sm badge-info font-semibold"
+          title={labels.regionLimitedHint}
+          data-testid="music-region-limited"
+          >{regionLimitedText}<span class="sr-only">, {labels.regionLimitedHint}</span></span
+        >
       {/if}
+      <span class={NEUTRAL_CHIP_CLASS}>{labels.id}{music.id}</span>
     </div>
+    <h1 id={titleId} class={STAGE_TITLE_CLASS}>
+      {music.title}
+    </h1>
+    {#if credits.length > 0}
+      <dl class="flex flex-wrap gap-x-5 gap-y-1 text-sm" data-testid="music-detail-credits">
+        {#each credits as credit (credit.label)}
+          <!-- wrap-anywhere lets a long unbroken name wrap inside a 320px screen. -->
+          <div class="flex max-w-full min-w-0 gap-1.5">
+            <dt class="shrink-0 text-(--archive-text-muted)">{credit.label}</dt>
+            <dd class="min-w-0 font-semibold wrap-anywhere text-(--archive-text-strong)">
+              {credit.value}
+            </dd>
+          </div>
+        {/each}
+      </dl>
+    {/if}
   </div>
-</section>
+</DetailHeroStage>

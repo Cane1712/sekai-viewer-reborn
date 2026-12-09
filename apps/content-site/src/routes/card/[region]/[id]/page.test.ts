@@ -83,53 +83,40 @@ const renderPage = async (data: PageData = createPageData()) => {
   return result;
 };
 
-// The frame, stars, and attribute appear once the art has loaded.
-const loadedArt = async (): Promise<HTMLElement> => {
-  const art = screen.getByTestId("card-detail-art");
-  await fireEvent.load(art.querySelector("img")!);
-  return art;
+// The thumbnail's frame, stars, and attribute appear once its art has loaded.
+const loadedThumbnail = async (): Promise<HTMLElement> => {
+  const thumbnail = screen.getByTestId("card-detail-thumbnail");
+  await fireEvent.load(thumbnail.querySelector("img")!);
+  return thumbnail;
 };
+const backdrop = () => screen.getByTestId("detail-hero-backdrop");
 
 describe("card detail hero", () => {
-  it("names the card in the page heading and frames the main art", async () => {
+  it("names the card over its full art and frames the thumbnail beside the text", async () => {
     await renderPage();
 
     expect(screen.getByRole("heading", { level: 1, name: card.title })).toBeTruthy();
+    // The full art behind the text is unframed; the thumbnail carries the frame.
+    expect(backdrop().querySelector('img[src*="/card_normal.webp"]')).not.toBeNull();
+    expect(backdrop().querySelector('img[src*="cardFrame_"]')).toBeNull();
     expect(
-      screen.getByTestId("card-detail-art").querySelector('img[src$="/cardFrame_L_4.png"]')
+      screen.getByTestId("card-detail-thumbnail").querySelector('img[src$="/cardFrame_S_4.png"]')
     ).toBeNull();
-    const art = await loadedArt();
-    expect(art.querySelector('img[src$="/cardFrame_L_4.png"]')).not.toBeNull();
-    expect(art.querySelectorAll('image[href$="/rarity_star_normal.png"]')).toHaveLength(4);
+    const thumbnail = await loadedThumbnail();
+    expect(thumbnail.querySelector('img[src$="/cardFrame_S_4.png"]')).not.toBeNull();
+    expect(thumbnail.querySelectorAll('image[href$="/rarity_star_normal.png"]')).toHaveLength(4);
   });
 
-  it("draws the frame once the art has finally failed", async () => {
-    await renderPage();
-    vi.useFakeTimers();
-    try {
-      const art = screen.getByTestId("card-detail-art");
-      // The first try and both delayed retries fail; there is no fallback source.
-      for (const delay of [0, 400, 1100]) {
-        await vi.advanceTimersByTimeAsync(delay);
-        expect(art.querySelector('img[src$="/cardFrame_L_4.png"]')).toBeNull();
-        await fireEvent.error(art.querySelector("img")!);
-      }
-
-      expect(art.querySelector('img[src$="/cardFrame_L_4.png"]')).not.toBeNull();
-      expect(art.querySelectorAll('image[href$="/rarity_star_normal.png"]')).toHaveLength(4);
-      expect(art.querySelector('image[href*="icon_attribute_"]')).not.toBeNull();
-    } finally {
-      vi.useRealTimers();
-    }
-  });
-
-  it("switches the framed art to trained stars", async () => {
+  it("switches the art and the framed thumbnail to trained stars", async () => {
     await renderPage();
 
     await fireEvent.click(screen.getByRole("tab", { name: cardMessages["cardAssetTabs.trained"] }));
-    const art = await loadedArt();
-    expect(art.querySelector('img[src*="/card_after_training."]')).not.toBeNull();
-    expect(art.querySelectorAll('image[href$="/rarity_star_afterTraining.png"]')).toHaveLength(4);
+    expect(backdrop().querySelector('img[src*="/card_after_training."]')).not.toBeNull();
+    const thumbnail = await loadedThumbnail();
+    expect(thumbnail.querySelector('img[src*="_after_training."]')).not.toBeNull();
+    expect(
+      thumbnail.querySelectorAll('image[href$="/rarity_star_afterTraining.png"]')
+    ).toHaveLength(4);
   });
 
   it("frames a birthday card with one birthday icon and no trained tab", async () => {
@@ -137,10 +124,10 @@ describe("card detail hero", () => {
       createPageData("1501", { pageCard: { ...card, rarityType: "rarity_birthday" } })
     );
 
-    const art = await loadedArt();
-    expect(art.querySelector('img[src$="/cardFrame_L_bd.png"]')).not.toBeNull();
-    expect(art.querySelectorAll('image[href*="/rarity_"]')).toHaveLength(1);
-    expect(art.querySelector('image[href$="/rarity_birthday.png"]')).not.toBeNull();
+    const thumbnail = await loadedThumbnail();
+    expect(thumbnail.querySelector('img[src$="/cardFrame_S_bd.png"]')).not.toBeNull();
+    expect(thumbnail.querySelectorAll('image[href*="/rarity_"]')).toHaveLength(1);
+    expect(thumbnail.querySelector('image[href$="/rarity_birthday.png"]')).not.toBeNull();
     expect(screen.queryByRole("tab", { name: cardMessages["cardAssetTabs.trained"] })).toBeNull();
   });
 
@@ -151,11 +138,30 @@ describe("card detail hero", () => {
 
     expect(screen.queryByRole("tab", { name: cardMessages["cardAssetTabs.trained"] })).toBeNull();
     expect(screen.queryByRole("tab", { name: cardMessages["cardAssetTabs.normal"] })).toBeNull();
-    const art = await loadedArt();
-    expect(art.querySelector('img[src*="/card_normal."]')).not.toBeNull();
-    expect(art.querySelector('img[src$="/cardFrame_L_2.png"]')).not.toBeNull();
-    expect(art.querySelectorAll('image[href$="/rarity_star_normal.png"]')).toHaveLength(2);
-    expect(art.querySelector('image[href$="/rarity_star_afterTraining.png"]')).toBeNull();
+    expect(backdrop().querySelector('img[src*="/card_normal."]')).not.toBeNull();
+    const thumbnail = await loadedThumbnail();
+    expect(thumbnail.querySelector('img[src$="/cardFrame_S_2.png"]')).not.toBeNull();
+    expect(thumbnail.querySelectorAll('image[href$="/rarity_star_normal.png"]')).toHaveLength(2);
+    expect(thumbnail.querySelector('image[href$="/rarity_star_afterTraining.png"]')).toBeNull();
+  });
+
+  it("opens the card gallery from the hero", async () => {
+    HTMLDialogElement.prototype.showModal = vi.fn(function (this: HTMLDialogElement) {
+      this.setAttribute("open", "");
+    });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(null, { status: 200 }))
+    );
+    await renderPage();
+
+    await fireEvent.click(screen.getByRole("button", { name: messages["cardGallery.button"]! }));
+    const dialog = screen.getByRole("dialog", { name: card.title });
+    const strip = await within(dialog).findByRole("list", {
+      name: commonMessages["gallery.thumbnails"]
+    });
+    // Six kinds of art for both the normal and the trained version.
+    expect(within(strip).getAllByRole("button")).toHaveLength(12);
   });
 
   it("keeps in the info card only what the hero does not show", async () => {

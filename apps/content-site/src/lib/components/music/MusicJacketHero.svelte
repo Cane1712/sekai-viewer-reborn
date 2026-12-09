@@ -8,6 +8,7 @@
     DETAIL_MEDIA_BUTTON_CLASS,
     DETAIL_MEDIA_RADIUS_CLASS
   } from "#lib/styles/detail-media.js";
+  import { STAGE_JACKET_CLASS } from "#lib/styles/stage-card.js";
 
   let {
     music,
@@ -36,7 +37,7 @@
 
 {#if jacketUrl}
   <figure
-    class={`content-card-inset relative mx-auto aspect-square w-full overflow-hidden ${DETAIL_MEDIA_RADIUS_CLASS}`}
+    class={`content-card-inset relative overflow-hidden ${STAGE_JACKET_CLASS} ${DETAIL_MEDIA_RADIUS_CLASS}`}
   >
     <AssetImage
       src={jacketUrl}

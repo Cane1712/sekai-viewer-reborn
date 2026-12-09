@@ -1,4 +1,9 @@
 <script lang="ts">
+  import {
+    STAGE_CARD_CLASS,
+    STAGE_PADDING_CLASS,
+    STAGE_TITLE_CLASS
+  } from "#lib/styles/stage-card.js";
   import { browser } from "$app/env";
   import { resolve } from "$app/paths";
   import { page } from "$app/state";
@@ -147,8 +152,9 @@
   ];
   // Hero layout shared by the loaded header and its loading placeholder: avatar, name, and
   // the action buttons (their own row below md).
-  const HERO_GRID_CLASS =
-    "grid grid-cols-[auto_minmax(0,1fr)] items-center gap-4 p-4 sm:p-6 md:grid-cols-[auto_minmax(0,1fr)_auto] md:gap-6";
+  // The stage card without a backdrop: the avatar and unit logo keep their sizes.
+  const HERO_GRID_CLASS = `grid grid-cols-[auto_minmax(0,1fr)] items-center gap-4 md:grid-cols-[auto_minmax(0,1fr)_auto] md:gap-6 ${STAGE_PADDING_CLASS}`;
+  const HERO_FACT_CELL_CLASS = "min-w-0 border-(--archive-border-subtle) px-4 py-3 md:px-8";
   const HERO_ACTIONS_CLASS = "col-span-full flex flex-wrap gap-2 md:col-span-1 md:justify-end";
   const sectionTabs = ["profile", "rank", "missions"] as const;
   type SectionTab = (typeof sectionTabs)[number];
@@ -206,7 +212,7 @@
     >
     <div role="status" aria-busy="true" aria-label={t("detailLoading", "Loading details...")}>
       <div class="flex flex-col gap-4" aria-hidden="true">
-        <div class="card content-card-shell overflow-hidden shadow-sm">
+        <div class={STAGE_CARD_CLASS}>
           <div class="skeleton h-1 rounded-none"></div>
           <div class={HERO_GRID_CLASS}>
             <div class="skeleton size-18 shrink-0 rounded-full md:size-28"></div>
@@ -215,7 +221,7 @@
                 <div class="skeleton h-8 w-28 rounded-lg"></div>
                 <div class="skeleton h-4 w-8 rounded"></div>
               </div>
-              <div class="skeleton h-8 w-2/3 rounded md:h-10"></div>
+              <div class="skeleton h-8 w-2/3 rounded md:h-9"></div>
               <div class="skeleton h-4 w-1/3 rounded"></div>
             </div>
             <div class={HERO_ACTIONS_CLASS}>
@@ -224,7 +230,7 @@
             </div>
           </div>
           <div
-            class="grid grid-cols-2 gap-4 border-t border-(--archive-border-subtle) p-4 sm:px-6 md:grid-cols-4"
+            class="grid grid-cols-2 gap-4 border-t border-(--archive-border-subtle) px-4 py-3 md:grid-cols-4 md:px-8"
           >
             {#each Array(4) as _, index (index)}
               <div class="space-y-1.5">
@@ -280,7 +286,7 @@
       {@const facts = headerFacts(character)}
       {@const profileFacts = profileFactRows(character)}
       <article
-        class="card content-card-shell overflow-hidden shadow-sm"
+        class={STAGE_CARD_CLASS}
         style:--character-accent={character.unitRecord?.colorCode ?? "var(--color-primary)"}
         aria-labelledby="character-name"
       >
@@ -315,10 +321,7 @@
               {/if}
               <span>#{character.id}</span>
             </div>
-            <h1
-              id="character-name"
-              class="wrap-break-word text-2xl/tight font-bold text-(--archive-text-strong) md:text-4xl/tight"
-            >
+            <h1 id="character-name" class={STAGE_TITLE_CLASS}>
               {character.name}
             </h1>
             {#if romanizedName}
@@ -347,9 +350,7 @@
         </div>
         <dl class="grid grid-cols-2 border-t border-(--archive-border-subtle) md:grid-cols-4">
           {#each facts as fact, index (fact.key)}
-            <div
-              class={`min-w-0 border-(--archive-border-subtle) px-4 py-3 sm:px-6 ${factCellBorderClass[index] ?? ""}`}
-            >
+            <div class={`${HERO_FACT_CELL_CLASS} ${factCellBorderClass[index] ?? ""}`}>
               <dt class="text-xs text-(--archive-text-muted)">{fact.label}</dt>
               <dd
                 class="mt-0.5 wrap-break-word text-sm font-bold text-(--archive-text-strong) sm:text-base"

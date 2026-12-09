@@ -4,6 +4,7 @@ import type { CharacterDetail } from "#lib/domain/character.js";
 
 import "#lib/icons/mdi.js";
 import CharacterPage from "./+page.svelte";
+import { STAGE_CARD_CLASS, STAGE_TITLE_CLASS } from "#lib/styles/stage-card.js";
 import type { PageData } from "./$types";
 
 afterEach(() => {
@@ -65,6 +66,14 @@ describe("character detail sections", () => {
     expect(profile?.getAttribute("aria-selected")).toBe("true");
     expect(profile?.getAttribute("tabindex")).toBe("0");
     expect(rank?.getAttribute("tabindex")).toBe("-1");
+  });
+
+  it("opens with the stage card without a backdrop and the shared title scale", async () => {
+    renderPage();
+    const heading = await screen.findByRole("heading", { level: 1, name: "初音 ミク" });
+
+    expect(heading.className).toBe(STAGE_TITLE_CLASS);
+    expect(heading.closest("article")?.className).toBe(STAGE_CARD_CLASS);
   });
 
   it("keeps the facts row with not-available values when the profile is missing", async () => {

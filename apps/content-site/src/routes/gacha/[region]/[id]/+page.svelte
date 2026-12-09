@@ -2,9 +2,6 @@
   import { browser } from "$app/env";
   import { resolve } from "$app/paths";
   import { swipeRegion } from "#lib/actions/swipe-region.js";
-  import GachaDetailAssetCard, {
-    type GachaAssetTab
-  } from "#lib/components/gacha/GachaDetailAssetCard.svelte";
   import GachaDetailBehaviorCard from "#lib/components/gacha/GachaDetailBehaviorCard.svelte";
   import GachaDetailHero from "#lib/components/gacha/GachaDetailHero.svelte";
   import GachaDetailInfoCard from "#lib/components/gacha/GachaDetailInfoCard.svelte";
@@ -24,6 +21,12 @@
   import type { CountdownUnit } from "#lib/domain/current-event-stage.js";
   import type { GachaStatus } from "#lib/domain/gacha-schedule.js";
   import { createPageTitle } from "#lib/page-title.js";
+  import { GalleryDialog } from "@platform/ui-shell";
+  import {
+    GALLERY_FORMAT_OPTIONS,
+    createGalleryLabels,
+    getGachaGalleryItems
+  } from "#lib/domain/detail-gallery.js";
   import type { PageData } from "./$types";
 
   let { data }: { data: PageData } = $props();
@@ -44,10 +47,10 @@
     rarity_4_birthday: translate("gachaRarityBirthday")
   });
 
-  type GachaDetailTab = "overview" | "simulator" | "images" | "description";
+  type GachaDetailTab = "overview" | "simulator" | "description";
 
   let displayLocale = $state("");
-  let activeAssetTab = $state<GachaAssetTab>("logo");
+  let galleryOpen = $state(false);
   let activeDetailTab = $state<GachaDetailTab>("overview");
 
   let homeLabel = $state(getInitialI18nText("shared.shell.home"));
@@ -59,8 +62,9 @@
   let endAtLabel = $state(getInitialI18nText("endAt"));
   let gachaTypeLabel = $state(getInitialI18nText("gachaTypeLabel"));
   let noGachaDataLabel = $state(getInitialI18nText("noGachaData"));
-  let imageUnavailableLabel = $state(getInitialI18nText("imageUnavailable"));
-  let closeLabel = $state(getInitialI18nText("shared.action.close"));
+  let galleryButtonLabel = $state(getInitialI18nText("gallery.button"));
+  let galleryTitle = $state(getInitialI18nText("gallery.title"));
+  let galleryLabels = $state(createGalleryLabels(getInitialI18nText));
   let gachaInfoTitle = $state(getInitialI18nText("gachaInfoTitle"));
   let internalResourceCodeLabel = $state(getInitialI18nText("internalResourceCodeLabel"));
   let currentGachaLabel = $state(getInitialI18nText("currentGachaLabel"));
@@ -70,7 +74,6 @@
   let countdownEndsInLabel = $state(getInitialI18nText("shared.game.countdown.endsIn"));
   let countdownStartsInLabel = $state(getInitialI18nText("shared.game.countdown.startsIn"));
   let gachaTabOverviewLabel = $state(getInitialI18nText("gachaTab.overview"));
-  let gachaTabImagesLabel = $state(getInitialI18nText("gachaTab.images"));
   const buildTimeUnitLabels = (
     translate: (key: string) => string
   ): Record<CountdownUnit, string> => ({
@@ -84,7 +87,6 @@
   let logoLabel = $state(getInitialI18nText("gachaAssetTabs.logo"));
   let bannerLabel = $state(getInitialI18nText("assetTab.banner"));
   let backgroundLabel = $state(getInitialI18nText("assetTab.background"));
-  let backgroundUnavailableLabel = $state(getInitialI18nText("gachaBackgroundUnavailable"));
   let bannerAltSuffix = $state(getInitialI18nText("bannerAltSuffix"));
   let pickupTitle = $state(getInitialI18nText("gachaPickupTitle"));
   let gachaPickupWeight = $state(getInitialI18nText("gachaPickupWeight"));
@@ -145,6 +147,13 @@
     void data.gachaId;
     activeDetailTab = "overview";
     descriptionExpanded = false;
+  });
+
+  // The gallery shows one item's images: close it for another item or region.
+  $effect.pre(() => {
+    void data.region;
+    void data.gachaId;
+    galleryOpen = false;
   });
 
   const buildGachaTypeMap = (translate: (key: string) => string): Record<string, string> => ({
@@ -210,8 +219,9 @@
     endAtLabel = translate("endAt");
     gachaTypeLabel = translate("gachaTypeLabel");
     noGachaDataLabel = translate("noGachaData");
-    imageUnavailableLabel = translate("imageUnavailable");
-    closeLabel = translate("shared.action.close");
+    galleryButtonLabel = translate("gallery.button");
+    galleryTitle = translate("gallery.title");
+    galleryLabels = createGalleryLabels(translate);
     gachaInfoTitle = translate("gachaInfoTitle");
     internalResourceCodeLabel = translate("internalResourceCodeLabel");
     currentGachaLabel = translate("currentGachaLabel");
@@ -221,13 +231,11 @@
     countdownEndsInLabel = translate("shared.game.countdown.endsIn");
     countdownStartsInLabel = translate("shared.game.countdown.startsIn");
     gachaTabOverviewLabel = translate("gachaTab.overview");
-    gachaTabImagesLabel = translate("gachaTab.images");
     timeUnitLabels = buildTimeUnitLabels(translate);
     cardFrameLabels = createCardFrameLabels(translate);
     logoLabel = translate("gachaAssetTabs.logo");
     bannerLabel = translate("assetTab.banner");
     backgroundLabel = translate("assetTab.background");
-    backgroundUnavailableLabel = translate("gachaBackgroundUnavailable");
     bannerAltSuffix = translate("bannerAltSuffix");
     pickupTitle = translate("gachaPickupTitle");
     gachaPickupWeight = translate("gachaPickupWeight");
@@ -367,17 +375,13 @@
 
   // Sections follow the approved layout; the description tab exists only when there is text.
   const getDetailTabs = (hasDescription: boolean): GachaDetailTab[] =>
-    hasDescription
-      ? ["overview", "simulator", "images", "description"]
-      : ["overview", "simulator", "images"];
+    hasDescription ? ["overview", "simulator", "description"] : ["overview", "simulator"];
   const getDetailTabLabel = (tab: GachaDetailTab): string =>
     tab === "overview"
       ? gachaTabOverviewLabel
       : tab === "simulator"
         ? simulatorTitle
-        : tab === "images"
-          ? gachaTabImagesLabel
-          : gachaDescriptionLabel;
+        : gachaDescriptionLabel;
   const detailTabId = (tab: GachaDetailTab): string => `gacha-detail-tab-${tab}`;
   const detailPanelId = (tab: GachaDetailTab): string => `gacha-detail-panel-${tab}`;
   const handleDetailTabKeydown = (
@@ -442,6 +446,13 @@
       {@const currentDetailTab = detailTabs.includes(activeDetailTab)
         ? activeDetailTab
         : "overview"}
+      {@const galleryItems = getGachaGalleryItems(gacha, data.gachaId, data.region, {
+        logo: logoLabel,
+        banner: bannerLabel,
+        background: backgroundLabel,
+        bannerAltSuffix,
+        fallbackTitle: `${pageTitlePrefix} ${data.gachaId}`
+      })}
       <GachaDetailHero
         {gacha}
         gachaId={data.gachaId}
@@ -455,7 +466,21 @@
           startsIn: countdownStartsInLabel,
           timeUnits: timeUnitLabels
         }}
+        gallery={galleryItems.length > 0
+          ? { label: galleryButtonLabel, onclick: () => (galleryOpen = true) }
+          : null}
       />
+
+      {#if galleryItems.length > 0}
+        <GalleryDialog
+          bind:open={galleryOpen}
+          title={gacha.name ?? `${pageTitlePrefix} ${data.gachaId}`}
+          eyebrow={galleryTitle}
+          items={galleryItems}
+          formatOptions={GALLERY_FORMAT_OPTIONS}
+          labels={galleryLabels}
+        />
+      {/if}
 
       <div
         role="tablist"
@@ -612,27 +637,6 @@
           pullFailedLabel={simulatorPullFailed}
           cardAltSuffix={cardImageAltSuffix}
           cardAltFallbackLabel={cardAltFallback}
-        />
-      </div>
-
-      <div
-        id={detailPanelId("images")}
-        role="tabpanel"
-        aria-labelledby={detailTabId("images")}
-        hidden={currentDetailTab !== "images"}
-        class="max-w-3xl"
-      >
-        <GachaDetailAssetCard
-          {gacha}
-          region={data.region}
-          bind:activeTab={activeAssetTab}
-          {logoLabel}
-          {bannerLabel}
-          {backgroundLabel}
-          {backgroundUnavailableLabel}
-          {bannerAltSuffix}
-          {imageUnavailableLabel}
-          {closeLabel}
         />
       </div>
 

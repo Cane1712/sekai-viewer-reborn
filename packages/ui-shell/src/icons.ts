@@ -21,6 +21,18 @@ export const downloadIcon: IconifyIcon = {
   width: 24
 };
 
+export const chevronLeftIcon: IconifyIcon = {
+  body: '<path fill="currentColor" d="M15.41 16.58L10.83 12l4.58-4.59L14 6l-6 6l6 6z"/>',
+  height: 24,
+  width: 24
+};
+
+export const chevronRightIcon: IconifyIcon = {
+  body: '<path fill="currentColor" d="M8.59 16.58L13.17 12L8.59 7.41L10 6l6 6l-6 6z"/>',
+  height: 24,
+  width: 24
+};
+
 export const checkIcon: IconifyIcon = {
   body: '<path fill="currentColor" d="M21 7L9 19l-5.5-5.5l1.41-1.41L9 16.17L19.59 5.59z"/>',
   height: 24,

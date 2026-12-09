@@ -1,4 +1,5 @@
-import { cleanup, render } from "@testing-library/svelte";
+import { cleanup, fireEvent, render } from "@testing-library/svelte";
+import { tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { EventDetail } from "#lib/domain/event-detail.js";
 import EventDetailHero from "./EventDetailHero.svelte";
@@ -30,7 +31,8 @@ const labels = {
 const renderHero = (
   startAt: number | null,
   endAt: number | null,
-  assetBundleName: string | null = "event_pulse_2026"
+  assetBundleName: string | null = "event_pulse_2026",
+  gallery: { label: string; onclick: () => void } | null = null
 ) =>
   render(EventDetailHero, {
     event: {
@@ -42,19 +44,87 @@ const renderHero = (
     } as unknown as EventDetail,
     region: "jp",
     uiLocale: "en",
-    labels
+    labels,
+    gallery
   });
 
+const image = (container: HTMLElement, path: string): HTMLImageElement | null =>
+  container.querySelector(`img[src*="${path}"]`);
+
+/** Fails the image's first try and both delayed retries. */
+const failImage = async (container: HTMLElement, path: string): Promise<void> => {
+  for (const delay of [0, 400, 1100]) {
+    await vi.advanceTimersByTimeAsync(delay);
+    await fireEvent.error(image(container, path)!);
+  }
+  await tick();
+};
+
 describe("EventDetailHero", () => {
-  it("names the event in the page heading with its status, period, and banner", () => {
+  it("names the event over its background art with the logo, status, and period", () => {
     const { container, getByRole, getByTestId } = renderHero(now - day, now + 3 * day);
 
-    expect(getByRole("heading", { level: 1, name: "Spark the Pulse" })).toBeTruthy();
+    const heading = getByRole("heading", { level: 1, name: "Spark the Pulse" });
+    const hero = getByTestId("event-detail-hero");
+    expect(hero.getAttribute("aria-labelledby")).toBe(heading.id);
+    expect(hero.className).toContain("rounded-3xl");
     expect(getByTestId("event-detail-status").textContent).toBe("Current Event");
-    expect(getByTestId("event-detail-hero").textContent).toContain(" – ");
-    expect(container.querySelector("img")?.getAttribute("src")).toContain(
-      "/home/banner/event_pulse_2026/event_pulse_2026.webp"
+    expect(hero.textContent).toContain(" – ");
+
+    const backdrop = getByTestId("detail-hero-backdrop");
+    expect(backdrop.getAttribute("aria-hidden")).toBe("true");
+    expect(backdrop.querySelector("img")?.getAttribute("src")).toContain(
+      "/event/event_pulse_2026/screen/bg.webp"
     );
+    // The backdrop shows the placeholder until it has loaded.
+    expect(backdrop.querySelector(".skeleton")).not.toBeNull();
+    expect(getByTestId("detail-hero-logo").getAttribute("src")).toContain(
+      "/event/event_pulse_2026/logo/logo.webp"
+    );
+    expect(image(container, "/home/banner/")).toBeNull();
+  });
+
+  it("fades the backdrop in once it has loaded", async () => {
+    const { getByTestId } = renderHero(now - day, now + 3 * day);
+    const backdrop = getByTestId("detail-hero-backdrop");
+
+    await fireEvent.load(backdrop.querySelector("img")!);
+    expect(backdrop.querySelector(".skeleton")).toBeNull();
+    expect(backdrop.querySelector("img")?.classList).toContain("opacity-100");
+  });
+
+  it("falls back to the banner beside the text when the background cannot load", async () => {
+    const { container, getByRole, queryByTestId } = renderHero(now - day, now + 3 * day);
+
+    await failImage(container, "/screen/bg.webp");
+
+    expect(queryByTestId("detail-hero-backdrop")).toBeNull();
+    expect(queryByTestId("detail-hero-logo")).toBeNull();
+    expect(image(container, "/home/banner/event_pulse_2026/event_pulse_2026.webp")).not.toBeNull();
+    expect(getByRole("heading", { level: 1, name: "Spark the Pulse" })).toBeTruthy();
+  });
+
+  it("keeps the background and leaves out a logo that cannot load", async () => {
+    const { container, getByTestId, queryByTestId } = renderHero(now - day, now + 3 * day);
+
+    await failImage(container, "/logo/logo.webp");
+
+    expect(queryByTestId("detail-hero-logo")).toBeNull();
+    expect(getByTestId("detail-hero-backdrop").querySelector("img")?.getAttribute("src")).toContain(
+      "/screen/bg.webp"
+    );
+    expect(image(container, "/home/banner/")).toBeNull();
+  });
+
+  it("opens the gallery from the corner button", async () => {
+    const onclick = vi.fn();
+    const { getByRole } = renderHero(now - day, now + 3 * day, "event_pulse_2026", {
+      label: "Gallery",
+      onclick
+    });
+
+    await fireEvent.click(getByRole("button", { name: "Gallery" }));
+    expect(onclick).toHaveBeenCalledTimes(1);
   });
 
   it("counts down to the end while the event runs and keeps ticking", async () => {
@@ -95,7 +165,7 @@ describe("EventDetailHero", () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 
-  it("shows no chip and no banner when the event has neither an end date nor artwork", () => {
+  it("shows no chip and no art when the event has neither an end date nor artwork", () => {
     const { container, queryByTestId } = renderHero(null, null, null);
 
     expect(queryByTestId("event-detail-status")).toBeNull();

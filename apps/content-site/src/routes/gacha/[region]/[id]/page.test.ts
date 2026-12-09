@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/svelte";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { GachaDetail } from "#lib/domain/gacha-detail.js";
 import GachaDetailPage from "./+page.svelte";
@@ -13,9 +13,13 @@ vi.mock("$app/state", () => ({ page: { data: { uiLocale: "en" } } }));
 
 const messages = {
   "gachaTab.overview": "Overview",
-  "gachaTab.images": "Images",
   simulatorTitle: "Gacha Simulator",
-  gachaDescription: "Description"
+  gachaDescription: "Description",
+  "gallery.button": "Gallery",
+  "gallery.thumbnails": "All images",
+  "gachaAssetTabs.logo": "Logo",
+  "assetTab.banner": "Banner",
+  "assetTab.background": "Background"
 };
 
 const createGacha = (description: string | null): GachaDetail =>
@@ -89,17 +93,16 @@ describe("gacha detail tabs", () => {
   it("starts on Overview with a roving tabindex and hidden panels", async () => {
     await renderPage("Long text");
 
-    expect(tabNames()).toEqual(["Overview", "Gacha Simulator", "Images", "Description"]);
+    expect(tabNames()).toEqual(["Overview", "Gacha Simulator", "Description"]);
     expect(selectedTab()?.textContent?.trim()).toBe("Overview");
     expect(screen.getAllByRole("tab").map((tab) => tab.getAttribute("tabindex"))).toEqual([
       "0",
-      "-1",
       "-1",
       "-1"
     ]);
     expect(panel("overview").hidden).toBe(false);
     expect(panel("simulator").hidden).toBe(true);
-    expect(panel("images").hidden).toBe(true);
+    expect(panel("images")).toBeNull();
     expect(panel("description").hidden).toBe(true);
   });
 
@@ -132,11 +135,11 @@ describe("gacha detail tabs", () => {
   it("has no Description tab without description text", async () => {
     await renderPage(null);
 
-    expect(tabNames()).toEqual(["Overview", "Gacha Simulator", "Images"]);
+    expect(tabNames()).toEqual(["Overview", "Gacha Simulator"]);
     expect(panel("description")).toBeNull();
 
     await fireEvent.keyDown(screen.getAllByRole("tab")[0]!, { key: "End" });
-    expect(selectedTab()?.textContent?.trim()).toBe("Images");
+    expect(selectedTab()?.textContent?.trim()).toBe("Gacha Simulator");
   });
 
   it("marks the description toggle as a button with its expanded state", async () => {
@@ -160,6 +163,27 @@ describe("gacha detail tabs", () => {
     expect(selectedTab()?.textContent?.trim()).toBe("Overview");
     expect(panel("description").querySelector("button")?.getAttribute("aria-expanded")).toBe(
       "false"
+    );
+  });
+});
+
+describe("gacha detail gallery", () => {
+  it("opens the logo, banner, and background from the hero", async () => {
+    HTMLDialogElement.prototype.showModal = vi.fn(function (this: HTMLDialogElement) {
+      this.setAttribute("open", "");
+    });
+    await renderPage(null);
+
+    await fireEvent.click(screen.getByRole("button", { name: "Gallery" }));
+    const dialog = screen.getByRole("dialog", { name: "Spark the Pulse" });
+    const strip = within(dialog).getByRole("list", { name: "All images" });
+    expect(
+      within(strip)
+        .getAllByRole("button")
+        .map((thumb) => thumb.getAttribute("aria-label"))
+    ).toEqual(["Logo", "Banner", "Background"]);
+    expect(within(dialog).getByRole("img").getAttribute("src")).toContain(
+      "/gacha/ab_spark/logo/logo.webp"
     );
   });
 });

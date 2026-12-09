@@ -2,14 +2,24 @@
   import { page } from "$app/state";
   import { TabRowSkeleton } from "@platform/ui-shell";
   import { tCommon } from "#lib/i18n/runtime.js";
+  import {
+    STAGE_BACKDROP_CLASS,
+    STAGE_CARD_CLASS,
+    STAGE_CONTENT_ART_CLASS,
+    STAGE_CONTENT_CLASS,
+    STAGE_CONTENT_JACKET_CLASS,
+    STAGE_CONTENT_MEDIA_CLASS,
+    STAGE_JACKET_CLASS,
+    STAGE_SCRIM_CLASS
+  } from "#lib/styles/stage-card.js";
 
   type DetailSkeletonKind = "card" | "event" | "music" | "gacha" | "virtual-live";
 
   let { kind }: { kind: DetailSkeletonKind } = $props();
 
   // Tabs each page shows below its hero; the gacha Description tab only appears when the
-  // gacha has text, so its skeleton shows the common three.
-  const TAB_COUNTS: Partial<Record<DetailSkeletonKind, number>> = { event: 5, card: 4, gacha: 3 };
+  // gacha has text, so its skeleton shows the common two.
+  const TAB_COUNTS: Partial<Record<DetailSkeletonKind, number>> = { event: 4, card: 4, gacha: 2 };
   const tabCount = $derived(TAB_COUNTS[kind] ?? 0);
 
   const loadingLabel = $derived(
@@ -21,25 +31,36 @@
   {#if kind === "gacha" || kind === "event" || kind === "card"}
     <!-- Gacha, event, and card detail: hero, tab row, then the two Overview columns. -->
     <div class="flex flex-col gap-4">
-      <div aria-hidden="true" class="card content-card-shell shadow-sm">
-        <div
-          class={`grid gap-4 p-3 sm:p-5 lg:items-center lg:gap-6 ${kind === "card" ? "lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]" : "lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]"}`}
-        >
+      <!-- The stage: art behind the text column from md, above it on phones. -->
+      <div aria-hidden="true" class={STAGE_CARD_CLASS} data-testid="detail-skeleton-stage">
+        <div class={STAGE_BACKDROP_CLASS}>
+          <div class="skeleton absolute inset-0 rounded-none"></div>
+          <div class={STAGE_SCRIM_CLASS}></div>
+        </div>
+        <div class={`${STAGE_CONTENT_CLASS} ${STAGE_CONTENT_ART_CLASS}`}>
           {#if kind === "card"}
-            <!-- The normal/trained switch, the framed 16:9 art, and the gallery button. -->
-            <div class="flex flex-col gap-3">
-              <div class="skeleton h-13 w-full rounded-xl"></div>
-              <div class="skeleton aspect-video w-full rounded-xl"></div>
-              <div class="skeleton ms-auto h-11 w-32 rounded-lg"></div>
+            <!-- The framed thumbnail with the id and type badges. -->
+            <div class="flex items-center gap-3 md:gap-4">
+              <div class="skeleton size-20 shrink-0 rounded-xl md:size-24"></div>
+              <div class="skeleton h-5 w-24 rounded-full"></div>
             </div>
+            <div class="skeleton h-8 w-3/4 rounded"></div>
+            <div class="skeleton h-11 w-1/2 rounded"></div>
+            <div class="flex gap-2">
+              <div class="skeleton h-8 w-20 rounded-full"></div>
+              <div class="skeleton h-8 w-20 rounded-full"></div>
+              <div class="skeleton h-8 w-28 rounded-full"></div>
+            </div>
+            <!-- The normal/trained switch. -->
+            <div class="skeleton mt-1 h-13 w-full max-w-80 rounded-xl md:mt-auto"></div>
           {:else}
-            <div class="skeleton aspect-488/208 w-full max-w-122 rounded-xl"></div>
-          {/if}
-          <div class="flex flex-col gap-3">
+            <!-- The logo, status chip, title, period, and countdown. -->
+            <div class="skeleton aspect-2/1 w-52 max-w-[78%] rounded-xl md:w-75"></div>
             <div class="skeleton h-5 w-24 rounded-full"></div>
             <div class="skeleton h-8 w-3/4 rounded"></div>
             <div class="skeleton h-4 w-1/2 rounded"></div>
-          </div>
+            <div class="skeleton mt-2 h-14 w-64 rounded-xl md:mt-auto"></div>
+          {/if}
         </div>
       </div>
       <TabRowSkeleton count={tabCount} />
@@ -149,11 +170,9 @@
   {:else if kind === "music"}
     <!-- Music detail: hero with the square jacket, the player, then difficulties beside the info card. -->
     <div class="flex flex-col gap-4">
-      <div aria-hidden="true" class="card content-card-shell shadow-sm">
-        <div
-          class="grid grid-cols-[7rem_minmax(0,1fr)] items-center gap-4 p-3 sm:grid-cols-[10rem_minmax(0,1fr)] sm:p-5 lg:grid-cols-[14rem_minmax(0,1fr)] lg:items-end lg:gap-6"
-        >
-          <div class="skeleton aspect-square w-full rounded-2xl"></div>
+      <div aria-hidden="true" class={STAGE_CARD_CLASS} data-testid="detail-skeleton-stage">
+        <div class={STAGE_CONTENT_JACKET_CLASS}>
+          <div class={`skeleton rounded-2xl ${STAGE_JACKET_CLASS}`}></div>
           <div class="flex flex-col gap-3">
             <div class="flex gap-1.5">
               <div class="skeleton h-5 w-20 rounded-full"></div>
@@ -205,12 +224,11 @@
       </div>
     </div>
   {:else}
-    <!-- Virtual live detail: hero with the wide banner and fact tiles, then the two columns. -->
+    <!-- Virtual live detail: the stage card without a backdrop (the banner at its own size and the
+         fact tiles), then the two columns. -->
     <div class="flex flex-col gap-4">
-      <div aria-hidden="true" class="card content-card-shell shadow-sm">
-        <div
-          class="grid gap-4 p-3 sm:p-5 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] lg:items-center lg:gap-6"
-        >
+      <div aria-hidden="true" class={STAGE_CARD_CLASS} data-testid="detail-skeleton-stage">
+        <div class={STAGE_CONTENT_MEDIA_CLASS}>
           <div class="skeleton aspect-33/10 w-full max-w-198 rounded-xl"></div>
           <div class="flex flex-col gap-3">
             <div class="flex gap-1.5">

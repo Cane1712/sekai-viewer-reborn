@@ -58,11 +58,17 @@ const renderHero = (
 
 describe("MusicDetailHero", () => {
   it("names the song in the page heading beside its square jacket", () => {
-    const { container, getByRole, getByTestId } = renderHero();
+    const { container, getByRole, getByTestId, queryByRole } = renderHero();
 
     const heading = getByRole("heading", { level: 1, name: "Pushi" });
     expect(getByTestId("music-detail-hero").getAttribute("aria-labelledby")).toBe(heading.id);
     expect(container.querySelector("figure.aspect-square")).toBeTruthy();
+    // The stage card without a backdrop: the jacket is the only art.
+    expect(getByTestId("music-detail-hero").className).toContain("rounded-3xl");
+    expect(container.querySelector('[data-testid="detail-hero-backdrop"]')).toBeNull();
+    // The song has no gallery: the jacket opens its own preview.
+    expect(queryByRole("button", { name: /gallery/i })).toBeNull();
+    expect(getByRole("button", { name: "Pushi jacket" })).toBeTruthy();
     expect(container.querySelector("img")?.getAttribute("src")).toContain(
       "/music/jacket/jacket_s_782/jacket_s_782"
     );

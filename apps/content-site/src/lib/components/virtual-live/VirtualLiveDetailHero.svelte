@@ -1,4 +1,9 @@
 <script lang="ts">
+  import {
+    STAGE_CARD_CLASS,
+    STAGE_CONTENT_MEDIA_CLASS,
+    STAGE_TITLE_CLASS
+  } from "#lib/styles/stage-card.js";
   import { getVirtualLiveBannerAssetURL } from "#lib/assets/index.js";
   import MysekaiInfoRow from "#lib/components/mysekai/MysekaiInfoRow.svelte";
   import AssetImage from "#lib/components/shared/AssetImage.svelte";
@@ -65,14 +70,9 @@
   });
 </script>
 
-<section
-  class="card content-card-shell overflow-hidden shadow-sm"
-  aria-labelledby={titleId}
-  data-testid="virtual-live-detail-hero"
->
-  <div
-    class="grid gap-4 p-3 sm:p-5 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] lg:items-center lg:gap-6"
-  >
+<!-- The stage card without a backdrop: the banner stays at its own size beside the text. -->
+<section class={STAGE_CARD_CLASS} aria-labelledby={titleId} data-testid="virtual-live-detail-hero">
+  <div class={STAGE_CONTENT_MEDIA_CLASS}>
     <!-- Banners are 792×240 bitmaps, so the frame keeps that 33:10 ratio and never enlarges them. -->
     <div
       class="aspect-33/10 w-full max-w-198 overflow-hidden rounded-xl bg-(--archive-surface-sunken)"
@@ -120,10 +120,7 @@
         {/if}
         <span class={DETAIL_TAG_CHIP_CLASS}>{`${t("idLabel")}${live.id}`}</span>
       </div>
-      <h1
-        id={titleId}
-        class="text-2xl/tight font-extrabold tracking-tight wrap-break-word text-(--archive-text-strong) md:text-3xl/tight"
-      >
+      <h1 id={titleId} class={STAGE_TITLE_CLASS}>
         {live.name ?? `${t("pageTitle.virtualLivePrefix")} ${live.id}`}
       </h1>
       <dl class="grid grid-cols-2 gap-2.5 sm:grid-cols-3" data-testid="virtual-live-detail-facts">

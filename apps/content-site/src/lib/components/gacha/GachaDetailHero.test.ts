@@ -1,4 +1,5 @@
-import { cleanup, render } from "@testing-library/svelte";
+import { cleanup, fireEvent, render } from "@testing-library/svelte";
+import { tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { GachaDetail } from "#lib/domain/gacha-detail.js";
 import GachaDetailHero from "./GachaDetailHero.svelte";
@@ -11,11 +12,13 @@ const day = 86_400_000;
 beforeEach(() => {
   vi.useFakeTimers();
   vi.setSystemTime(now);
+  vi.stubGlobal("IntersectionObserver", undefined);
 });
 
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
+  vi.unstubAllGlobals();
 });
 
 const labels = {
@@ -27,9 +30,14 @@ const labels = {
   timeUnits: { day: "Day", hour: "Hour", minute: "Minute", second: "Second" }
 };
 
-const renderHero = (startAt: number, endAt: number, name: string | null = "Spark the Pulse") =>
+const renderHero = (
+  startAt: number,
+  endAt: number,
+  name: string | null = "Spark the Pulse",
+  assetBundleName: string | null = "ab_spark"
+) =>
   render(GachaDetailHero, {
-    gacha: { name, startAt, endAt, assetBundleName: "ab_spark" } as unknown as GachaDetail,
+    gacha: { name, startAt, endAt, assetBundleName } as unknown as GachaDetail,
     gachaId: "900",
     region: "jp",
     uiLocale: "en",
@@ -109,5 +117,48 @@ describe("GachaDetailHero", () => {
     const { getByRole } = renderHero(now - day, now + day, null);
 
     expect(getByRole("heading", { level: 1, name: "Gacha 900" })).toBeTruthy();
+  });
+
+  it("draws the gacha background behind the text with the logo", () => {
+    const { container, getByTestId } = renderHero(now - day, now + day);
+
+    const backdrop = getByTestId("detail-hero-backdrop");
+    expect(backdrop.getAttribute("aria-hidden")).toBe("true");
+    expect(backdrop.querySelector("img")?.getAttribute("src")).toContain(
+      "/gacha/ab_spark/screen/texture/bg_gacha900_1.webp"
+    );
+    expect(getByTestId("detail-hero-logo").getAttribute("src")).toContain(
+      "/gacha/ab_spark/logo/logo.webp"
+    );
+    expect(container.querySelector('img[src*="/home/banner/"]')).toBeNull();
+  });
+
+  it("tries the unnumbered background, then falls back to the banner", async () => {
+    const { container, getByTestId, queryByTestId } = renderHero(now - day, now + day);
+    const backdropSrc = () => getByTestId("detail-hero-backdrop").querySelector("img")!;
+
+    // Each source gets its first try and two delayed retries.
+    for (const delay of [0, 400, 1100]) {
+      await vi.advanceTimersByTimeAsync(delay);
+      await fireEvent.error(backdropSrc());
+    }
+    await tick();
+    expect(backdropSrc().getAttribute("src")).toContain("/bg_gacha900.webp");
+
+    for (const delay of [0, 400, 1100]) {
+      await vi.advanceTimersByTimeAsync(delay);
+      await fireEvent.error(backdropSrc());
+    }
+    await tick();
+
+    expect(queryByTestId("detail-hero-backdrop")).toBeNull();
+    expect(container.querySelector('img[src*="/home/banner/banner_gacha900/"]')).not.toBeNull();
+  });
+
+  it("shows the banner layout without an asset bundle", () => {
+    const { container, queryByTestId } = renderHero(now - day, now + day, "Spark", null);
+
+    expect(queryByTestId("detail-hero-backdrop")).toBeNull();
+    expect(container.querySelector('img[src*="/home/banner/banner_gacha900/"]')).not.toBeNull();
   });
 });

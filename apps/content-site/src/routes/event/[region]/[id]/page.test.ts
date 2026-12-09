@@ -1,9 +1,17 @@
 import { fireEvent, render, screen, within } from "@testing-library/svelte";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { EventDetail, EventHonorBonus, EventRelatedData } from "#lib/domain/event-detail.js";
+import commonMessages from "../../../../../../../packages/i18n-source/content-site/common.json";
 import eventMessages from "../../../../../../../packages/i18n-source/content-site/event.json";
 import EventPage from "./+page.svelte";
 import type { PageData } from "./$types";
+
+vi.mock("$app/env/public", () => ({
+  PUBLIC_REMOTE_ASSET_BASE_URL: "https://assets.example.test",
+  PUBLIC_SEKAI_I18N_BASE_URL: "",
+  PUBLIC_MEDIA_LAB_SITE_BASE_URL: "",
+  PUBLIC_TOOLS_SITE_BASE_URL: ""
+}));
 
 const event: EventDetail = {
   id: "1",
@@ -33,7 +41,8 @@ const enrichedBonus: EventHonorBonus = {
 
 const createPageData = (
   honorBonuses: EventHonorBonus[],
-  honorBonusesLoadFailed = false
+  honorBonusesLoadFailed = false,
+  eventOverrides: Partial<EventDetail> = {}
 ): PageData => {
   const relatedData: EventRelatedData = {
     honorBonusesLoadFailed,
@@ -58,10 +67,15 @@ const createPageData = (
     failedToLoadEventDataMessage: "Failed to load event.",
     eventId: "1",
     seo: null,
-    eventPayload: Promise.resolve({ event, relatedData, error: null, debugEventJson: null }),
+    eventPayload: Promise.resolve({
+      event: { ...event, ...eventOverrides },
+      relatedData,
+      error: null,
+      debugEventJson: null
+    }),
     availableRegions: Promise.resolve(["jp"]),
     unitProfiles: Promise.resolve({}),
-    i18nMessages: eventMessages,
+    i18nMessages: { ...commonMessages, ...eventMessages },
     uiLocale: "en",
     preferredRegion: "jp",
     globalNotices: [],
@@ -154,17 +168,15 @@ describe("event detail hero and tabs", () => {
       eventMessages["eventTab.overview"],
       eventMessages.eventFeaturedCardsTitle,
       eventMessages.eventMusicsLabel,
-      eventMessages.eventRankingRewardsTitle,
-      eventMessages["eventTab.images"]
+      eventMessages.eventRankingRewardsTitle
     ]);
     expect(screen.getAllByRole("tab").map((tab) => tab.getAttribute("tabindex"))).toEqual([
       "0",
       "-1",
       "-1",
-      "-1",
       "-1"
     ]);
-    for (const name of ["overview", "cards", "musics", "rewards", "images"]) {
+    for (const name of ["overview", "cards", "musics", "rewards"]) {
       expect(panel(name).getAttribute("role")).toBe("tabpanel");
       expect(panel(name).getAttribute("tabindex")).toBe("0");
       expect(panel(name).hidden).toBe(name !== "overview");
@@ -183,13 +195,13 @@ describe("event detail hero and tabs", () => {
     expect(panel("overview").childElementCount).toBeGreaterThan(0);
 
     await fireEvent.keyDown(selectedTab()!, { key: "End" });
-    expect(selectedTab()?.textContent?.trim()).toBe(eventMessages["eventTab.images"]);
+    expect(selectedTab()?.textContent?.trim()).toBe(eventMessages.eventRankingRewardsTitle);
 
     await fireEvent.keyDown(selectedTab()!, { key: "ArrowRight" });
     expect(selectedTab()?.textContent?.trim()).toBe(eventMessages["eventTab.overview"]);
 
     await fireEvent.keyDown(selectedTab()!, { key: "ArrowLeft" });
-    expect(selectedTab()?.textContent?.trim()).toBe(eventMessages["eventTab.images"]);
+    expect(selectedTab()?.textContent?.trim()).toBe(eventMessages.eventRankingRewardsTitle);
 
     await fireEvent.keyDown(selectedTab()!, { key: "Home" });
     expect(selectedTab()?.textContent?.trim()).toBe(eventMessages["eventTab.overview"]);
@@ -223,5 +235,112 @@ describe("event detail hero and tabs", () => {
     expect(document.getElementById("event-bonus-character-title")?.className).not.toContain(
       "sr-only"
     );
+  });
+});
+
+describe("event detail gallery", () => {
+  const originalShowModal = Object.getOwnPropertyDescriptor(
+    HTMLDialogElement.prototype,
+    "showModal"
+  );
+
+  afterEach(() => {
+    if (originalShowModal) {
+      Object.defineProperty(HTMLDialogElement.prototype, "showModal", originalShowModal);
+    } else {
+      Reflect.deleteProperty(HTMLDialogElement.prototype, "showModal");
+    }
+    vi.unstubAllGlobals();
+  });
+
+  const renderWithArt = async (eventType: string | null = "marathon") => {
+    vi.stubGlobal("IntersectionObserver", undefined);
+    Object.defineProperty(HTMLDialogElement.prototype, "showModal", {
+      configurable: true,
+      value: vi.fn(function (this: HTMLDialogElement) {
+        this.setAttribute("open", "");
+      })
+    });
+    render(EventPage, {
+      data: createPageData([], false, { assetBundleName: "event_pulse", eventType }),
+      params: { region: "jp", id: "1" },
+      form: null
+    });
+    await screen.findByRole("tablist");
+  };
+
+  const openGallery = async () => {
+    await fireEvent.click(screen.getByRole("button", { name: commonMessages["gallery.button"] }));
+    return screen.getByRole("dialog", { name: "Test event" });
+  };
+
+  it("opens the event images from the hero instead of an Images tab", async () => {
+    await renderWithArt();
+
+    expect(screen.queryByRole("tab", { name: "Images" })).toBeNull();
+    const dialog = await openGallery();
+    const strip = within(dialog).getByRole("list", { name: commonMessages["gallery.thumbnails"] });
+    expect(
+      within(strip)
+        .getAllByRole("button")
+        .map((thumb) => thumb.getAttribute("aria-label"))
+    ).toEqual([
+      commonMessages["assetTab.banner"],
+      eventMessages["eventAssetTabs.title"],
+      commonMessages["assetTab.background"],
+      eventMessages["eventAssetTabs.characters"]
+    ]);
+    expect(within(dialog).getByRole("img").getAttribute("src")).toContain(
+      "/home/banner/event_pulse/event_pulse.webp"
+    );
+  });
+
+  it("leaves out the character art for World Link events", async () => {
+    await renderWithArt("world_bloom");
+
+    const dialog = await openGallery();
+    const strip = within(dialog).getByRole("list", { name: commonMessages["gallery.thumbnails"] });
+    expect(within(strip).getAllByRole("button")).toHaveLength(3);
+    expect(
+      within(strip).queryByRole("button", { name: eventMessages["eventAssetTabs.characters"] })
+    ).toBeNull();
+  });
+
+  it("has no gallery for an event without artwork", async () => {
+    await renderTabs();
+
+    expect(screen.queryByRole("button", { name: commonMessages["gallery.button"] })).toBeNull();
+  });
+
+  it("closes the gallery when the region changes", async () => {
+    vi.stubGlobal("IntersectionObserver", undefined);
+    Object.defineProperty(HTMLDialogElement.prototype, "showModal", {
+      configurable: true,
+      value: vi.fn(function (this: HTMLDialogElement) {
+        this.setAttribute("open", "");
+      })
+    });
+    const close = vi.fn(function (this: HTMLDialogElement) {
+      this.removeAttribute("open");
+    });
+    Object.defineProperty(HTMLDialogElement.prototype, "close", {
+      configurable: true,
+      value: close
+    });
+    const data = createPageData([], false, { assetBundleName: "event_pulse" });
+    const { rerender } = render(EventPage, { data, params: { region: "jp", id: "1" }, form: null });
+    await screen.findByRole("tablist");
+    const dialog = await openGallery();
+    expect(dialog.hasAttribute("open")).toBe(true);
+
+    await rerender({
+      data: { ...data, region: "en" },
+      params: { region: "en", id: "1" },
+      form: null
+    });
+    await screen.findByRole("tablist");
+    expect(close).toHaveBeenCalled();
+    expect(dialog.hasAttribute("open")).toBe(false);
+    Reflect.deleteProperty(HTMLDialogElement.prototype, "close");
   });
 });

@@ -12,7 +12,7 @@ All detail pages share the same responsive grid:
   <div class="grid grid-cols-1 gap-4 md:grid-cols-[minmax(300px,380px)_minmax(0,1fr)] md:items-start lg:grid-cols-[minmax(320px,420px)_minmax(0,1fr)]">
     <!-- Left column (narrow): visual asset + primary info + secondary cards -->
     <div class="flex flex-col gap-4">
-      <AssetCard />           {/* banner/logo/background tabs with zoom preview */}
+      <AssetCard />           {/* the item's visual, e.g. a jacket with zoom preview */}
       <InfoCard />            {/* title, badges, key-value metadata rows */}
       {#if hasSecondary} <SecondaryCard /> {/if}
       {#if hasAdditional} <AdditionalCard /> {/if}
@@ -75,8 +75,10 @@ streamed payload pending branch. Pass the route-specific `kind` (`card`, `event`
 markup.
 
 The shared component mirrors the final responsive column structure and varies the
-media ratio, tab rail (as many tabs as the page shows: event 5, card 4, gacha 3), metadata-row count, and right-column content density by
-detail type. Gacha, event, and music open with a hero, and music follows it with
+media ratio, tab rail (as many tabs as the page shows: event 4, card 4, gacha 2), metadata-row count, and right-column content density by
+detail type. Event, gacha, and card reserve the stage hero (art block above the
+text on phones, behind it from `md`) and music the jacket stage, from the same
+`src/lib/styles/stage-card.ts` constants as the loaded heroes; music follows it with
 the full-width player and two columns from `lg`; the other details use the
 standard `md` two-column breakpoint. This reserves a
 closer approximation of the loaded page height and reduces layout movement.
@@ -108,7 +110,7 @@ Usage:
 | `BannerListCard` / `.card-hover-lift` cards | lift + shadow               | No lift; static elevation only        |
 | `EventListCard` / `CardListCard`            | translation + brightness    | No translation; image stays sharp     |
 | `ImagePreviewDialog` trigger                | cursor change, subtle scale | Tap opens dialog (no preview hover)   |
-| Tab buttons (`AssetCard` tabs)              | background color shift      | Tap switches tab (no hover state)     |
+| Tab buttons (normal/trained switch)         | background color shift      | Tap switches tab (no hover state)     |
 | Links in music/card lists                   | `hover:underline`           | Tap navigates (no underline on touch) |
 | Badge/buttons with `hover:*`                | color/scale changes         | Active/tap state only via `:active`   |
 
@@ -189,9 +191,23 @@ Any menu, dialog, dropdown, or popover that closes on outside click **must rende
 | Backdrop behind dialog but above content, so clicks still hit content | Backdrop covers entire viewport, dialog sits above it                  |
 | z-index wars between multiple overlays                                | Single overlay stack: backdrop (z-40) → dialog (z-50) → tooltip (z-60) |
 
-## 4. Visual Asset Card (Left Column, First)
+## 4. Detail Hero Stage and Gallery
 
-All detail pages lead with a media card that supports **tabbed asset views** + **click-to-zoom preview**.
+Event, gacha, and card detail open with a detail stage
+(`src/lib/components/shared/DetailHeroStage.svelte`): the item's large art fills a
+`rounded-3xl` card behind a start-side text column over the token scrim, as on the
+home current-event card. Music uses the same card without a backdrop, with its square
+jacket beside the text. If the art finally fails, the hero falls back to its compact
+layout (the banner beside the text for event and gacha; the framed thumbnail alone for
+cards). Per-page contents are described in `docs/content-site-ui-conventions.md`.
+
+Image sets no longer get an Images tab or a tabbed asset card. A "Gallery" button in
+the stage opens ui-shell `GalleryDialog` (named images, large view with previous/next
+and arrow keys, thumbnail strip, per-image webp/png download and open in a new window,
+failure state). Event and gacha build their image lists with
+`src/lib/domain/detail-gallery.ts`; card detail wraps the dialog in
+`CardDetailGalleryDialog`, which lists only the art a HEAD request finds. Song detail
+has no gallery; its jacket opens `ImagePreviewDialog` directly.
 
 ### Canonical Detail Media Radius
 
@@ -214,44 +230,6 @@ This rule applies to Event, Card, Music, Gacha, and Virtual Live detail media.
 Do not use arbitrary values such as `rounded-[1.75rem]` for primary detail media.
 Dialog images may keep their own modal radius, but currently also use
 `rounded-2xl` for visual consistency.
-
-```svelte
-<article class="card content-card-shell overflow-hidden shadow-sm">
-  <div class="card-body gap-3 p-3 sm:p-5 text-center">
-    <div class="tabs tabs-box content-card-inset w-full p-1">
-      <button class={getTabClass("banner")} onclick={() => (activeTab = "banner")}>
-        {bannerLabel}
-      </button>
-      <button class={getTabClass("title")} onclick={() => (activeTab = "title")}>
-        {titleLabel}
-      </button>
-      <button class={getTabClass("background")} onclick={() => (activeTab = "background")}>
-        {backgroundLabel}
-      </button>
-      {#if shouldShowCharacterTab}
-        <button class={getTabClass("characters")} onclick={() => (activeTab = "characters")}>
-          {charactersLabel}
-        </button>
-      {/if}
-    </div>
-
-    <div
-      class="content-card-inset w-full overflow-hidden rounded-2xl transition-[aspect-ratio] duration-300 ease-out
-         {isCompactTab(activeTab) ? 'aspect-16/7' : 'aspect-16/10'}"
-    >
-      {#if activeTab === "banner"}
-        {@render previewImage(bannerUrl, alt, "h-full w-full object-contain p-4 md:p-6")}
-      {:else if activeTab === "title"}
-        {@render previewImage(logoUrl, alt, "h-full w-full object-contain p-4 md:p-6")}
-      {:else if activeTab === "background"}
-        {@render previewImage(bgUrl, alt, "h-full w-full object-cover")}
-      {:else}
-        {@render previewImage(charUrl, alt, "h-full w-full object-contain", unavailableLabel)}
-      {/if}
-    </div>
-  </div>
-</article>
-```
 
 ### Preview Image Snippet + ImagePreviewDialog
 
@@ -278,9 +256,7 @@ Dialog images may keep their own modal radius, but currently also use
 {/snippet}
 ```
 
-- Tabs: banner/title/background always; characters conditional
-- Compact tabs (banner/title) → `aspect-16/7`; others → `aspect-16/10`
-- `AssetImage` with `interactive={true}` + `onclick` opens `ImagePreviewDialog`
+- `AssetImage` with `interactive={true}` + `onclick` opens `ImagePreviewDialog` (for a single image such as a jacket)
 - Dialog: `formatOptions={["webp", "png"]}`, consistent `dialogImageClass`
 
 ## 5. Primary Info Card (Left Column, Second) — **Reusable Design Paradigm**
@@ -728,17 +704,18 @@ addIcon("mdi:music-note-outline", musicNoteOutline);
 
 ## 11. Shared Components Reused
 
-| Pattern                       | Component                                                          |
-| ----------------------------- | ------------------------------------------------------------------ |
-| Page header + breadcrumbs     | `PageHeader` + `RegionBadgeSwitch`                                 |
-| Visual asset with tabs + zoom | `EventDetailAssetCard.svelte` (Event) / inline pattern (others)    |
-| Metadata rows                 | `dl` + `content-card-inset` (no separate component)                |
-| Character avatar              | `CharacterAvatar.svelte` (`variant="lg"`)                          |
-| Unit icon                     | `UnitIconBadge.svelte` (`variant="lg"`)                            |
-| Audio player                  | `AudioPlayer` from `@platform/ui-shell` (`EventDetailBgmCard`)     |
-| Voice play button             | `VoicePlayButton` from `@platform/ui-shell` (`CardDetailInfoCard`) |
-| Debug dialog                  | `EventDebugDialog.svelte`                                          |
-| Image preview                 | `ImagePreviewDialog` from `@platform/ui-shell`                     |
+| Pattern                   | Component                                                          |
+| ------------------------- | ------------------------------------------------------------------ |
+| Page header + breadcrumbs | `PageHeader` + `RegionBadgeSwitch`                                 |
+| Detail hero stage         | `DetailHeroStage.svelte` + `src/lib/styles/stage-card.ts`          |
+| Image set                 | `GalleryDialog` from `@platform/ui-shell`                          |
+| Metadata rows             | `dl` + `content-card-inset` (no separate component)                |
+| Character avatar          | `CharacterAvatar.svelte` (`variant="lg"`)                          |
+| Unit icon                 | `UnitIconBadge.svelte` (`variant="lg"`)                            |
+| Audio player              | `AudioPlayer` from `@platform/ui-shell` (`EventDetailBgmCard`)     |
+| Voice play button         | `VoicePlayButton` from `@platform/ui-shell` (`CardDetailInfoCard`) |
+| Debug dialog              | `EventDebugDialog.svelte`                                          |
+| Image preview             | `ImagePreviewDialog` from `@platform/ui-shell`                     |
 
 ## 12. i18n Namespace Mapping
 
@@ -757,7 +734,8 @@ Use `t("key")` with keys scoped to the namespace. Common labels (home, close, et
 - [ ] Two-column grid with correct minmax breakpoints
 - [ ] `PageHeader` + `RegionBadgeSwitch` + breadcrumbs
 - [ ] Loading skeleton matches final two-column structure
-- [ ] Left column: AssetCard (tabs + zoom) → InfoCard (icon+label, title+badges, metadata rows) → optional secondary cards
+- [ ] Hero: detail stage when the item has art large enough to fill it (image sets behind a Gallery button, not an Images tab); otherwise a compact hero
+- [ ] Left column: visual (zoom preview) → InfoCard (icon+label, title+badges, metadata rows) → optional secondary cards
 - [ ] Right column: one ContentCard per major section, each with icon+label header
 - [ ] All metadata rows use `content-card-inset rounded-xl p-3 sm:px-4` with `dt`/`dd` typography tokens
 - [ ] Section headers use `flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.18em] opacity-60` + `size-4` mdi icon

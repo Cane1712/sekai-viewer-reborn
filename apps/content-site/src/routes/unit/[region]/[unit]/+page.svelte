@@ -1,4 +1,9 @@
 <script lang="ts">
+  import {
+    STAGE_CARD_CLASS,
+    STAGE_PADDING_CLASS,
+    STAGE_TITLE_CLASS
+  } from "#lib/styles/stage-card.js";
   import { browser } from "$app/env";
   import { tick } from "svelte";
   import { resolve } from "$app/paths";
@@ -211,11 +216,11 @@
       aria-label={t("detailLoading", "Loading details...")}
     >
       <!-- Profile card: accent bar, logo plate, name, and the profile sentence. -->
-      <div class="card content-card-shell overflow-hidden" aria-hidden="true">
+      <div class={STAGE_CARD_CLASS} aria-hidden="true">
         <div class="skeleton h-1 rounded-none"></div>
-        <div class="card-body items-center gap-4 p-5 sm:p-6">
+        <div class={`flex flex-col items-center gap-4 ${STAGE_PADDING_CLASS}`}>
           <div class="skeleton h-34 w-full rounded-2xl sm:h-38"></div>
-          <div class="skeleton h-9 w-2/3 rounded"></div>
+          <div class="skeleton h-8 w-2/3 rounded md:h-9"></div>
           <div class="w-full space-y-2">
             {#each Array.from({ length: 4 }) as _, index (index)}
               <div class="skeleton h-4 rounded {index === 3 ? 'w-2/3' : 'w-full'}"></div>
@@ -274,9 +279,10 @@
         class="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:items-start"
         style:--unit-accent={unit.colorCode ?? "var(--color-primary)"}
       >
-        <article class="card content-card-shell overflow-hidden">
+        <!-- The stage card without a backdrop: the logo keeps its size. -->
+        <article class={STAGE_CARD_CLASS}>
           <div class="h-1 bg-(--unit-accent)" aria-hidden="true"></div>
-          <div class="card-body items-center gap-4 p-5 text-center sm:p-6">
+          <div class={`flex flex-col items-center gap-4 text-center ${STAGE_PADDING_CLASS}`}>
             {#if logoUrl}
               <!-- A fixed light ground keeps the logo legible in dark palettes; the heading
                    below names the unit, so the logo is decorative. -->
@@ -299,7 +305,7 @@
                 variant="lg"
               />
             {/if}
-            <h1 class="text-3xl/tight font-bold wrap-break-word text-(--archive-text-strong)">
+            <h1 class={STAGE_TITLE_CLASS}>
               {unit.unitName}
             </h1>
             {#if unit.profileSentence}

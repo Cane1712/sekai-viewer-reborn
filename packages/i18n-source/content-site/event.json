@@ -35,7 +35,6 @@
   "rankingRewardsLoadErrorLabel": "Failed to load all rewards. Try again.",
   "eventRarityBonusLabel": "Rarity Bonus",
   "eventStatus.upcoming": "Upcoming",
-  "eventTab.images": "Images",
   "eventTab.overview": "Overview",
   "eventVirtualLiveTitle": "Virtual Live",
   "eventListEmpty": "No events found.",

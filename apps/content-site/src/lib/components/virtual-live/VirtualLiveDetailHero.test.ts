@@ -7,6 +7,7 @@ import { fireEvent } from "@testing-library/svelte";
 import type { VirtualLiveDetail } from "#lib/domain/virtual-live.js";
 import { createI18nTranslator } from "#lib/i18n/runtime.js";
 import VirtualLiveDetailHero from "./VirtualLiveDetailHero.svelte";
+import { STAGE_CARD_CLASS, STAGE_CONTENT_MEDIA_CLASS } from "#lib/styles/stage-card.js";
 
 vi.mock("$app/env/public", () => ({
   PUBLIC_REMOTE_ASSET_BASE_URL: "https://assets.example.test",
@@ -55,6 +56,16 @@ describe("VirtualLiveDetailHero", () => {
     expect(hero.textContent).toContain("Normal");
     expect(hero.textContent).toContain("#812");
     expect(getByTestId("virtual-live-detail-status").textContent).toBe("Ongoing");
+  });
+
+  it("uses the stage card without a backdrop, with the banner at its own size", () => {
+    const { getByTestId, queryByTestId } = renderHero(live());
+
+    const hero = getByTestId("virtual-live-detail-hero");
+    expect(hero.className).toBe(STAGE_CARD_CLASS);
+    expect(hero.firstElementChild?.className).toBe(STAGE_CONTENT_MEDIA_CLASS);
+    expect(hero.querySelector(".max-w-198.aspect-33\\/10")).not.toBeNull();
+    expect(queryByTestId("detail-hero-backdrop")).toBeNull();
   });
 
   it("follows the clock it is given", () => {

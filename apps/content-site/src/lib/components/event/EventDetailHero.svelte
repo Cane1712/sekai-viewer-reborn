@@ -1,8 +1,9 @@
 <script lang="ts">
-  import { getEventBannerAssetURL, getEventLogoAssetURL } from "#lib/assets/index.js";
   import AssetImage from "#lib/components/shared/AssetImage.svelte";
+  import DetailHeroStage from "#lib/components/shared/DetailHeroStage.svelte";
   import {
     getCountdownParts,
+    getCurrentEventStageArt,
     getCurrentEventTiming,
     type CountdownUnit,
     type CurrentEventPhase
@@ -10,16 +11,25 @@
   import type { EventDetail } from "#lib/domain/event-detail.js";
   import type { SupportedRegion } from "#lib/domain/regions.js";
   import { formatDisplayDateTime, toTimestampMs } from "#lib/time/date-time.js";
+  import {
+    STAGE_BANNER_CLASS,
+    STAGE_CONTENT_CLASS,
+    STAGE_CONTENT_MEDIA_CLASS,
+    STAGE_TITLE_CLASS
+  } from "#lib/styles/stage-card.js";
 
   let {
     event,
     region,
     uiLocale,
-    labels
+    labels,
+    gallery = null
   }: {
     event: EventDetail;
     region: SupportedRegion;
     uiLocale: string;
+    /** The gallery button; omitted when the event has no images. */
+    gallery?: { label: string; onclick: () => void } | null;
     labels: {
       status: Record<CurrentEventPhase, string>;
       endsIn: string;
@@ -48,6 +58,10 @@
   const period = $derived(`${formatDate(event.startAt)} – ${formatDate(event.endAt)}`);
   const titleId = $derived(`event-hero-${region}-${event.id}`);
 
+  // The event background behind the text with the logo on top. A failed logo is left out;
+  // when the background finally fails, the home banner sits beside the text instead.
+  const art = $derived(getCurrentEventStageArt(event.assetBundleName, region));
+
   // Tick only while a countdown is on screen; it stops once the event has ended.
   $effect(() => {
     const { startAt, endAt } = event;
@@ -70,67 +84,74 @@
   });
 </script>
 
-<section
-  class="card content-card-shell overflow-hidden shadow-sm"
-  aria-labelledby={titleId}
-  data-testid="event-detail-hero"
->
-  <div
-    class={`grid gap-4 p-3 sm:p-5 ${event.assetBundleName ? "lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] lg:items-center lg:gap-6" : ""}`}
-  >
-    {#if event.assetBundleName}
-      <!-- The banner is a small bitmap, so it keeps its own size instead of being stretched into a backdrop. -->
-      <div
-        class="aspect-488/208 w-full max-w-122 overflow-hidden rounded-xl bg-(--archive-surface-sunken)"
+{#snippet details()}
+  {#if showStatus}
+    <span
+      class={`badge badge-sm w-fit gap-1.5 font-bold ${STATUS_BADGE_CLASS[timing.phase]}`}
+      data-testid="event-detail-status"
+      ><span class="size-1.5 rounded-full bg-current" aria-hidden="true"></span>{labels.status[
+        timing.phase
+      ]}</span
+    >
+  {/if}
+  <h1 id={titleId} class={STAGE_TITLE_CLASS}>
+    {event.title}
+  </h1>
+  <p class="text-sm text-(--archive-text-muted) tabular-nums">{period}</p>
+
+  {#if timing.phase !== "ended"}
+    <div class="mt-2 md:mt-auto" data-testid="event-detail-countdown">
+      <p class="mb-1.5 text-xs text-(--archive-text-muted)">
+        {timing.phase === "upcoming" ? labels.startsIn : labels.endsIn}
+      </p>
+      <!-- No live region: the value changes every second and would be announced each time. -->
+      <p
+        class="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-2xl/none font-extrabold tracking-tight text-(--archive-text-strong) tabular-nums md:text-3xl/none"
       >
+        {#each countdownParts as part, index (part.unit)}
+          <span class="whitespace-nowrap"
+            >{index === 0 ? part.value : String(part.value).padStart(2, "0")}
+            <span class="text-sm font-semibold tracking-normal text-(--archive-text-muted)"
+              >{labels.timeUnits[part.unit]}</span
+            ></span
+          >
+        {/each}
+      </p>
+    </div>
+  {/if}
+{/snippet}
+
+<DetailHeroStage
+  {titleId}
+  testId="event-detail-hero"
+  art={art
+    ? {
+        backdrop: art.background,
+        logo: art.logo,
+        width: 2048,
+        height: 1261,
+        positionClass: "object-[60%_22%] md:object-[70%_30%]"
+      }
+    : null}
+  {gallery}
+  contentClass={art ? STAGE_CONTENT_MEDIA_CLASS : STAGE_CONTENT_CLASS}
+>
+  {#snippet children(showArt)}
+    {#if !showArt && art}
+      <div class={STAGE_BANNER_CLASS}>
         <AssetImage
-          src={getEventBannerAssetURL(event.assetBundleName, region)}
-          fallbackSrc={getEventLogoAssetURL(event.assetBundleName, region)}
+          src={art.banner}
+          fallbackSrc={art.logo}
           alt=""
           imageClass="size-full object-contain"
           buttonClass="block size-full"
         />
       </div>
+      <div class="flex min-w-0 flex-col gap-2">
+        {@render details()}
+      </div>
+    {:else}
+      {@render details()}
     {/if}
-
-    <div class="flex min-w-0 flex-col gap-2">
-      {#if showStatus}
-        <span
-          class={`badge badge-sm w-fit gap-1.5 font-bold ${STATUS_BADGE_CLASS[timing.phase]}`}
-          data-testid="event-detail-status"
-          ><span class="size-1.5 rounded-full bg-current" aria-hidden="true"></span>{labels.status[
-            timing.phase
-          ]}</span
-        >
-      {/if}
-      <h1
-        id={titleId}
-        class="text-2xl/tight font-extrabold tracking-tight text-(--archive-text-strong) md:text-3xl/tight"
-      >
-        {event.title}
-      </h1>
-      <p class="text-sm text-(--archive-text-muted) tabular-nums">{period}</p>
-
-      {#if timing.phase !== "ended"}
-        <div class="mt-2" data-testid="event-detail-countdown">
-          <p class="mb-1.5 text-xs text-(--archive-text-muted)">
-            {timing.phase === "upcoming" ? labels.startsIn : labels.endsIn}
-          </p>
-          <!-- No live region: the value changes every second and would be announced each time. -->
-          <p
-            class="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-2xl/none font-extrabold tracking-tight text-(--archive-text-strong) tabular-nums md:text-3xl/none"
-          >
-            {#each countdownParts as part, index (part.unit)}
-              <span class="whitespace-nowrap"
-                >{index === 0 ? part.value : String(part.value).padStart(2, "0")}
-                <span class="text-sm font-semibold tracking-normal text-(--archive-text-muted)"
-                  >{labels.timeUnits[part.unit]}</span
-                ></span
-              >
-            {/each}
-          </p>
-        </div>
-      {/if}
-    </div>
-  </div>
-</section>
+  {/snippet}
+</DetailHeroStage>

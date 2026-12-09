@@ -136,8 +136,8 @@ not depend on content-site domain data. `ViewerShell` is the canonical shell;
 keep its skip link, accessible drawer controls, active navigation, and
 drawer-closes-on-link behavior intact. Shared primitives currently include
 `region-switcher.svelte`, `unit-icon-badge.svelte`, `audio-player.svelte`,
-`image-preview-trigger.svelte`, `image-preview-dialog.svelte`, and the
-`image-retry/` controller and policies.
+`image-preview-trigger.svelte`, `image-preview-dialog.svelte`,
+`gallery-dialog.svelte`, and the `image-retry/` controller and policies.
 
 `unit-icon-badge.svelte` is the canonical shared `UnitIconBadge` implementation;
 its generic unit icon, fallback-label, and border-color interfaces are owned by
@@ -275,10 +275,56 @@ or existing media primitives rather than reimplementing it in a page.
 
 Do not enlarge intrinsically small raster artwork into a hero or scale a banner
 bitmap on hover merely to create movement; translation and a modest brightness
-change preserve sharpness. Keep spoiler/reveal semantics and the route/server
-state authoritative. For data-dense screens, preserve columns, labels, and
+change preserve sharpness. Only art that is at least as large as the area it
+fills may become a backdrop (see the detail hero stage below); a banner stays at
+its own size. Keep spoiler/reveal semantics and the route/server state
+authoritative. For data-dense screens, preserve columns, labels, and
 result geometry while values load or fail, and use wrapping rather than causing
 horizontal page overflow.
+
+### Detail hero stage
+
+A detail page whose item has large art opens with a stage: a rounded, bordered
+card whose art fills it behind a start-side text column. The text sits on a
+scrim built from the default surface token, running from the start edge (so it
+flips in right-to-left layouts); on phones the art is a block above the text
+and the scrim fades its lower edge into the card. The text never sits on bare
+art, and contrast comes from the scrim rather than from blur, shadows on the
+text, or dimming filters.
+
+The stage only shows art at least as large as the area it fills. An item
+without such art keeps a compact hero in the same card (the same radius,
+border, surface, padding, and title and chip scale) without a backdrop, and its
+own image stays at its natural size beside or above the text. When the backdrop
+art is missing, or still fails after the shared retries, the hero falls back to
+that compact layout with whatever smaller image the item has, and the page
+stays usable. A logo or other overlay that fails is simply left out; it never
+takes the backdrop with it, because the heading already names the item. The
+art reserves its frame, shows the shared loading placeholder until it arrives,
+and fades in; under low motion it appears without a fade, and it never scales
+on hover. Loading placeholders reserve the stage's geometry from the same
+layout values as the loaded hero.
+
+### Card art
+
+Card art and card thumbnails always show the in-game frame, rarity stars, and
+attribute when the data is known. The unframed full illustration may appear only
+as the backdrop of the card detail stage, and only when the same stage shows the
+framed card thumbnail; everywhere else card art stays framed.
+
+### Image sets and the gallery
+
+When a detail page has several images of one item (banners, logos,
+backgrounds, card art variants), they open from a "Gallery" button in the hero
+into the shared gallery dialog instead of an Images tab. The dialog names each
+image, shows a large view with previous and next buttons and the arrow keys (in
+reading direction), a strip of all images with the current one marked, and a
+download (in each offered format) and open-in-new-window link per image. It
+moves focus into the dialog and returns it on close, closes with its close
+button, Escape, or the backdrop, shows a placeholder while an image loads and a
+clear message when one fails, labels every icon control, and keeps its motion to
+short fades that are off under low motion. A single image, such as a song
+jacket, opens the image preview directly.
 
 ## 8. Cross-site implementation rules
 
