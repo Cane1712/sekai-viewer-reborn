@@ -68,15 +68,23 @@ const renderCard = (
   });
 
 describe("MusicListCard", () => {
-  it("shows the title, composer, id with release date, and coloured levels in game order", () => {
+  it("shows the ID line above the title, the composer, release date, and coloured levels in game order", () => {
     const { getByRole, getByTestId } = renderCard("grid");
 
     const link = getByRole("link");
     expect(link.getAttribute("href")).toBe("/music/jp/782");
     expect(link.getAttribute("aria-label")).toBe("Pushi #782");
-    expect(getByRole("heading", { level: 2 }).textContent?.trim()).toBe("Pushi");
+    const heading = getByRole("heading", { level: 2 });
+    expect(heading.textContent?.trim()).toBe("Pushi");
+    // The ID is a subtitle line directly above the title, not part of the meta line.
+    const idLine = heading.previousElementSibling;
+    expect(heading.parentElement?.tagName).toBe("HGROUP");
+    expect(idLine?.textContent).toBe("#782");
+    expect(idLine?.className).toContain("tabular-nums");
     expect(link.textContent).toContain("r-906");
-    expect(link.textContent).toContain("#782 · 11/06");
+    expect(link.textContent).toContain("11/06");
+    expect(link.textContent).not.toContain("#782 · 11/06");
+    expect(link.textContent?.match(/#782/g)).toHaveLength(1);
 
     const pills = Array.from(getByTestId("music-list-levels").children);
     expect(pills.map((pill) => pill.textContent?.trim())).toEqual(["8", "13", "31", "34"]);
@@ -119,6 +127,7 @@ describe("MusicListCard", () => {
     expect(text).toContain("tag:vocaloid");
     expect(text).toContain("category:mv_2d");
     expect(text).toContain("#782 · 11/06");
+    expect(agenda.container.querySelector("hgroup")).toBeNull();
   });
 
   it.each(["grid", "agenda"] as const)(
@@ -169,6 +178,16 @@ describe("MusicListCard", () => {
     expect(text).toContain("#782");
     expect(text).not.toContain(" · ");
     expect(text).not.toContain("r-906");
+  });
+
+  it("keeps the grid date line one line tall when the date is unknown", () => {
+    const { getByRole, getByTestId } = renderCard("grid", { publishedAt: null });
+
+    const dateLine = getByTestId("music-list-levels").parentElement?.previousElementSibling;
+    expect(getByRole("link").textContent).not.toContain("11/06");
+    expect(dateLine?.tagName).toBe("P");
+    expect(dateLine?.textContent?.trim()).toBe("");
+    expect(dateLine?.className).toContain("h-lh");
   });
 
   it("hides a mosaicked unreleased song until the first click reveals it", async () => {

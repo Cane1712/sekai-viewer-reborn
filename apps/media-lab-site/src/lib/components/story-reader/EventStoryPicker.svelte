@@ -3,7 +3,7 @@
   import AssetImage from "@platform/ui-shell/asset-image";
   import { tick } from "svelte";
   import { SvelteMap, SvelteURLSearchParams } from "svelte/reactivity";
-  import { BannerListCard, UnitIconBadge } from "@platform/ui-shell";
+  import { BannerListCard, LIST_CARD_ID_CLASS, UnitIconBadge } from "@platform/ui-shell";
   import { useRegionSelection } from "#lib/region-selection.svelte.js";
   import PickerLoadMore from "./PickerLoadMore.svelte";
   import PickerSearch from "./PickerSearch.svelte";
@@ -413,8 +413,8 @@
               bannerFallbackSrc={event.logoUrl ?? undefined}
               bannerClass="aspect-61/26"
               title={event.name}
+              idText={`#${event.eventId}`}
               meta={[
-                `#${event.eventId}`,
                 labels.eventPeriod(event.startAt, event.endAt),
                 event.eventType ? eventTypeLabel(event.eventType) : null
               ]}
@@ -435,8 +435,8 @@
       {/if}
     </div>
   {:else if loading}
-    <!-- The event list's grid and BannerListCard shape: the banner, then the title and meta
-         rows (as on the content site's event list). -->
+    <!-- The event list's grid and BannerListCard shape: the banner, then the ID line and the
+         title and meta rows (as on the content site's event list). -->
     <div>
       <p role="status" class="sr-only">{labels.loading}</p>
       <div class={EVENT_GRID_CLASS} aria-busy="true" aria-hidden="true">
@@ -444,6 +444,7 @@
           <div class={`flex flex-col overflow-hidden ${panelClass}`}>
             <div class="skeleton aspect-61/26 rounded-none"></div>
             <div class="flex flex-col gap-1 p-3">
+              <div class={`skeleton h-lh w-12 rounded ${LIST_CARD_ID_CLASS}`}></div>
               <div class="flex h-7 items-center">
                 <div class="skeleton h-4 w-3/4 rounded"></div>
               </div>

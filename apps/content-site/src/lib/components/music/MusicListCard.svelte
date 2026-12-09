@@ -7,6 +7,7 @@
   import { formatShortDate } from "#lib/domain/home-latest.js";
   import { getMusicDifficultyClass, sortByMusicDifficulty } from "#lib/domain/music-difficulty.js";
   import { MUSIC_LIST_AGENDA_ROW_CLASS } from "#lib/styles/music-list.js";
+  import { LIST_CARD_ID_CLASS } from "@platform/ui-shell";
 
   type MusicListItem = {
     id: string;
@@ -118,12 +119,10 @@
   };
 
   const sortedDifficultyLevels = $derived(sortByMusicDifficulty(item.difficultyLevels));
-  // `#id · release date`, like the other catalogue cards' meta line.
-  const metaLine = $derived(
-    [`${idLabel}${item.id}`, formatShortDate(item.publishedAt, uiLocale)]
-      .filter(Boolean)
-      .join(" · ")
-  );
+  const idText = $derived(`${idLabel}${item.id}`);
+  const releaseDate = $derived(formatShortDate(item.publishedAt, uiLocale));
+  // The agenda row's meta line is `#id · release date`; the grid tile puts the ID above the title.
+  const metaLine = $derived([idText, releaseDate].filter(Boolean).join(" · "));
   // "Exclusive · EN / TW" for a song that is not on the JP server.
   const regionLimitedText = $derived(
     item.regionLimited
@@ -134,11 +133,7 @@
   );
   // The link's own label replaces its content for assistive tech, so it names the tag too.
   const linkLabel = $derived(
-    [
-      `${item.title} ${idLabel}${item.id}`,
-      regionLimitedText,
-      regionLimitedText && regionLimitedHint
-    ]
+    [`${item.title} ${idText}`, regionLimitedText, regionLimitedText && regionLimitedHint]
       .filter(Boolean)
       .join(", ")
   );
@@ -277,13 +272,19 @@
       </div>
       {#if !isSpoilerPlaceholderVisible()}
         <div class="flex min-w-0 flex-col gap-1 p-2.5 sm:p-3">
-          <h2 class="truncate text-sm/snug font-bold text-(--archive-text-strong)">
-            {item.title}
-          </h2>
+          <hgroup class="flex min-w-0 flex-col gap-1">
+            <p class={LIST_CARD_ID_CLASS}>{idText}</p>
+            <h2 class="truncate text-sm/snug font-bold text-(--archive-text-strong)">
+              {item.title}
+            </h2>
+          </hgroup>
           {#if item.composer}
             <p class="truncate text-xs text-(--archive-text-muted)">{item.composer}</p>
           {/if}
-          <p class="truncate text-xs text-(--archive-text-muted) tabular-nums">{metaLine}</p>
+          <!-- One line tall even without a date, so the pills keep their place. -->
+          <p class="h-lh truncate text-xs text-(--archive-text-muted) tabular-nums">
+            {releaseDate}
+          </p>
           <div class="mt-1">{@render difficultyPills()}</div>
         </div>
       {/if}

@@ -57,7 +57,6 @@
 
   // The event type goes last, so a narrow card truncates it before the period.
   const getMeta = (): (string | null)[] => [
-    `${idLabel}${item.id}`,
     formatShortDateRange(item.startAt, item.endAt, uiLocale, ""),
     getEventTypeDisplay(item.eventType, translate)
   ];
@@ -137,6 +136,7 @@
     : undefined}
   status={getStatus()}
   title={item.title}
+  idText={`${idLabel}${item.id}`}
   meta={getMeta()}
   concealed={isSpoilerPlaceholderVisible()}
   trailing={resolveUnitIconUrl(item.unit) ? unitBadge : undefined}

@@ -18,6 +18,11 @@ export type BannerListCardProps = {
   /** Aspect-ratio utility for the banner frame, e.g. `aspect-488/208`. */
   bannerClass?: string;
   title: string;
+  /**
+   * The item's ID (e.g. `#227`), shown as a muted line above the title (`LIST_CARD_ID_CLASS`).
+   * Without it there is no ID line and no space for one.
+   */
+  idText?: string;
   /** Muted meta parts, joined with " · ". Empty parts are dropped. */
   meta?: (string | null | undefined)[];
   /** Status chip at the start of the meta line, e.g. running or upcoming. */

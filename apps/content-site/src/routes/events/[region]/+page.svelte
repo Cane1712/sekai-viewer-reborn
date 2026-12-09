@@ -23,7 +23,7 @@
   } from "#lib/components/shared/active-filter-bar.js";
   import ListToolbarButton from "#lib/components/shared/ListToolbarButton.svelte";
   import PageHeader from "#lib/components/shared/PageHeader.svelte";
-  import { UnitIconBadge } from "@platform/ui-shell";
+  import { LIST_CARD_ID_CLASS, UnitIconBadge } from "@platform/ui-shell";
   import RegionBadgeSwitch, {
     type RegionBadgeOption
   } from "#lib/components/shared/RegionBadgeSwitch.svelte";
@@ -950,6 +950,7 @@
         >
           <div class="skeleton aspect-488/208 rounded-none"></div>
           <div class="flex flex-col gap-1 p-3">
+            <div class={`skeleton h-lh w-12 rounded ${LIST_CARD_ID_CLASS}`}></div>
             <div class="flex h-7 items-center"><div class="skeleton h-4 w-3/4 rounded"></div></div>
             <div class="flex h-5 items-center"><div class="skeleton h-3 w-1/2 rounded"></div></div>
           </div>

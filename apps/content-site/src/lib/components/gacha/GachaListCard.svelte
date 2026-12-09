@@ -46,7 +46,6 @@
   };
 
   const getMeta = (): (string | null)[] => [
-    `${idLabel}${item.id}`,
     formatShortDateRange(item.startAt, item.endAt, uiLocale, permanentLabel)
   ];
 
@@ -120,6 +119,7 @@
     : undefined}
   status={getStatusChip()}
   title={item.title}
+  idText={`${idLabel}${item.id}`}
   meta={getMeta()}
   concealed={isSpoilerPlaceholderVisible()}
   overlay={isSpoilerPlaceholderVisible() ? mosaicOverlay : undefined}

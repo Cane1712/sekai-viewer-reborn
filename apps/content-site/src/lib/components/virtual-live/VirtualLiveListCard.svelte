@@ -50,7 +50,6 @@
 
   // The live type goes last, so a narrow card truncates it before the period.
   const getMeta = (): (string | null)[] => [
-    `${idLabel}${item.id}`,
     formatShortDateRange(item.startAt, item.endAt, uiLocale, permanentLabel),
     typeLabel
   ];
@@ -113,6 +112,7 @@
   bannerClass="aspect-33/10"
   status={getStatus()}
   title={item.name ?? `${idLabel}${item.id}`}
+  idText={`${idLabel}${item.id}`}
   meta={getMeta()}
   concealed={showPlaceholder()}
   overlay={showPlaceholder() ? mosaicOverlay : undefined}

@@ -286,7 +286,14 @@ describe("story picker page", () => {
       "en",
       ""
     );
-    expect(card.textContent).toContain(`#224 · ${period} · Cheerful Carnival`);
+    // The ID is its own line above the name (the content-site event list's ID line), not in the meta.
+    expect(card.textContent).toContain(`${period} · Cheerful Carnival`);
+    expect(card.textContent?.match(/#224/g)).toHaveLength(1);
+    const idLine = within(card).getByText("#224");
+    expect(idLine.className).toContain("tabular-nums");
+    // Shown above the name but after it in the DOM, so the button's name starts with the title.
+    expect(idLine.className).toContain("order-first");
+    expect(idLine.previousElementSibling?.textContent).toContain("Spark the Pulse");
     expect(card.textContent).toContain("25-ji, Nightcord de.");
     expect(card.querySelector("img")?.getAttribute("src")).toBe("/banner.webp");
     expect(card.closest("li")?.dataset.eventId).toBe("224");

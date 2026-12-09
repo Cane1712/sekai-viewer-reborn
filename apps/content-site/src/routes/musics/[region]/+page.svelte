@@ -23,7 +23,7 @@
   import RegionBadgeSwitch, {
     type RegionBadgeOption
   } from "#lib/components/shared/RegionBadgeSwitch.svelte";
-  import { UnitIconBadge } from "@platform/ui-shell";
+  import { LIST_CARD_ID_CLASS, UnitIconBadge } from "@platform/ui-shell";
   import { createI18nFormatter } from "#lib/i18n/formatter.js";
   import { createI18nTranslator, resolveStreamingMessages } from "#lib/i18n/runtime.js";
   import { regionLabels, supportedRegions } from "#lib/domain/regions.js";
@@ -1303,6 +1303,7 @@
           {:else}
             <div class="skeleton aspect-square w-full rounded-none"></div>
             <div class="flex flex-col gap-2 p-2.5 sm:p-3">
+              <div class={`skeleton h-lh w-10 rounded ${LIST_CARD_ID_CLASS}`}></div>
               <div class="skeleton h-4 w-3/4 rounded"></div>
               <div class="skeleton h-3 w-1/2 rounded"></div>
               <div class="skeleton h-5 w-4/5 rounded-md"></div>

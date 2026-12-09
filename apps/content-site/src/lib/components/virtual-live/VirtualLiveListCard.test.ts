@@ -79,13 +79,19 @@ describe("VirtualLiveListCard", () => {
     );
   });
 
-  it("marks a running live and lists its id, short period, and type", () => {
+  it("marks a running live, puts its id above the title, and lists its short period and type", () => {
     const { getByRole } = renderCard("ongoing", now - day, now + day);
 
     const link = getByRole("link");
     expect(link.getAttribute("href")).toBe("/virtual-live/jp/475");
     expect(link.querySelector(".badge")?.textContent).toBe("Ongoing");
-    expect(link.textContent).toContain("#475 · 12/05 – 12/07 · Normal");
+    const heading = link.querySelector("h2");
+    const idLine = heading?.parentElement?.nextElementSibling;
+    expect(heading?.parentElement?.previousElementSibling).toBeNull();
+    expect(idLine?.textContent).toBe("#475");
+    expect(idLine?.className).toContain("order-first");
+    expect(link.textContent).toContain("12/05 – 12/07 · Normal");
+    expect(link.textContent?.match(/#475/g)).toHaveLength(1);
   });
 
   it("marks an upcoming live and has no chip once it has ended", () => {
@@ -105,7 +111,7 @@ describe("VirtualLiveListCard", () => {
   it("shows the permanent wording for a live with the far-future placeholder end", () => {
     const { getByRole } = renderCard("ongoing", now - day, Date.UTC(2099, 0, 1));
 
-    expect(getByRole("link").textContent).toContain("#475 · 12/05 – Permanent");
+    expect(getByRole("link").textContent).toContain("12/05 – Permanent");
   });
 
   it("names a live without a name by its id and drops the artwork without a banner", () => {
@@ -115,7 +121,10 @@ describe("VirtualLiveListCard", () => {
     });
 
     expect(container.querySelector("img")).toBeNull();
-    expect(getByRole("heading", { level: 2 }).textContent).toBe("#475");
+    const heading = getByRole("heading", { level: 2 });
+    expect(heading.textContent).toBe("#475");
+    // The ID line keeps its space but does not repeat the ID.
+    expect(heading.parentElement?.nextElementSibling?.className).toContain("invisible");
   });
 
   it("hides a mosaicked upcoming live until it is revealed", () => {

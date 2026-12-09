@@ -75,14 +75,21 @@ describe("EventListCard", () => {
     expect(image?.getAttribute("alt")).toBe("");
   });
 
-  it("marks a running event and lists its id, short period, and type on one line", () => {
+  it("marks a running event, puts its id above the title, and lists its short period and type", () => {
     const { getByRole } = renderCard(now - day, now + day);
 
     const link = getByRole("link");
     expect(link.getAttribute("href")).toBe("/event/jp/228");
     expect(link.querySelector(".badge")?.textContent).toBe("Current Event");
-    expect(getByRole("heading", { level: 2 }).textContent).toBe("Spark the Pulse");
-    expect(link.textContent).toContain("#228 · 12/05 – 12/07 · Marathon");
+    const heading = getByRole("heading", { level: 2 });
+    expect(heading.textContent).toBe("Spark the Pulse");
+    // After the title row in the DOM (the name starts with the title), shown above it.
+    const idLine = heading.parentElement?.nextElementSibling;
+    expect(heading.parentElement?.previousElementSibling).toBeNull();
+    expect(idLine?.textContent).toBe("#228");
+    expect(idLine?.className).toContain("order-first");
+    expect(link.textContent).toContain("12/05 – 12/07 · Marathon");
+    expect(link.textContent?.match(/#228/g)).toHaveLength(1);
   });
 
   it("marks an upcoming event", () => {
@@ -105,7 +112,7 @@ describe("EventListCard", () => {
 
     expect(container.querySelector('img[src*="/home/banner/"]')).toBeNull();
     expect(getByRole("heading", { level: 2 }).textContent).toBe("Spark the Pulse");
-    expect(getByRole("link").textContent).toContain("#228 · 12/03 – 12/05");
+    expect(getByRole("link").textContent).toContain("12/03 – 12/05");
     expect(getByRole("link").textContent).not.toContain("Marathon");
   });
 

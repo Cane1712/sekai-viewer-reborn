@@ -7,6 +7,7 @@
   import Icon from "@iconify/svelte";
   import { swipeRegion } from "#lib/actions/swipe-region.js";
   import GachaListCard from "#lib/components/gacha/GachaListCard.svelte";
+  import { LIST_CARD_ID_CLASS } from "@platform/ui-shell";
   import ActiveFilterBar from "#lib/components/shared/ActiveFilterBar.svelte";
   import {
     buildActiveFilterChips,
@@ -796,6 +797,7 @@
         >
           <div class="skeleton aspect-488/208 rounded-none"></div>
           <div class="flex flex-col gap-1 p-3">
+            <div class={`skeleton h-lh w-12 rounded ${LIST_CARD_ID_CLASS}`}></div>
             <div class="flex h-7 items-center"><div class="skeleton h-4 w-3/4 rounded"></div></div>
             <div class="flex h-5 items-center"><div class="skeleton h-3 w-1/2 rounded"></div></div>
           </div>

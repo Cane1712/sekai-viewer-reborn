@@ -20,6 +20,7 @@
     type RegionBadgeOption
   } from "#lib/components/shared/RegionBadgeSwitch.svelte";
   import VirtualLiveListCard from "#lib/components/virtual-live/VirtualLiveListCard.svelte";
+  import { LIST_CARD_ID_CLASS } from "@platform/ui-shell";
   import { regionLabels, supportedRegions } from "#lib/domain/regions.js";
   import {
     virtualLiveTypeLabelKey,
@@ -507,6 +508,7 @@
         >
           <div class="skeleton aspect-33/10 rounded-none"></div>
           <div class="flex flex-col gap-1 p-3">
+            <div class={`skeleton h-lh w-12 rounded ${LIST_CARD_ID_CLASS}`}></div>
             <div class="flex h-7 items-center"><div class="skeleton h-4 w-3/4 rounded"></div></div>
             <div class="flex h-5 items-center"><div class="skeleton h-3 w-1/2 rounded"></div></div>
           </div>

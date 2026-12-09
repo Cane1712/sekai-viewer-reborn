@@ -58,13 +58,19 @@ describe("GachaListCard", () => {
     );
   });
 
-  it("marks a running gacha and lists its id and short period", () => {
+  it("marks a running gacha, puts its id above the title, and lists its short period", () => {
     const { getByRole } = renderCard(now - day, now + day);
 
     const link = getByRole("link");
     expect(link.getAttribute("href")).toBe("/gacha/jp/900");
     expect(link.querySelector(".badge")?.textContent).toBe("Current Gacha");
-    expect(link.textContent).toContain("#900 · 12/05 – 12/07");
+    const heading = link.querySelector("h2");
+    const idLine = heading?.parentElement?.nextElementSibling;
+    expect(heading?.parentElement?.previousElementSibling).toBeNull();
+    expect(idLine?.textContent).toBe("#900");
+    expect(idLine?.className).toContain("order-first");
+    expect(link.textContent).toContain("12/05 – 12/07");
+    expect(link.textContent?.match(/#900/g)).toHaveLength(1);
   });
 
   it("marks an upcoming gacha", () => {
@@ -82,7 +88,7 @@ describe("GachaListCard", () => {
   it("shows the start and the permanent wording for a gacha without an end", () => {
     const { getByRole } = renderCard(now - day, Date.UTC(2099, 0, 1));
 
-    expect(getByRole("link").textContent).toContain("#900 · 12/05 – Permanent");
+    expect(getByRole("link").textContent).toContain("12/05 – Permanent");
   });
 
   it("hides a mosaicked upcoming gacha until it is revealed", () => {
