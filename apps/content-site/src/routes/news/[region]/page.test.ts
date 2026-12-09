@@ -1,7 +1,11 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/svelte";
+import { tick } from "svelte";
 import type { I18nMessages } from "@platform/i18n-runtime";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { GameNewsItem, GameNewsLoadResult, GameNewsTag } from "#lib/server/game-news.js";
+
+const { refreshAll } = vi.hoisted(() => ({ refreshAll: vi.fn() }));
+vi.mock("$app/navigation", () => ({ refreshAll }));
 
 vi.mock("#lib/settings/content-display.js", () => ({
   getContentDisplaySettings: () => ({ showSpoilerContent: false })
@@ -38,6 +42,8 @@ const messages: I18nMessages = {
   "gameNews.unavailableTitle": "Game News is not connected yet",
   "gameNews.unavailableDescription": "News will appear here when the content source is available.",
   "gameNews.error": "Game News could not be loaded.",
+  "homeNews.loading": "Loading news...",
+  "shared.action.tryAgain": "Try again",
   "gameNews.empty": "No news matches these filters.",
   "gameNews.openInternal": "Open in viewer",
   "gameNews.openExternal": "Open original",
@@ -89,10 +95,13 @@ const createItem = (
   };
 };
 
-const createPageData = (news: GameNewsLoadResult, region: "jp" | "en" = "jp"): PageData =>
+const createPageData = (
+  news: GameNewsLoadResult | Promise<GameNewsLoadResult>,
+  region: "jp" | "en" = "jp"
+): PageData =>
   ({
     region,
-    news,
+    news: Promise.resolve(news),
     i18nMessages: messages,
     uiLocale: "en",
     preferredRegion: "jp",
@@ -101,12 +110,24 @@ const createPageData = (news: GameNewsLoadResult, region: "jp" | "en" = "jp"): P
     sidebarCollapsed: false
   }) as PageData;
 
-const renderPage = (news: GameNewsLoadResult) =>
-  render(NewsPage, {
+// Microtask-based, so it also works under fake timers.
+const waitForNews = async (): Promise<void> => {
+  for (let attempt = 0; attempt < 20; attempt += 1) {
+    if (document.querySelector("[aria-busy='true']") === null) return;
+    await tick();
+  }
+  throw new Error("The news list stayed in its loading state.");
+};
+
+const renderPage = async (news: GameNewsLoadResult | Promise<GameNewsLoadResult>) => {
+  const view = render(NewsPage, {
     data: createPageData(news),
     params: { region: "jp" },
     form: null
   });
+  await waitForNews();
+  return view;
+};
 
 const getShownTitles = (): string[] =>
   within(screen.getByRole("tabpanel"))
@@ -123,7 +144,7 @@ describe("Game News page behavior", () => {
         startAt: Date.now() - (tags.length - index) * 1_000
       })
     );
-    renderPage({ status: "ready", items });
+    await renderPage({ status: "ready", items });
 
     const tablist = screen.getByRole("tablist", { name: "News categories" });
     expect(
@@ -147,7 +168,7 @@ describe("Game News page behavior", () => {
   });
 
   it("moves between tabs with the arrow, Home, and End keys", async () => {
-    renderPage({ status: "ready", items: [createItem()] });
+    await renderPage({ status: "ready", items: [createItem()] });
     const all = screen.getByRole("tab", { name: "All" });
     expect(all.tabIndex).toBe(0);
     expect(screen.getByRole("tab", { name: "Information" }).tabIndex).toBe(-1);
@@ -165,12 +186,12 @@ describe("Game News page behavior", () => {
     expect(all.getAttribute("aria-selected")).toBe("true");
   });
 
-  it("shows the tag and short period of each row", () => {
+  it("shows the tag and short period of each row", async () => {
     // Local-time dates, so the expected month/day strings hold in every time zone.
     const now = new Date(2026, 11, 6, 12).getTime();
     vi.useFakeTimers();
     vi.setSystemTime(now);
-    renderPage({
+    await renderPage({
       status: "ready",
       items: [
         createItem({
@@ -208,7 +229,7 @@ describe("Game News page behavior", () => {
     HTMLDialogElement.prototype.showModal = showModal;
     const internalUrl = "https://production-web.sekai.colorfulpalette.org/information/1";
     const externalUrl = "https://news.example.test/2";
-    renderPage({
+    await renderPage({
       status: "ready",
       items: [
         createItem({
@@ -253,7 +274,7 @@ describe("Game News page behavior", () => {
     vi.useFakeTimers();
     vi.setSystemTime(now);
 
-    renderPage({
+    await renderPage({
       status: "ready",
       items: [
         createItem({ id: 1, title: "Past news", startAt: now - 1 }),
@@ -279,7 +300,7 @@ describe("Game News page behavior", () => {
         startAt: now - (12 - index) * 1_000
       })
     );
-    renderPage({ status: "ready", items });
+    await renderPage({ status: "ready", items });
 
     expect(getShownTitles()).toEqual([
       "News 12",
@@ -312,7 +333,7 @@ describe("Game News page behavior", () => {
         startAt: Date.now() - (10 - index) * 1_000
       })
     );
-    renderPage({
+    await renderPage({
       status: "ready",
       items: [
         ...informationItems,
@@ -340,7 +361,7 @@ describe("Game News page behavior", () => {
         startAt: index === 10 ? now + 1 : now - (10 - index) * 1_000
       })
     );
-    renderPage({ status: "ready", items });
+    await renderPage({ status: "ready", items });
 
     await fireEvent.click(screen.getByRole("checkbox", { name: "Show future news" }));
     await fireEvent.click(screen.getByRole("button", { name: "Next" }));
@@ -362,7 +383,7 @@ describe("Game News page behavior", () => {
         startAt: Date.now() - (25 - index) * 1_000
       })
     );
-    const { rerender } = renderPage({ status: "ready", items: many });
+    const { rerender } = await renderPage({ status: "ready", items: many });
     await fireEvent.click(screen.getByRole("button", { name: "Next" }));
     await fireEvent.click(screen.getByRole("button", { name: "Next" }));
     expect(screen.getByText("Page 3 of 3")).toBeTruthy();
@@ -378,6 +399,7 @@ describe("Game News page behavior", () => {
       params: { region: "en" },
       form: null
     });
+    await waitForNews();
 
     expect(screen.getByRole("tab", { name: "All" }).getAttribute("aria-selected")).toBe("true");
     expect(getShownTitles()).toEqual(["EN news"]);
@@ -388,7 +410,7 @@ describe("Game News page behavior", () => {
     const many = Array.from({ length: 15 }, (_, index) =>
       createItem({ id: index + 1, title: `News ${index + 1}`, startAt: Date.now() - index })
     );
-    const { rerender } = renderPage({ status: "ready", items: many });
+    const { rerender } = await renderPage({ status: "ready", items: many });
     await fireEvent.click(screen.getByRole("button", { name: "Next" }));
     expect(screen.getByText("Page 2 of 2")).toBeTruthy();
 
@@ -397,6 +419,7 @@ describe("Game News page behavior", () => {
       params: { region: "jp" },
       form: null
     });
+    await waitForNews();
 
     expect(getShownTitles()).toEqual(["News 1", "News 2", "News 3"]);
     expect(screen.getByText("Page 1 of 1")).toBeTruthy();
@@ -407,20 +430,59 @@ describe("Game News page behavior", () => {
     [{ status: "unavailable" }, "Game News is not connected yet"],
     [{ status: "error" }, "Game News could not be loaded."],
     [{ status: "empty" }, "No news matches these filters."]
-  ] as const)("shows the %s load state", (news, message) => {
-    renderPage(news);
+  ] as const)("shows the %s load state", async (news, message) => {
+    await renderPage(news);
 
     expect(screen.getByText(message)).toBeTruthy();
     expect(screen.queryByRole("navigation", { name: "Game news pages" })).toBeNull();
   });
 
   it("shows an empty state when no items match the selected tag", async () => {
-    renderPage({
+    await renderPage({
       status: "ready",
       items: [createItem({ informationTag: "event" })]
     });
     await fireEvent.click(screen.getByRole("tab", { name: "Update" }));
 
     expect(screen.getByText("No news matches these filters.")).toBeTruthy();
+  });
+
+  describe("loading", () => {
+    it("shows a geometry-matched skeleton with a status message until the news resolves", async () => {
+      let resolveNews: (value: GameNewsLoadResult) => void = () => {};
+      const pending = new Promise<GameNewsLoadResult>((resolve) => {
+        resolveNews = resolve;
+      });
+      render(NewsPage, {
+        data: createPageData(pending),
+        params: { region: "jp" },
+        form: null
+      });
+
+      // The page shell is there at once; only the list is pending.
+      expect(screen.getByRole("heading", { level: 1, name: "Game News" })).toBeTruthy();
+      expect(screen.getByRole("tab", { name: "All" })).toBeTruthy();
+      const status = screen.getByRole("status");
+      expect(status.textContent).toBe("Loading news...");
+      const skeleton = document.querySelector("[aria-busy='true']");
+      expect(skeleton?.getAttribute("aria-hidden")).toBe("true");
+      expect(skeleton?.contains(status)).toBe(false);
+      expect(skeleton?.querySelectorAll("li")).toHaveLength(10);
+      expect(skeleton?.querySelectorAll(".skeleton").length).toBeGreaterThan(10);
+
+      resolveNews({ status: "ready", items: [createItem({ title: "Arrived" })] });
+      await waitForNews();
+
+      expect(screen.queryByRole("status")).toBeNull();
+      expect(getShownTitles()).toEqual(["Arrived"]);
+    });
+
+    it("shows the error state with a retry that refreshes the page data", async () => {
+      await renderPage({ status: "error" });
+
+      await fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+
+      expect(refreshAll).toHaveBeenCalledTimes(1);
+    });
   });
 });

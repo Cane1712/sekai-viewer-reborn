@@ -173,6 +173,7 @@ export default defineConfig({
         "src/lib/components/shared/DetailPageSkeleton.svelte",
         "src/lib/styles/card-list.ts",
         "src/lib/styles/current-event-stage.ts",
+        "src/lib/styles/game-news-list.ts",
         "src/lib/styles/music-list.ts",
         "src/lib/styles/reward-chip.ts",
         "src/routes/api/gacha/[region]/[id]/pull/+server.ts",

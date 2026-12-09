@@ -1,5 +1,6 @@
 <script lang="ts">
   import Icon from "@iconify/svelte";
+  import { refreshAll } from "$app/navigation";
   import { resolve } from "$app/paths";
   import { swipeRegion } from "#lib/actions/swipe-region.js";
   import PageHeader from "#lib/components/shared/PageHeader.svelte";
@@ -10,6 +11,7 @@
   import { regionLabels, supportedRegions } from "#lib/domain/regions.js";
   import {
     formatGameNewsPeriod,
+    GAME_NEWS_PAGE_SIZE,
     gameNewsFilters,
     getGameNewsPage,
     getGameNewsPageCount,
@@ -18,6 +20,13 @@
     type GameNewsPeriod
   } from "#lib/domain/game-news-list.js";
   import { openGameNewsTarget } from "#lib/game-news-navigation.js";
+  import {
+    GAME_NEWS_LIST_CLASS,
+    GAME_NEWS_PAGINATION_CLASS,
+    GAME_NEWS_ROW_BODY_CLASS,
+    GAME_NEWS_ROW_CLASS,
+    GAME_NEWS_ROW_TEXT_CLASS
+  } from "#lib/styles/game-news-list.js";
   import type { GameNewsItem } from "#lib/server/game-news.js";
   import { tick, untrack } from "svelte";
   import { getTablistTargetIndex } from "#lib/a11y/tablist.js";
@@ -29,7 +38,6 @@
     resolveStreamingMessages(data.i18nMessages, ["common", "home", "error"])
   );
   const t = $derived(createI18nTranslator(data.uiLocale, messages));
-  const news = $derived(data.news);
   let selectedFilter = $state<GameNewsFilter>("all");
   let showSpoilers = $state(getContentDisplaySettings().showSpoilerContent);
   let page = $state(1);
@@ -37,18 +45,10 @@
   let iframeUrl = $state<string | null>(null);
   const filterLabel = (filter: GameNewsFilter) =>
     filter === "all" ? t("gameNews.tags.all", "All") : t(`gameNews.tags.${filter}`);
-  const selectedItems = $derived(
-    news.status === "ready" ? selectGameNews(news.items, selectedFilter, showSpoilers) : []
-  );
-  const totalPages = $derived(getGameNewsPageCount(selectedItems.length));
-  // Clamped, so a shorter list (another region, or a refreshed one) never lands past its end.
-  const currentPage = $derived(Math.min(page, totalPages));
-  const visibleItems = $derived(getGameNewsPage(selectedItems, currentPage));
-  const pageLabel = $derived(
+  const pageLabel = (current: number, total: number): string =>
     t("gameNews.pageLabel", "Page {page} of {total}")
-      .replace("{page}", String(currentPage))
-      .replace("{total}", String(totalPages))
-  );
+      .replace("{page}", String(current))
+      .replace("{total}", String(total));
   // SvelteKit keeps this component across region switches, so start each region on All.
   $effect(() => {
     void data.region;
@@ -103,7 +103,7 @@
     class={`badge badge-sm badge-soft w-full max-w-full justify-center truncate font-bold ${item.informationTag === "bug" ? "badge-warning" : "badge-primary"}`}
     >{t(`gameNews.tags.${item.informationTag}`)}</span
   >
-  <span class="grid min-w-0 gap-1 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-4">
+  <span class={GAME_NEWS_ROW_TEXT_CLASS}>
     <span
       class="line-clamp-2 text-sm font-semibold text-(--archive-text-strong) sm:text-base"
       data-news-title>{item.title}</span
@@ -174,98 +174,130 @@
     tabindex="0"
     aria-labelledby={filterTabId(selectedFilter)}
   >
-    {#if news.status === "unavailable"}
-      <div class="content-card-shell rounded-2xl border p-8 text-center" role="status">
-        <Icon
-          icon="mdi:information-outline"
-          class="mx-auto size-8 text-primary"
-          aria-hidden="true"
-        />
-        <h2 class="mt-3 font-semibold">{t("gameNews.unavailableTitle")}</h2>
-        <p class="mt-1 text-sm text-(--archive-text-muted)">
-          {t("gameNews.unavailableDescription")}
-        </p>
-      </div>
-    {:else if news.status === "error"}
-      <div class="alert alert-error">
-        <Icon icon="mdi:alert-circle-outline" class="size-5" aria-hidden="true" />{t(
-          "gameNews.error"
-        )}
-      </div>
-    {:else if visibleItems.length === 0}
-      <div class="content-card-shell rounded-2xl border p-10 text-center" role="status">
-        <Icon
-          icon="mdi:information-outline"
-          class="mx-auto size-8 text-(--archive-text-muted)"
-          aria-hidden="true"
-        />
-        <p class="mt-3 text-(--archive-text-muted)">{t("gameNews.empty")}</p>
-      </div>
-    {:else}
-      <ul
-        class="content-card-shell divide-y divide-(--archive-border-subtle) overflow-hidden rounded-2xl border"
-      >
-        {#each visibleItems as item (item.id)}
-          <li class="grid grid-cols-[minmax(0,1fr)_2.75rem] items-center gap-2 pe-2 sm:pe-3">
-            {#if item.target.kind === "none"}
-              <div
-                class="grid min-h-11 grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-3 py-3 ps-3 sm:grid-cols-[5.5rem_minmax(0,1fr)] sm:gap-4 sm:ps-4"
-              >
-                {@render newsText(item)}
+    {#await data.news}
+      <span class="sr-only" role="status">{t("homeNews.loading", "Loading news...")}</span>
+      <!-- The loaded list's geometry: ten rows (tag chip, title, period) and the pager. -->
+      <div class="flex flex-col gap-4" aria-busy="true" aria-hidden="true">
+        <ul class={GAME_NEWS_LIST_CLASS}>
+          {#each Array.from({ length: GAME_NEWS_PAGE_SIZE }, (_, index) => index) as index (index)}
+            <li class={GAME_NEWS_ROW_CLASS}>
+              <div class={GAME_NEWS_ROW_BODY_CLASS}>
+                <span class="skeleton h-5 w-full rounded-full"></span>
+                <span class={GAME_NEWS_ROW_TEXT_CLASS}>
+                  <span class="skeleton h-5 w-3/4 rounded sm:h-6"></span>
+                  <span class="skeleton h-4 w-28 rounded"></span>
+                </span>
               </div>
-            {:else}
-              <!-- Internal articles open in the reader dialog; external ones in a new tab. -->
-              <button
-                type="button"
-                class="grid min-h-11 cursor-pointer grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-3 rounded-xl py-3 ps-3 text-start outline-none transition-[background-color] duration-180 ease-out focus-visible:ring-2 focus-visible:ring-(--archive-focus-ring) focus-visible:ring-inset motion-reduce:transition-none sm:grid-cols-[5.5rem_minmax(0,1fr)] sm:gap-4 sm:ps-4 [@media(hover:hover)]:hover:bg-primary/5"
-                title={t(
-                  item.target.kind === "internal"
-                    ? "gameNews.openInternal"
-                    : "gameNews.openExternal"
-                )}
-                onclick={() => openNewsTarget(item.target)}
-              >
-                {@render newsText(item)}
-                <span class="sr-only"
-                  >{item.target.kind === "internal"
-                    ? t("gameNews.openInternal")
-                    : `${t("gameNews.openExternal")} (${t("shared.shell.opensInNewWindow", "Opens in a new window")})`}</span
-                >
-              </button>
-              <a
-                class="btn btn-square btn-ghost btn-sm size-11 text-(--archive-text-muted)"
-                href={item.target.url}
-                target="_blank"
-                rel="noreferrer"
-                aria-label={`${t("gameNews.openExternal")}: ${item.title} (${t("shared.shell.opensInNewWindow", "Opens in a new window")})`}
-                title={t("gameNews.openExternal")}
-              >
-                <Icon icon="mdi:open-in-new" class="size-4" aria-hidden="true" />
-              </a>
-            {/if}
-          </li>
-        {/each}
-      </ul>
-      <nav class="flex items-center justify-center gap-3" aria-label={t("gameNews.pagination")}>
-        <button
-          class="btn min-h-11"
-          disabled={currentPage === 1}
-          onclick={() => (page = currentPage - 1)}
-          ><Icon icon="mdi:chevron-left" class="size-5 rtl:-scale-x-100" aria-hidden="true" />{t(
-            "gameNews.previous"
-          )}</button
-        ><span class="text-sm text-(--archive-text-muted) tabular-nums">{pageLabel}</span><button
-          class="btn min-h-11"
-          disabled={currentPage >= totalPages}
-          onclick={() => (page = currentPage + 1)}
-          >{t("gameNews.next")}<Icon
-            icon="mdi:chevron-right"
-            class="size-5 rtl:-scale-x-100"
+              <span class="size-11"></span>
+            </li>
+          {/each}
+        </ul>
+        <div class={GAME_NEWS_PAGINATION_CLASS}>
+          <span class="skeleton h-11 w-28 rounded-field"></span>
+          <span class="skeleton h-5 w-24 rounded"></span>
+          <span class="skeleton h-11 w-24 rounded-field"></span>
+        </div>
+      </div>
+    {:then news}
+      {@const selectedItems =
+        news.status === "ready" ? selectGameNews(news.items, selectedFilter, showSpoilers) : []}
+      {@const totalPages = getGameNewsPageCount(selectedItems.length)}
+      <!-- Clamped, so a shorter list (another region, or a refreshed one) never lands past its end. -->
+      {@const currentPage = Math.min(page, totalPages)}
+      {@const visibleItems = getGameNewsPage(selectedItems, currentPage)}
+      {#if news.status === "unavailable"}
+        <div class="content-card-shell rounded-2xl border p-8 text-center" role="status">
+          <Icon
+            icon="mdi:information-outline"
+            class="mx-auto size-8 text-primary"
             aria-hidden="true"
-          /></button
-        >
-      </nav>
-    {/if}
+          />
+          <h2 class="mt-3 font-semibold">{t("gameNews.unavailableTitle")}</h2>
+          <p class="mt-1 text-sm text-(--archive-text-muted)">
+            {t("gameNews.unavailableDescription")}
+          </p>
+        </div>
+      {:else if news.status === "error"}
+        <div class="alert alert-error">
+          <Icon icon="mdi:alert-circle-outline" class="size-5" aria-hidden="true" />{t(
+            "gameNews.error"
+          )}<button class="btn btn-sm min-h-11" type="button" onclick={() => void refreshAll()}
+            >{t("shared.action.tryAgain")}</button
+          >
+        </div>
+      {:else if visibleItems.length === 0}
+        <div class="content-card-shell rounded-2xl border p-10 text-center" role="status">
+          <Icon
+            icon="mdi:information-outline"
+            class="mx-auto size-8 text-(--archive-text-muted)"
+            aria-hidden="true"
+          />
+          <p class="mt-3 text-(--archive-text-muted)">{t("gameNews.empty")}</p>
+        </div>
+      {:else}
+        <ul class={GAME_NEWS_LIST_CLASS}>
+          {#each visibleItems as item (item.id)}
+            <li class={GAME_NEWS_ROW_CLASS}>
+              {#if item.target.kind === "none"}
+                <div class={GAME_NEWS_ROW_BODY_CLASS}>
+                  {@render newsText(item)}
+                </div>
+              {:else}
+                <!-- Internal articles open in the reader dialog; external ones in a new tab. -->
+                <button
+                  type="button"
+                  class={`${GAME_NEWS_ROW_BODY_CLASS} cursor-pointer rounded-xl text-start outline-none transition-[background-color] duration-180 ease-out focus-visible:ring-2 focus-visible:ring-(--archive-focus-ring) focus-visible:ring-inset motion-reduce:transition-none [@media(hover:hover)]:hover:bg-primary/5`}
+                  title={t(
+                    item.target.kind === "internal"
+                      ? "gameNews.openInternal"
+                      : "gameNews.openExternal"
+                  )}
+                  onclick={() => openNewsTarget(item.target)}
+                >
+                  {@render newsText(item)}
+                  <span class="sr-only"
+                    >{item.target.kind === "internal"
+                      ? t("gameNews.openInternal")
+                      : `${t("gameNews.openExternal")} (${t("shared.shell.opensInNewWindow", "Opens in a new window")})`}</span
+                  >
+                </button>
+                <a
+                  class="btn btn-square btn-ghost btn-sm size-11 text-(--archive-text-muted)"
+                  href={item.target.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label={`${t("gameNews.openExternal")}: ${item.title} (${t("shared.shell.opensInNewWindow", "Opens in a new window")})`}
+                  title={t("gameNews.openExternal")}
+                >
+                  <Icon icon="mdi:open-in-new" class="size-4" aria-hidden="true" />
+                </a>
+              {/if}
+            </li>
+          {/each}
+        </ul>
+        <nav class={GAME_NEWS_PAGINATION_CLASS} aria-label={t("gameNews.pagination")}>
+          <button
+            class="btn min-h-11"
+            disabled={currentPage === 1}
+            onclick={() => (page = currentPage - 1)}
+            ><Icon icon="mdi:chevron-left" class="size-5 rtl:-scale-x-100" aria-hidden="true" />{t(
+              "gameNews.previous"
+            )}</button
+          ><span class="text-sm text-(--archive-text-muted) tabular-nums"
+            >{pageLabel(currentPage, totalPages)}</span
+          ><button
+            class="btn min-h-11"
+            disabled={currentPage >= totalPages}
+            onclick={() => (page = currentPage + 1)}
+            >{t("gameNews.next")}<Icon
+              icon="mdi:chevron-right"
+              class="size-5 rtl:-scale-x-100"
+              aria-hidden="true"
+            /></button
+          >
+        </nav>
+      {/if}
+    {/await}
   </div>
 </section>
 
