@@ -1,6 +1,7 @@
 import type { MysekaiPagination } from "#lib/domain/mysekai.js";
 
 export type PagedResult<T> = { items: T[]; pagination: MysekaiPagination };
+export type PagedListSnapshot<T> = { items: T[]; page: number; hasNext: boolean };
 
 /**
  * One streamed first page plus pages appended on demand. A reset (new region or query)
@@ -43,6 +44,23 @@ export class PagedList<T> {
       .catch(() => {
         if (requestId === this.#requestId) this.status = "error";
       });
+  }
+
+  /** The loaded pages, to restore later, or null while the list is loading or failed. */
+  snapshot(): PagedListSnapshot<T> | null {
+    if (this.status !== "ready") return null;
+    return { items: $state.snapshot(this.items) as T[], page: this.#page, hasNext: this.hasNext };
+  }
+
+  /** Shows previously loaded pages at once; responses for the earlier list are dropped. */
+  restore(snapshot: PagedListSnapshot<T>): void {
+    this.#requestId += 1;
+    this.items = snapshot.items;
+    this.#page = snapshot.page;
+    this.hasNext = snapshot.hasNext;
+    this.isLoadingMore = false;
+    this.loadMoreError = false;
+    this.status = "ready";
   }
 
   async loadMore(fetchPage: (page: number) => Promise<PagedResult<T>>): Promise<void> {

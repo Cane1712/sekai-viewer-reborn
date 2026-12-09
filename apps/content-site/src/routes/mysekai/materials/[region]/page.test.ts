@@ -9,8 +9,14 @@ const kit = vi.hoisted(() => ({
   refreshAll: vi.fn(async () => {}),
   url: new URL("http://localhost/mysekai/materials/jp")
 }));
-vi.mock("$app/navigation", () => ({ goto: kit.goto, refreshAll: kit.refreshAll }));
+vi.mock("$app/navigation", () => ({
+  goto: kit.goto,
+  refreshAll: kit.refreshAll,
+  beforeNavigate: vi.fn(),
+  afterNavigate: vi.fn()
+}));
 vi.mock("$app/state", () => ({
+  navigating: { type: null, to: null },
   page: {
     get url() {
       return kit.url;

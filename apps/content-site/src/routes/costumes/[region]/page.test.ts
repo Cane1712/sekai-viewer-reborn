@@ -9,7 +9,12 @@ const { goto, refreshAll } = vi.hoisted(() => ({
   goto: vi.fn(async () => {}),
   refreshAll: vi.fn(async () => {})
 }));
-vi.mock("$app/navigation", () => ({ goto, refreshAll }));
+vi.mock("$app/navigation", () => ({
+  goto,
+  refreshAll,
+  beforeNavigate: vi.fn(),
+  afterNavigate: vi.fn()
+}));
 vi.mock("$app/env/public", async (importOriginal) => ({
   ...(await importOriginal<Record<string, string>>()),
   PUBLIC_REMOTE_ASSET_BASE_URL: "https://assets.test"

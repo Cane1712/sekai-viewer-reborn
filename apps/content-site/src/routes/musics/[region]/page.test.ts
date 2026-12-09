@@ -8,8 +8,13 @@ import {
   MUSIC_LIST_GRID_CLASS
 } from "#lib/styles/music-list.js";
 
-vi.mock("$app/navigation", () => ({ goto: vi.fn(async () => {}), beforeNavigate: vi.fn() }));
+vi.mock("$app/navigation", () => ({
+  goto: vi.fn(async () => {}),
+  beforeNavigate: vi.fn(),
+  afterNavigate: vi.fn()
+}));
 vi.mock("$app/state", () => ({
+  navigating: { type: null, to: null },
   page: { url: new URL("http://localhost/musics/jp"), data: {}, state: {}, shallow: null }
 }));
 vi.mock("#lib/settings/content-display.js", () => ({

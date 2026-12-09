@@ -35,6 +35,35 @@ describe("PagedList", () => {
     expect(fetchPage).toHaveBeenCalledTimes(1);
   });
 
+  it("keeps its loaded pages in a snapshot and shows them again at once", async () => {
+    const list = new PagedList<Item>((item) => item.id);
+    const pending = Promise.withResolvers<PagedResult<Item> | null>();
+    list.reset(pending.promise);
+    expect(list.snapshot()).toBeNull();
+    pending.resolve(result([1, 2], 1, true));
+    await flush();
+    await list.loadMore(async (page) => result([3, 4], page, true));
+    const snapshot = list.snapshot();
+    expect(snapshot).toEqual({ items: [1, 2, 3, 4].map((id) => ({ id })), page: 2, hasNext: true });
+
+    const restored = new PagedList<Item>((item) => item.id);
+    const stale = Promise.withResolvers<PagedResult<Item> | null>();
+    restored.reset(stale.promise);
+    restored.restore(snapshot!);
+    expect(restored.status).toBe("ready");
+    expect(restored.items.map((item) => item.id)).toEqual([1, 2, 3, 4]);
+
+    // The first page requested before the restore no longer replaces it.
+    stale.resolve(result([9], 1, false));
+    await flush();
+    expect(restored.items.map((item) => item.id)).toEqual([1, 2, 3, 4]);
+
+    const fetchPage = vi.fn(async (page: number) => result([5], page, false));
+    await restored.loadMore(fetchPage);
+    expect(fetchPage).toHaveBeenCalledWith(3);
+    expect(restored.items.map((item) => item.id)).toEqual([1, 2, 3, 4, 5]);
+  });
+
   it("shows an error for a missing or failed first page", async () => {
     const list = new PagedList<Item>((item) => item.id);
     list.reset(Promise.resolve(null));

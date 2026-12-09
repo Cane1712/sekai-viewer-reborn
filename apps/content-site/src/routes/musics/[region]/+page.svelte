@@ -40,6 +40,8 @@
   import type { UnitProfileMap } from "#lib/server/unit-profiles.js";
   import Icon from "@iconify/svelte";
   import { createPageTitle } from "#lib/page-title.js";
+  import { createListReturn } from "#lib/list-return.svelte.js";
+  import { untrack } from "svelte";
   import {
     MUSIC_LIST_AGENDA_GRID_CLASS,
     MUSIC_LIST_AGENDA_ROW_CLASS,
@@ -96,6 +98,7 @@
   // A not-ready answer is temporary, so it shows as a warning rather than an error.
   let errorIsRegionDataNotReady = $state(false);
   let sentinel: HTMLDivElement | null = $state(null);
+  let resultsField: HTMLDivElement | null = $state(null);
   let isLoadMoreHintVisible = $state(false);
   let isTouchPointer = $state(false);
   let lastTouchY = $state<number | null>(null);
@@ -496,6 +499,85 @@
     }
   };
 
+  type MusicListReturnState = {
+    items: MusicListItem[];
+    page: number;
+    hasNext: boolean;
+    total: number | null;
+    sortBy: MusicListSortBy;
+    sortOrder: MusicListSortOrder;
+    name: string;
+    categories: string[];
+    composer: string;
+    arranger: string;
+    lyricist: string;
+    vocalCharacter: string[];
+    tags: string[];
+    hasAppend: boolean;
+    regionLimited: boolean;
+    level: string;
+    spoiler: boolean;
+  };
+
+  // Coming back through history shows the list as it was left instead of reloading it.
+  const listReturn = createListReturn<MusicListReturnState>({
+    root: () => resultsField,
+    spoiler: () => contentDisplaySettings.showSpoilerContent,
+    capture: () =>
+      isInitialLoading || isReloading || errorMessage
+        ? null
+        : {
+            itemCount: items.length,
+            state: {
+              items: $state.snapshot(items) as MusicListItem[],
+              page: currentPage,
+              hasNext,
+              total,
+              sortBy,
+              sortOrder,
+              name: nameFilter,
+              categories: [...categoryFilter],
+              composer: composerFilter,
+              arranger: arrangerFilter,
+              lyricist: lyricistFilter,
+              vocalCharacter: [...vocalCharacterFilter],
+              tags: [...tagFilter],
+              hasAppend: hasAppendFilter,
+              regionLimited: regionLimitedFilter,
+              level: levelFilter,
+              spoiler: spoilerFilter
+            }
+          }
+  });
+
+  const applyReturnedList = (restored: MusicListReturnState): void => {
+    items = restored.items;
+    currentPage = restored.page;
+    hasNext = restored.hasNext;
+    total = restored.total;
+    isLoading = false;
+    isInitialLoading = false;
+    isReloading = false;
+    errorMessage = null;
+    isLoadMoreHintVisible = false;
+    lastTouchY = null;
+    sortBy = restored.sortBy;
+    sortOrder = restored.sortOrder;
+    nameFilter = restored.name;
+    categoryFilter = [...restored.categories];
+    composerFilter = restored.composer;
+    arrangerFilter = restored.arranger;
+    lyricistFilter = restored.lyricist;
+    vocalCharacterFilter = [...restored.vocalCharacter];
+    tagFilter = [...restored.tags];
+    hasAppendFilter = restored.hasAppend;
+    regionLimitedFilter = restored.regionLimited;
+    levelFilter = restored.level;
+    spoilerFilter = restored.spoiler;
+    spoilerContentAppliedState = restored.spoiler;
+    syncDrafts();
+  };
+
   $effect(() => {
     const initialPagePromise = data.initialPage as unknown as Promise<InitialPageResult>;
     const requestId = initialPageRequestId + 1;
@@ -505,6 +587,11 @@
     metadataRequestKey = "";
     metadataState = "idle";
     filterMeta = createEmptyMusicListFilterMeta();
+    const restored = listReturn.take();
+    if (restored) {
+      untrack(() => applyReturnedList(restored));
+      return;
+    }
     resetListStateForNavigation();
 
     initialPagePromise.then((result) => {
@@ -1231,7 +1318,7 @@
       </div>
     </div>
   {:else}
-    <div class={`archive-results-field ${resultsGridClass}`}>
+    <div bind:this={resultsField} class={`archive-results-field ${resultsGridClass}`}>
       {#each visibleItems as item (item.id)}
         <MusicListCard
           href={resolve("/music/[region]/[id]", { region: data.region, id: item.id })}

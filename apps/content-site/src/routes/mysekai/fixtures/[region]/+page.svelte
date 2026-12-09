@@ -16,7 +16,9 @@
   } from "#lib/domain/mysekai.js";
   import { regionLabels, supportedRegions } from "#lib/domain/regions.js";
   import { createStreamedTranslator } from "#lib/i18n/streamed-translator.svelte.js";
-  import { fetchPagedResult, PagedList } from "#lib/paged-list.svelte.js";
+  import { fetchPagedResult, PagedList, type PagedListSnapshot } from "#lib/paged-list.svelte.js";
+  import { createListReturn } from "#lib/list-return.svelte.js";
+  import { untrack } from "svelte";
   import { createPageTitle } from "#lib/page-title.js";
   import type { PageProps } from "./$types";
 
@@ -31,9 +33,6 @@
   // False until the region's filters first resolve, so the character row can hold its place.
   let filtersLoaded = $state(false);
 
-  $effect(() => {
-    list.reset(Promise.resolve(data.catalogue));
-  });
   // A new query reloads the filters too; keep the current ones until then unless the
   // region changed, so the selects do not flicker.
   $effect(() => {
@@ -57,10 +56,35 @@
   // The streamed first page carries the total for the current filters; it stays hidden
   // until that page arrives and when the API leaves it out.
   let total = $state<number | null>(null);
+  let resultsList = $state<HTMLUListElement | null>(null);
+  // Coming back through history shows the loaded pages as they were left.
+  const listReturn = createListReturn<{
+    list: PagedListSnapshot<MysekaiFixture>;
+    total: number | null;
+  }>({
+    root: () => resultsList,
+    spoiler: () => false,
+    capture: () => {
+      const snapshot = list.snapshot();
+      return snapshot
+        ? { itemCount: snapshot.items.length, state: { list: snapshot, total } }
+        : null;
+    }
+  });
   $effect(() => {
+    const catalogue = Promise.resolve(data.catalogue);
+    const restored = listReturn.take();
+    if (restored) {
+      untrack(() => {
+        list.restore(restored.list);
+        total = restored.total;
+      });
+      return;
+    }
+    list.reset(catalogue);
     let active = true;
     total = null;
-    void Promise.resolve(data.catalogue).then((result) => {
+    void catalogue.then((result) => {
       if (active) total = result?.pagination.total ?? null;
     });
     return () => {
@@ -274,7 +298,10 @@
       {/each}
     </div>
   {/snippet}
-  <ul class="grid grid-cols-3 items-stretch gap-2 sm:grid-cols-4 sm:gap-3 lg:grid-cols-6">
+  <ul
+    bind:this={resultsList}
+    class="grid grid-cols-3 items-stretch gap-2 sm:grid-cols-4 sm:gap-3 lg:grid-cols-6"
+  >
     {#each list.items as fixture (fixture.id)}
       <li class="min-w-0">
         <MysekaiFixtureTile

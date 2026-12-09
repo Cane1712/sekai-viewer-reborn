@@ -3,8 +3,13 @@ import type { ComponentProps } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import "#lib/icons/mdi.js";
 
-vi.mock("$app/navigation", () => ({ goto: vi.fn(async () => {}), beforeNavigate: vi.fn() }));
+vi.mock("$app/navigation", () => ({
+  goto: vi.fn(async () => {}),
+  beforeNavigate: vi.fn(),
+  afterNavigate: vi.fn()
+}));
 vi.mock("$app/state", () => ({
+  navigating: { type: null, to: null },
   page: {
     url: new URL("http://localhost/virtual-lives/jp"),
     data: {},

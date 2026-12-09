@@ -17,7 +17,9 @@
   import type { MissionCharacterOption } from "#lib/domain/mission.js";
   import { regionLabels, supportedRegions } from "#lib/domain/regions.js";
   import { createStreamedTranslator } from "#lib/i18n/streamed-translator.svelte.js";
-  import { fetchPagedResult, PagedList } from "#lib/paged-list.svelte.js";
+  import { fetchPagedResult, PagedList, type PagedListSnapshot } from "#lib/paged-list.svelte.js";
+  import { createListReturn } from "#lib/list-return.svelte.js";
+  import { untrack } from "svelte";
   import { createPageTitle } from "#lib/page-title.js";
   import type { PageProps } from "./$types";
 
@@ -27,9 +29,6 @@
   const tf = $derived(i18n.tf);
 
   const list = new PagedList<CostumeOutfit>((outfit) => outfit.id ?? 0);
-  $effect(() => {
-    list.reset(Promise.resolve(data.catalogue));
-  });
 
   type CharacterOptionsState = {
     status: "loading" | "ready" | "error";
@@ -51,10 +50,35 @@
   // The streamed first page carries the total for the current filters; it stays hidden
   // until that page arrives and when the API leaves it out.
   let total = $state<number | null>(null);
+  let resultsList = $state<HTMLUListElement | null>(null);
+  // Coming back through history shows the loaded pages as they were left.
+  const listReturn = createListReturn<{
+    list: PagedListSnapshot<CostumeOutfit>;
+    total: number | null;
+  }>({
+    root: () => resultsList,
+    spoiler: () => false,
+    capture: () => {
+      const snapshot = list.snapshot();
+      return snapshot
+        ? { itemCount: snapshot.items.length, state: { list: snapshot, total } }
+        : null;
+    }
+  });
   $effect(() => {
+    const catalogue = Promise.resolve(data.catalogue);
+    const restored = listReturn.take();
+    if (restored) {
+      untrack(() => {
+        list.restore(restored.list);
+        total = restored.total;
+      });
+      return;
+    }
+    list.reset(catalogue);
     let active = true;
     total = null;
-    void Promise.resolve(data.catalogue).then((result) => {
+    void catalogue.then((result) => {
       if (active) total = result?.pagination.total ?? null;
     });
     return () => {
@@ -215,6 +239,7 @@
     </div>
   {/snippet}
   <ul
+    bind:this={resultsList}
     class="grid grid-cols-2 items-stretch gap-2 sm:grid-cols-3 sm:gap-3 md:grid-cols-4 lg:grid-cols-6"
   >
     {#each list.items as outfit (outfit.id)}

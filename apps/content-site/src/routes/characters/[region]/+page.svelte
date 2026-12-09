@@ -17,6 +17,7 @@
   import { createI18nFormatter } from "#lib/i18n/formatter.js";
   import { createI18nTranslator, resolveStreamingMessages } from "#lib/i18n/runtime.js";
   import { createPageTitle } from "#lib/page-title.js";
+  import { createListReturn } from "#lib/list-return.svelte.js";
   import type { PageData } from "./$types";
 
   let { data }: { data: PageData } = $props();
@@ -56,10 +57,39 @@
         })
         .catch(() => {});
   });
+  let resultsField = $state<HTMLElement | null>(null);
+  // Coming back through history shows the characters at once, so the scroll position holds.
+  const listReturn = createListReturn<{
+    catalogue: CharacterCatalogueItem[];
+    unitProfiles: Record<string, string>;
+  }>({
+    root: () => resultsField,
+    spoiler: () => false,
+    capture: () =>
+      loading || loadFailed
+        ? null
+        : {
+            itemCount: catalogue.length,
+            state: {
+              catalogue: $state.snapshot(catalogue) as CharacterCatalogueItem[],
+              unitProfiles: { ...unitProfiles }
+            }
+          }
+  });
   $effect(() => {
+    // Read before a restore can return, so a later navigation still re-runs this effect.
+    const pending = Promise.resolve(data.catalogue);
+    const restored = listReturn.take();
+    if (restored) {
+      catalogue = restored.catalogue;
+      unitProfiles = restored.unitProfiles;
+      loadFailed = false;
+      loading = false;
+      return;
+    }
     loading = true;
     catalogue = [];
-    void Promise.resolve(data.catalogue).then((result) => {
+    void pending.then((result) => {
       catalogue = result.items;
       unitProfiles =
         "unitProfiles" in result ? (result.unitProfiles as Record<string, string>) : {};
@@ -135,7 +165,7 @@
       </p>
     </div>
   {:else}
-    <div class="flex flex-col gap-8">
+    <div bind:this={resultsField} class="flex flex-col gap-8">
       {#each groups as group (group.key)}
         {@const unitSlug = group.unit ? resolveCanonicalUnitSlug(group.unit) : null}
         {@const logoUrl = unitSlug ? resolveUnitLogoUrl(unitSlug) : null}

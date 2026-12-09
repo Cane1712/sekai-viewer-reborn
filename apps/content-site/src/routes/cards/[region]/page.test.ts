@@ -10,11 +10,16 @@ import {
 } from "#lib/styles/card-list.js";
 
 const kit = vi.hoisted(() => ({ url: new URL("http://localhost/cards/jp") }));
-vi.mock("$app/navigation", () => ({ goto: vi.fn(async () => {}), beforeNavigate: vi.fn() }));
+vi.mock("$app/navigation", () => ({
+  goto: vi.fn(async () => {}),
+  beforeNavigate: vi.fn(),
+  afterNavigate: vi.fn()
+}));
 vi.mock("#lib/settings/content-display.js", () => ({
   getContentDisplaySettings: () => ({ showSpoilerContent: false })
 }));
 vi.mock("$app/state", () => ({
+  navigating: { type: null, to: null },
   page: {
     get url() {
       return kit.url;

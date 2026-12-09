@@ -33,6 +33,8 @@
   } from "#lib/server/event-list.js";
   import type { UnitProfileMap } from "#lib/server/unit-profiles.js";
   import { createPageTitle } from "#lib/page-title.js";
+  import { createListReturn } from "#lib/list-return.svelte.js";
+  import { untrack } from "svelte";
   import type { PageData } from "./$types";
 
   type EventListPagePayload = EventListPage;
@@ -58,6 +60,7 @@
   let isReloadingFirstPage = $state(false);
   let errorMessage = $state<string | null>(null);
   let sentinel: HTMLDivElement | null = $state(null);
+  let resultsField: HTMLDivElement | null = $state(null);
   let isLoadMoreHintVisible = $state(false);
   let isTouchPointer = $state(false);
   let lastTouchY = $state<number | null>(null);
@@ -325,11 +328,73 @@
     isInitialLoading = false;
   };
 
+  type EventListReturnState = {
+    items: EventListItem[];
+    page: number;
+    hasNext: boolean;
+    total: number | null;
+    sortBy: EventListSortBy;
+    sortOrder: EventListSortOrder;
+    name: string;
+    eventType: string[];
+    unit: string[];
+  };
+
+  // Coming back through history shows the list as it was left instead of reloading it.
+  const listReturn = createListReturn<EventListReturnState>({
+    root: () => resultsField,
+    spoiler: () => contentDisplaySettings.showSpoilerContent,
+    capture: () =>
+      isInitialLoading || isReloadingFirstPage || errorMessage
+        ? null
+        : {
+            itemCount: items.length,
+            state: {
+              items: $state.snapshot(items) as EventListItem[],
+              page: currentPage,
+              hasNext,
+              total,
+              sortBy,
+              sortOrder,
+              name: nameFilter,
+              eventType: [...eventTypeFilter],
+              unit: [...unitFilter]
+            }
+          }
+  });
+
+  const applyReturnedList = (restored: EventListReturnState): void => {
+    items = restored.items;
+    currentPage = restored.page;
+    hasNext = restored.hasNext;
+    total = restored.total;
+    isLoading = false;
+    isInitialLoading = false;
+    isReloadingFirstPage = false;
+    errorMessage = null;
+    isLoadMoreHintVisible = false;
+    lastTouchY = null;
+    sortBy = restored.sortBy;
+    sortOrder = restored.sortOrder;
+    nameFilter = restored.name;
+    eventTypeFilter = [...restored.eventType];
+    unitFilter = [...restored.unit];
+    syncDraftFiltersFromCurrent();
+    // The kept list already reflects the stored filters and the spoiler setting.
+    hasTriedRestorePersistedFilters = true;
+    spoilerContentAppliedState = contentDisplaySettings.showSpoilerContent;
+  };
+
   $effect(() => {
     const initialPagePromise = data.initialPage as unknown as Promise<InitialPageResult>;
     const requestId = initialPageRequestId + 1;
     initialPageRequestId = requestId;
     const listRequestIdForInitialPage = beginListRequest();
+    const restored = listReturn.take();
+    if (restored) {
+      untrack(() => applyReturnedList(restored));
+      return;
+    }
     resetListStateForNavigation();
 
     initialPagePromise.then((result) => {
@@ -897,6 +962,7 @@
     </div>
   {:else}
     <div
+      bind:this={resultsField}
       class="archive-results-field grid grid-cols-1 items-stretch gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3"
     >
       {#each visibleItems as item (getEventItemKey(item))}

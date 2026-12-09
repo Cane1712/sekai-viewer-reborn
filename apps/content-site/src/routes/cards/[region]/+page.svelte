@@ -58,6 +58,7 @@
   } from "#lib/styles/card-list.js";
   import type { CardListPage, CardListItem as CardListItemType } from "#lib/server/card-list.js";
   import { createPageTitle } from "#lib/page-title.js";
+  import { createListReturn } from "#lib/list-return.svelte.js";
   import type { PageData } from "./$types";
 
   type CardListPagePayload = CardListPage;
@@ -115,6 +116,7 @@
   let loadedRegion = $state("");
   let errorMessage = $state<string | null>(null);
   let sentinel: HTMLDivElement | null = $state(null);
+  let resultsField: HTMLDivElement | null = $state(null);
   let isLoadMoreHintVisible = $state(false);
   let isTouchPointer = $state(false);
   let lastTouchY = $state<number | null>(null);
@@ -548,11 +550,84 @@
     }
   };
 
+  type CardListReturnState = {
+    items: CardListItem[];
+    page: number;
+    hasNext: boolean;
+    total: number | null;
+    query: CardListQueryState;
+  };
+
+  // Coming back through history shows the list as it was left instead of reloading it.
+  const listReturn = createListReturn<CardListReturnState>({
+    root: () => resultsField,
+    spoiler: () => contentDisplaySettings.showSpoilerContent,
+    capture: () =>
+      isInitialLoading || isReloadingFirstPage || data.region !== loadedRegion || errorMessage
+        ? null
+        : {
+            itemCount: items.length,
+            state: {
+              items: $state.snapshot(items) as CardListItem[],
+              page: currentPage,
+              hasNext,
+              total,
+              query: {
+                sortBy,
+                sortOrder,
+                name: nameFilter,
+                unit: [...unitFilter],
+                character: [...characterFilter],
+                skill: [...skillFilter],
+                type: [...typeFilter],
+                attr: [...attrFilter],
+                rarity: [...rarityFilter],
+                supportUnit: [...supportUnitFilter],
+                has3dmvCutIn: has3dmvCutInFilter,
+                spoiler: spoilerFilter
+              }
+            }
+          }
+  });
+
+  const applyReturnedList = (restored: CardListReturnState): void => {
+    items = restored.items;
+    currentPage = restored.page;
+    hasNext = restored.hasNext;
+    total = restored.total;
+    isLoading = false;
+    isInitialLoading = false;
+    isReloadingFirstPage = false;
+    errorMessage = null;
+    isLoadMoreHintVisible = false;
+    lastTouchY = null;
+    loadedRegion = data.region;
+    sortBy = restored.query.sortBy;
+    sortOrder = restored.query.sortOrder;
+    nameFilter = restored.query.name;
+    unitFilter = [...restored.query.unit];
+    characterFilter = [...restored.query.character];
+    skillFilter = [...restored.query.skill];
+    typeFilter = [...restored.query.type];
+    attrFilter = [...restored.query.attr];
+    rarityFilter = [...restored.query.rarity];
+    supportUnitFilter = [...restored.query.supportUnit];
+    has3dmvCutInFilter = restored.query.has3dmvCutIn;
+    spoilerFilter = restored.query.spoiler;
+    spoilerContentAppliedState = restored.query.spoiler;
+    syncDraftFiltersFromCurrent();
+  };
+
   $effect(() => {
     const initialPagePromise = data.initialPage as unknown as Promise<InitialPageResult>;
     const requestId = initialPageRequestId + 1;
     initialPageRequestId = requestId;
     const listRequestIdForInitialPage = beginListRequest();
+    const restored = listReturn.take();
+    if (restored) {
+      untrack(() => applyReturnedList(restored));
+      return;
+    }
     resetListStateForNavigation();
 
     initialPagePromise.then((result) => {
@@ -1341,7 +1416,7 @@
   {:else if items.length === 0 && errorMessage}
     <div class="alert alert-error">{errorMessage}</div>
   {:else}
-    <div class={`archive-results-field ${getListGridClass()}`}>
+    <div bind:this={resultsField} class={`archive-results-field ${getListGridClass()}`}>
       {#each visibleItems as item (item.id)}
         <CardListCard
           href={getCardDetailHref(item)}

@@ -25,6 +25,7 @@
   import { getContentDisplaySettings } from "#lib/settings/content-display.js";
   import { getGachaStatus } from "#lib/domain/gacha-schedule.js";
   import { createPageTitle } from "#lib/page-title.js";
+  import { createListReturn } from "#lib/list-return.svelte.js";
   import type { PageData } from "./$types";
 
   import type {
@@ -61,6 +62,7 @@
   let isReloadingFirstPage = $state(false);
   let errorMessage = $state<string | null>(null);
   let sentinel: HTMLDivElement | null = $state(null);
+  let resultsField: HTMLDivElement | null = $state(null);
   let isLoadMoreHintVisible = $state(false);
   let isTouchPointer = $state(false);
   let lastTouchY = $state<number | null>(null);
@@ -242,6 +244,57 @@
     applyInitialPage(result.page, result.loadFailed);
   };
 
+  type GachaListReturnState = {
+    items: GachaListItem[];
+    page: number;
+    hasNext: boolean;
+    total: number | null;
+    sortBy: GachaListSortBy;
+    sortOrder: GachaListSortOrder;
+    ongoing: boolean;
+  };
+
+  // Coming back through history shows the list as it was left instead of reloading it.
+  const listReturn = createListReturn<GachaListReturnState>({
+    root: () => resultsField,
+    spoiler: () => contentDisplaySettings.showSpoilerContent,
+    capture: () =>
+      isInitialLoading || isReloadingFirstPage || errorMessage
+        ? null
+        : {
+            itemCount: items.length,
+            state: {
+              items: $state.snapshot(items) as GachaListItem[],
+              page: currentPage,
+              hasNext,
+              total,
+              sortBy,
+              sortOrder,
+              ongoing: ongoingFilter
+            }
+          }
+  });
+
+  const applyReturnedList = (restored: GachaListReturnState): void => {
+    items = restored.items;
+    currentPage = restored.page;
+    hasNext = restored.hasNext;
+    total = restored.total;
+    isLoading = false;
+    isInitialLoading = false;
+    isReloadingFirstPage = false;
+    errorMessage = null;
+    isLoadMoreHintVisible = false;
+    lastTouchY = null;
+    sortBy = restored.sortBy;
+    sortOrder = restored.sortOrder;
+    ongoingFilter = restored.ongoing;
+    ongoingFilterDraft = restored.ongoing;
+    // The kept list already reflects the stored sort and the spoiler setting.
+    hasTriedRestorePersistedSort = true;
+    spoilerContentAppliedState = contentDisplaySettings.showSpoilerContent;
+  };
+
   $effect(() => {
     // data.initialPage is a streaming Promise at runtime, but SvelteKit's
     // generated types unwrap it. Cast to access .then() for streaming hydration.
@@ -249,6 +302,11 @@
     const requestId = initialPageRequestId + 1;
     initialPageRequestId = requestId;
     const listRequestIdForInitialPage = beginListRequest();
+    const restored = listReturn.take();
+    if (restored) {
+      untrack(() => applyReturnedList(restored));
+      return;
+    }
     resetListStateForNavigation();
 
     streaming.then((result) => {
@@ -750,6 +808,7 @@
     </div>
   {:else}
     <div
+      bind:this={resultsField}
       class="archive-results-field grid grid-cols-1 items-stretch gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3"
     >
       {#each visibleItems as item (item.id)}

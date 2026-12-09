@@ -234,6 +234,16 @@ and is never merged into a horizontally scrolling toolbar. While the count is
 loading, a placeholder holds its place so the results do not shift; the row is
 absent only when the loaded list has neither a count nor a filter to show.
 
+### Returning to a list
+
+Going back to a list through the browser's Back or Forward shows it as it was
+left: the same items, including every page loaded so far, the same sort and
+filters, and the same item in the same place on screen. They come back at once,
+without a loading placeholder and without loading those pages again one by one.
+Arriving at a list any other way (a link, the breadcrumb, the navigation) starts
+it afresh at the top. A list kept too long, too large to keep, or kept under
+another spoiler setting loads afresh, as does every list after a full reload.
+
 ### Loading, empty, and error
 
 Loading placeholders reserve the loaded geometry so streamed data does not cause

@@ -33,6 +33,8 @@
   import { getContentDisplaySettings } from "#lib/settings/content-display.js";
   import { toTimestampMs } from "#lib/time/date-time.js";
   import { createPageTitle } from "#lib/page-title.js";
+  import { createListReturn } from "#lib/list-return.svelte.js";
+  import { untrack } from "svelte";
   import type { PageData } from "./$types";
 
   let { data }: { data: PageData } = $props();
@@ -55,6 +57,7 @@
   let isReplacing = $state(false);
   let errorMessage = $state<string | null>(null);
   let sentinel = $state<HTMLDivElement | null>(null);
+  let resultsField = $state<HTMLDivElement | null>(null);
   let translationRequestId = 0;
   let pageRequestId = 0;
   let listRequestId = 0;
@@ -174,19 +177,77 @@
       .catch(() => {});
   });
 
+  type VirtualLiveListReturnState = {
+    items: VirtualLiveListItem[];
+    page: number;
+    hasNext: boolean;
+    total: number | null;
+    sortBy: VirtualLiveListSortBy;
+    sortOrder: VirtualLiveListSortOrder;
+    name: string;
+    id: string;
+    types: string[];
+  };
+
+  // Coming back through history shows the list as it was left instead of reloading it.
+  const listReturn = createListReturn<VirtualLiveListReturnState>({
+    root: () => resultsField,
+    spoiler: () => contentDisplaySettings.showSpoilerContent,
+    capture: () =>
+      isInitialLoading || isReplacing || errorMessage
+        ? null
+        : {
+            itemCount: items.length,
+            state: {
+              items: $state.snapshot(items) as VirtualLiveListItem[],
+              page: currentPage,
+              hasNext,
+              total,
+              sortBy,
+              sortOrder,
+              name: appliedName,
+              id: appliedId,
+              types: [...appliedTypes]
+            }
+          }
+  });
+
+  const applyReturnedList = (restored: VirtualLiveListReturnState): void => {
+    items = restored.items;
+    currentPage = restored.page;
+    hasNext = restored.hasNext;
+    total = restored.total;
+    isInitialLoading = false;
+    isLoading = false;
+    isReplacing = false;
+    errorMessage = null;
+    sortBy = restored.sortBy;
+    sortOrder = restored.sortOrder;
+    appliedName = restored.name;
+    appliedId = restored.id;
+    appliedTypes = [...restored.types];
+    syncDraftFiltersFromApplied();
+  };
+
   $effect(() => {
     const requestId = ++pageRequestId;
     const activeListRequest = ++listRequestId;
+    // Read before a restore can return, so a later navigation still re-runs this effect.
+    const streaming = data.initialPage as unknown as Promise<{
+      page: VirtualLiveListPage;
+      loadFailed: boolean;
+    }>;
+    const restored = listReturn.take();
+    if (restored) {
+      untrack(() => applyReturnedList(restored));
+      return;
+    }
     items = [];
     currentPage = 1;
     hasNext = false;
     total = null;
     isInitialLoading = true;
     errorMessage = null;
-    const streaming = data.initialPage as unknown as Promise<{
-      page: VirtualLiveListPage;
-      loadFailed: boolean;
-    }>;
     streaming.then((result) => {
       if (requestId !== pageRequestId || activeListRequest !== listRequestId) return;
       items = result.page.items;
@@ -462,6 +523,7 @@
     </div>
   {:else}
     <div
+      bind:this={resultsField}
       class="archive-results-field grid grid-cols-1 items-stretch gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3"
     >
       {#each visibleItems as item (item.id)}
