@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/svelte";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/svelte";
 import type { ComponentProps } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import "#lib/icons/mdi.js";
@@ -39,7 +39,9 @@ const messages: Record<string, string> = {
   musicListListLoading: "Loading songs...",
   musicListLoadFailed: "Failed to load songs.",
   musicListRegionDataNotReady: "Region availability is not ready yet.",
-  musicListRegionLimitedOnlyLabel: "Region-exclusive songs only"
+  musicListRegionLimitedOnlyLabel: "Region-exclusive songs only",
+  listOpenFilters: "Filters",
+  "filterGuide.openLabel": "Guide"
 };
 
 const emptyPage = {
@@ -171,5 +173,52 @@ describe("region-exclusive filter", () => {
 
     await vi.waitFor(() => expect(fetchMock).toHaveBeenCalled());
     expect(String(fetchMock.mock.calls[0]?.[0])).not.toContain("regionLimited");
+  });
+});
+
+describe("song list filters", () => {
+  beforeEach(() => {
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        observe() {}
+        disconnect() {}
+      }
+    );
+    // jsdom has no modal dialogs or scrolling; mirror the native open state.
+    Object.defineProperty(HTMLDialogElement.prototype, "showModal", {
+      configurable: true,
+      value(this: HTMLDialogElement) {
+        this.open = true;
+      }
+    });
+    Object.defineProperty(HTMLElement.prototype, "scrollIntoView", {
+      configurable: true,
+      value() {}
+    });
+  });
+  afterEach(() => {
+    Reflect.deleteProperty(HTMLDialogElement.prototype, "showModal");
+    Reflect.deleteProperty(HTMLElement.prototype, "scrollIntoView");
+  });
+
+  it("opens the filters without a guide prompt, and Guide starts the tour", async () => {
+    const { container } = renderLoadingPage();
+
+    await fireEvent.click(screen.getByRole("button", { name: "Filters" }));
+
+    const openDialogs = [...container.ownerDocument.querySelectorAll("dialog")].filter(
+      (dialog) => dialog.open
+    );
+    expect(openDialogs).toHaveLength(1);
+    const filters = openDialogs[0]!;
+    expect(filters.getAttribute("aria-labelledby")).toBe("list-filters-title");
+
+    await fireEvent.click(within(filters).getByRole("button", { name: "Guide" }));
+    const tour =
+      container.ownerDocument.querySelector<HTMLDialogElement>("dialog.onboarding-tour")!;
+    await waitFor(() => expect(tour.open).toBe(true));
+    expect(within(tour).getByRole("heading").textContent).toBe("filterGuide.steps.name.title");
+    expect(filters.open).toBe(true);
   });
 });

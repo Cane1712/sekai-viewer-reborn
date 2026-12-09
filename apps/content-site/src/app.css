@@ -500,6 +500,10 @@ body {
   --content-site-quick-nav-height: 3.5rem;
   --content-site-quick-nav-gap: 0.75rem;
   --content-site-quick-nav-bottom: max(0.5rem, calc(env(safe-area-inset-bottom, 0px) - 1rem));
+  /* The narrow one-row getting-started invitation: 44px controls or two 20px title lines,
+     8px padding above and below, and its border. The page padding and the lifted
+     back-to-top button both use it. */
+  --content-site-onboarding-invitation-height: 4rem;
 }
 
 @layer components {
@@ -598,6 +602,28 @@ body {
     .content-site-back-to-top {
       bottom: 1.25rem;
     }
+  }
+
+  /* Below 64rem the back-to-top button rises above the getting-started invitation while
+     it shows (the invitation itself never moves) and returns once it is gone. */
+  .content-site-back-to-top {
+    transition-property: transform, translate, opacity, box-shadow;
+  }
+
+  @media (max-width: 63.999rem) {
+    :root[data-onboarding-invitation] .content-site-back-to-top {
+      translate: 0 calc(-1 * (var(--content-site-onboarding-invitation-height) + 0.75rem));
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .content-site-back-to-top {
+      transition-property: opacity, box-shadow;
+    }
+  }
+
+  :root[data-low-motion] .content-site-back-to-top {
+    transition-property: opacity, box-shadow;
   }
 
   /* Liquid glass: a translucent vertical fill over a strong blur, a top specular edge,
@@ -745,6 +771,15 @@ body {
   .viewer-shell-main-with-bottom-navigation {
     padding-bottom: calc(
       2rem + var(--content-site-quick-nav-height) + var(--content-site-quick-nav-bottom)
+    );
+  }
+
+  /* While the getting-started invitation shows above the bar, the last content can
+     scroll clear of its one-row card (two title lines at most) and the gap above it. */
+  :root[data-onboarding-invitation] .viewer-shell-main-with-bottom-navigation {
+    padding-bottom: calc(
+      2rem + var(--content-site-quick-nav-height) + var(--content-site-quick-nav-bottom) +
+        var(--content-site-onboarding-invitation-height) + 0.75rem
     );
   }
 }

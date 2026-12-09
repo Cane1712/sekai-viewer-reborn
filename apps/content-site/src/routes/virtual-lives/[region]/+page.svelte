@@ -53,7 +53,8 @@
   let filterTypes = $state<string[]>([]);
   let appliedTypes = $state<string[]>([]);
   let filterDialog: HTMLDialogElement | null = $state(null);
-  let filterOnboarding: { requestOpen: (openFilters: () => void) => void } | undefined = $state();
+  let filterOnboarding: { available: () => boolean; start: () => void } | undefined = $state();
+  let filterGuideAvailable = $state(false);
 
   let homeLabel = $state(getInitialText("shared.shell.home"));
   let title = $state(getInitialText("navigation.virtualLives"));
@@ -75,6 +76,7 @@
   let filterResetLabel = $state(getInitialText("listFilterReset"));
   let openFiltersLabel = $state(getInitialText("listOpenFilters"));
   let filtersTitle = $state(getInitialText("listFiltersTitle"));
+  let filterGuideLabel = $state(getInitialText("filterGuide.openLabel"));
   let closeLabel = $state(getInitialText("shared.action.close"));
   let filterName = $state("");
   let appliedName = $state("");
@@ -139,6 +141,7 @@
     filterResetLabel = translate("listFilterReset");
     openFiltersLabel = translate("listOpenFilters");
     filtersTitle = translate("listFiltersTitle");
+    filterGuideLabel = translate("filterGuide.openLabel");
     closeLabel = translate("shared.action.close");
     ongoingLabel = translate("virtualLiveStatus.ongoing");
     upcomingLabel = translate("virtualLiveStatus.upcoming");
@@ -282,10 +285,9 @@
     filterTypes = [...appliedTypes];
   };
   const openFilterDialog = (): void => {
-    filterOnboarding?.requestOpen(() => {
-      syncDraftFiltersFromApplied();
-      filterDialog?.showModal();
-    });
+    syncDraftFiltersFromApplied();
+    filterGuideAvailable = filterOnboarding?.available() ?? false;
+    filterDialog?.showModal();
   };
   const resetFilterDrafts = (): void => {
     filterName = "";
@@ -427,16 +429,27 @@
   <div class="modal-box archive-filter-dialog max-w-xl border">
     <div class="flex items-center justify-between gap-3">
       <h3 id="list-filters-title" class="text-lg font-semibold">{filtersTitle}</h3>
-      <form method="dialog">
+      <div class="flex shrink-0 items-center gap-1">
         <button
-          type="submit"
-          class="btn btn-circle btn-ghost btn-sm min-h-12! w-12!"
-          aria-label={closeLabel}
-          title={closeLabel}
+          type="button"
+          class="btn btn-ghost btn-sm min-h-12! px-3"
+          hidden={!filterGuideAvailable}
+          onclick={() => filterOnboarding?.start()}
         >
-          <Icon icon="mdi:close" class="size-5" aria-hidden="true" />
+          <Icon icon="mdi:help-circle-outline" class="size-5" aria-hidden="true" />
+          {filterGuideLabel}
         </button>
-      </form>
+        <form method="dialog">
+          <button
+            type="submit"
+            class="btn btn-circle btn-ghost btn-sm min-h-12! w-12!"
+            aria-label={closeLabel}
+            title={closeLabel}
+          >
+            <Icon icon="mdi:close" class="size-5" aria-hidden="true" />
+          </button>
+        </form>
+      </div>
     </div>
 
     <form
@@ -499,7 +512,6 @@
 
 <FilterOnboarding
   bind:this={filterOnboarding}
-  scope="virtual-lives"
   dialog={filterDialog}
   translate={translateType}
   targets={["name", "id", "liveType", "actions"]}

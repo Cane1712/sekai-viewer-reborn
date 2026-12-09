@@ -5,14 +5,14 @@ the page content in `apps/content-site/src/routes/+layout.svelte` and use the
 same component, `apps/content-site/src/lib/components/SiteUpdateNotice.svelte`.
 At most one shows at a time.
 
-|                | Curated release notice                                                                                    | New-deployment prompt                                                                                              |
-| -------------- | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| Tells the user | What changed in the version this tab runs                                                                 | The server has a newer build than this tab                                                                         |
-| Source         | `siteUpdates` entry for `siteVersion` (`apps/content-site/package.json`)                                  | SvelteKit `updated` from `$app/state`, then the build name from `_app/version.json`                                |
-| Identity       | Semantic version, such as `0.1.0`                                                                         | `kit.version.name` (the build timestamp)                                                                           |
-| Appears        | After hydration, when onboarding has been seen and `content_site_seen_version` differs from `siteVersion` | After a newer build is detected and its name has been read, unless that name was dismissed                         |
-| Disappears     | **Read** (opens `/updates`) or **Dismiss**: both store `content_site_seen_version`                        | **Reload** (only when the user asks), or **Dismiss**: stores the build name in `content_site_dismissed_deployment` |
-| Code           | `apps/content-site/src/lib/onboarding.ts`, `apps/content-site/src/lib/site-updates.ts`                    | `apps/content-site/src/lib/deployment-update.svelte.ts`                                                            |
+|                | Curated release notice                                                                                                   | New-deployment prompt                                                                                                                                    |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Tells the user | What changed in the version this tab runs                                                                                | The server has a newer build than this tab                                                                                                               |
+| Source         | `siteUpdates` entry for `siteVersion` (`apps/content-site/package.json`)                                                 | SvelteKit `updated` from `$app/state`, then the build name from `_app/version.json`                                                                      |
+| Identity       | Semantic version, such as `0.1.0`                                                                                        | `kit.version.name` (the build timestamp)                                                                                                                 |
+| Appears        | After hydration, for a returning visitor: onboarding was seen and `content_site_seen_version` differs from `siteVersion` | After a newer build is detected and its name has been read, unless that name was dismissed, and not while the first-visit invitation is pending or shown |
+| Disappears     | **Read** (opens `/updates`) or **Dismiss**: both store `content_site_seen_version`                                       | **Reload** (only when the user asks), or **Dismiss**: stores the build name in `content_site_dismissed_deployment`                                       |
+| Code           | `apps/content-site/src/lib/onboarding.ts`, `apps/content-site/src/lib/site-updates.ts`                                   | `apps/content-site/src/lib/deployment-update.svelte.ts`                                                                                                  |
 
 The curated entries and their copy follow the release checklist in `AGENTS.md`
 ("`content-site` Release Notes / Update Notices").
@@ -54,7 +54,16 @@ These notes were checked against `@sveltejs/kit` 3.1.1
   notice for the rest of its session, including after the prompt is dismissed.
   That notice describes the old version. After a reload, the curated notice for
   the new version follows its own rules. The prompt waits while the onboarding
-  dialog is open.
+  dialog is open, and on a first visit also while the getting-started
+  invitation is pending or shown (tour not seen at page load and not yet
+  dismissed). It appears once the invitation is dismissed or the tour it
+  started ends.
+- **First visit:** a brand-new visitor (no onboarding-seen flag and no
+  `content_site_seen_version`) gets the running `siteVersion` stored as seen on
+  their first page load, so the curated notice never appears on a first visit
+  and only a later release shows it. The getting-started invitation is the only
+  prompt they see; the new-deployment prompt waits for it as described under
+  **Precedence**.
 - **After onboarding:** "has been seen" means seen before this page load: the
   curated notice reads the onboarding-seen flag once per page load. Finishing or dismissing the tour, or dismissing its invitation,
   does not show the notice in the same page session; it can appear from the

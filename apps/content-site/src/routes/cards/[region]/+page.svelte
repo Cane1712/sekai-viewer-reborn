@@ -121,7 +121,8 @@
   let filterSupportUnitDraft = $state<string[]>([]);
   let has3dmvCutInDraft = $state(false);
   let filterDialog: HTMLDialogElement | null = $state(null);
-  let filterOnboarding: { requestOpen: (openFilters: () => void) => void } | undefined = $state();
+  let filterOnboarding: { available: () => boolean; start: () => void } | undefined = $state();
+  let filterGuideAvailable = $state(false);
   const getUrlViewMode = (): CardListViewMode | null =>
     getCardListViewFromSearchParams(page.url.searchParams);
   let viewMode = $state<CardListViewMode>(getUrlViewMode() ?? DEFAULT_CARD_LIST_VIEW_MODE);
@@ -142,6 +143,7 @@
   let listSortByReleaseAt = $state(getInitialI18nText("listSortByReleaseAt"));
   let listOpenFilters = $state(getInitialI18nText("listOpenFilters"));
   let listFiltersTitle = $state(getInitialI18nText("listFiltersTitle"));
+  let filterGuideLabel = $state(getInitialI18nText("filterGuide.openLabel"));
   let cardListFilterNameLabel = $state(getInitialI18nText("cardListFilterNameLabel"));
   let cardListFilterNamePlaceholder = $state(getInitialI18nText("cardListFilterNamePlaceholder"));
   let cardListFilterAttrLabel = $state(getInitialI18nText("shared.game.attribute"));
@@ -701,6 +703,7 @@
     listSortByReleaseAt = translate("listSortByReleaseAt");
     listOpenFilters = translate("listOpenFilters");
     listFiltersTitle = translate("listFiltersTitle");
+    filterGuideLabel = translate("filterGuide.openLabel");
     cardListFilterNameLabel = translate("cardListFilterNameLabel");
     cardListFilterNamePlaceholder = translate("cardListFilterNamePlaceholder");
     cardListFilterAttrLabel = translate("shared.game.attribute");
@@ -957,10 +960,9 @@
   };
 
   const openFilterDialog = (): void => {
-    filterOnboarding?.requestOpen(() => {
-      syncDraftFiltersFromCurrent();
-      filterDialog?.showModal();
-    });
+    syncDraftFiltersFromCurrent();
+    filterGuideAvailable = filterOnboarding?.available() ?? false;
+    filterDialog?.showModal();
   };
 
   const resetFilterDrafts = (): void => {
@@ -1248,16 +1250,27 @@
   <div class="modal-box archive-filter-dialog max-w-xl border">
     <div class="flex items-center justify-between gap-3">
       <h3 id="list-filters-title" class="text-lg font-semibold">{listFiltersTitle}</h3>
-      <form method="dialog">
+      <div class="flex shrink-0 items-center gap-1">
         <button
-          type="submit"
-          class="btn btn-circle btn-ghost btn-sm min-h-12! w-12!"
-          aria-label={closeLabel}
-          title={closeLabel}
+          type="button"
+          class="btn btn-ghost btn-sm min-h-12! px-3"
+          hidden={!filterGuideAvailable}
+          onclick={() => filterOnboarding?.start()}
         >
-          <Icon icon="mdi:close" class="size-5" aria-hidden="true" />
+          <Icon icon="mdi:help-circle-outline" class="size-5" aria-hidden="true" />
+          {filterGuideLabel}
         </button>
-      </form>
+        <form method="dialog">
+          <button
+            type="submit"
+            class="btn btn-circle btn-ghost btn-sm min-h-12! w-12!"
+            aria-label={closeLabel}
+            title={closeLabel}
+          >
+            <Icon icon="mdi:close" class="size-5" aria-hidden="true" />
+          </button>
+        </form>
+      </div>
     </div>
 
     <div class="mt-4 grid grid-cols-1 gap-3">
@@ -1512,7 +1525,6 @@
 
 <FilterOnboarding
   bind:this={filterOnboarding}
-  scope="cards"
   dialog={filterDialog}
   translate={createI18nTranslator(data.uiLocale, currentMessages)}
   targets={[

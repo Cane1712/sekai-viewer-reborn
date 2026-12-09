@@ -118,7 +118,8 @@
     viewMode === "agenda" ? MUSIC_LIST_AGENDA_GRID_CLASS : MUSIC_LIST_GRID_CLASS
   );
   let filterDialog: HTMLDialogElement | null = $state(null);
-  let filterOnboarding: { requestOpen: (openFilters: () => void) => void } | undefined = $state();
+  let filterOnboarding: { available: () => boolean; start: () => void } | undefined = $state();
+  let filterGuideAvailable = $state(false);
   let hasTriedRestoreViewMode = $state(false);
   let spoilerContentAppliedState = $state<boolean | null>(null);
   const contentDisplaySettings = getContentDisplaySettings();
@@ -149,6 +150,7 @@
   let musicRegionLimitedHint = $state(getInitialI18nText("musicRegionLimitedHint"));
   let listOpenFilters = $state(getInitialI18nText("listOpenFilters"));
   let listFiltersTitle = $state(getInitialI18nText("listFiltersTitle"));
+  let filterGuideLabel = $state(getInitialI18nText("filterGuide.openLabel"));
   let musicListFilterNameLabel = $state(getInitialI18nText("musicListFilterNameLabel"));
   let musicListFilterNamePlaceholder = $state(getInitialI18nText("musicListFilterNamePlaceholder"));
   let musicListFilterCategoryLabel = $state(getInitialI18nText("musicListFilterCategoryLabel"));
@@ -652,6 +654,7 @@
     musicRegionLimitedHint = translate("musicRegionLimitedHint");
     listOpenFilters = translate("listOpenFilters");
     listFiltersTitle = translate("listFiltersTitle");
+    filterGuideLabel = translate("filterGuide.openLabel");
     musicListFilterNameLabel = translate("musicListFilterNameLabel");
     musicListFilterNamePlaceholder = translate("musicListFilterNamePlaceholder");
     musicListFilterCategoryLabel = translate("musicListFilterCategoryLabel");
@@ -915,11 +918,10 @@
   };
 
   const openFilters = (): void => {
-    filterOnboarding?.requestOpen(() => {
-      syncDrafts();
-      loadFilterMetadata();
-      filterDialog?.showModal();
-    });
+    syncDrafts();
+    loadFilterMetadata();
+    filterGuideAvailable = filterOnboarding?.available() ?? false;
+    filterDialog?.showModal();
   };
 
   const resetDrafts = (): void => {
@@ -1144,16 +1146,27 @@
   <div class="modal-box archive-filter-dialog max-w-xl border">
     <div class="flex items-center justify-between gap-3">
       <h3 id="list-filters-title" class="text-lg font-semibold">{listFiltersTitle}</h3>
-      <form method="dialog">
+      <div class="flex shrink-0 items-center gap-1">
         <button
-          type="submit"
-          class="btn btn-circle btn-ghost btn-sm min-h-12! w-12!"
-          aria-label={closeLabel}
-          title={closeLabel}
+          type="button"
+          class="btn btn-ghost btn-sm min-h-12! px-3"
+          hidden={!filterGuideAvailable}
+          onclick={() => filterOnboarding?.start()}
         >
-          <Icon icon="mdi:close" class="size-5" aria-hidden="true" />
+          <Icon icon="mdi:help-circle-outline" class="size-5" aria-hidden="true" />
+          {filterGuideLabel}
         </button>
-      </form>
+        <form method="dialog">
+          <button
+            type="submit"
+            class="btn btn-circle btn-ghost btn-sm min-h-12! w-12!"
+            aria-label={closeLabel}
+            title={closeLabel}
+          >
+            <Icon icon="mdi:close" class="size-5" aria-hidden="true" />
+          </button>
+        </form>
+      </div>
     </div>
     <div class="mt-4 grid gap-3">
       <label class="flex flex-col" data-filter-guide="name">
@@ -1363,7 +1376,6 @@
 
 <FilterOnboarding
   bind:this={filterOnboarding}
-  scope="musics"
   dialog={filterDialog}
   translate={createI18nTranslator(data.uiLocale, currentMessages)}
   targets={["name", "category", "tags", "vocals", "charts", "level", "credits", "actions"]}

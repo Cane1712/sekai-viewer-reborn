@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/svelte";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/svelte";
 import type { ComponentProps } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import "#lib/icons/mdi.js";
@@ -45,7 +45,11 @@ afterEach(() => {
   kit.url = new URL("http://localhost/cards/jp");
 });
 
-const messages: Record<string, string> = { cardListLoading: "Loading cards..." };
+const messages: Record<string, string> = {
+  cardListLoading: "Loading cards...",
+  listOpenFilters: "Filters",
+  "filterGuide.openLabel": "Guide"
+};
 
 // The first page never resolves, so the list stays on its loading placeholders.
 const renderLoadingPage = (search: string) => {
@@ -116,5 +120,66 @@ describe("card list loading placeholders", () => {
     const first = loadingRegion().querySelector(":scope > .archive-card-skeleton");
     expect(first?.querySelector(".skeleton.aspect-video")).toBeTruthy();
     expect(first?.querySelector(".aspect-square")).toBeNull();
+  });
+});
+
+describe("card list filters", () => {
+  beforeEach(() => {
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        observe() {}
+        disconnect() {}
+      }
+    );
+    // jsdom has no modal dialogs or scrolling; mirror the native open state.
+    Object.defineProperty(HTMLDialogElement.prototype, "showModal", {
+      configurable: true,
+      value(this: HTMLDialogElement) {
+        this.open = true;
+      }
+    });
+    Object.defineProperty(HTMLElement.prototype, "scrollIntoView", {
+      configurable: true,
+      value() {}
+    });
+  });
+  afterEach(() => {
+    Reflect.deleteProperty(HTMLDialogElement.prototype, "showModal");
+    Reflect.deleteProperty(HTMLElement.prototype, "scrollIntoView");
+  });
+
+  it("opens the filters directly on first use, with the guide one button away", async () => {
+    const { container } = renderLoadingPage("");
+
+    await fireEvent.click(screen.getByRole("button", { name: "Filters" }));
+
+    const openDialogs = [...container.ownerDocument.querySelectorAll("dialog")].filter(
+      (dialog) => dialog.open
+    );
+    expect(openDialogs).toHaveLength(1);
+    const filters = openDialogs[0]!;
+    expect(filters.getAttribute("aria-labelledby")).toBe("list-filters-title");
+    expect(window.localStorage.length).toBe(0);
+
+    await fireEvent.click(within(filters).getByRole("button", { name: "Guide" }));
+    const tour =
+      container.ownerDocument.querySelector<HTMLDialogElement>("dialog.onboarding-tour")!;
+    await waitFor(() => expect(tour.open).toBe(true));
+    expect(within(tour).getByRole("heading").textContent).toBe("filterGuide.steps.name.title");
+    expect(filters.open).toBe(true);
+  });
+
+  it("hides the Guide button when the dialog has no guide targets", async () => {
+    const { container } = renderLoadingPage("");
+    const filters = container.ownerDocument.querySelector<HTMLDialogElement>(
+      'dialog[aria-labelledby="list-filters-title"]'
+    )!;
+    filters.querySelectorAll("[data-filter-guide]").forEach((target) => target.remove());
+
+    await fireEvent.click(screen.getByRole("button", { name: "Filters" }));
+
+    expect(filters.open).toBe(true);
+    expect(within(filters).queryByRole("button", { name: "Guide" })).toBeNull();
   });
 });
