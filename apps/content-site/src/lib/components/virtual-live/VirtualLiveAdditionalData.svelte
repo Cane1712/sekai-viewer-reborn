@@ -122,7 +122,10 @@
         {#if hasScreenMv && screenMv}
           {@const musicLabel = getMusicLabel()}
           {@const jacketSrc = screenMv.musicAssetBundleName
-            ? getMusicJacketAssetURL(screenMv.musicAssetBundleName, region)
+            ? getMusicJacketAssetURL(
+                screenMv.musicAssetBundleName,
+                screenMv.musicAssetRegion ?? region
+              )
             : null}
           <section
             class="rounded-xl bg-(--archive-surface-sunken) p-3"

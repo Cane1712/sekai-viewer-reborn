@@ -11,6 +11,10 @@ import type { PageData } from "./music-recommender/$types";
 import MusicRecommenderPage from "./music-recommender/+page.svelte";
 
 vi.mock("$app/env", () => ({ browser: true, dev: false }));
+vi.mock("$app/env/public", async (importOriginal) => ({
+  ...(await importOriginal<Record<string, string>>()),
+  PUBLIC_REMOTE_ASSET_BASE_URL: "https://assets.example.test"
+}));
 
 const pagePath = resolve(process.cwd(), "src/routes/music-recommender/+page.svelte");
 const layoutPath = resolve(process.cwd(), "src/routes/+layout.svelte");
@@ -31,6 +35,7 @@ const createResults = (count: number): PageData["items"] =>
     eventPoints: 200_000 - index,
     title: null,
     jacketAssetBundleName: null,
+    availableRegions: [],
     level: null
   }));
 
@@ -90,6 +95,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  vi.unstubAllGlobals();
 });
 
 describe("music recommender UI contract", () => {
@@ -465,6 +471,23 @@ describe("music recommender UI contract", () => {
     expect(rows[0].querySelector<HTMLElement>(".metric-bar > span")?.style.inlineSize).toBe("100%");
     const header = container.querySelector('th[aria-sort="descending"]');
     expect(header?.textContent).toBe("Estimated live score");
+  });
+
+  it("loads each jacket from the bucket that holds the song", () => {
+    vi.stubGlobal("IntersectionObserver", undefined);
+    const song = (index: number, availableRegions: string[]) => ({
+      ...createResults(3)[index],
+      jacketAssetBundleName: `jacket_s_00${index}`,
+      availableRegions
+    });
+    const data = createPageData([song(0, ["en", "jp"]), song(1, ["en"]), song(2, [])]);
+    const { container } = renderPage({ ...data, inputs: { ...data.inputs, region: "en" } });
+
+    expect(getRows(container).map((row) => row.querySelector("img")?.getAttribute("src"))).toEqual([
+      "https://assets.example.test/sekai-jp-assets/music/jacket/jacket_s_000/jacket_s_000.webp",
+      "https://assets.example.test/sekai-en-assets/music/jacket/jacket_s_001/jacket_s_001.webp",
+      "https://assets.example.test/sekai-en-assets/music/jacket/jacket_s_002/jacket_s_002.webp"
+    ]);
   });
 
   it("groups the inputs under Team and Data and keeps the submit button full width", () => {

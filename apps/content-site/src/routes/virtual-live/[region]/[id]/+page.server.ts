@@ -228,7 +228,10 @@ const enrichScreenMvMusicDisplay = async (
     screenMvMusicVocal: {
       ...screenMv,
       musicTitle: music.title,
-      musicAssetBundleName: music.assetBundleName
+      musicAssetBundleName: music.assetBundleName,
+      musicAssetRegion:
+        detail.setlists.find((setlist) => setlist.musicId === screenMv.musicId)?.music
+          ?.assetRegion ?? null
     }
   };
 };

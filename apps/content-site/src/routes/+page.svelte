@@ -19,6 +19,7 @@
     resolvePreferredRegion
   } from "#lib/i18n/region.js";
   import {
+    getMusicAssetServer,
     getMusicJacketAssetURL,
     getGachaBannerAssetURL,
     getGachaLogoAssetURL
@@ -722,7 +723,7 @@
                               <AssetImage
                                 src={getMusicJacketAssetURL(
                                   music.assetBundleName,
-                                  regionData.region
+                                  getMusicAssetServer(regionData.region, music.availableRegions)
                                 )}
                                 alt=""
                                 loadMode="visible"

@@ -16,6 +16,7 @@ import {
   fetchMusicCatalog,
   fetchMusicListPage,
   hasMusicListFilters,
+  parseAvailableRegions,
   parseMusicCategories,
   parseMusicListItem,
   parseMusicListPage,
@@ -418,6 +419,14 @@ describe("music list parsing", () => {
       parseMusicListPage({ items: [], pagination: { total_pages: 0, has_next: null } }, 1, 2)
         .pagination.hasNext
     ).toBe(false);
+  });
+});
+
+describe("parseAvailableRegions", () => {
+  it("keeps supported regions in the site's order and drops anything else", () => {
+    expect(parseAvailableRegions(["kr", "xx", "jp", 1, null])).toEqual(["jp", "kr"]);
+    expect(parseAvailableRegions(undefined)).toEqual([]);
+    expect(parseAvailableRegions({ region: "jp" })).toEqual([]);
   });
 });
 

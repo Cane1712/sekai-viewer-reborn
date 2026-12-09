@@ -248,8 +248,10 @@ describe("home page data", () => {
               title: "Song",
               assetbundleName: "song",
               composer: "Composer",
-              publishedAt: 20
+              publishedAt: 20,
+              availableRegions: ["kr", "xx", "jp", 1]
             },
+            { id: 3, availableRegions: { region: "tw" } },
             {},
             null
           ]
@@ -298,7 +300,16 @@ describe("home page data", () => {
             title: "Song",
             assetBundleName: "song",
             composer: "Composer",
-            publishedAt: 20
+            publishedAt: 20,
+            availableRegions: ["jp", "kr"]
+          },
+          {
+            id: "3",
+            title: null,
+            assetBundleName: null,
+            composer: null,
+            publishedAt: null,
+            availableRegions: []
           }
         ],
         gachas: [

@@ -3,7 +3,7 @@ import {
   getMusicsByRegionList,
   type GetMusicsByRegionListData
 } from "@platform/sekai-master-api-sdk";
-import { supportedRegions } from "#lib/domain/regions.js";
+import { supportedRegions, type SupportedRegion } from "#lib/domain/regions.js";
 import { musicTagByUnitCode } from "#lib/server/unit-profiles.js";
 
 export type MusicListItem = {
@@ -141,6 +141,10 @@ const getStringList = (
   return [];
 };
 
+/** A song's `availableRegions` from the API, kept to supported regions in the site's order. */
+export const parseAvailableRegions = (value: unknown): SupportedRegion[] =>
+  supportedRegions.filter((region) => getStringList(value).includes(region));
+
 const pickString = (source: Record<string, unknown>, keys: readonly string[]): string | null => {
   for (const key of keys) {
     const value = getString(source[key]);
@@ -267,9 +271,7 @@ export const parseMusicListItem = (payload: unknown): MusicListItem | null => {
       ["level", "playLevel", "musicLevel", "name"]
     ),
     publishedAt: getDateValue(root.publishedAt ?? root.published_at),
-    availableRegions: supportedRegions.filter((region) =>
-      getStringList(root.availableRegions).includes(region)
-    ),
+    availableRegions: parseAvailableRegions(root.availableRegions),
     regionLimited: root.regionLimited === true
   };
 };

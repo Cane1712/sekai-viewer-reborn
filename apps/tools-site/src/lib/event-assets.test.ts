@@ -6,6 +6,7 @@ import {
   getEventBannerAssetURL,
   getHonorAssetURL,
   getLeaderCardAssetURL,
+  getMusicAssetRegion,
   getMusicJacketAssetURL
 } from "./event-assets";
 
@@ -34,6 +35,31 @@ describe("getMusicJacketAssetURL", () => {
     expect(getMusicJacketAssetURL("../x", "jp", "https://assets.example.test")).toBeNull();
     expect(getMusicJacketAssetURL("jacket_s_001", "jp", "")).toBeNull();
   });
+});
+
+describe("getMusicAssetRegion", () => {
+  it("loads a song that JP holds from the JP bucket on another region", () => {
+    expect(
+      getMusicJacketAssetURL(
+        "jacket_s_001",
+        getMusicAssetRegion("en", ["en", "jp"]),
+        "https://assets.example.test"
+      )
+    ).toBe(
+      "https://assets.example.test/sekai-jp-assets/music/jacket/jacket_s_001/jacket_s_001.webp"
+    );
+  });
+
+  it("loads a region-exclusive song from the current region's bucket", () => {
+    expect(getMusicAssetRegion("tw", ["tw", "en"])).toBe("tw");
+  });
+
+  it.each([[[]], [null], [undefined]])(
+    "uses the current region when availability is unknown (%j)",
+    (availableRegions) => {
+      expect(getMusicAssetRegion("kr", availableRegions)).toBe("kr");
+    }
+  );
 });
 
 describe("getHonorAssetURL", () => {

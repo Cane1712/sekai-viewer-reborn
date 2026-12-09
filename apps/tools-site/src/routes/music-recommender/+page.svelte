@@ -4,7 +4,7 @@
   import Icon from "@iconify/svelte";
   import AssetImage from "@platform/ui-shell/asset-image";
   import { getTablistTargetIndex } from "#lib/a11y/tablist.js";
-  import { getMusicJacketAssetURL } from "#lib/event-assets.js";
+  import { getMusicAssetRegion, getMusicJacketAssetURL } from "#lib/event-assets.js";
   import { createI18nTranslator, getLocalI18nMessages } from "#lib/i18n/runtime.js";
   import type { PageProps } from "./$types";
   import TargetPlanPanel from "./TargetPlanPanel.svelte";
@@ -357,7 +357,10 @@
   }
 
   function jacketUrl(result: MusicRecommendation): string | null {
-    return getMusicJacketAssetURL(result.jacketAssetBundleName, data.inputs.region ?? "jp");
+    return getMusicJacketAssetURL(
+      result.jacketAssetBundleName,
+      getMusicAssetRegion(data.inputs.region ?? "jp", result.availableRegions)
+    );
   }
 </script>
 

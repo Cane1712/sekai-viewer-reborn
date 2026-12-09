@@ -37,6 +37,16 @@ export const getEventBannerAssetURL = (
   return `${baseUrlValue}/${assetBucketByRegion[region]}/home/banner/${bundle}/${bundle}.webp`;
 };
 
+/**
+ * The bucket for a song's assets, matching content-site's `getMusicAssetServer`: JP when JP
+ * holds the song (assets are shared), otherwise the current region. Unknown or empty
+ * availability uses the current region.
+ */
+export const getMusicAssetRegion = (
+  region: TrackerSupportedRegion,
+  availableRegions: readonly string[] | null | undefined
+): TrackerSupportedRegion => (availableRegions?.includes("jp") ? "jp" : region);
+
 /** A song's square jacket, at content-site's `music/jacket/<bundle>/<bundle>.webp` path. */
 export const getMusicJacketAssetURL = (
   assetBundleName: string | null | undefined,

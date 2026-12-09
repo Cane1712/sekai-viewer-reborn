@@ -179,6 +179,77 @@ describe("music detail page load", () => {
     expect(result.seo?.inlineScriptHtml).toContain('id="discord:component-embed"');
   });
 
+  it.each([
+    ["a song JP holds", { data: ["en", "jp"] }, "sekai-jp-assets"],
+    [
+      "a region-exclusive song",
+      { data: { regions: ["en"], regionLimited: true } },
+      "sekai-en-assets"
+    ],
+    ["unknown availability", { error: new Error("offline") }, "sekai-en-assets"]
+  ])(
+    "takes the embed jacket of %s from the bucket that holds it",
+    async (_, availability, bucket) => {
+      getMusicsRegionsByIdAvailability.mockResolvedValue(availability);
+      getMusicsByRegionByIdDetail.mockResolvedValue({
+        data: { music: { id: "1", title: "Song title", assetbundleName: "jacket_s_1" } }
+      });
+
+      const pageUrl = new URL("https://viewer.example/music/en/1");
+      const result = (await load({
+        params: { region: "en", id: "1" },
+        url: pageUrl,
+        request: new Request(pageUrl, {
+          headers: {
+            "user-agent": "Mozilla/5.0 (compatible; Discordbot/2.0; +https://discordapp.com)"
+          }
+        }),
+        cookies: { get: () => undefined },
+        fetch: vi.fn()
+      } as unknown as Parameters<typeof load>[0])) as { seo: { imageUrl: string } | null };
+
+      expect(result.seo?.imageUrl).toBe(
+        `https://assets.example.test/${bucket}/music/jacket/jacket_s_1/jacket_s_1.webp`
+      );
+      expect(getMusicsRegionsByIdAvailability).toHaveBeenCalledTimes(1);
+    }
+  );
+
+  it("keeps the preview with the current region's jacket when availability is slow", async () => {
+    vi.useFakeTimers();
+    try {
+      getMusicsRegionsByIdAvailability.mockReturnValue(new Promise(() => {}));
+      getMusicsByRegionByIdDetail.mockResolvedValue({
+        data: { music: { id: "1", title: "Song title", assetbundleName: "jacket_s_1" } }
+      });
+
+      const pageUrl = new URL("https://viewer.example/music/en/1");
+      const resultPromise = load({
+        params: { region: "en", id: "1" },
+        url: pageUrl,
+        request: new Request(pageUrl, {
+          headers: {
+            "user-agent": "Mozilla/5.0 (compatible; Discordbot/2.0; +https://discordapp.com)"
+          }
+        }),
+        cookies: { get: () => undefined },
+        fetch: vi.fn()
+      } as unknown as Parameters<typeof load>[0]) as Promise<{
+        seo: { title: string; imageUrl: string } | null;
+      }>;
+      await vi.advanceTimersByTimeAsync(1500);
+      const result = await resultPromise;
+
+      expect(result.seo?.title).toBe("Song title");
+      expect(result.seo?.imageUrl).toBe(
+        "https://assets.example.test/sekai-en-assets/music/jacket/jacket_s_1/jacket_s_1.webp"
+      );
+      expect(getMusicsRegionsByIdAvailability).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("passes through native vocal character names without a roster lookup", async () => {
     getMusicsByRegionByIdDetail.mockResolvedValue({
       data: {

@@ -12,7 +12,7 @@ import { parseRouteId } from "#lib/route-id.js";
 import { loadDiscordEmbedLabels } from "#lib/server/discord-embed-labels.js";
 import { parseMusicDetail, type MusicDetail } from "#lib/server/music-detail.js";
 import { fetchUnitProfiles, toUnitProfileMap } from "#lib/server/unit-profiles.js";
-import { getMusicJacketAssetURL } from "#lib/assets/index.js";
+import { getMusicAssetServer, getMusicJacketAssetURL } from "#lib/assets/index.js";
 import { createPageTitle } from "#lib/page-title.js";
 import {
   buildCanonicalUrl,
@@ -153,6 +153,10 @@ type MusicAvailability = {
   regionLimited: boolean;
 };
 
+// How long the link preview waits for availability before using the current region's jacket;
+// well inside the preview budget (`DISCORD_SEO_BUDGET_MS`).
+const SEO_AVAILABILITY_WAIT_MS = 1500;
+
 // One availability request feeds both the region switch and the region-exclusive tag.
 const fetchAvailability = async ({
   baseUrl,
@@ -225,6 +229,12 @@ export const load: PageServerLoad = async ({ params, url, request, cookies, fetc
   const unitProfiles = await fetchUnitProfiles(baseUrl, region).then(toUnitProfileMap);
 
   const currentLookupPromise = fetchMusicDetail(baseUrl, region, musicId);
+  const availabilityPromise = fetchAvailability({
+    baseUrl,
+    musicId,
+    region,
+    currentLookupPromise
+  });
 
   // Server-render the link preview for link-preview crawlers (no JS execution);
   // browsers keep the streaming path. The budget guard keeps slow upstream
@@ -232,8 +242,21 @@ export const load: PageServerLoad = async ({ params, url, request, cookies, fetc
   let seo: DiscordEmbedSeo | null = null;
   if (isSEOCrawler(request?.headers.get("user-agent"))) {
     const labelsPromise = loadDiscordEmbedLabels(uiLocale, fetch);
+    // Availability only picks the jacket's bucket: a slow answer falls back to the current
+    // region instead of dropping the whole preview.
+    let availabilityTimer: ReturnType<typeof setTimeout> | undefined;
+    const imageRegionsPromise = Promise.race([
+      availabilityPromise.then((availability) => availability.regions),
+      new Promise<SupportedRegion[]>((resolve) => {
+        availabilityTimer = setTimeout(() => resolve([region]), SEO_AVAILABILITY_WAIT_MS);
+      })
+    ]).finally(() => clearTimeout(availabilityTimer));
     seo = await resolveSeoWithBudget(async () => {
-      const [lookup, labels] = await Promise.all([currentLookupPromise, labelsPromise]);
+      const [lookup, labels, imageRegions] = await Promise.all([
+        currentLookupPromise,
+        labelsPromise,
+        imageRegionsPromise
+      ]);
       if (!lookup.music) {
         return null;
       }
@@ -260,7 +283,7 @@ export const load: PageServerLoad = async ({ params, url, request, cookies, fetc
         }),
         imageUrl: resolveEmbedImageUrl(
           music.assetBundleName,
-          (name) => getMusicJacketAssetURL(name, region),
+          (name) => getMusicJacketAssetURL(name, getMusicAssetServer(region, imageRegions)),
           url?.origin
         ),
         canonicalUrl: buildCanonicalUrl(url?.origin, url?.pathname, false),
@@ -277,12 +300,7 @@ export const load: PageServerLoad = async ({ params, url, request, cookies, fetc
     seo,
     musicUnavailableInCurrentRegionMessage,
     failedToLoadMusicDataMessage,
-    availability: fetchAvailability({
-      baseUrl,
-      musicId,
-      region,
-      currentLookupPromise
-    }),
+    availability: availabilityPromise,
     musicPayload: fetchMusicPayload({
       currentLookupPromise
     }),

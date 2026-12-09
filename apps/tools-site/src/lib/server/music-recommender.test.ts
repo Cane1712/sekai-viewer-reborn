@@ -13,7 +13,7 @@ import {
   type MusicRecommenderPageData
 } from "#lib/server/music-recommender.js";
 import type { RegionBoostLoader } from "#lib/server/region-boosts.js";
-import type { RegionChartLoader, RegionSongLoader } from "#lib/server/region-charts.js";
+import type { RegionChartLoader, RegionSong, RegionSongLoader } from "#lib/server/region-charts.js";
 import { load as loadMusicRecommenderPage } from "../../routes/music-recommender/+page.server";
 
 const NOW = new Date("2026-09-25T00:00:00.000Z");
@@ -1200,8 +1200,16 @@ describe("song details in the page data", () => {
   it("labels each result with its title, jacket, and chart level from the region's song list", async () => {
     const loadSongs: RegionSongLoader = vi.fn(async () => ({
       status: "available" as const,
-      songs: new Map([
-        [1, { title: "Song One", assetBundleName: "jacket_s_001", levels: { expert: 26 } }]
+      songs: new Map<number, RegionSong>([
+        [
+          1,
+          {
+            title: "Song One",
+            assetBundleName: "jacket_s_001",
+            levels: { expert: 26 },
+            availableRegions: ["jp", "en"]
+          }
+        ]
       ])
     }));
 
@@ -1212,10 +1220,16 @@ describe("song details in the page data", () => {
     expect(first).toMatchObject({
       title: "Song One",
       jacketAssetBundleName: "jacket_s_001",
+      availableRegions: ["jp", "en"],
       level: 26
     });
     const other = result.items.find((item) => item.musicId !== 1);
-    expect(other).toMatchObject({ title: null, jacketAssetBundleName: null, level: null });
+    expect(other).toMatchObject({
+      title: null,
+      jacketAssetBundleName: null,
+      availableRegions: [],
+      level: null
+    });
   });
 
   it("keeps the ranking when the song list cannot be loaded", async () => {

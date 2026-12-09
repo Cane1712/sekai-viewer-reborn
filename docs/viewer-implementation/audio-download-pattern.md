@@ -252,20 +252,31 @@ Location: `apps/content-site/src/lib/assets/index.ts`
 ```typescript
 export function getMusicAssetServer(
   region: SupportedRegion,
-  availableRegions: SupportedRegion[]
+  availableRegions: readonly string[] | null | undefined
 ): AssetServer {
-  return availableRegions.includes("jp") ? "jp" : region;
+  return availableRegions?.includes("jp") ? "jp" : region;
 }
 ```
 
+Unknown or empty availability uses the current region, never JP.
+
+The tools-site Music Recommender applies the same rule with its own `getMusicAssetRegion` in
+`apps/tools-site/src/lib/event-assets.ts`, reading `availableRegions` from the region song list.
+Event detail songs still use the current region: the event song payload carries no per-song
+availability.
+
 ### Consumers
 
-| Consumer              | How it gets `availableRegions`                                      | What it uses `assetServer` for                      |
-| --------------------- | ------------------------------------------------------------------- | --------------------------------------------------- |
-| `MusicPreviewCard`    | Prop from `+page.svelte`                                            | Preview audio URL (short/long)                      |
-| `MusicJacketHero`     | Prop from `+page.svelte`                                            | Jacket image URL                                    |
-| `+page.svelte`        | `{#await data.availableRegions}` from `+page.server.ts`             | Passes to children; also uses for inline jacket URL |
-| `download/+server.ts` | Fetches `getMusicsRegionsByIdAvailability` directly at request time | Audio + cover fetch URLs                            |
+| Consumer                         | How it gets `availableRegions`                                                          | What it uses `assetServer` for                      |
+| -------------------------------- | --------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| `MusicPreviewCard`               | Prop from `+page.svelte`                                                                | Preview audio URL (short/long)                      |
+| `MusicJacketHero`                | Prop from `+page.svelte`                                                                | Jacket image URL                                    |
+| `+page.svelte`                   | `{#await data.availableRegions}` from `+page.server.ts`                                 | Passes to children; also uses for inline jacket URL |
+| `download/+server.ts`            | Fetches `getMusicsRegionsByIdAvailability` directly at request time                     | Audio + cover fetch URLs                            |
+| `MusicListCard`, unit page songs | `availableRegions` on each song list item (`/musics/{region}/list`)                     | Jacket image URL                                    |
+| Home latest songs                | `availableRegions` on each song list item, kept by `parseLatestMusic`                   | Jacket image URL                                    |
+| Song page link preview           | The page's own availability request (crawler path only)                                 | Embed jacket image URL                              |
+| Virtual live screen MV           | The same song's setlist entry (`assetRegion`); current region when the setlist lacks it | Jacket image URL                                    |
 
 ### Graceful degradation
 

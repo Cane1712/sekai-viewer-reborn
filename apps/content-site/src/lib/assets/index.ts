@@ -486,13 +486,13 @@ export const getGachaTicketThumbnailURL = (
  * Rule: if the music exists on the JP server (availableRegions includes "jp"),
  * use JP assets — they are shared across all servers. If the music is
  * server-exclusive (not available on JP), fall back to the current region's
- * own asset bucket.
+ * own asset bucket. Unknown or empty availability also uses the current region.
  */
 export const getMusicAssetServer = (
   region: SupportedRegion,
-  availableRegions: SupportedRegion[]
+  availableRegions: readonly string[] | null | undefined
 ): AssetServer => {
-  if (availableRegions.includes("jp")) {
+  if (availableRegions?.includes("jp")) {
     return "jp";
   }
 

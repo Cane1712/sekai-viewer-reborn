@@ -6,6 +6,7 @@ import {
 } from "#lib/music-recommender.js";
 import { getCachedMetadata } from "#lib/server/metadata-cache.js";
 import { withRequestTimeout } from "#lib/server/network.js";
+import { supportedRegions, type SupportedRegion } from "#lib/regions.js";
 
 export type RegionCharts =
   { status: "available"; charts: ReadonlySet<string> } | { status: "unavailable" };
@@ -17,6 +18,8 @@ export type RegionSong = {
   title: string | null;
   assetBundleName: string | null;
   levels: Readonly<Record<string, number>>;
+  /** Regions that hold the song; the jacket loads from JP when JP holds it. */
+  availableRegions: SupportedRegion[];
 };
 
 export type RegionSongs =
@@ -56,6 +59,9 @@ const readDifficultyName = (value: unknown): string | null =>
 const readText = (value: unknown): string | null =>
   typeof value === "string" && value.trim() !== "" ? value.trim() : null;
 
+const readRegions = (value: unknown): SupportedRegion[] =>
+  Array.isArray(value) ? supportedRegions.filter((region) => value.includes(region)) : [];
+
 const readLevel = (value: unknown): number | null =>
   typeof value === "number" && Number.isSafeInteger(value) && value > 0 ? value : null;
 
@@ -79,7 +85,8 @@ const addItem = (item: unknown, charts: Set<string>, songs: Map<number, RegionSo
   songs.set(musicId, {
     title: readText(source?.title),
     assetBundleName: readText(source?.assetbundleName),
-    levels
+    levels,
+    availableRegions: readRegions(source?.availableRegions)
   });
   return true;
 };

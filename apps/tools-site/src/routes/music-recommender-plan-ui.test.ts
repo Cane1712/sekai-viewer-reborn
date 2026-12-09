@@ -47,6 +47,7 @@ const createPageData = (
       eventPoints: 4_100,
       title: null,
       jacketAssetBundleName: null,
+      availableRegions: [],
       level: null
     }
   ],

@@ -160,6 +160,51 @@ describe("virtual live detail page load", () => {
       });
     }
   );
+  it.each([
+    ["holds the screen MV song", 5, "jp"],
+    ["does not hold the screen MV song", 6, null]
+  ] as const)(
+    "takes the screen MV jacket region from a setlist that %s",
+    async (_, setlistMusicId, musicAssetRegion) => {
+      getVirtualLivesByRegionById.mockResolvedValue({ data: {} });
+      parseVirtualLiveDetail.mockReturnValue({
+        schedules: [{}],
+        setlists: [
+          { virtualLiveSetlistType: "music", musicId: setlistMusicId, musicVocalId: null }
+        ],
+        screenMvMusicVocal: { musicId: 5, musicVocalType: null, caption: null, characterIds: [] }
+      });
+      enrichVirtualLiveCharacters.mockImplementation((detail) => detail);
+      getMusicsByRegionByIdDetail.mockResolvedValue({ data: {} });
+      getMusicsRegionsByIdAvailability.mockResolvedValue({ data: ["jp", "en"] });
+      parseMusicDetail.mockReturnValue({
+        id: String(setlistMusicId),
+        title: "Setlist song",
+        assetBundleName: "jacket_s_set",
+        fillerSec: null,
+        creatorArtist: null,
+        vocals: []
+      });
+      getMusicsByRegionById.mockResolvedValue({
+        data: { title: "Screen song", assetbundleName: "jacket_s_005" }
+      });
+
+      const result = (await runLoad("en", "1")) as unknown as {
+        virtualLivePayload: Promise<{
+          virtualLive: { screenMvMusicVocal: { musicAssetRegion: string | null } } | null;
+        }>;
+      };
+
+      const payload = await result.virtualLivePayload;
+      expect(payload.virtualLive?.screenMvMusicVocal.musicAssetRegion).toBe(musicAssetRegion);
+      // The jacket region adds no request: only the setlist song's availability is loaded.
+      expect(getMusicsRegionsByIdAvailability).toHaveBeenCalledExactlyOnceWith({
+        baseUrl: "https://master-api.test",
+        path: { id: String(setlistMusicId) }
+      });
+    }
+  );
+
   it("does not report an error when the detail API succeeds", async () => {
     getVirtualLivesByRegionById.mockResolvedValue({ data: {} });
 

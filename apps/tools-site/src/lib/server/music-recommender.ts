@@ -77,6 +77,8 @@ export type MusicRecommenderResultItem = {
   /** Display details from the region's song list; null when the list or the detail is missing. */
   title: string | null;
   jacketAssetBundleName: string | null;
+  /** Regions that hold the song; empty when the song list or the song is missing. */
+  availableRegions: string[];
   level: number | null;
 };
 
@@ -981,6 +983,7 @@ export const loadMusicRecommenderPageData = async (
         eventPoints,
         title: song?.title ?? null,
         jacketAssetBundleName: song?.assetBundleName ?? null,
+        availableRegions: song?.availableRegions ?? [],
         level: song?.levels[music.difficulty] ?? null
       };
     }),

@@ -223,6 +223,37 @@ describe("Unit page", () => {
     expect(screen.queryByRole("region", { name: "Unit songs" })).toBeNull();
   });
 
+  it("loads each song jacket from the bucket that holds the song", async () => {
+    vi.stubGlobal("IntersectionObserver", undefined);
+    const withRegions = (item: MusicListItem, availableRegions: string[]): MusicListItem => ({
+      ...item,
+      availableRegions
+    });
+    render(UnitPage, {
+      data: {
+        ...data(leoNeed, {
+          items: [
+            withRegions(song("761", "Shared", null), ["jp", "en"]),
+            withRegions(song("760", "Exclusive", null), ["en"]),
+            song("759", "Unknown", null)
+          ],
+          loadFailed: false
+        }),
+        region: "en"
+      }
+    });
+
+    const songs = await screen.findByRole("region", { name: "Unit songs" });
+    await within(songs).findByRole("link", { name: /Shared/ });
+    expect(Array.from(songs.querySelectorAll("img"), (image) => image.getAttribute("src"))).toEqual(
+      [
+        "https://assets.test/sekai-jp-assets/music/jacket/jacket_s_761/jacket_s_761.webp",
+        "https://assets.test/sekai-en-assets/music/jacket/jacket_s_760/jacket_s_760.webp",
+        "https://assets.test/sekai-en-assets/music/jacket/jacket_s_759/jacket_s_759.webp"
+      ]
+    );
+  });
+
   it("explains a unit that is not available in the region", async () => {
     renderPage(
       { unit: null, members: [], loadFailed: false },

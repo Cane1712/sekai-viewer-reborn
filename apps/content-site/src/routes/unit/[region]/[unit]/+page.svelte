@@ -3,7 +3,7 @@
   import { tick } from "svelte";
   import { resolve } from "$app/paths";
   import { swipeRegion } from "#lib/actions/swipe-region.js";
-  import { getMusicJacketAssetURL } from "#lib/assets/index.js";
+  import { getMusicAssetServer, getMusicJacketAssetURL } from "#lib/assets/index.js";
   import { getLocalCharacterThumbnailAssetURL } from "#lib/assets/characters.js";
   import AssetImage from "#lib/components/shared/AssetImage.svelte";
   import CharacterAvatar from "#lib/components/shared/CharacterAvatar.svelte";
@@ -171,7 +171,10 @@
                   >
                     {#if song.assetBundleName}
                       <AssetImage
-                        src={getMusicJacketAssetURL(song.assetBundleName, data.region)}
+                        src={getMusicJacketAssetURL(
+                          song.assetBundleName,
+                          getMusicAssetServer(data.region, song.availableRegions)
+                        )}
                         alt=""
                         imageClass="size-full object-cover"
                         loadMode="visible"

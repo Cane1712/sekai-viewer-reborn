@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { getMusicJacketAssetURL } from "#lib/assets/index.js";
+  import { getMusicAssetServer, getMusicJacketAssetURL } from "#lib/assets/index.js";
   import { getContentDisplaySettings } from "#lib/settings/content-display.js";
   import { toTimestampMs } from "#lib/time/date-time.js";
   import AssetImage from "#lib/components/shared/AssetImage.svelte";
@@ -193,7 +193,10 @@
           <div class="aspect-square rounded-xl bg-base-200/60"></div>
         {:else if item.assetBundleName}
           <AssetImage
-            src={getMusicJacketAssetURL(item.assetBundleName, region)}
+            src={getMusicJacketAssetURL(
+              item.assetBundleName,
+              getMusicAssetServer(region, item.availableRegions)
+            )}
             alt={`${item.title} ${jacketAltSuffix}`}
             imageClass="h-full w-full object-cover"
             buttonClass="block aspect-square w-full overflow-hidden rounded-xl bg-(--archive-surface-sunken)"
@@ -249,7 +252,10 @@
           <div class="size-full bg-base-200/60"></div>
         {:else if item.assetBundleName}
           <AssetImage
-            src={getMusicJacketAssetURL(item.assetBundleName, region)}
+            src={getMusicJacketAssetURL(
+              item.assetBundleName,
+              getMusicAssetServer(region, item.availableRegions)
+            )}
             alt={`${item.title} ${jacketAltSuffix}`}
             imageClass="h-full w-full object-cover"
             buttonClass="block h-full w-full overflow-hidden"

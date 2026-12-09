@@ -3,7 +3,7 @@ import type { I18nMessages } from "@platform/i18n-runtime";
 import { createRawSnippet, tick, type Snippet } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { SupportedRegion } from "#lib/domain/regions.js";
-import { PREFERRED_REGION_COOKIE_NAME } from "#lib/i18n/region.js";
+import { PREFERRED_REGION_COOKIE_NAME, PREFERRED_REGION_STORAGE_KEY } from "#lib/i18n/region.js";
 import type { GameNewsItem } from "#lib/server/game-news.js";
 import type { HomeRegionData } from "#lib/server/home-page-data.js";
 import HomePage from "./+page.svelte";
@@ -89,7 +89,16 @@ describe("homepage section links", () => {
     // Any latest item shows the per-section headers instead of the empty state.
     const latestData = {
       ...createRegionData("jp").latestData,
-      musics: [{ id: "1", title: "Song", assetBundleName: null, composer: null, publishedAt: null }]
+      musics: [
+        {
+          id: "1",
+          title: "Song",
+          assetBundleName: null,
+          composer: null,
+          publishedAt: null,
+          availableRegions: []
+        }
+      ]
     };
     render(HomePage, {
       data: { ...createPageData(), initialLatestData: Promise.resolve(latestData) } as PageData
@@ -108,6 +117,53 @@ describe("homepage section links", () => {
       expect(link.textContent?.trim()).toBe("View all");
       expect(link.className).toContain("text-primary");
     }
+  });
+});
+
+describe("homepage latest songs", () => {
+  afterEach(() => {
+    window.localStorage.clear();
+    document.cookie = `${PREFERRED_REGION_COOKIE_NAME}=; path=/; max-age=0`;
+    vi.unstubAllGlobals();
+  });
+
+  it("loads each jacket from the bucket that holds the song", async () => {
+    vi.stubGlobal("IntersectionObserver", undefined);
+    window.localStorage.setItem(PREFERRED_REGION_STORAGE_KEY, "en");
+    const song = (id: string, availableRegions: SupportedRegion[]) => ({
+      id,
+      title: `Song ${id}`,
+      assetBundleName: `jacket_s_${id}`,
+      composer: null,
+      publishedAt: null,
+      availableRegions
+    });
+    const latestData = {
+      ...createRegionData("en").latestData,
+      musics: [song("1", ["jp", "en"]), song("2", ["en"]), song("3", [])]
+    };
+    const regionData = { ...createRegionData("en"), latestData };
+    render(HomePage, {
+      data: {
+        ...createPageData(),
+        initialRegion: "en",
+        preferredRegion: "en",
+        initialCard: Promise.resolve(regionData.card),
+        initialLatestData: Promise.resolve(latestData)
+      } as PageData
+    });
+
+    await waitFor(() =>
+      expect(document.querySelectorAll("[data-home-music-row] img")).toHaveLength(3)
+    );
+    const sources = Array.from(document.querySelectorAll("[data-home-music-row] img"), (image) =>
+      image.getAttribute("src")
+    );
+    expect(sources).toEqual([
+      "https://assets.example.test/sekai-jp-assets/music/jacket/jacket_s_1/jacket_s_1.webp",
+      "https://assets.example.test/sekai-en-assets/music/jacket/jacket_s_2/jacket_s_2.webp",
+      "https://assets.example.test/sekai-en-assets/music/jacket/jacket_s_3/jacket_s_3.webp"
+    ]);
   });
 });
 

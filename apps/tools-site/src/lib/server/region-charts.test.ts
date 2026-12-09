@@ -98,7 +98,12 @@ describe("region chart list", () => {
   it("reads titles, jackets, and levels from the same cached list", async () => {
     mocks.getMusicsByRegionList.mockResolvedValueOnce(
       page([
-        { ...song(1, ["expert", "master"]), title: " Song One ", assetbundleName: "jacket_s_001" },
+        {
+          ...song(1, ["expert", "master"]),
+          title: " Song One ",
+          assetbundleName: "jacket_s_001",
+          availableRegions: ["tw", "xx", "jp", 1]
+        },
         { id: 2, difficulties: [{ musicDifficulty: "easy", playLevel: "5" }] }
       ])
     );
@@ -113,10 +118,16 @@ describe("region chart list", () => {
     expect(songs.songs.get(1)).toEqual({
       title: "Song One",
       assetBundleName: "jacket_s_001",
-      levels: { expert: 10, master: 10 }
+      levels: { expert: 10, master: 10 },
+      availableRegions: ["jp", "tw"]
     });
-    // A missing title or jacket and a malformed level only leave that detail out.
-    expect(songs.songs.get(2)).toEqual({ title: null, assetBundleName: null, levels: {} });
+    // A missing title, jacket, or availability and a malformed level only leave that detail out.
+    expect(songs.songs.get(2)).toEqual({
+      title: null,
+      assetBundleName: null,
+      levels: {},
+      availableRegions: []
+    });
   });
 
   it("has no song details when the list is unavailable", async () => {

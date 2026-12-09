@@ -33,11 +33,12 @@ const renderCard = (
     assetBundleName: string | null;
     availableRegions: string[];
     regionLimited: boolean;
-  }> = {}
+  }> = {},
+  region: "jp" | "en" = "jp"
 ) =>
   render(MusicListCard, {
     href: "/music/jp/782",
-    region: "jp",
+    region,
     item: {
       id: "782",
       title: "Pushi",
@@ -89,6 +90,24 @@ describe("MusicListCard", () => {
 
     expect(container.querySelector(".aspect-square")).toBeTruthy();
   });
+
+  it.each(["grid", "agenda"] as const)(
+    "loads the jacket from the bucket that holds the song in the %s view",
+    (viewMode) => {
+      const cases: [string[] | undefined, string][] = [
+        [["en", "jp"], "sekai-jp-assets"],
+        [["en"], "sekai-en-assets"],
+        [undefined, "sekai-en-assets"]
+      ];
+      for (const [availableRegions, bucket] of cases) {
+        const { container, unmount } = renderCard(viewMode, { availableRegions }, "en");
+        expect(container.querySelector("img")?.getAttribute("src")).toBe(
+          `https://assets.example.test/${bucket}/music/jacket/jacket_s_782/jacket_s_782.webp`
+        );
+        unmount();
+      }
+    }
+  );
 
   it("leaves tags and categories to the list view", () => {
     const grid = renderCard("grid");
