@@ -18,6 +18,7 @@ import type {
   EventRelatedData,
   EventVirtualLive
 } from "#lib/domain/event-detail.js";
+import { parseAvailableRegions } from "#lib/server/music-list.js";
 import { getPositiveInteger } from "./response-values";
 
 const getString = (value: unknown): string | null =>
@@ -351,7 +352,8 @@ const parseEventMusic = (value: unknown): EventMusic | null => {
     musicId: pickFirstStringLike(node, ["musicId"]),
     title: pickFirstString(node, ["title", "name"]),
     assetBundleName: pickFirstString(node, ["assetbundleName", "assetBundleName"]),
-    seq: getNumber(node["seq"])
+    seq: getNumber(node["seq"]),
+    availableRegions: parseAvailableRegions(node["availableRegions"])
   };
 };
 

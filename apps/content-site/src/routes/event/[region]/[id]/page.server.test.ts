@@ -298,6 +298,28 @@ describe("event detail page load", () => {
     });
   });
 
+  it("keeps each event song's supported available regions", async () => {
+    getEventsByRegionByIdDetail.mockResolvedValue({
+      data: {
+        event: { id: "1", name: "Event title" },
+        musics: {
+          items: [
+            { musicId: 1, assetbundleName: "jacket_s_001", availableRegions: ["en", "jp", "xx"] },
+            { musicId: 2, assetbundleName: "jacket_s_002" }
+          ]
+        }
+      }
+    });
+
+    const result = (await runLoad("en", "1")) as EventPageLoadResult;
+    const payload = await result.eventPayload;
+
+    expect(payload.relatedData?.musics.map((music) => music.availableRegions)).toEqual([
+      ["jp", "en"],
+      []
+    ]);
+  });
+
   it("server-renders the embed for Discord's crawler", async () => {
     getEventsByRegionByIdDetail.mockResolvedValue({
       data: {

@@ -11,6 +11,7 @@
     getCardThumbnailAssetURL,
     getCommonMaterialThumbnailURL,
     getGachaTicketThumbnailURL,
+    getMusicAssetServer,
     getMusicJacketAssetURL,
     getRemoteAssetEndpointURL,
     getVirtualLiveBannerAssetURL,
@@ -239,7 +240,10 @@
       : null;
   const getMusicJacketSrc = (music: EventMusic): string | null =>
     music.assetBundleName
-      ? getMusicJacketAssetURL(music.assetBundleName, region as AssetServer)
+      ? getMusicJacketAssetURL(
+          music.assetBundleName,
+          getMusicAssetServer(region, music.availableRegions)
+        )
       : null;
 
   const getVirtualLiveBannerSrc = (assetBundleName: string | null): string | null =>

@@ -551,6 +551,11 @@ export type SharedEventListResponse = {
 
 export type SharedEventMusicResponse = {
     assetbundleName?: string;
+    /**
+     * Successfully synced regions whose master data holds this music ID, as
+     * availableRegions on music list items.
+     */
+    availableRegions: Array<string>;
     eventId?: number;
     musicId?: number;
     name?: string;

@@ -1,3 +1,5 @@
+import type { SupportedRegion } from "#lib/domain/regions.js";
+
 export type BannerGameCharacter = {
   id: number;
   firstName: string | null;
@@ -80,6 +82,8 @@ export type EventMusic = {
   title: string | null;
   assetBundleName: string | null;
   seq: number | null;
+  /** Regions holding the song; its jacket loads from JP when JP holds it. */
+  availableRegions: SupportedRegion[];
 };
 
 export type EventRewardResourceBoxDetail = {
