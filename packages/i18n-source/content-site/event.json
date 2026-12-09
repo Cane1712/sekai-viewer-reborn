@@ -50,5 +50,6 @@
   "eventListTitle": "Event List",
   "eventTypeLabel": "Event Type",
   "pageTitle.eventPrefix": "Event",
-  "eventStoryReaderLink": "Read event story"
+  "eventStoryReaderLink": "Read event story",
+  "event.count": "{count, plural, one {# event} other {# events}}"
 }

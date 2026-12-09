@@ -18,11 +18,21 @@
     withCardListView
   } from "#lib/card-list-view.js";
   import { getContentDisplaySettings } from "#lib/settings/content-display.js";
+  import { createI18nFormatter } from "#lib/i18n/formatter.js";
   import { createI18nTranslator, getLocalI18nMessages } from "#lib/i18n/runtime.js";
   import { regionLabels, supportedRegions } from "#lib/domain/regions.js";
   import { UNIT_CODE_ORDER } from "#lib/domain/unit-profile.js";
   import CardListCard from "#lib/components/card/CardListCard.svelte";
   import { createCardFrameLabels } from "#lib/components/card/card-presentation.js";
+  import ActiveFilterBar from "#lib/components/shared/ActiveFilterBar.svelte";
+  import {
+    buildActiveFilterChips,
+    getActiveFilterCount,
+    ignoreUnhandledFilterGroup,
+    removeCardUnitFilter,
+    withoutValue,
+    type ActiveFilterChip
+  } from "#lib/components/shared/active-filter-bar.js";
   import CharacterAvatar from "#lib/components/shared/CharacterAvatar.svelte";
   import ListToolbarButton from "#lib/components/shared/ListToolbarButton.svelte";
   import PageHeader from "#lib/components/shared/PageHeader.svelte";
@@ -90,6 +100,7 @@
   let items = $state<CardListItem[]>([]);
   let currentPage = $state(1);
   let hasNext = $state(false);
+  let total = $state<number | null>(null);
   let isLoading = $state(false);
   let isInitialLoading = $state(true);
   let isReloadingFirstPage = $state(false);
@@ -165,6 +176,10 @@
   let cardImageAltSuffix = $state(getInitialI18nText("cardImageAltSuffix"));
   let cardFrameLabels = $state(createCardFrameLabels(getInitialI18nText));
   let spoilerContentLabel = $state(getInitialI18nText("spoilerContent"));
+  let clearAllLabel = $state(getInitialI18nText("listFilterClearAll"));
+  const tf = $derived(
+    createI18nFormatter(data.uiLocale, createI18nTranslator(data.uiLocale, currentMessages))
+  );
   const contentDisplaySettings = getContentDisplaySettings();
   const emptyFilterMeta: CardListFilterMeta = {
     unit: [],
@@ -302,6 +317,7 @@
     items = [];
     currentPage = 1;
     hasNext = false;
+    total = null;
     isLoading = false;
     isInitialLoading = true;
     isReloadingFirstPage = false;
@@ -467,6 +483,7 @@
     items = result.page.items;
     currentPage = result.page.pagination.page;
     hasNext = result.page.pagination.hasNext;
+    total = result.page.pagination.total;
     errorMessage = result.loadFailed ? getInitialI18nText("cardListLoadFailed") : null;
 
     // Initialize filter/sort state from server query params once per navigation.
@@ -481,7 +498,8 @@
     typeFilter = [...data.initialQuery.type];
     attrFilter = [...data.initialQuery.attr];
     rarityFilter = [...data.initialQuery.rarity];
-    supportUnitFilter = [...data.initialQuery.supportUnit];
+    // Support units apply only with Virtual Singer, as in the dialog and the request.
+    supportUnitFilter = getVisibleSupportUnitFilter(unitFilter, data.initialQuery.supportUnit);
     has3dmvCutInFilter = data.initialQuery.has3dmvCutIn;
     spoilerFilter = data.initialQuery.spoiler;
     syncDraftFiltersFromCurrent();
@@ -725,6 +743,7 @@
     cardImageAltSuffix = translate("cardImageAltSuffix");
     cardFrameLabels = createCardFrameLabels(translate);
     spoilerContentLabel = translate("spoilerContent");
+    clearAllLabel = translate("listFilterClearAll");
   };
 
   const refreshPageTranslations = async (
@@ -928,10 +947,12 @@
       items = nextPage.items;
       currentPage = nextPage.pagination.page;
       hasNext = nextPage.pagination.hasNext;
+      total = nextPage.pagination.total;
       syncPageUrl();
     } catch {
       if (isCurrentListRequest(requestId, listIdentity)) {
         errorMessage = cardListLoadFailed;
+        total = null;
       }
     } finally {
       if (isCurrentListRequest(requestId, listIdentity)) {
@@ -1021,6 +1042,114 @@
     if (hasChanged) {
       void reloadFirstPage();
     }
+  };
+
+  const activeFilterChips = $derived(
+    buildActiveFilterChips([
+      { kind: "text", group: "name", label: cardListFilterNameLabel, value: nameFilter },
+      {
+        kind: "values",
+        group: "unit",
+        values: unitFilter,
+        label: getUnitOptionLabel,
+        icon: (value) => ({ kind: "unit", unit: value })
+      },
+      {
+        kind: "values",
+        group: "supportUnit",
+        values: getVisibleSupportUnitFilter(unitFilter, supportUnitFilter),
+        label: (value) => `${cardListFilterSupportUnitLabel}: ${getSupportUnitOptionLabel(value)}`,
+        icon: (value) => ({ kind: "unit", unit: value, mapNoneToPiapro: true })
+      },
+      {
+        kind: "values",
+        group: "character",
+        values: characterFilter,
+        label: (value) =>
+          filterMeta.character.find((option) => option.value === value)?.label ?? value,
+        icon: (value) => ({ kind: "character", characterId: value })
+      },
+      { kind: "values", group: "skill", values: skillFilter, label: formatOptionLabel },
+      { kind: "values", group: "type", values: typeFilter, label: formatOptionLabel },
+      {
+        kind: "values",
+        group: "attr",
+        values: attrFilter,
+        label: formatOptionLabel,
+        icon: (value) => ({ kind: "image", src: getAttrIconUrl(value) })
+      },
+      { kind: "values", group: "rarity", values: rarityFilter, label: getRarityLabel },
+      {
+        kind: "toggle",
+        group: "has3dmvCutIn",
+        label: cardListFilter3dmvCutInLabel,
+        active: has3dmvCutInFilter
+      }
+    ])
+  );
+  const filterCount = $derived(
+    getActiveFilterCount({
+      loading: isInitialLoading || isReloadingFirstPage || data.region !== loadedRegion,
+      total,
+      items,
+      visibleItems,
+      hasNext,
+      format: (count) => tf("card.count", { count })
+    })
+  );
+  // Filters change only once the list has loaded and no request is in flight.
+  const isListBusy = $derived(isInitialLoading || isLoading || data.region !== loadedRegion);
+
+  // Removing a chip goes through the same state, storage, and reload as Apply.
+  const removeFilterChip = (
+    chip: ActiveFilterChip<(typeof activeFilterChips)[number]["group"]>
+  ): void => {
+    if (isListBusy) return;
+    switch (chip.group) {
+      case "name":
+        nameFilter = "";
+        break;
+      case "unit":
+        ({ unit: unitFilter, supportUnit: supportUnitFilter } = removeCardUnitFilter(
+          unitFilter,
+          supportUnitFilter,
+          chip.value
+        ));
+        break;
+      case "supportUnit":
+        supportUnitFilter = withoutValue(supportUnitFilter, chip.value);
+        break;
+      case "character":
+        characterFilter = withoutValue(characterFilter, chip.value);
+        break;
+      case "skill":
+        skillFilter = withoutValue(skillFilter, chip.value);
+        break;
+      case "type":
+        typeFilter = withoutValue(typeFilter, chip.value);
+        break;
+      case "attr":
+        attrFilter = withoutValue(attrFilter, chip.value);
+        break;
+      case "rarity":
+        rarityFilter = withoutValue(rarityFilter, chip.value);
+        break;
+      case "has3dmvCutIn":
+        has3dmvCutInFilter = false;
+        break;
+      default:
+        ignoreUnhandledFilterGroup(chip.group);
+        return;
+    }
+    syncDraftFiltersFromCurrent();
+    persistAppliedFilters();
+    void reloadFirstPage();
+  };
+
+  const clearAllFilters = (): void => {
+    if (isListBusy) return;
+    resetFilterDrafts();
+    applyFilters();
   };
 
   const toggleDraftValue = (values: string[], value: string, checked: boolean): string[] =>
@@ -1114,6 +1243,7 @@
       </div>
 
       <ListToolbarButton
+        id="list-filter-button"
         icon="mdi:funnel"
         label={listOpenFilters}
         class={hasAnyAppliedFilters()
@@ -1123,6 +1253,19 @@
       />
     </div>
   </div>
+
+  <ActiveFilterBar
+    countLabel={filterCount.label}
+    countPending={filterCount.pending}
+    chips={activeFilterChips}
+    listLabel={listFiltersTitle}
+    disabled={isListBusy}
+    removeLabel={(label) => tf("listFilterRemove", { label })}
+    {clearAllLabel}
+    filterButtonId="list-filter-button"
+    onRemove={removeFilterChip}
+    onClearAll={clearAllFilters}
+  />
 
   {#if isReloadingFirstPage}
     <div

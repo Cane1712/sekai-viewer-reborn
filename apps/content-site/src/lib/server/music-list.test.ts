@@ -389,7 +389,9 @@ describe("music list parsing", () => {
       pageSize: 2,
       hasNext: false,
       total: 1,
-      totalPages: 1
+      totalPages: 1,
+      // The API left the total out, so it only counts this page.
+      totalMissing: true
     });
 
     expect(
@@ -412,7 +414,8 @@ describe("music list parsing", () => {
       pageSize: 2,
       hasNext: true,
       total: 2,
-      totalPages: 0
+      totalPages: 0,
+      totalMissing: true
     });
 
     expect(

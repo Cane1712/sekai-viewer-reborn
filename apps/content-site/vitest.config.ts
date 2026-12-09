@@ -135,6 +135,7 @@ export default defineConfig({
         "src/lib/domain/comic.ts",
         "src/lib/domain/costume.ts",
         "src/lib/components/shared/preview-dialog-focus.ts",
+        "src/lib/components/shared/active-filter-bar.ts",
         "src/lib/server/stamps.ts",
         "src/lib/server/comics.ts",
         "src/lib/server/character-list.ts",

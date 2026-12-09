@@ -34,6 +34,8 @@ export type MusicListPage = {
     hasNext: boolean;
     total: number;
     totalPages: number;
+    /** Set when the API left the total out, so `total` only counts the items of this page. */
+    totalMissing?: true;
   };
 };
 
@@ -510,14 +512,22 @@ const parseMusicListPagination = (
   const pagination = getObject(payload);
   const page = getNumber(pagination?.page) ?? fallbackPage;
   const pageSize = getNumber(pagination?.page_size) ?? fallbackPageSize;
-  const total = getNumber(pagination?.total) ?? itemCount;
+  const reportedTotal = getNumber(pagination?.total);
+  const total = reportedTotal ?? itemCount;
   const totalPages =
     getNumber(pagination?.total_pages) ?? Math.max(1, Math.ceil(total / Math.max(1, pageSize)));
   const hasNext =
     getBoolean(pagination?.has_next) ??
     (totalPages > 0 ? page < totalPages : itemCount >= pageSize);
 
-  return { page, pageSize, hasNext, total, totalPages };
+  return {
+    page,
+    pageSize,
+    hasNext,
+    total,
+    totalPages,
+    ...(reportedTotal === null && { totalMissing: true as const })
+  };
 };
 
 export const parseMusicListPage = (

@@ -61,5 +61,6 @@
   "techniqueLabel": "Technique",
   "totalLabel": "Total",
   "showAllGachaLabel": "Show all related gacha",
-  "cardEpisodeStoryReaderLink": "Read story"
+  "cardEpisodeStoryReaderLink": "Read story",
+  "card.count": "{count, plural, one {# card} other {# cards}}"
 }

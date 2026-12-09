@@ -221,6 +221,19 @@ For tools, group controls in a panel and place outputs in a distinct result or
 inset field. Keep result groups scannable, preserve long values with sensible
 wrapping, and expose a clear relationship between input, status, and output.
 
+### Applied filters
+
+When a list keeps its filters in a dialog, the applied filters stay visible above
+the results as removable chips, after the result count when it is known. Each
+chip names its value (with the icon the dialog uses for it), removes only that
+value, and is a 44px control whose accessible name says it removes the filter;
+two or more chips add a "Clear all" action. Removing a chip goes through the same
+state, address, and reload as applying the dialog. Sorting, view, and spoiler
+settings are not filters and never become chips. The row wraps on narrow screens
+and is never merged into a horizontally scrolling toolbar. While the count is
+loading, a placeholder holds its place so the results do not shift; the row is
+absent only when the loaded list has neither a count nor a filter to show.
+
 ### Loading, empty, and error
 
 Loading placeholders reserve the loaded geometry so streamed data does not cause

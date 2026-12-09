@@ -67,5 +67,6 @@
   "musicMvAudioUnavailable": "Audio for this video is unavailable. Try another vocal or video version, or retry.",
   "audioUnavailableLabel": "No audio preview available",
   "failedToLoadMusicData": "Failed to load music data.",
-  "pageTitle.musicPrefix": "Music"
+  "pageTitle.musicPrefix": "Music",
+  "music.count": "{count, plural, one {# song} other {# songs}}"
 }

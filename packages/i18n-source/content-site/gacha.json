@@ -99,5 +99,6 @@
   "simulatorStatsTitle": "Pull Statistics",
   "simulatorCountStats": "Count",
   "simulatorRateStats": "Rate",
-  "simulatorDisclaimer": "This is a fan-made simulator. Results do not reflect actual in-game gacha outcomes."
+  "simulatorDisclaimer": "This is a fan-made simulator. Results do not reflect actual in-game gacha outcomes.",
+  "gacha.count": "{count, plural, one {# gacha} other {# gachas}}"
 }

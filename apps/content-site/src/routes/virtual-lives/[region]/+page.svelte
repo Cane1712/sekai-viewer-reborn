@@ -6,6 +6,14 @@
   import { SvelteURLSearchParams } from "svelte/reactivity";
   import Icon from "@iconify/svelte";
   import { swipeRegion } from "#lib/actions/swipe-region.js";
+  import ActiveFilterBar from "#lib/components/shared/ActiveFilterBar.svelte";
+  import {
+    buildActiveFilterChips,
+    getActiveFilterCount,
+    ignoreUnhandledFilterGroup,
+    withoutValue,
+    type ActiveFilterChip
+  } from "#lib/components/shared/active-filter-bar.js";
   import ListToolbarButton from "#lib/components/shared/ListToolbarButton.svelte";
   import PageHeader from "#lib/components/shared/PageHeader.svelte";
   import RegionBadgeSwitch, {
@@ -20,6 +28,7 @@
     type VirtualLiveListSortBy,
     type VirtualLiveListSortOrder
   } from "#lib/domain/virtual-live.js";
+  import { createI18nFormatter } from "#lib/i18n/formatter.js";
   import { createI18nTranslator, resolveStreamingMessages } from "#lib/i18n/runtime.js";
   import { getContentDisplaySettings } from "#lib/settings/content-display.js";
   import { toTimestampMs } from "#lib/time/date-time.js";
@@ -39,8 +48,11 @@
   let items = $state<VirtualLiveListItem[]>([]);
   let currentPage = $state(1);
   let hasNext = $state(false);
+  let total = $state<number | null>(null);
   let isInitialLoading = $state(true);
   let isLoading = $state(false);
+  // A request that replaces the list (a new sort or filter) is in flight.
+  let isReplacing = $state(false);
   let errorMessage = $state<string | null>(null);
   let sentinel = $state<HTMLDivElement | null>(null);
   let translationRequestId = 0;
@@ -84,6 +96,8 @@
   let upcomingLabel = $state(getInitialText("virtualLiveStatus.upcoming"));
   let permanentLabel = $state(getInitialText("virtualLivePermanent"));
   let idLabel = $state(getInitialText("idLabel"));
+  let clearAllLabel = $state(getInitialText("listFilterClearAll"));
+  const tf = $derived(createI18nFormatter(data.uiLocale, translateType));
   const typeValues = [
     "normal",
     "beginner",
@@ -147,6 +161,7 @@
     upcomingLabel = translate("virtualLiveStatus.upcoming");
     permanentLabel = translate("virtualLivePermanent");
     idLabel = translate("idLabel");
+    clearAllLabel = translate("listFilterClearAll");
   };
 
   $effect(() => {
@@ -165,6 +180,7 @@
     items = [];
     currentPage = 1;
     hasNext = false;
+    total = null;
     isInitialLoading = true;
     errorMessage = null;
     const streaming = data.initialPage as unknown as Promise<{
@@ -176,6 +192,7 @@
       items = result.page.items;
       currentPage = result.page.pagination.page;
       hasNext = result.page.pagination.hasNext;
+      total = result.page.pagination.total;
       sortBy = data.initialQuery.sortBy;
       sortOrder = data.initialQuery.sortOrder;
       filterName = data.initialQuery.name;
@@ -240,6 +257,7 @@
     const requestId = ++listRequestId;
     const identity = currentIdentity();
     isLoading = true;
+    isReplacing = replace;
     errorMessage = null;
     try {
       const response = await fetch(dataHref(page));
@@ -254,12 +272,18 @@
           ];
       currentPage = next.pagination.page;
       hasNext = next.pagination.hasNext;
-      if (replace) syncUrl();
+      if (replace) {
+        total = next.pagination.total;
+        syncUrl();
+      }
     } catch {
-      if (requestId === listRequestId) errorMessage = failedLabel;
+      if (requestId !== listRequestId) return;
+      errorMessage = failedLabel;
+      if (replace) total = null;
     } finally {
       if (requestId === listRequestId) {
         isLoading = false;
+        isReplacing = false;
         isInitialLoading = false;
       }
     }
@@ -296,6 +320,51 @@
   };
   const hasAppliedFilters = (): boolean =>
     appliedName.length > 0 || appliedId.length > 0 || appliedTypes.length > 0;
+  const activeFilterChips = $derived(
+    buildActiveFilterChips([
+      { kind: "text", group: "name", label: nameLabel, value: appliedName },
+      { kind: "text", group: "id", label: filterIdLabel, value: appliedId },
+      { kind: "values", group: "type", values: appliedTypes, label: typeLabel }
+    ])
+  );
+  const filterCount = $derived(
+    getActiveFilterCount({
+      loading: isInitialLoading || isReplacing,
+      total,
+      items,
+      visibleItems,
+      hasNext,
+      format: (count) => tf("virtualLive.count", { count })
+    })
+  );
+  // Filters change only once the list has loaded and no request is in flight.
+  const isListBusy = $derived(isInitialLoading || isLoading);
+  const removeFilterChip = (
+    chip: ActiveFilterChip<(typeof activeFilterChips)[number]["group"]>
+  ) => {
+    if (isListBusy) return;
+    switch (chip.group) {
+      case "name":
+        appliedName = "";
+        break;
+      case "id":
+        appliedId = "";
+        break;
+      case "type":
+        appliedTypes = withoutValue(appliedTypes, chip.value);
+        break;
+      default:
+        ignoreUnhandledFilterGroup(chip.group);
+        return;
+    }
+    syncDraftFiltersFromApplied();
+    void reload();
+  };
+  const clearAllFilters = (): void => {
+    if (isListBusy) return;
+    resetFilterDrafts();
+    applyFilters();
+  };
   const toggleType = (value: string): void => {
     filterTypes = filterTypes.includes(value)
       ? filterTypes.filter((current) => current !== value)
@@ -341,6 +410,7 @@
     </div>
     <div class="archive-control-group flex items-center justify-between gap-2 sm:justify-end">
       <ListToolbarButton
+        id="list-filter-button"
         icon="mdi:funnel"
         label={openFiltersLabel}
         class={hasAppliedFilters() ? "btn-primary" : "btn-outline border-primary text-primary"}
@@ -348,6 +418,19 @@
       />
     </div>
   </div>
+
+  <ActiveFilterBar
+    countLabel={filterCount.label}
+    countPending={filterCount.pending}
+    chips={activeFilterChips}
+    listLabel={filtersTitle}
+    disabled={isListBusy}
+    removeLabel={(label) => tf("listFilterRemove", { label })}
+    {clearAllLabel}
+    filterButtonId="list-filter-button"
+    onRemove={removeFilterChip}
+    onClearAll={clearAllFilters}
+  />
 
   {#if isInitialLoading}
     <div

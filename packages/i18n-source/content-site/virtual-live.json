@@ -88,5 +88,6 @@
   "virtualLivePamphletTitle": "Pamphlet",
   "virtualLiveTicketTitle": "Ticket",
   "virtualLiveTicketType.normal": "Standard",
-  "pageTitle.virtualLivePrefix": "Virtual Live"
+  "pageTitle.virtualLivePrefix": "Virtual Live",
+  "virtualLive.count": "{count, plural, one {# virtual live} other {# virtual lives}}"
 }

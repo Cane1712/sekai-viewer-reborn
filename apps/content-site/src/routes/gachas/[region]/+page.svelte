@@ -7,12 +7,20 @@
   import Icon from "@iconify/svelte";
   import { swipeRegion } from "#lib/actions/swipe-region.js";
   import GachaListCard from "#lib/components/gacha/GachaListCard.svelte";
+  import ActiveFilterBar from "#lib/components/shared/ActiveFilterBar.svelte";
+  import {
+    buildActiveFilterChips,
+    getActiveFilterCount,
+    ignoreUnhandledFilterGroup,
+    type ActiveFilterChip
+  } from "#lib/components/shared/active-filter-bar.js";
   import ListToolbarButton from "#lib/components/shared/ListToolbarButton.svelte";
   import PageHeader from "#lib/components/shared/PageHeader.svelte";
   import RegionBadgeSwitch, {
     type RegionBadgeOption
   } from "#lib/components/shared/RegionBadgeSwitch.svelte";
   import { regionLabels, supportedRegions } from "#lib/domain/regions.js";
+  import { createI18nFormatter } from "#lib/i18n/formatter.js";
   import { createI18nTranslator, getLocalI18nMessages } from "#lib/i18n/runtime.js";
   import { getContentDisplaySettings } from "#lib/settings/content-display.js";
   import { getGachaStatus } from "#lib/domain/gacha-schedule.js";
@@ -47,6 +55,7 @@
   let items = $state<GachaListItem[]>([]);
   let currentPage = $state(1);
   let hasNext = $state(false);
+  let total = $state<number | null>(null);
   let isLoading = $state(false);
   let isInitialLoading = $state(true);
   let isReloadingFirstPage = $state(false);
@@ -85,6 +94,10 @@
   let currentGachaLabel = $state(getInitialI18nText("currentGachaLabel"));
   let upcomingGachaLabel = $state(getInitialI18nText("gachaStatus.upcoming"));
   let gachaPermanentLabel = $state(getInitialI18nText("gachaPermanent"));
+  let clearAllLabel = $state(getInitialI18nText("listFilterClearAll"));
+  const tf = $derived(
+    createI18nFormatter(data.uiLocale, createI18nTranslator(data.uiLocale, currentMessages))
+  );
   const contentDisplaySettings = getContentDisplaySettings();
 
   const currentGachaIds = $derived.by(() => {
@@ -156,6 +169,7 @@
     items = [];
     currentPage = 1;
     hasNext = false;
+    total = null;
     isLoading = false;
     isInitialLoading = true;
     isReloadingFirstPage = false;
@@ -207,6 +221,7 @@
     items = page.items;
     currentPage = page.pagination.page;
     hasNext = page.pagination.hasNext;
+    total = page.pagination.total;
     sortBy = data.initialQuery.sortBy;
     sortOrder = data.initialQuery.sortOrder;
     ongoingFilter = data.initialQuery.ongoing;
@@ -392,6 +407,7 @@
     currentGachaLabel = translate("currentGachaLabel");
     upcomingGachaLabel = translate("gachaStatus.upcoming");
     gachaPermanentLabel = translate("gachaPermanent");
+    clearAllLabel = translate("listFilterClearAll");
   };
 
   const refreshPageTranslations = async (
@@ -546,10 +562,12 @@
       items = nextPage.items;
       currentPage = nextPage.pagination.page;
       hasNext = nextPage.pagination.hasNext;
+      total = nextPage.pagination.total;
       syncPageUrl();
     } catch {
       if (isCurrentListRequest(requestId, listIdentity)) {
         errorMessage = gachaListLoadFailed;
+        total = null;
       }
     } finally {
       if (isCurrentListRequest(requestId, listIdentity)) {
@@ -591,6 +609,44 @@
     if (hasChanged) {
       void reloadFirstPage();
     }
+  };
+
+  const activeFilterChips = $derived(
+    buildActiveFilterChips([
+      { kind: "toggle", group: "ongoing", label: gachaListFilterOngoing, active: ongoingFilter }
+    ])
+  );
+  const filterCount = $derived(
+    getActiveFilterCount({
+      loading: isInitialLoading || isReloadingFirstPage,
+      total,
+      items,
+      visibleItems,
+      hasNext,
+      format: (count) => tf("gacha.count", { count })
+    })
+  );
+  // Filters change only once the list has loaded and no request is in flight.
+  const isListBusy = $derived(isInitialLoading || isLoading);
+  const removeFilterChip = (
+    chip: ActiveFilterChip<(typeof activeFilterChips)[number]["group"]>
+  ) => {
+    if (isListBusy) return;
+    switch (chip.group) {
+      case "ongoing":
+        ongoingFilterDraft = false;
+        break;
+      default:
+        ignoreUnhandledFilterGroup(chip.group);
+        return;
+    }
+    // The draft now holds the remaining filters, so Apply reloads exactly as the dialog does.
+    applyFilters();
+  };
+  const clearAllFilters = (): void => {
+    if (isListBusy) return;
+    resetFilterDrafts();
+    applyFilters();
   };
 
   const getSortOrderIcon = (targetSortBy: GachaListSortBy): string =>
@@ -639,6 +695,7 @@
 
     <div class="archive-control-group flex items-center justify-between gap-2 sm:justify-end">
       <ListToolbarButton
+        id="list-filter-button"
         icon="mdi:funnel"
         label={listOpenFilters}
         class={hasAnyAppliedFilters() ? "btn-primary" : "btn-outline border-primary text-primary"}
@@ -646,6 +703,19 @@
       />
     </div>
   </div>
+
+  <ActiveFilterBar
+    countLabel={filterCount.label}
+    countPending={filterCount.pending}
+    chips={activeFilterChips}
+    listLabel={listFiltersTitle}
+    disabled={isListBusy}
+    removeLabel={(label) => tf("listFilterRemove", { label })}
+    {clearAllLabel}
+    filterButtonId="list-filter-button"
+    onRemove={removeFilterChip}
+    onClearAll={clearAllFilters}
+  />
 
   {#if isReloadingFirstPage}
     <div

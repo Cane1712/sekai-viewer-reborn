@@ -2,6 +2,7 @@
   import Icon from "@iconify/svelte";
 
   let {
+    id,
     icon,
     label,
     ariaLabel = label,
@@ -10,6 +11,7 @@
     class: className = "",
     onclick
   }: {
+    id?: string;
     icon: string;
     label: string;
     ariaLabel?: string;
@@ -28,7 +30,7 @@
   );
 </script>
 
-<button type="button" class={buttonClass} {onclick} {title} aria-label={ariaLabel}>
+<button {id} type="button" class={buttonClass} {onclick} {title} aria-label={ariaLabel}>
   <Icon {icon} class="size-5" aria-hidden="true" />
   {#if sortIndicatorIcon}
     <span
