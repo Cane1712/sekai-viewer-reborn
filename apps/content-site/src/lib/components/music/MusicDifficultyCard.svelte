@@ -12,6 +12,7 @@
   let {
     music,
     region,
+    chartRegion,
     displayLocale,
     difficultyLabel,
     levelLabel,
@@ -24,6 +25,8 @@
   }: {
     music: MusicDetail;
     region: SupportedRegion;
+    /** The region whose chart preview the links open (`getMusicChartPreviewRegion`). */
+    chartRegion: SupportedRegion;
     displayLocale: string;
     difficultyLabel: string;
     levelLabel: string;
@@ -113,7 +116,7 @@
                 </td>
                 <td class="py-1 text-end">
                   <a
-                    href={getMusicChartPreviewAssetURL(region, music.id, diff.difficulty)}
+                    href={getMusicChartPreviewAssetURL(chartRegion, music.id, diff.difficulty)}
                     target="_blank"
                     rel="noopener noreferrer"
                     class="btn btn-ghost btn-sm min-h-11 min-w-11 shrink-0 flex-nowrap gap-1 px-2 font-semibold whitespace-nowrap text-primary"

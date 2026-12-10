@@ -91,8 +91,9 @@ describe("music detail page load", () => {
   it.each([
     [{ data: { regions: ["en", "tw", "kr"], regionLimited: true } }, true, ["en", "tw", "kr"]],
     [{ data: { regions: ["en", "jp"], regionLimited: false } }, false, ["en", "jp"]],
-    [{ data: { regions: ["en"], regionLimited: null } }, false, ["en"]],
-    [{ error: { error: { code: "INTERNAL" } } }, false, ["en"]]
+    [{ data: { regions: ["en"], regionLimited: null } }, null, ["en"]],
+    [{ data: ["en"] }, null, ["en"]],
+    [{ error: { error: { code: "INTERNAL" } } }, null, ["en"]]
   ])(
     "resolves the regions and regionLimited from one availability response %j",
     async (availability, regionLimited, availableRegions) => {
@@ -107,7 +108,7 @@ describe("music detail page load", () => {
         cookies: { get: () => undefined },
         fetch: vi.fn()
       } as unknown as Parameters<typeof load>[0])) as {
-        availability: Promise<{ regions: string[]; regionLimited: boolean }>;
+        availability: Promise<{ regions: string[]; regionLimited: boolean | null }>;
       };
 
       await expect(result.availability).resolves.toEqual({
@@ -118,7 +119,7 @@ describe("music detail page load", () => {
     }
   );
 
-  it("falls back to the current region, not limited, when availability rejects", async () => {
+  it("falls back to the current region, exclusivity unknown, when availability rejects", async () => {
     getMusicsByRegionByIdDetail.mockResolvedValue({ data: {} });
     getMusicsRegionsByIdAvailability.mockRejectedValue(new Error("offline"));
 
@@ -130,10 +131,10 @@ describe("music detail page load", () => {
       cookies: { get: () => undefined },
       fetch: vi.fn()
     } as unknown as Parameters<typeof load>[0])) as {
-      availability: Promise<{ regions: string[]; regionLimited: boolean }>;
+      availability: Promise<{ regions: string[]; regionLimited: boolean | null }>;
     };
 
-    await expect(result.availability).resolves.toEqual({ regions: ["jp"], regionLimited: false });
+    await expect(result.availability).resolves.toEqual({ regions: ["jp"], regionLimited: null });
   });
 
   it("server-renders the embed for Discord's crawler", async () => {

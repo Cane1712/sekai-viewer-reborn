@@ -35,6 +35,13 @@
     const normalized = gachaType.trim().toLowerCase();
     return gachaTypeMap[normalized] ?? gachaType;
   };
+
+  // Stacked label over value below lg; from lg (the narrower Overview column) each row is a
+  // compact label–value line.
+  const ROW_CLASS =
+    "content-card-inset rounded-xl p-3 sm:px-4 lg:flex lg:items-baseline lg:justify-between lg:gap-4 lg:py-2";
+  const TERM_CLASS = "text-xs font-semibold uppercase tracking-[0.16em] opacity-60 lg:shrink-0";
+  const VALUE_CLASS = "mt-1 text-sm font-medium lg:mt-0 lg:min-w-0 lg:text-end lg:wrap-anywhere";
 </script>
 
 <article class="card content-card-shell shadow-sm">
@@ -55,36 +62,32 @@
       </span>
     </div>
 
-    <dl class="space-y-2">
-      <div class="content-card-inset rounded-xl p-3 sm:px-4">
-        <dt class="text-xs font-semibold uppercase tracking-[0.16em] opacity-60">{nameLabel}</dt>
-        <dd class="mt-1 text-sm font-medium">{gacha.name ?? noGachaDataLabel}</dd>
+    <dl class="space-y-2 lg:space-y-1.5" data-testid="gacha-info-list">
+      <div class={ROW_CLASS}>
+        <dt class={TERM_CLASS}>{nameLabel}</dt>
+        <dd class={VALUE_CLASS}>{gacha.name ?? noGachaDataLabel}</dd>
       </div>
       {#if gacha.gachaType}
-        <div class="content-card-inset rounded-xl p-3 sm:px-4">
-          <dt class="text-xs font-semibold uppercase tracking-[0.16em] opacity-60">
-            {gachaTypeLabel}
-          </dt>
-          <dd class="mt-1 text-sm font-medium">{getGachaTypeDisplay(gacha.gachaType)}</dd>
+        <div class={ROW_CLASS}>
+          <dt class={TERM_CLASS}>{gachaTypeLabel}</dt>
+          <dd class={VALUE_CLASS}>{getGachaTypeDisplay(gacha.gachaType)}</dd>
         </div>
       {/if}
-      <div class="content-card-inset rounded-xl p-3 sm:px-4">
-        <dt class="text-xs font-semibold uppercase tracking-[0.16em] opacity-60">{startAtLabel}</dt>
-        <dd class="mt-1 text-sm font-medium">
+      <div class={ROW_CLASS}>
+        <dt class={TERM_CLASS}>{startAtLabel}</dt>
+        <dd class={VALUE_CLASS}>
           {gacha.startAt ? formatDisplayDateTime(gacha.startAt, uiLocale) : noGachaDataLabel}
         </dd>
       </div>
-      <div class="content-card-inset rounded-xl p-3 sm:px-4">
-        <dt class="text-xs font-semibold uppercase tracking-[0.16em] opacity-60">{endAtLabel}</dt>
-        <dd class="mt-1 text-sm font-medium">
+      <div class={ROW_CLASS}>
+        <dt class={TERM_CLASS}>{endAtLabel}</dt>
+        <dd class={VALUE_CLASS}>
           {gacha.endAt ? formatDisplayDateTime(gacha.endAt, uiLocale) : noGachaDataLabel}
         </dd>
       </div>
-      <div class="content-card-inset rounded-xl p-3 sm:px-4">
-        <dt class="text-xs font-semibold uppercase tracking-[0.16em] opacity-60">
-          {internalResourceCodeLabel}
-        </dt>
-        <dd class="mt-1 text-sm font-medium">{gacha.assetBundleName ?? "--"}</dd>
+      <div class={ROW_CLASS}>
+        <dt class={TERM_CLASS}>{internalResourceCodeLabel}</dt>
+        <dd class={VALUE_CLASS}>{gacha.assetBundleName ?? "--"}</dd>
       </div>
     </dl>
   </div>

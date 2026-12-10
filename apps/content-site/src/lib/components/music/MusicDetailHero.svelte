@@ -1,5 +1,6 @@
 <script lang="ts">
   import { resolve } from "$app/paths";
+  import { getMusicAssetServer, getMusicJacketAssetURL } from "#lib/assets/index.js";
   import MusicJacketHero from "#lib/components/music/MusicJacketHero.svelte";
   import DetailHeroStage from "#lib/components/shared/DetailHeroStage.svelte";
   import type { MusicDetail } from "#lib/domain/music-detail.js";
@@ -10,6 +11,7 @@
   import {
     STAGE_CONTENT_CLASS,
     STAGE_CONTENT_JACKET_CLASS,
+    STAGE_JACKET_SCRIM_CLASS,
     STAGE_TITLE_CLASS
   } from "#lib/styles/stage-card.js";
 
@@ -26,7 +28,8 @@
     music: MusicDetail;
     region: SupportedRegion;
     availableRegions: SupportedRegion[];
-    regionLimited?: boolean;
+    /** Only `true` tags the song; `null` (unknown) and `false` show nothing. */
+    regionLimited?: boolean | null;
     displayLocale: string;
     labels: {
       id: string;
@@ -60,6 +63,12 @@
     ].filter((credit): credit is { label: string; value: string } => Boolean(credit.value))
   );
   const titleId = $derived(`music-hero-${region}-${music.id}`);
+  // The same jacket file as the sharp jacket, enlarged to cover the stage behind the scrim.
+  const jacketUrl = $derived(
+    music.assetBundleName
+      ? getMusicJacketAssetURL(music.assetBundleName, getMusicAssetServer(region, availableRegions))
+      : null
+  );
   // "Exclusive · EN / TW / KR" for a song that is not on the JP server.
   const regionLimitedText = $derived(
     regionLimited
@@ -68,11 +77,14 @@
   );
 </script>
 
-<!-- The music stage has no backdrop: the large square jacket sits above the text on phones
-     and beside it from md. -->
+<!-- The enlarged jacket is the stage backdrop (not blurred) under the scrim; the sharp square
+     jacket sits above the text on phones and beside it from md, with or without the backdrop. -->
 <DetailHeroStage
   {titleId}
   testId="music-detail-hero"
+  art={jacketUrl ? { backdrop: jacketUrl, width: 740, height: 740 } : null}
+  artContentClass={STAGE_CONTENT_JACKET_CLASS}
+  scrimClass={STAGE_JACKET_SCRIM_CLASS}
   contentClass={music.assetBundleName ? STAGE_CONTENT_JACKET_CLASS : STAGE_CONTENT_CLASS}
 >
   {#if music.assetBundleName}

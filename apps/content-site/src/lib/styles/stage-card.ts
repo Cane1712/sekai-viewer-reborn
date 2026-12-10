@@ -50,6 +50,14 @@ export const STAGE_LOGO_CLASS = "-ms-2 h-auto w-52 max-w-[78%] drop-shadow-md md
 export const STAGE_CONTENT_JACKET_CLASS =
   "grid gap-4 p-4 md:grid-cols-[16rem_minmax(0,1fr)] md:items-end md:gap-6 md:px-8 md:pt-7 md:pb-6 lg:grid-cols-[20rem_minmax(0,1fr)]";
 
+/**
+ * The music stage's scrim over its jacket backdrop: the jacket and the text both sit on the
+ * start side, so from `md` the surface holds further across the card and never fades to
+ * transparent, keeping the text column clear of bare art. Phones use the shared scrim.
+ */
+export const STAGE_JACKET_SCRIM_CLASS =
+  "absolute inset-0 bg-linear-to-b from-transparent from-50% to-(--archive-surface-default) md:from-(--archive-surface-default) md:from-0% md:via-(--archive-surface-default)/85 md:via-40% md:to-(--archive-surface-default)/50 ltr:md:bg-linear-to-r rtl:md:bg-linear-to-l";
+
 /** The square jacket: at most 20rem (320px), well below its 740px source. */
 export const STAGE_JACKET_CLASS = "mx-auto aspect-square w-full max-w-80 md:mx-0";
 

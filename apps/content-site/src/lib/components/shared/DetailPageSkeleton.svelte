@@ -101,6 +101,17 @@
             </div>
           </div>
           {#if kind === "gacha"}
+            <!-- From lg the costs sit here, under the pick-up, with their tiers in two columns. -->
+            <div class="card hidden content-card-shell shadow-sm lg:flex">
+              <div class="card-body gap-4 p-3 sm:p-5">
+                <div class="skeleton h-4 w-24 rounded"></div>
+                <div class="grid grid-cols-2 gap-2.5">
+                  {#each Array(2) as _, index (index)}
+                    <div class="skeleton h-12 rounded-xl"></div>
+                  {/each}
+                </div>
+              </div>
+            </div>
             <!-- Summary. -->
             <div class="card content-card-shell shadow-sm">
               <div class="card-body gap-3 p-3 sm:p-5">
@@ -112,7 +123,7 @@
         </div>
         <div class="flex min-w-0 flex-col gap-4">
           {#if kind === "gacha"}
-            <!-- Rarity rates (one bar per rarity), then the costs. -->
+            <!-- Rarity rates (one bar per rarity), then the costs below lg. -->
             <div class="card content-card-shell shadow-sm">
               <div class="card-body gap-4 p-3 sm:p-5">
                 <div class="skeleton h-4 w-28 rounded"></div>
@@ -129,7 +140,7 @@
                 </div>
               </div>
             </div>
-            <div class="card content-card-shell shadow-sm">
+            <div class="card content-card-shell shadow-sm lg:hidden">
               <div class="card-body gap-4 p-3 sm:p-5">
                 <div class="skeleton h-4 w-24 rounded"></div>
                 {#each Array(2) as _, index (index)}
@@ -138,13 +149,13 @@
               </div>
             </div>
           {/if}
-          <!-- The info card: labelled rows on the inset surface. -->
+          <!-- The info card: labelled rows on the inset surface (compact lines from lg on gacha). -->
           <div class="card content-card-shell shadow-sm">
             <div class="card-body gap-4 p-3 sm:p-5">
               <div class="skeleton h-4 w-24 rounded"></div>
-              <div class="space-y-2">
+              <div class={kind === "gacha" ? "space-y-2 lg:space-y-1.5" : "space-y-2"}>
                 {#each Array(kind === "card" ? 3 : 4) as _, index (index)}
-                  <div class="skeleton h-16 rounded-xl"></div>
+                  <div class={`skeleton h-16 rounded-xl ${kind === "gacha" ? "lg:h-9" : ""}`}></div>
                 {/each}
               </div>
             </div>

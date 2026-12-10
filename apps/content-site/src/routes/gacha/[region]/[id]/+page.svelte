@@ -505,28 +505,55 @@
         {/each}
       </div>
 
-      <!-- Panels stay mounted while hidden, so simulator pulls survive a tab switch. -->
+      <!-- Panels stay mounted while hidden, so simulator pulls survive a tab switch.
+           From lg the costs join the pick-up column (summary last) and the narrower column keeps
+           the rarity rates and the info card. Below lg the columns dissolve (`contents`) and
+           `order` keeps today's single-column order: pick-up, summary, rates, costs, info. -->
       <div
         id={detailPanelId("overview")}
         role="tabpanel"
         aria-labelledby={detailTabId("overview")}
         hidden={currentDetailTab !== "overview"}
-        class="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:items-start"
+        class="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:items-start"
+        data-testid="gacha-overview"
       >
-        <div class="flex min-w-0 flex-col gap-4">
-          <GachaDetailPickupCard
-            pickupCards={payload.pickupCards}
-            region={data.region}
-            title={pickupTitle}
-            weightLabel={gachaPickupWeight}
-            noPickupsLabel={gachaNoPickups}
-            cardAltSuffix={cardImageAltSuffix}
-            cardAltFallbackLabel={cardAltFallback}
-            {cardFrameLabels}
-          />
-
+        <div
+          class="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-4"
+          data-testid="gacha-overview-main"
+        >
+          <div class="order-1 min-w-0 lg:order-0" data-testid="gacha-overview-pickup">
+            <GachaDetailPickupCard
+              pickupCards={payload.pickupCards}
+              region={data.region}
+              title={pickupTitle}
+              weightLabel={gachaPickupWeight}
+              noPickupsLabel={gachaNoPickups}
+              cardAltSuffix={cardImageAltSuffix}
+              cardAltFallbackLabel={cardAltFallback}
+              {cardFrameLabels}
+            />
+          </div>
+          {#if gacha.gachaBehaviors}
+            <div class="order-4 min-w-0 lg:order-0" data-testid="gacha-overview-costs">
+              <GachaDetailBehaviorCard
+                behaviors={gacha.gachaBehaviors}
+                title={gachaBehaviorTitle}
+                noBehaviorsLabel={gachaNoBehaviors}
+                spinCountLabel={gachaBehaviorSpinCount}
+                limitLabel={gachaBehaviorLimit}
+                region={data.region}
+                {behaviorTypeMap}
+                {spinnableTypeMap}
+                {resourceCategoryMap}
+                {costResourceTypeMap}
+              />
+            </div>
+          {/if}
           {#if gacha.summary}
-            <article class="card content-card-shell shadow-sm">
+            <article
+              class="card order-2 content-card-shell shadow-sm lg:order-0"
+              data-testid="gacha-overview-summary"
+            >
               <div class="card-body gap-3 p-3 sm:p-5">
                 <p
                   class="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.18em] opacity-60"
@@ -546,65 +573,56 @@
           {/if}
         </div>
 
-        <div class="flex min-w-0 flex-col gap-4">
+        <div
+          class="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-4"
+          data-testid="gacha-overview-side"
+        >
           {#if gacha.gachaCardRarityRates}
-            <GachaDetailRarityRateCard
-              rates={gacha.gachaCardRarityRates}
-              title={gachaRarityRateTitle}
-              noRatesLabel={gachaNoRarityRates}
-              {lotteryTypeMap}
-              {rarityUnknownLabel}
-              rateChoiceExplanation={rarityRateChoiceNote}
-              region={data.region}
-              gachaId={data.gachaId}
-              {probabilityOpenLabel}
-              {probabilityTitle}
-              {probabilityCloseLabel}
-              {probabilityInfoLabel}
-              {probabilityDisclaimer}
-              {probabilityNormalLabel}
-              {probabilityWishLabel}
-              {probabilityUnavailableLabel}
-              {probabilityLoadingLabel}
-              {probabilityLoadFailedLabel}
-              {probabilityRetryLabel}
-              {probabilityConditionalLabel}
-              cardIdLabel={probabilityCardIdLabel}
-              diagnosticLabels={probabilityDiagnosticLabels}
-              {rarityLabels}
-              cardAltSuffix={cardImageAltSuffix}
-              probabilityShowMoreLabel={gachaProbabilityShowMore}
-            />
+            <div class="order-3 min-w-0 lg:order-0" data-testid="gacha-overview-rates">
+              <GachaDetailRarityRateCard
+                rates={gacha.gachaCardRarityRates}
+                title={gachaRarityRateTitle}
+                noRatesLabel={gachaNoRarityRates}
+                {lotteryTypeMap}
+                {rarityUnknownLabel}
+                rateChoiceExplanation={rarityRateChoiceNote}
+                region={data.region}
+                gachaId={data.gachaId}
+                {probabilityOpenLabel}
+                {probabilityTitle}
+                {probabilityCloseLabel}
+                {probabilityInfoLabel}
+                {probabilityDisclaimer}
+                {probabilityNormalLabel}
+                {probabilityWishLabel}
+                {probabilityUnavailableLabel}
+                {probabilityLoadingLabel}
+                {probabilityLoadFailedLabel}
+                {probabilityRetryLabel}
+                {probabilityConditionalLabel}
+                cardIdLabel={probabilityCardIdLabel}
+                diagnosticLabels={probabilityDiagnosticLabels}
+                {rarityLabels}
+                cardAltSuffix={cardImageAltSuffix}
+                probabilityShowMoreLabel={gachaProbabilityShowMore}
+              />
+            </div>
           {/if}
-
-          {#if gacha.gachaBehaviors}
-            <GachaDetailBehaviorCard
-              behaviors={gacha.gachaBehaviors}
-              title={gachaBehaviorTitle}
-              noBehaviorsLabel={gachaNoBehaviors}
-              spinCountLabel={gachaBehaviorSpinCount}
-              limitLabel={gachaBehaviorLimit}
-              region={data.region}
-              {behaviorTypeMap}
-              {spinnableTypeMap}
-              {resourceCategoryMap}
-              {costResourceTypeMap}
+          <div class="order-5 min-w-0 lg:order-0" data-testid="gacha-overview-info">
+            <GachaDetailInfoCard
+              {gacha}
+              uiLocale={displayLocale || data.uiLocale}
+              title={gachaInfoTitle}
+              {idLabel}
+              {internalResourceCodeLabel}
+              {nameLabel}
+              {gachaTypeLabel}
+              {gachaTypeMap}
+              {startAtLabel}
+              {endAtLabel}
+              {noGachaDataLabel}
             />
-          {/if}
-
-          <GachaDetailInfoCard
-            {gacha}
-            uiLocale={displayLocale || data.uiLocale}
-            title={gachaInfoTitle}
-            {idLabel}
-            {internalResourceCodeLabel}
-            {nameLabel}
-            {gachaTypeLabel}
-            {gachaTypeMap}
-            {startAtLabel}
-            {endAtLabel}
-            {noGachaDataLabel}
-          />
+          </div>
         </div>
       </div>
 

@@ -15,6 +15,7 @@
   import { createI18nTranslator, resolveStreamingMessages } from "#lib/i18n/runtime.js";
   import { formatUnitFallbackLabel, unitCodeByMusicTag } from "#lib/domain/unit-profile.js";
   import { getMusicAssetServer, getMusicJacketAssetURL } from "#lib/assets/index.js";
+  import { getMusicChartPreviewRegion } from "#lib/domain/music-chart-preview.js";
   import { createPageTitle } from "#lib/page-title.js";
   import DiscordEmbedHead from "#lib/components/shared/DiscordEmbedHead.svelte";
   import type { PageData } from "./$types";
@@ -378,6 +379,7 @@
           <MusicDifficultyCard
             {music}
             region={data.region}
+            chartRegion={getMusicChartPreviewRegion(data.region, regionLimited)}
             displayLocale={data.uiLocale}
             {difficultyLabel}
             {levelLabel}

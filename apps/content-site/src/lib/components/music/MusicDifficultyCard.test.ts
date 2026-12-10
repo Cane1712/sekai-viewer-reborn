@@ -1,16 +1,23 @@
 import { cleanup, render } from "@testing-library/svelte";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { MusicDetail } from "#lib/domain/music-detail.js";
+import type { SupportedRegion } from "#lib/domain/regions.js";
 import MusicDifficultyCard from "./MusicDifficultyCard.svelte";
 
 vi.mock("$app/env/public", () => ({ PUBLIC_REMOTE_ASSET_BASE_URL: "https://assets.example.test" }));
 
 afterEach(cleanup);
 
-const renderCard = (difficulties: MusicDetail["difficulties"]) =>
+const renderCard = (
+  difficulties: MusicDetail["difficulties"],
+  regions: { region: SupportedRegion; chartRegion: SupportedRegion } = {
+    region: "jp",
+    chartRegion: "jp"
+  }
+) =>
   render(MusicDifficultyCard, {
     music: { id: "782", difficulties } as unknown as MusicDetail,
-    region: "jp",
+    ...regions,
     displayLocale: "en",
     difficultyLabel: "Difficulty",
     levelLabel: "Level",
@@ -59,6 +66,17 @@ describe("MusicDifficultyCard", () => {
     expect(links[0]?.getAttribute("target")).toBe("_blank");
     expect(links[0]?.getAttribute("href")).toContain("782");
     expect(links[0]?.getAttribute("href")).toContain("easy");
+  });
+
+  it("links the chart preview of the chart region, not the page region", () => {
+    const { getByRole } = renderCard(
+      [{ difficulty: "expert", level: 26, playLevel: 26, noteCount: 900 }],
+      { region: "en", chartRegion: "jp" }
+    );
+
+    const href = getByRole("link", { name: /chart preview/ }).getAttribute("href");
+    expect(href).toContain("/jp/0782/expert.png");
+    expect(href).not.toContain("/en/");
   });
 
   it("says so when there are no difficulties", () => {

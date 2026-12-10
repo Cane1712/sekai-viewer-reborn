@@ -63,6 +63,6 @@
       onerror={onImageError}
     />
   {:else}
-    {label.slice(0, 1) || "?"}
+    {Array.from(label)[0] ?? "?"}
   {/if}
 </span>

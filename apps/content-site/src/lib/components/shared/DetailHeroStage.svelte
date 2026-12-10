@@ -44,6 +44,8 @@
     backdropAction = null,
     gallery = null,
     contentClass = STAGE_CONTENT_CLASS,
+    artContentClass = `${STAGE_CONTENT_CLASS} ${STAGE_CONTENT_ART_CLASS}`,
+    scrimClass = STAGE_SCRIM_CLASS,
     children
   }: {
     titleId: string;
@@ -55,6 +57,10 @@
     gallery?: { label: string; onclick: () => void } | null;
     /** The content layout used when no art is shown. */
     contentClass?: string;
+    /** The content layout used while the art is shown. */
+    artContentClass?: string;
+    /** The scrim over the art. */
+    scrimClass?: string;
     /** Receives whether the art is shown. */
     children: Snippet<[boolean]>;
   } = $props();
@@ -110,7 +116,7 @@
       }}
     />
   {/key}
-  <div class={STAGE_SCRIM_CLASS}></div>
+  <div class={scrimClass}></div>
   <div class={STAGE_BOTTOM_SCRIM_CLASS}></div>
 {/snippet}
 
@@ -147,7 +153,7 @@
 
   <div
     class={showArt
-      ? `${STAGE_CONTENT_CLASS} ${STAGE_CONTENT_ART_CLASS} ${backdropAction ? "pointer-events-none *:pointer-events-auto" : ""}`
+      ? `${artContentClass} ${backdropAction ? "pointer-events-none *:pointer-events-auto" : ""}`
       : contentClass}
   >
     {#if showLogo}

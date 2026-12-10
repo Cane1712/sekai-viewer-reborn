@@ -156,12 +156,14 @@
               decorative
             />
           {:else}
+            <!-- An outside singer has no art: the avatar shows the name's first character ("?" without a name). -->
             <span
-              class="flex size-7 shrink-0 items-center justify-center rounded-full border border-(--archive-border-subtle) bg-(--archive-surface-sunken) text-xs text-(--archive-text-muted)"
-              aria-hidden="true"
+              class="flex"
               data-character-type={char.characterType === null ? "unknown" : char.characterType}
-              data-character-id={char.characterId}>?</span
+              data-character-id={char.characterId}
             >
+              <CharacterAvatar src={null} label={char.name?.trim() ?? ""} variant="xs" decorative />
+            </span>
           {/if}
         </span>
       {/each}

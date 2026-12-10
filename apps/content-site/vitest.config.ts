@@ -165,6 +165,7 @@ export default defineConfig({
         "src/lib/domain/unit-icon.ts",
         "src/lib/domain/music-youtube.ts",
         "src/lib/domain/music-difficulty.ts",
+        "src/lib/domain/music-chart-preview.ts",
         "src/lib/components/music/MusicPlaybackCard.svelte",
         "src/lib/components/music/MusicVocalSelector.svelte",
         "src/lib/components/music/MusicPreviewCard.svelte",

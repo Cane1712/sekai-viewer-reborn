@@ -149,8 +149,11 @@ const fetchMusicDetail = async (
 type MusicAvailability = {
   /** Regions for the region switch, always including the current one. */
   regions: SupportedRegion[];
-  /** Only `true` marks the song; `null` (JP data not ready) and `false` show nothing. */
-  regionLimited: boolean;
+  /**
+   * Only `true` marks the song; `false` means JP also has it. `null` is unknown: JP data not
+   * ready, or the lookup failed.
+   */
+  regionLimited: boolean | null;
 };
 
 // How long the link preview waits for availability before using the current region's jacket;
@@ -181,7 +184,10 @@ const fetchAvailability = async ({
     const detectedRegions = availabilityResponse.error
       ? []
       : normalizeAvailableRegions(availabilityResponse.data);
-    const regionLimited = availabilityResponse.data?.regionLimited === true;
+    const reported: unknown = availabilityResponse.error
+      ? undefined
+      : availabilityResponse.data?.regionLimited;
+    const regionLimited = typeof reported === "boolean" ? reported : null;
 
     if (currentLookup.exists && !detectedRegions.includes(region)) {
       return { regions: [region, ...detectedRegions], regionLimited };
@@ -192,7 +198,7 @@ const fetchAvailability = async ({
       regionLimited
     };
   } catch {
-    return { regions: [region], regionLimited: false };
+    return { regions: [region], regionLimited: null };
   }
 };
 

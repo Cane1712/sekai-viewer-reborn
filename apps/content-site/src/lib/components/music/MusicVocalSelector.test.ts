@@ -77,6 +77,10 @@ describe("MusicVocalSelector character ownership", () => {
         ?.closest("[title]")
         ?.getAttribute("title")
     ).toBe("Character");
+    expect(
+      group.querySelector('[data-character-type="outside_character"]')?.textContent?.trim()
+    ).toBe("E");
+    expect(group.querySelector('[data-character-type="unknown"]')?.textContent?.trim()).toBe("?");
     expect(group.querySelector('[title^="Type:"]')).toBeNull();
     expect(group.querySelector('[title="3"]')).toBeNull();
     const button = screen.getByRole("button", { name: "Original" });
@@ -106,10 +110,11 @@ describe("MusicVocalSelector character ownership", () => {
     for (const type of ["outside_character", "unknown_character", "unknown"]) {
       const fallback = group.querySelector(`[data-character-type="${type}"]`);
       expect(fallback?.getAttribute("data-character-id")).toBe("3");
+      // No name: the avatar falls back to "?".
       expect(fallback?.textContent?.trim()).toBe("?");
       expect(fallback?.querySelector("img")).toBeNull();
-      expect(fallback?.hasAttribute("style")).toBe(false);
-      expect(fallback?.getAttribute("aria-hidden")).toBe("true");
+      expect(fallback?.querySelector("[style]")).toBeNull();
+      expect(fallback?.firstElementChild?.getAttribute("aria-hidden")).toBe("true");
     }
     expect(group.querySelector("a")).toBeNull();
   });

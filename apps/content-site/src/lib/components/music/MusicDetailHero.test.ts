@@ -31,7 +31,7 @@ const renderHero = (
   overrides: Partial<MusicDetail> = {},
   availability: {
     availableRegions?: ("jp" | "en" | "tw" | "kr" | "cn")[];
-    regionLimited?: boolean;
+    regionLimited?: boolean | null;
   } = {}
 ) =>
   render(MusicDetailHero, {
@@ -63,15 +63,31 @@ describe("MusicDetailHero", () => {
     const heading = getByRole("heading", { level: 1, name: "Pushi" });
     expect(getByTestId("music-detail-hero").getAttribute("aria-labelledby")).toBe(heading.id);
     expect(container.querySelector("figure.aspect-square")).toBeTruthy();
-    // The stage card without a backdrop: the jacket is the only art.
     expect(getByTestId("music-detail-hero").className).toContain("rounded-3xl");
-    expect(container.querySelector('[data-testid="detail-hero-backdrop"]')).toBeNull();
     // The song has no gallery: the jacket opens its own preview.
     expect(queryByRole("button", { name: /gallery/i })).toBeNull();
     expect(getByRole("button", { name: "Pushi jacket" })).toBeTruthy();
-    expect(container.querySelector("img")?.getAttribute("src")).toContain(
+    expect(container.querySelector("figure img")?.getAttribute("src")).toContain(
       "/music/jacket/jacket_s_782/jacket_s_782"
     );
+  });
+
+  it("enlarges the same jacket, unblurred, into the decorative stage backdrop under the scrim", () => {
+    const { container, getByTestId } = renderHero();
+
+    const backdrop = getByTestId("detail-hero-backdrop");
+    expect(backdrop.getAttribute("aria-hidden")).toBe("true");
+    const art = backdrop.querySelector("img");
+    expect(art?.getAttribute("src")).toBe(
+      container.querySelector("figure img")?.getAttribute("src")
+    );
+    expect(art?.className).toContain("object-cover");
+    expect(art?.className).not.toContain("blur");
+    // The scrim holds behind the text from md instead of fading to bare art.
+    expect(backdrop.querySelector(".md\\:to-\\(--archive-surface-default\\)\\/50")).toBeTruthy();
+    // The sharp jacket stays beside the text while the backdrop is shown.
+    expect(backdrop.nextElementSibling?.className).toContain("md:grid-cols-[16rem_minmax(0,1fr)]");
+    expect(backdrop.nextElementSibling?.querySelector("figure.aspect-square")).toBeTruthy();
   });
 
   it("shows the unit tags, the category, and the id as chips, linking known units", () => {
@@ -107,6 +123,11 @@ describe("MusicDetailHero", () => {
 
     const notLimited = renderHero({}, { availableRegions: ["jp", "en"], regionLimited: false });
     expect(notLimited.queryByTestId("music-region-limited")).toBeNull();
+    notLimited.unmount();
+
+    // Unknown exclusivity (JP data not ready, or the lookup failed) shows nothing either.
+    const unknown = renderHero({}, { availableRegions: ["en"], regionLimited: null });
+    expect(unknown.queryByTestId("music-region-limited")).toBeNull();
   });
 
   it("lists the known credits and release date, skipping missing ones", () => {
@@ -128,6 +149,7 @@ describe("MusicDetailHero", () => {
     });
 
     expect(container.querySelector("figure")).toBeNull();
+    expect(queryByTestId("detail-hero-backdrop")).toBeNull();
     expect(container.querySelector(".grid-cols-\\[7rem_minmax\\(0\\,1fr\\)\\]")).toBeNull();
     expect(queryByTestId("music-detail-credits")).toBeNull();
   });

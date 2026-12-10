@@ -299,11 +299,11 @@ or existing media primitives rather than reimplementing it in a page.
 Do not enlarge intrinsically small raster artwork into a hero or scale a banner
 bitmap on hover merely to create movement; translation and a modest brightness
 change preserve sharpness. Only art that is at least as large as the area it
-fills may become a backdrop (see the detail hero stage below); a banner stays at
-its own size. Keep spoiler/reveal semantics and the route/server state
-authoritative. For data-dense screens, preserve columns, labels, and
-result geometry while values load or fail, and use wrapping rather than causing
-horizontal page overflow.
+fills may become a backdrop (see the detail hero stage below; the song jacket is
+the one exception); a banner stays at its own size. Keep spoiler/reveal
+semantics and the route/server state authoritative. For data-dense screens,
+preserve columns, labels, and result geometry while values load or fail, and use
+wrapping rather than causing horizontal page overflow.
 
 ### Detail hero stage
 
@@ -315,18 +315,28 @@ and the scrim fades its lower edge into the card. The text never sits on bare
 art, and contrast comes from the scrim rather than from blur, shadows on the
 text, or dimming filters.
 
-The stage only shows art at least as large as the area it fills. An item
-without such art keeps a compact hero in the same card (the same radius,
-border, surface, padding, and title and chip scale) without a backdrop, and its
-own image stays at its natural size beside or above the text. When the backdrop
-art is missing, or still fails after the shared retries, the hero falls back to
-that compact layout with whatever smaller image the item has, and the page
-stays usable. A logo or other overlay that fails is simply left out; it never
-takes the backdrop with it, because the heading already names the item. The
-art reserves its frame, shows the shared loading placeholder until it arrives,
-and fades in; under low motion it appears without a fade, and it never scales
-on hover. Loading placeholders reserve the stage's geometry from the same
-layout values as the loaded hero.
+The stage only shows art at least as large as the area it fills, with one
+exception: a song's stage uses its jacket, enlarged to cover the card and not
+blurred, as the backdrop, while the sharp square jacket keeps its own size
+beside the text (above it on phones). Because the jacket shares the start side
+with the text, the song scrim holds behind the whole text column instead of
+fading to bare art. An item without such art keeps a compact hero in the same
+card (the same radius, border, surface, padding, and title and chip scale)
+without a backdrop, and its own image stays at its natural size beside or above
+the text. When the backdrop art is missing, or still fails after the shared
+retries, the hero falls back to that compact layout with whatever smaller image
+the item has, and the page stays usable. A logo or other overlay that fails is
+simply left out; it never takes the backdrop with it, because the heading
+already names the item. The art reserves its frame, shows the shared loading
+placeholder until it arrives, and fades in; under low motion it appears without
+a fade, and it never scales on hover. Loading placeholders reserve the stage's
+geometry from the same layout values as the loaded hero.
+
+### Character avatars
+
+A character without art of its own, such as a singer from outside the game,
+shows the first character of its name in the round avatar, never a bare
+placeholder; "?" appears only when the name is unknown too.
 
 ### Card art
 
