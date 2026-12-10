@@ -45,6 +45,10 @@
       "types": "./src/shared-settings.ts",
       "default": "./src/shared-settings.ts"
     },
+    "./web-analytics": {
+      "types": "./src/web-analytics.ts",
+      "default": "./src/web-analytics.ts"
+    },
     "./global-notices": {
       "types": "./src/global-notices.ts",
       "default": "./src/global-notices.ts"

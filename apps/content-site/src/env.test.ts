@@ -14,6 +14,7 @@ testAppEnvironment(
   {
     private: ["SEKAI_API_BASE_URL", "SEKAI_MASTER_API_BASE_URL", "SEKAI_REMOTE_ASSET_BASE_URL"],
     public: [
+      "PUBLIC_CF_WEB_ANALYTICS_TOKEN",
       "PUBLIC_KOFI_URL",
       "PUBLIC_MEDIA_LAB_SITE_BASE_URL",
       "PUBLIC_PATREON_URL",
@@ -24,6 +25,7 @@ testAppEnvironment(
       "PUBLIC_TOOLS_SITE_BASE_URL"
     ],
     hostnames: ["PUBLIC_SHARED_COOKIE_DOMAIN"],
+    tokens: ["PUBLIC_CF_WEB_ANALYTICS_TOKEN"],
     paths: ["PUBLIC_REMOTE_ASSET_BASE_URL"],
     unvalidated: ["PUBLIC_KOFI_URL", "PUBLIC_PATREON_URL"],
     requiredAtRuntime: ["PUBLIC_REMOTE_ASSET_BASE_URL"]

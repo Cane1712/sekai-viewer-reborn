@@ -202,6 +202,10 @@ the same default as `content-site`.
 `sekai.best`), set to the same value on all three so the interface language,
 theme, and preferred region carry over between them. It must be a bare hostname
 or the server refuses to start; an empty value keeps those cookies host-only.
+The same three apps declare an empty, optional `PUBLIC_CF_WEB_ANALYTICS_TOKEN`:
+that site's Cloudflare Web Analytics site token (one per site). Set, the site
+loads the Cloudflare beacon; empty, it loads no analytics. It must be 32 hex
+digits or the server refuses to start.
 `envFrom` and `extraEnv` are available per application for straightforward
 Secret/ConfigMap references and additional environment entries.
 

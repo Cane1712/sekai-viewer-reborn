@@ -85,7 +85,9 @@ apps:
     # the parent domain of the content, tools, and media-lab hosts (for example
     # sekai.best), the same on all three, to share the interface language,
     # theme, and preferred region between them; an empty value keeps those
-    # cookies host-only.
+    # cookies host-only. PUBLIC_CF_WEB_ANALYTICS_TOKEN is optional: set it to
+    # this site's Cloudflare Web Analytics site token (each site has its own)
+    # to load the Cloudflare beacon; an empty value loads no analytics.
     env:
       SEKAI_MASTER_API_BASE_URL: ""
       SEKAI_API_BASE_URL: ""
@@ -97,6 +99,7 @@ apps:
       PUBLIC_PATREON_URL: ""
       PUBLIC_KOFI_URL: ""
       PUBLIC_SHARED_COOKIE_DOMAIN: ""
+      PUBLIC_CF_WEB_ANALYTICS_TOKEN: ""
     envFrom: []
     extraEnv: []
     ingress:
@@ -123,6 +126,7 @@ apps:
     # tracker's event link; an empty value hides them. The i18n URL is usable
     # as-is for the default dictionary source. PUBLIC_SHARED_COOKIE_DOMAIN is
     # optional and must match content-site's value (see there).
+    # PUBLIC_CF_WEB_ANALYTICS_TOKEN is optional (see content-site).
     env:
       SEKAI_API_BASE_URL: ""
       SEKAI_MASTER_API_BASE_URL: ""
@@ -130,6 +134,7 @@ apps:
       PUBLIC_SUPPORT_PAGE_URL: ""
       PUBLIC_SEKAI_I18N_BASE_URL: https://sekai-world.github.io/sekai-i18n-reborn
       PUBLIC_SHARED_COOKIE_DOMAIN: ""
+      PUBLIC_CF_WEB_ANALYTICS_TOKEN: ""
     envFrom: []
     extraEnv: []
     ingress:
@@ -163,6 +168,7 @@ apps:
     # Live2D relay fetches; browser asset URLs keep the public origin. Unset,
     # the server fetches from the public origin. PUBLIC_SHARED_COOKIE_DOMAIN is
     # optional and must match content-site's value (see there).
+    # PUBLIC_CF_WEB_ANALYTICS_TOKEN is optional (see content-site).
     env:
       SEKAI_API_BASE_URL: ""
       SEKAI_MASTER_API_BASE_URL: ""
@@ -170,6 +176,7 @@ apps:
       PUBLIC_SUPPORT_PAGE_URL: ""
       PUBLIC_SEKAI_I18N_BASE_URL: https://sekai-world.github.io/sekai-i18n-reborn
       PUBLIC_SHARED_COOKIE_DOMAIN: ""
+      PUBLIC_CF_WEB_ANALYTICS_TOKEN: ""
     envFrom: []
     extraEnv: []
     ingress:

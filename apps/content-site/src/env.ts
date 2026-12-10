@@ -2,6 +2,7 @@ import { building } from "$app/env";
 import { defineEnvVars } from "@sveltejs/kit/env";
 import { envUrl } from "@platform/ui-shell/env-url";
 import { envCookieDomain } from "@platform/ui-shell/shared-settings";
+import { envWebAnalyticsToken } from "@platform/ui-shell/web-analytics";
 
 const optionalUrl = envUrl();
 
@@ -21,6 +22,8 @@ export const variables = defineEnvVars({
   PUBLIC_SEKAI_I18N_BASE_URL: { public: true, schema: optionalUrl },
   // parent domain shared by the sites (e.g. sekai.best); unset keeps settings cookies host-only
   PUBLIC_SHARED_COOKIE_DOMAIN: { public: true, schema: envCookieDomain },
+  // Cloudflare Web Analytics site token of this site; unset loads no analytics
+  PUBLIC_CF_WEB_ANALYTICS_TOKEN: { public: true, schema: envWebAnalyticsToken },
   PUBLIC_REMOTE_ASSET_BASE_URL: {
     public: true,
     schema: (input) => envUrl({ allowPath: true, required: !building })(input)

@@ -2,7 +2,7 @@
   import "../app.css";
   import "#lib/icons/mdi.js";
   import { version as clientVersion } from "$app/env";
-  import { PUBLIC_SHARED_COOKIE_DOMAIN } from "$app/env/public";
+  import { PUBLIC_CF_WEB_ANALYTICS_TOKEN, PUBLIC_SHARED_COOKIE_DOMAIN } from "$app/env/public";
   import { asset, resolve } from "$app/paths";
   import { beforeNavigate, goto, refreshAll } from "$app/navigation";
   import { navigating, page, updated } from "$app/state";
@@ -56,6 +56,7 @@
     SIDEBAR_COLLAPSED_COOKIE_NAME
   } from "#lib/i18n/region.js";
   import { loadSharedTheme, saveSharedTheme } from "@platform/ui-shell/shared-settings";
+  import { loadCloudflareWebAnalytics } from "@platform/ui-shell/web-analytics";
 
   import {
     setTitlePreviewLabels,
@@ -1275,6 +1276,7 @@
     systemThemeMediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
     systemThemeMediaQuery.addEventListener("change", handleSystemThemeChange);
     migrateUiLocaleCookie();
+    loadCloudflareWebAnalytics(PUBLIC_CF_WEB_ANALYTICS_TOKEN);
     const { name: preferredThemeName, mode: preferredThemeMode } = loadSharedTheme(
       LEGACY_THEME_STORAGE_KEYS,
       PUBLIC_SHARED_COOKIE_DOMAIN

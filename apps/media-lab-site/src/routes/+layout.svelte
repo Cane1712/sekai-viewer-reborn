@@ -1,7 +1,7 @@
 <script lang="ts">
   import "../app.css";
   import "#lib/icons/mdi.js";
-  import { PUBLIC_SUPPORT_PAGE_URL } from "$app/env/public";
+  import { PUBLIC_CF_WEB_ANALYTICS_TOKEN, PUBLIC_SUPPORT_PAGE_URL } from "$app/env/public";
   import { beforeNavigate, goto, refreshAll } from "$app/navigation";
   import { asset } from "$app/paths";
   import { navigating, page } from "$app/state";
@@ -14,6 +14,7 @@
     ViewerShell,
     type SidebarItem
   } from "@platform/ui-shell";
+  import { loadCloudflareWebAnalytics } from "@platform/ui-shell/web-analytics";
   import { onMount, tick, type Snippet } from "svelte";
   import {
     createI18nTranslator,
@@ -310,6 +311,7 @@
 
   onMount(() => {
     migrateUiLocaleCookie();
+    loadCloudflareWebAnalytics(PUBLIC_CF_WEB_ANALYTICS_TOKEN);
     ({ name: themeName, mode: themeMode } = loadTheme());
     applyDocumentTheme(document.documentElement, themeName, themeMode, systemTheme());
     const colorScheme = window.matchMedia("(prefers-color-scheme: dark)");

@@ -63,6 +63,7 @@ instead of draining every pod.
 - `PUBLIC_SUPPORT_PAGE_URL`, `PUBLIC_PATREON_URL`, `PUBLIC_KOFI_URL`: empty and
   optional
 - `PUBLIC_SHARED_COOKIE_DOMAIN`: empty and optional; see below
+- `PUBLIC_CF_WEB_ANALYTICS_TOKEN`: empty and optional; see below
 
 Every app (`content-site`, `tools-site`, `media-lab-site`, `account-site`)
 declares an empty `SEKAI_API_BASE_URL` default for server-side dynamic
@@ -71,8 +72,9 @@ notifications and an empty `PUBLIC_SUPPORT_PAGE_URL`. `tools-site` and
 optional `PUBLIC_CONTENT_SITE_BASE_URL` (the content-site origin for their links
 back to the content site; empty hides them). `tools-site` and `media-lab-site`
 also declare `PUBLIC_SEKAI_I18N_BASE_URL` with the same default as
-`content-site` and an empty `PUBLIC_SHARED_COOKIE_DOMAIN`; those are the only
-defaults of the three non-content apps.
+`content-site`, an empty `PUBLIC_SHARED_COOKIE_DOMAIN`, and an empty
+`PUBLIC_CF_WEB_ANALYTICS_TOKEN`; those are the only defaults of the three
+non-content apps (`account-site` declares neither of the last two).
 
 `PUBLIC_SHARED_COOKIE_DOMAIN` is the parent domain of the content, tools, and
 media-lab hosts, such as `sekai.best` in production or `tailb18840.ts.net` for
@@ -80,7 +82,19 @@ the test hosts. Set the same value on all three apps so the interface language,
 theme, and preferred region carry over between them (see
 [Shared settings](i18n-translation-workflow.md#shared-settings)). Empty keeps
 those cookies host-only, which is enough for local development because
-`localhost` ports share cookies. `envFrom` and `extraEnv` can
+`localhost` ports share cookies.
+
+`PUBLIC_CF_WEB_ANALYTICS_TOKEN` is the Cloudflare Web Analytics site token of
+one site. Each of the content, tools, and media-lab hosts is registered in
+Cloudflare Web Analytics with manual (JS snippet) setup and has its own token;
+set it in production only. A site with a token loads
+`https://static.cloudflareinsights.com/beacon.min.js` once after the shell
+mounts (`loadCloudflareWebAnalytics` in `packages/ui-shell/src/web-analytics.ts`);
+the beacon sets no cookies and counts client-side navigation as page views.
+Empty loads nothing, so test and local deployments report no data. Keep
+Cloudflare's automatic injection off for the zone, or the sites report twice.
+
+`envFrom` and `extraEnv` can
 be set per app for simple Secret/ConfigMap references and additional
 environment entries. Environment map values are rendered as quoted strings,
 including empty strings.
@@ -107,6 +121,8 @@ so the server refuses to start. `PUBLIC_PATREON_URL` and `PUBLIC_KOFI_URL` are
 not checked at startup; the support page hides anything but an HTTPS Patreon or
 Ko-fi URL. A set `PUBLIC_SHARED_COOKIE_DOMAIN` must be a bare hostname with at
 least two labels (no scheme, port, or path), or the server exits the same way.
+A set `PUBLIC_CF_WEB_ANALYTICS_TOKEN` must be 32 hex digits, or the server
+exits the same way.
 
 | Variable                         | Apps                                 | Scope   | When unset or empty                                                                                      |
 | -------------------------------- | ------------------------------------ | ------- | -------------------------------------------------------------------------------------------------------- |
@@ -122,6 +138,7 @@ least two labels (no scheme, port, or path), or the server exits the same way.
 | `PUBLIC_PATREON_URL`             | content                              | public  | Button hidden                                                                                            |
 | `PUBLIC_KOFI_URL`                | content                              | public  | Button hidden                                                                                            |
 | `PUBLIC_SHARED_COOKIE_DOMAIN`    | content, tools, media-lab            | public  | Settings cookies are host-only, so they are not shared between hosts                                     |
+| `PUBLIC_CF_WEB_ANALYTICS_TOKEN`  | content, tools, media-lab            | public  | No analytics script is loaded                                                                            |
 
 `SEKAI_REMOTE_ASSET_BASE_URL` is an internal asset origin with the public host's
 `{base}/{bucket}/{key}` layout, used only for server-side fetches; URLs sent to

@@ -16,6 +16,8 @@ interface ExpectedEnvironmentVariables {
   paths?: readonly string[];
   /** Hostname variables, such as a cookie domain, that reject URLs. */
   hostnames?: readonly string[];
+  /** Cloudflare Web Analytics site token variables, which accept 32 hex digits only. */
+  tokens?: readonly string[];
   /** Variables whose consumers validate the value instead of the URL schema. */
   unvalidated?: readonly string[];
   /** Variables that must be set when the server starts, but not while building. */
@@ -46,13 +48,18 @@ export const testAppEnvironment = (
     setBuilding(true);
     const publicNames = new Set(expected.public);
     const hostnames = new Set(expected.hostnames);
+    const tokens = new Set(expected.tokens);
+    const configuredValue = (name: string): string => {
+      if (tokens.has(name)) return "0123456789abcdef0123456789abcdef";
+      return hostnames.has(name) ? "configured.test" : "https://configured.test";
+    };
     for (const [name, definition] of entries) {
       expect(definition.public === true).toBe(publicNames.has(name));
       expect(definition.schema?.["~standard"]?.validate).toBeTypeOf("function");
       expect(validate(definition, undefined)).toEqual({ value: "" });
-      const configured = hostnames.has(name) ? "configured.test" : "https://configured.test";
+      const configured = configuredValue(name);
       expect(validate(definition, configured)).toEqual({ value: configured });
-      if (hostnames.has(name)) {
+      if (hostnames.has(name) || tokens.has(name)) {
         expect(rejects(validate(definition, "https://configured.test")), name).toBe(true);
       }
     }
