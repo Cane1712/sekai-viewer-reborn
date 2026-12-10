@@ -846,6 +846,10 @@
   const formatRewardRange = (reward: SharedEventRewardRangeResponse | null): string => {
     return selectRewardHonor(reward).label ?? translate("tracker.degreeUnavailable");
   };
+  // These thumbnail frames get their height from `aspect-ratio`. Safari does not resolve
+  // a percentage height against that, and draws the art at its natural height, so the art
+  // is pinned to the frame's edges instead.
+  const TRACKER_ART_FILL_CLASS = "absolute inset-0 size-full object-cover";
   const resolveHonorAsset = (bundlePath: string, resourceName: string): string | null =>
     getHonorAssetURL(bundlePath, resourceName, data.region);
   const getRewardHonorMedia = (reward: SharedEventRewardRangeResponse | null) => {
@@ -1569,6 +1573,7 @@
       rarityCount={resolveCardRarityCount(art.rarityType)}
       maxSize={null}
       containerClass="tracker-avatar"
+      imageClass={TRACKER_ART_FILL_CLASS}
     />
   {:else}
     <span class="tracker-avatar" aria-hidden="true"></span>
@@ -2456,7 +2461,7 @@
                     loadMode="immediate"
                     maxSize={null}
                     containerClass="tracker-profile-card"
-                    imageClass="size-full object-cover"
+                    imageClass={TRACKER_ART_FILL_CLASS}
                   />
                   <!-- The game's profile card overlays in the art's own 940×530 frame. -->
                   <svg
