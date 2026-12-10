@@ -124,6 +124,13 @@ Build mobile first:
 - Controls and icon-only actions must remain touch-safe. Use at least 44px for
   the interactive box, as the current tools controls and shell buttons do, and
   leave enough separation that adjacent controls are not accidentally activated.
+- Below `sm`, the header shows a dedicated language button (`mdi:translate`,
+  opening the language dialog) immediately before the settings button; the
+  settings panel keeps its language row with the same icon. The row and the
+  dialog are labelled "Language"; the button is named "Change language" plus
+  the current language. On narrow phones the header site name truncates and
+  sits between the menu button and the actions, so the version badge and both
+  buttons keep their size.
 
 ## 4. Component ownership and composition
 

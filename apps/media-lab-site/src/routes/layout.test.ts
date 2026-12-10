@@ -228,6 +228,38 @@ describe("media-lab-site language selector", () => {
     expect(container.querySelector("#media-lab-site-mobile-settings-menu")).not.toBeNull();
     expect(row.getAttribute("aria-expanded")).toBe("false");
   });
+
+  it("opens the language picker from the mobile header button and refocuses it", async () => {
+    const { container } = renderLayout("en");
+    const settingsButton = container.querySelector<HTMLButtonElement>(
+      'button[aria-controls="media-lab-site-mobile-settings-menu"]'
+    )!;
+    const languageButton = settingsButton
+      .closest(".sm\\:hidden")!
+      .querySelector<HTMLButtonElement>('button[aria-haspopup="dialog"]:not([aria-controls])')!;
+    expect(languageButton.getAttribute("aria-label")).toBe("Change language: English");
+    expect(languageButton.title).toBe("Change language: English");
+    expect(languageButton.compareDocumentPosition(settingsButton)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING
+    );
+    settingsButton.click();
+    await tick();
+    expect(container.querySelector("#media-lab-site-mobile-settings-menu")).not.toBeNull();
+
+    languageButton.click();
+    await tick();
+    const dialog = container.querySelector("dialog")!;
+    expect(dialog.open).toBe(true);
+    expect(languageButton.getAttribute("aria-expanded")).toBe("true");
+    expect(container.querySelector("#media-lab-site-mobile-settings-menu")).toBeNull();
+    const option = await optionFor(dialog, "de");
+    document.body.addEventListener("click", () => flushSync(), { once: true });
+    option.click();
+
+    await waitFor(() => expect(document.activeElement).toBe(languageButton));
+    expect(dialog.open).toBe(false);
+    expect(languageButton.getAttribute("aria-expanded")).toBe("false");
+  });
 });
 
 describe("media-lab-site shell title", () => {

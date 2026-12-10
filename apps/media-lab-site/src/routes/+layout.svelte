@@ -99,6 +99,9 @@
   let desktopLanguageButton: HTMLButtonElement | null = null;
   let mobileSettingsButton: HTMLButtonElement | null = null;
   let languageRowButton: HTMLButtonElement | null = $state(null);
+  let mobileLanguageButton: HTMLButtonElement | null = null;
+  // The control that opened the language dialog; focus returns to it on close.
+  let languageDialogOpener: HTMLButtonElement | null = null;
 
   const getThemeModeIcon = (mode: ThemeMode): string =>
     mode === "auto"
@@ -230,18 +233,25 @@
     }
   };
 
-  const openLanguageDialog = (): void => {
+  const openLanguageDialog = (opener: HTMLButtonElement | null): void => {
+    languageDialogOpener = opener;
     isLanguageDialogModal = true;
     isLanguageDialogOpen = true;
   };
 
   // Safari does not focus a tapped button, so the dialog cannot restore focus by
-  // itself. Prefer the settings row; fall back to a visible settings trigger when
-  // the row is gone or hidden (for example after rotating past the sm breakpoint).
+  // itself. Prefer the control that opened the dialog (the header button or the
+  // settings row); fall back to a visible settings trigger when it is gone or
+  // hidden (for example after rotating past the sm breakpoint).
   const handleLanguageDialogClose = async (): Promise<void> => {
     isLanguageDialogModal = false;
     await tick();
-    for (const trigger of [languageRowButton, mobileSettingsButton, desktopLanguageButton]) {
+    for (const trigger of [
+      languageDialogOpener,
+      languageRowButton,
+      mobileSettingsButton,
+      desktopLanguageButton
+    ]) {
       if (!trigger?.isConnected) continue;
       trigger.focus();
       if (document.activeElement === trigger) return;
@@ -496,7 +506,22 @@
         {/if}
       </div>
     </div>
-    <div class="sm:hidden">
+    <div class="flex items-center gap-2 sm:hidden">
+      <button
+        bind:this={mobileLanguageButton}
+        type="button"
+        class="btn btn-circle btn-sm size-11! min-h-11! btn-outline border-base-content/20 bg-base-100/65 hover:bg-base-100"
+        aria-label={`${translate("shared.settings.switchInterfaceLanguage")}: ${uiLocaleNameByCode[data.uiLocale]}`}
+        aria-haspopup="dialog"
+        aria-expanded={isLanguageDialogOpen}
+        title={`${translate("shared.settings.switchInterfaceLanguage")}: ${uiLocaleNameByCode[data.uiLocale]}`}
+        onclick={() => {
+          isMobileSettingsMenuOpen = false;
+          openLanguageDialog(mobileLanguageButton);
+        }}
+      >
+        <Icon icon="mdi:translate" class="size-5" aria-hidden="true" />
+      </button>
       <div
         class="dropdown dropdown-end"
         class:dropdown-open={isMobileSettingsMenuOpen}
@@ -535,15 +560,20 @@
                 class="btn btn-ghost h-auto min-h-11 justify-between gap-2 p-1 text-start font-normal"
                 aria-haspopup="dialog"
                 aria-expanded={isLanguageDialogOpen}
-                onclick={openLanguageDialog}
+                onclick={() => {
+                  openLanguageDialog(languageRowButton);
+                }}
               >
-                <span class="flex min-w-0 flex-col items-start gap-0.5">
-                  <span class="text-xs font-semibold opacity-70"
-                    >{translate("shared.settings.interfaceLanguage")}</span
-                  >
-                  <span class="wrap-break-word text-sm" lang={data.uiLocale} dir="auto"
-                    >{uiLocaleNameByCode[data.uiLocale]}</span
-                  >
+                <span class="flex min-w-0 items-center gap-2">
+                  <Icon icon="mdi:translate" class="size-5 shrink-0" aria-hidden="true" />
+                  <span class="flex min-w-0 flex-col items-start gap-0.5">
+                    <span class="text-xs font-semibold opacity-70"
+                      >{translate("shared.settings.interfaceLanguage")}</span
+                    >
+                    <span class="wrap-break-word text-sm" lang={data.uiLocale} dir="auto"
+                      >{uiLocaleNameByCode[data.uiLocale]}</span
+                    >
+                  </span>
                 </span>
                 <Icon
                   icon="mdi:chevron-right"

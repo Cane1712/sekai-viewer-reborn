@@ -208,7 +208,8 @@
       class="viewer-shell-nav sticky top-3 z-40 mx-3 mt-3 isolate overflow-visible rounded-full border px-2 lg:top-4 lg:mx-6 lg:mt-4"
     >
       <div class={`navbar relative z-10 mx-auto min-h-14 w-full ${mainWidthClass} px-2`}>
-        <div class="navbar-start">
+        <!-- Below sm the end actions keep their width and the title shrinks into what is left. -->
+        <div class="navbar-start max-sm:w-auto">
           <button
             type="button"
             class={`btn btn-ghost btn-circle size-11! min-h-11! ${desktopRailOpen ? "xl:hidden" : ""}`}
@@ -227,14 +228,16 @@
             {navTitle}
           </span>
         </div>
-        <div class="navbar-center lg:hidden">
+        <div
+          class="navbar-center lg:hidden max-sm:min-w-0 max-sm:flex-1 max-sm:justify-center max-sm:px-1"
+        >
           <span
             class="max-w-28 truncate text-xs font-semibold tracking-wide sm:max-w-none sm:text-sm"
           >
             {navTitle}
           </span>
         </div>
-        <div class="navbar-end gap-2">
+        <div class="navbar-end gap-2 max-sm:w-auto">
           {#if siteVersion}
             <span
               class="badge badge-outline badge-sm font-medium text-base-content/60"

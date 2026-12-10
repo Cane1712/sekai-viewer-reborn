@@ -135,6 +135,9 @@
   let desktopThemeMenu: HTMLDivElement | null = null;
   let localeMenu: HTMLDivElement | null = null;
   let mobileSettingsButton: HTMLButtonElement | null = null;
+  let mobileLanguageButton: HTMLButtonElement | null = null;
+  // The control that opened the language dialog; focus returns to it on close.
+  let languageDialogOpener: HTMLButtonElement | null = null;
   let desktopSettingsButton: HTMLButtonElement | null = null;
   let desktopThemeButton: HTMLButtonElement | null = null;
   let localeButton: HTMLButtonElement | null = null;
@@ -209,6 +212,7 @@
   let gameContentRegionLabel = $state(getInitialI18nText("settings.gameContentRegion"));
   let gameContentRegionHint = $state(getInitialI18nText("settings.gameContentRegionHint"));
   let interfaceLanguageLabel = $state(getInitialI18nText("shared.settings.interfaceLanguage"));
+  let changeLanguageLabel = $state(getInitialI18nText("shared.settings.switchInterfaceLanguage"));
   let searchLanguagesLabel = $state(getInitialI18nText("shared.settings.searchLanguages"));
   let searchLanguagesPlaceholder = $state(
     getInitialI18nText("shared.settings.searchLanguagesPlaceholder")
@@ -241,7 +245,6 @@
   let invitationRegion: HTMLDivElement | null = null;
   let isRailLayout = $state(false);
   let isQuickNavigationLayout = $state(true);
-  let isNarrowLayout = $state(false);
   let seenSiteVersion = $state<string | null>(null);
   let backToTopAnimationFrame = 0;
   let contentDisplaySettings = $state<ContentDisplaySettingsState>({
@@ -605,11 +608,7 @@
       icon: "mdi:palette-outline",
       target: "appearance",
       title: layoutTranslate("onboarding.steps.appearance.title"),
-      description: layoutTranslate(
-        isNarrowLayout
-          ? "onboarding.steps.appearance.settingsDescription"
-          : "onboarding.steps.appearance.buttonsDescription"
-      )
+      description: layoutTranslate("onboarding.steps.appearance.buttonsDescription")
     },
     {
       icon: "mdi:check",
@@ -739,6 +738,7 @@
     gameContentRegionLabel = translate("settings.gameContentRegion");
     gameContentRegionHint = translate("settings.gameContentRegionHint");
     interfaceLanguageLabel = translate("shared.settings.interfaceLanguage");
+    changeLanguageLabel = translate("shared.settings.switchInterfaceLanguage");
     searchLanguagesLabel = translate("shared.settings.searchLanguages");
     searchLanguagesPlaceholder = translate("shared.settings.searchLanguagesPlaceholder");
     suggestedLanguagesLabel = translate("shared.settings.suggestedLanguages");
@@ -1058,7 +1058,7 @@
     }
     if (target === "appearance") {
       return window.matchMedia("(max-width: 639px)").matches
-        ? visibleOnboardingTargets([mobileSettingsButton])
+        ? visibleOnboardingTargets([mobileLanguageButton, mobileSettingsButton])
         : visibleOnboardingTargets([desktopThemeButton, localeButton]);
     }
 
@@ -1226,18 +1226,25 @@
     }
   };
 
-  const openLanguageDialog = (): void => {
+  const openLanguageDialog = (opener: HTMLButtonElement | null): void => {
+    languageDialogOpener = opener;
     isLanguageDialogModal = true;
     isLanguageDialogOpen = true;
   };
 
   // Safari does not focus a tapped button, so the dialog cannot restore focus by
-  // itself. Prefer the settings row; fall back to a visible settings trigger when
-  // the row is gone or hidden (for example after rotating past the sm breakpoint).
+  // itself. Prefer the control that opened the dialog (the header button or the
+  // settings row); fall back to a visible settings trigger when it is gone or
+  // hidden (for example after rotating past the sm breakpoint).
   const handleLanguageDialogClose = async (): Promise<void> => {
     isLanguageDialogModal = false;
     await tick();
-    for (const trigger of [languageRowButton, mobileSettingsButton, localeButton]) {
+    for (const trigger of [
+      languageDialogOpener,
+      languageRowButton,
+      mobileSettingsButton,
+      localeButton
+    ]) {
       if (!trigger?.isConnected) continue;
       trigger.focus();
       if (document.activeElement === trigger) return;
@@ -1326,14 +1333,12 @@
 
     const railQuery = window.matchMedia("(min-width: 1280px)");
     const wideQuery = window.matchMedia("(min-width: 64rem)");
-    const narrowQuery = window.matchMedia("(max-width: 639px)");
     const syncLayoutQueries = (): void => {
       isRailLayout = railQuery.matches;
       isQuickNavigationLayout = !wideQuery.matches;
-      isNarrowLayout = narrowQuery.matches;
     };
     syncLayoutQueries();
-    for (const query of [railQuery, wideQuery, narrowQuery]) {
+    for (const query of [railQuery, wideQuery]) {
       query.addEventListener("change", syncLayoutQueries);
     }
     // A first visit gets a quiet invitation instead of a tour that blocks the page.
@@ -1406,7 +1411,7 @@
       stopDeploymentUpdate();
       clearTimeout(invitationTimer);
       onboardingPreparation += 1;
-      for (const query of [railQuery, wideQuery, narrowQuery]) {
+      for (const query of [railQuery, wideQuery]) {
         query.removeEventListener("change", syncLayoutQueries);
       }
       stopLocaleProgressTimers();
@@ -1784,7 +1789,23 @@
       </div>
     </div>
 
-    <div class="sm:hidden">
+    <div class="flex items-center gap-2 sm:hidden">
+      <button
+        bind:this={mobileLanguageButton}
+        type="button"
+        class="btn btn-circle btn-sm size-11! min-h-11! btn-outline border-base-content/20 bg-base-100/65 hover:bg-base-100"
+        aria-label={`${changeLanguageLabel}: ${uiLocaleNameByCode[uiLocale]}`}
+        aria-haspopup="dialog"
+        aria-expanded={isLanguageDialogOpen}
+        aria-busy={$isLocaleLoading}
+        title={`${changeLanguageLabel}: ${uiLocaleNameByCode[uiLocale]}`}
+        onclick={() => {
+          isMobileSettingsMenuOpen = false;
+          openLanguageDialog(mobileLanguageButton);
+        }}
+      >
+        <Icon icon="mdi:translate" class="size-5" aria-hidden="true" />
+      </button>
       <div
         class="dropdown dropdown-end"
         class:dropdown-open={isMobileSettingsMenuOpen}
@@ -1880,13 +1901,18 @@
                 class="btn btn-ghost h-auto min-h-11 justify-between gap-2 p-1 text-start font-normal"
                 aria-haspopup="dialog"
                 aria-expanded={isLanguageDialogOpen}
-                onclick={openLanguageDialog}
+                onclick={() => {
+                  openLanguageDialog(languageRowButton);
+                }}
               >
-                <span class="flex min-w-0 flex-col items-start gap-0.5">
-                  <span class="text-xs font-semibold opacity-70">{interfaceLanguageLabel}</span>
-                  <span class="wrap-break-word text-sm" lang={uiLocale} dir="auto"
-                    >{uiLocaleNameByCode[uiLocale]}</span
-                  >
+                <span class="flex min-w-0 items-center gap-2">
+                  <Icon icon="mdi:translate" class="size-5 shrink-0" aria-hidden="true" />
+                  <span class="flex min-w-0 flex-col items-start gap-0.5">
+                    <span class="text-xs font-semibold opacity-70">{interfaceLanguageLabel}</span>
+                    <span class="wrap-break-word text-sm" lang={uiLocale} dir="auto"
+                      >{uiLocaleNameByCode[uiLocale]}</span
+                    >
+                  </span>
                 </span>
                 <Icon
                   icon="mdi:chevron-right"

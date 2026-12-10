@@ -144,7 +144,6 @@
   "onboarding.steps.navigation.menuDescription": "The menu button opens every section of the site.",
   "onboarding.steps.appearance.title": "Theme and language",
   "onboarding.steps.appearance.buttonsDescription": "Use these two buttons to change the theme and the interface language.",
-  "onboarding.steps.appearance.settingsDescription": "You can change the theme and the interface language in Settings.",
   "onboarding.steps.finish.title": "You're set",
   "onboarding.steps.finish.description": "You can take this tour again from Settings at any time.",
   "onboarding.steps.finish.homeLink": "See what's on now",

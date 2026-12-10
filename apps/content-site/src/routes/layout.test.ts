@@ -411,6 +411,40 @@ it("keeps the mobile settings open and refocuses the row after a tapped language
   document.cookie = "content_site_ui_locale=; Max-Age=0; Path=/";
 });
 
+it("opens the language dialog from the mobile header button and refocuses it", async () => {
+  const { button, container } = await setup(390);
+  const settingsButton = button("content-site-mobile-settings-menu");
+  const languageButton = within(
+    settingsButton.closest<HTMLElement>(".sm\\:hidden")!
+  ).getByRole<HTMLButtonElement>("button", {
+    name: "shared.settings.switchInterfaceLanguage: English"
+  });
+  expect(languageButton.title).toBe("shared.settings.switchInterfaceLanguage: English");
+  expect(languageButton.getAttribute("aria-haspopup")).toBe("dialog");
+  expect(languageButton.compareDocumentPosition(settingsButton)).toBe(
+    Node.DOCUMENT_POSITION_FOLLOWING
+  );
+  settingsButton.click();
+  await tick();
+  expect(container.querySelector("#content-site-mobile-settings-menu")).not.toBeNull();
+
+  languageButton.click();
+  await tick();
+
+  const dialog = container.querySelector("dialog")!;
+  expect(dialog.open).toBe(true);
+  expect(languageButton.getAttribute("aria-expanded")).toBe("true");
+  expect(container.querySelector("#content-site-mobile-settings-menu")).toBeNull();
+  const option = await findLanguage(dialog, "deutsch", /Deutsch/);
+  document.body.addEventListener("click", () => flushSync(), { once: true });
+  option.click();
+
+  await waitFor(() => expect(document.activeElement).toBe(languageButton));
+  expect(dialog.open).toBe(false);
+  expect(languageButton.getAttribute("aria-expanded")).toBe("false");
+  document.cookie = "content_site_ui_locale=; Max-Age=0; Path=/";
+});
+
 it("refreshes every settings label, including ongoing-first, after a language switch", async () => {
   const { button, container } = await setup(1440);
   button("content-site-locale-menu").click();
@@ -619,7 +653,7 @@ describe("getting-started tour", () => {
     const { props, prepare, openTour, container, button } = await setup(390);
     await openTour();
     expect(props.steps[0]!.description).toBe("onboarding.steps.navigation.bottomBarDescription");
-    expect(props.steps[3]!.description).toBe("onboarding.steps.appearance.settingsDescription");
+    expect(props.steps[3]!.description).toBe("onboarding.steps.appearance.buttonsDescription");
     const drawer = container.querySelector<HTMLInputElement>("#content-site-drawer")!;
 
     await prepare("navigation");
@@ -641,7 +675,10 @@ describe("getting-started tour", () => {
 
     await prepare("appearance");
     const settings = button("content-site-mobile-settings-menu");
-    expect(props.resolveTarget("appearance")).toEqual([settings]);
+    const language = within(settings.closest<HTMLElement>(".sm\\:hidden")!).getByRole("button", {
+      name: "shared.settings.switchInterfaceLanguage: English"
+    });
+    expect(props.resolveTarget("appearance")).toEqual([language, settings]);
     expect(settings.getAttribute("aria-expanded")).toBe("false");
     expect(props.fallbackFocus()).toBe(settings);
   });

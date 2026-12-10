@@ -82,12 +82,14 @@ non-empty search field only clears the query and keeps the popover or dialog
 open; with an empty query, Escape closes it. Keys that belong to an IME
 composition (`isComposing`, or Safari's `keyCode` 229) are ignored.
 
-Desktop opens the picker in a header popover. Mobile shows one settings row that
-opens the picker in a modal dialog; choosing a language closes only the dialog,
-so the settings panel stays open with the new language in the row. The dialog
-reports its native `close` event through `onclose`, and the host then focuses
-the row explicitly (Safari does not focus a tapped button, so native focus
-restoration is not enough). Each layout renders the dialog outside the
+Desktop opens the picker in a header popover. Mobile opens the picker in a modal
+dialog from either a header language button next to the settings button (which
+closes an open settings panel) or the settings row; choosing a language closes
+only the dialog, so a settings panel opened from the row stays open with the new
+language in the row. The dialog reports its native `close` event through
+`onclose`, and the host then focuses the control that opened it explicitly
+(Safari does not focus a tapped button, so native focus restoration is not
+enough). Each layout renders the dialog outside the
 `sm:hidden` settings subtree, so an open dialog stays visible and usable when
 the viewport grows past the `sm` breakpoint (for example on rotation); focus
 then falls back to a visible settings trigger. The picker focuses its search
