@@ -99,9 +99,10 @@ describe("card detail hero", () => {
     // The full art behind the text is unframed; the thumbnail carries the frame.
     expect(backdrop().querySelector('img[src*="/card_normal.webp"]')).not.toBeNull();
     expect(backdrop().querySelector('img[src*="cardFrame_"]')).toBeNull();
+    // The thumbnail's frame is there before its art has loaded.
     expect(
       screen.getByTestId("card-detail-thumbnail").querySelector('img[src$="/cardFrame_S_4.png"]')
-    ).toBeNull();
+    ).not.toBeNull();
     const thumbnail = await loadedThumbnail();
     expect(thumbnail.querySelector('img[src$="/cardFrame_S_4.png"]')).not.toBeNull();
     expect(thumbnail.querySelectorAll('image[href$="/rarity_star_normal.png"]')).toHaveLength(4);

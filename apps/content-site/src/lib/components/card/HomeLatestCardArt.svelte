@@ -4,8 +4,8 @@
   import { CardFrameOverlay, type CardTrainingMetadata } from "@platform/ui-shell";
 
   /**
-   * The art inside a home latest-card stage. The frame, stars, and attribute wait until
-   * the art has loaded or failed, so they never float on an empty stage.
+   * The art inside a home latest-card stage. The frame, stars, and attribute are drawn at
+   * once; the art fades in under them.
    */
   let {
     card,
@@ -16,8 +16,6 @@
     art: LatestCardArt;
     fallbackLabel: string;
   } = $props();
-
-  let settled = $state(false);
 </script>
 
 {#if art.src}
@@ -29,9 +27,6 @@
     loadMode="visible"
     imageClass="size-full object-cover"
     buttonClass="block size-full"
-    bind:settled
   />
 {/if}
-{#if !art.src || settled}
-  <CardFrameOverlay {card} />
-{/if}
+<CardFrameOverlay {card} />

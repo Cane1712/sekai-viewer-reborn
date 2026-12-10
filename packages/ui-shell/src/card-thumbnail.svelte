@@ -63,8 +63,6 @@
   const imageRetry = new ImageRetryController(...getInitialRetrySources());
   const currentSrc = $derived(imageRetry.currentSrc);
   const shouldRenderImage = $derived(loadMode === "immediate" || imageVisible);
-  // The frame, stars, and attribute wait for the art, so they never float on an empty box.
-  const artSettled = $derived(shouldRenderImage && (!currentSrc || imageRetry.imageLoaded));
   const resolvedRarityCount = $derived(
     rarityCount > 0 ? rarityCount : rarityType === "rarity_birthday" ? 1 : 0
   );
@@ -186,21 +184,21 @@
     {/key}
   {/if}
 
+  <!-- The frame, stars, and attribute are drawn at once; the art fades in under them. -->
   {#if showFrame}
     {@const frameUrl = getFrameUrl()}
-    {#if frameUrl && artSettled}
+    {#if frameUrl}
       <img
         src={frameUrl}
         alt=""
         aria-hidden="true"
         class="pointer-events-none absolute inset-0 z-10 size-full object-fill"
-        loading="lazy"
         decoding="async"
       />
     {/if}
   {/if}
 
-  {#if showIcons && artSettled}
+  {#if showIcons}
     {@const attrIconUrl = getCardAttrIconUrl(attr)}
     {@const rarityIconUrl = getRarityIconUrl()}
     <svg

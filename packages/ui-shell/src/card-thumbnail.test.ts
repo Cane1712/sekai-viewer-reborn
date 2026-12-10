@@ -195,7 +195,7 @@ describe("CardThumbnail retry and visibility behavior", () => {
 });
 
 describe("CardThumbnail icons", () => {
-  it("draws the frame and icons only once the artwork has loaded", async () => {
+  it("draws the frame and icons at once, before the artwork has loaded", async () => {
     const { container } = render(CardThumbnail, {
       src: "/thumbnail.png",
       alt: "Card",
@@ -205,8 +205,9 @@ describe("CardThumbnail icons", () => {
     });
 
     expect(container.querySelector(".skeleton")).not.toBeNull();
-    expect(container.querySelector('img[src$="/cardFrame_S_4.png"]')).toBeNull();
-    expect(container.querySelector("svg")).toBeNull();
+    expect(container.querySelector('img[src$="/cardFrame_S_4.png"]')).not.toBeNull();
+    expect(container.querySelector('svg image[href*="icon_attribute_cool"]')).not.toBeNull();
+    expect(getContentImage(container).classList.contains("opacity-0")).toBe(true);
 
     await fireEvent.load(getContentImage(container));
 
@@ -215,7 +216,7 @@ describe("CardThumbnail icons", () => {
     expect(container.querySelector("svg")).not.toBeNull();
   });
 
-  it("draws the frame and icons once the artwork has finally failed", async () => {
+  it("keeps the frame and icons once the artwork has finally failed", async () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue({ status: 404 } as Response);
     const { container } = render(CardThumbnail, {
       src: "/missing-thumbnail.png",
@@ -224,7 +225,6 @@ describe("CardThumbnail icons", () => {
       rarityCount: 4,
       loadMode: "immediate"
     });
-    expect(container.querySelector('img[src$="/cardFrame_S_4.png"]')).toBeNull();
 
     await fireEvent.error(getContentImage(container));
     await flushEffects();

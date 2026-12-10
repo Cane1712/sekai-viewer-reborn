@@ -84,18 +84,17 @@ describe("CardListTile", () => {
     expect(container.querySelector(".card-grid-split-stage")).toBeNull();
   });
 
-  it("shows a placeholder and no frame until every artwork has loaded", async () => {
+  it("draws the frame at once and keeps the placeholder until every artwork has loaded", async () => {
     const { container } = await renderVisible();
     const [normal, trained] = container.querySelectorAll('img[alt="Special card artwork"]');
 
     expect(container.querySelector(".card-grid-image-container .skeleton")).not.toBeNull();
-    expect(container.querySelector('img[src$="/cardFrame_L_4.png"]')).toBeNull();
-    expect(container.querySelector("svg image")).toBeNull();
+    expect(container.querySelector('img[src$="/cardFrame_L_4.png"]')).not.toBeNull();
+    expect(container.querySelector('image[href*="icon_attribute_cool"]')).not.toBeNull();
     expect(normal?.classList.contains("opacity-0")).toBe(true);
 
     await fireEvent.load(normal!);
     expect(container.querySelector(".card-grid-image-container .skeleton")).not.toBeNull();
-    expect(container.querySelector('img[src$="/cardFrame_L_4.png"]')).toBeNull();
 
     await fireEvent.load(trained!);
     expect(container.querySelector(".card-grid-image-container .skeleton")).toBeNull();
@@ -103,7 +102,7 @@ describe("CardListTile", () => {
     expect(normal?.classList.contains("opacity-0")).toBe(false);
   });
 
-  it("draws the frame once one half has loaded and the other has finally failed", async () => {
+  it("drops the placeholder once one half has loaded and the other has finally failed", async () => {
     const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue({ status: 404 } as Response);
     const { container } = await renderVisible({
       normalArt: { src: "/card_normal.webp", fallbackSrc: null },
@@ -140,6 +139,9 @@ describe("CardListTile", () => {
     expect(placeholder).not.toBeNull();
     // Off-screen tiles keep their placeholder still.
     expect(placeholder?.classList.contains("animate-none")).toBe(true);
+    // The frame and attribute do not wait for the tile to be in view.
+    expect(container.querySelector('img[src$="/cardFrame_L_4.png"]')).not.toBeNull();
+    expect(container.querySelector('image[href*="icon_attribute_cool"]')).not.toBeNull();
     expect(container.querySelector(".card-grid-image-container")?.textContent?.trim()).toBe("");
   });
 

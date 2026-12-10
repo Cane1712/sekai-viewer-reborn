@@ -18,7 +18,8 @@
    * side of a trainable card shows that artwork in full), then the card ID line, the
    * title, and a row with the character and unit badge (a virtual singer card's support
    * unit is a smaller badge on the unit badge's corner). The whole card is one link.
-   * Art loads once the tile scrolls into view.
+   * Art loads once the tile scrolls into view; the frame, stars, and attribute are there
+   * from the start.
    */
   let {
     href,
@@ -54,7 +55,7 @@
   });
 
   let artVisible = $state(false);
-  // The frame, stars, and attribute wait for the art, so they never float on an empty stage.
+  // Only the placeholder waits for the art: the frame, stars, and attribute are drawn at once.
   let normalSettled = $state(false);
   let trainedSettled = $state(false);
   const artSettled = $derived(
@@ -195,9 +196,7 @@
               ></div>
             {/if}
           </div>
-          {#if artVisible && (!artMode || artSettled)}
-            <CardFrameOverlay {card} split={trainable && !trainedOnly} />
-          {/if}
+          <CardFrameOverlay {card} split={trainable && !trainedOnly} />
         </div>
       </div>
       <!-- Compact copy: the ID line, one title line, then the character and unit badges. -->

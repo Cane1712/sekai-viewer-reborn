@@ -333,7 +333,9 @@ layout values as the loaded hero.
 Card art and card thumbnails always show the in-game frame, rarity stars, and
 attribute when the data is known. The unframed full illustration may appear only
 as the backdrop of the card detail stage, and only when the same stage shows the
-framed card thumbnail; everywhere else card art stays framed.
+framed card thumbnail; everywhere else card art stays framed. The frame, stars,
+and attribute appear first, over the loading placeholder, and the art fades in
+under them.
 
 ### Image sets and the gallery
 

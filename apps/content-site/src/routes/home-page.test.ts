@@ -277,9 +277,7 @@ describe("homepage latest data", () => {
 
     const tile = (await screen.findByText("Framed card")).closest("[data-home-card-thumbnail]")!;
     const stage = tile.querySelector("[data-home-card-stage]")!;
-    // The frame waits for the art.
-    expect(stage.querySelector('img[src$="/cardFrame_L_3.png"]')).toBeNull();
-    await fireEvent.load(stage.querySelector("img")!);
+    // The frame does not wait for the art.
     expect(stage.querySelector('img[src$="/cardFrame_L_3.png"]')).not.toBeNull();
     expect(
       Array.from(stage.querySelectorAll("image"), (image) =>
