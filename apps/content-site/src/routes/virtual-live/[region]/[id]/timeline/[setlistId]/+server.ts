@@ -24,6 +24,10 @@ import type { RequestHandler } from "./$types";
 
 const MAX_TIMELINE_BYTES = 8 * 1024 * 1024;
 const FETCH_TIMEOUT_MS = 10_000;
+// The timeline asset is uncached upstream and can take well over 10 s to arrive.
+const ASSET_FETCH_TIMEOUT_MS = 30_000;
+// `mc` uses the old scenario asset; the other types are new-format `.playable` timelines.
+const TIMELINE_SETLIST_TYPES = new Set(["mc", "mc_timeline", "virtual_message"]);
 
 type Character3DRecord = { id: number; gameCharacterId: number; unit?: string; name?: string };
 const enrichTimeline = async (
@@ -274,7 +278,7 @@ export const GET: RequestHandler = async ({ params, fetch }) => {
     .map(getObject)
     .find((item) => getNumber(item?.id) === setlistId);
   const setlistType = getString(setlist?.virtualLiveSetlistType);
-  if (!setlist || (setlistType !== "mc" && setlistType !== "mc_timeline")) {
+  if (!setlist || !setlistType || !TIMELINE_SETLIST_TYPES.has(setlistType)) {
     throw error(404, "Timeline setlist not found");
   }
 
@@ -286,7 +290,7 @@ export const GET: RequestHandler = async ({ params, fetch }) => {
       ? `virtual_live/mc/scenario/${bundleName}/${bundleName}.asset`
       : `virtual_live/mc/timeline/${bundleName}/${bundleName}.playable`;
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+  const timeout = setTimeout(() => controller.abort(), ASSET_FETCH_TIMEOUT_MS);
 
   const fetchAsset = async (): Promise<Response> =>
     fetch(getRemoteAssetEndpointURL(assetPath, region, getInternalRemoteAssetBaseUrl()), {

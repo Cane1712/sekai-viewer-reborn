@@ -199,6 +199,30 @@ const fetchScreenMvMusicDisplay = async (
 };
 
 /**
+ * Choose the asset region for a music's jacket from the music's region
+ * availability. A failed lookup falls back to the current region.
+ */
+const fetchMusicAssetRegion = async (
+  baseUrl: string,
+  region: SupportedRegion,
+  musicId: number
+): Promise<SupportedRegion> => {
+  try {
+    const response = await getMusicsRegionsByIdAvailability({
+      baseUrl,
+      path: { id: String(musicId) }
+    });
+    const availableRegions = response.error ? [] : normalizeAvailableRegions(response.data);
+    return getMusicAssetServer(
+      region,
+      availableRegions.length > 0 ? availableRegions : [region]
+    ) as SupportedRegion;
+  } catch {
+    return region;
+  }
+};
+
+/**
  * Enrich a parsed Virtual Live detail's `screenMvMusicVocal` with a fetched
  * music display data, when a valid `musicId` is present.
  *
@@ -218,7 +242,16 @@ const enrichScreenMvMusicDisplay = async (
     return detail;
   }
 
-  const music = await fetchScreenMvMusicDisplay(baseUrl, region, screenMv.musicId);
+  // Reuse the jacket region already resolved for a setlist song; otherwise the
+  // Screen MV song needs its own lookup: its jacket bucket follows the song's own
+  // availability (JP first), not the page region.
+  const setlistAssetRegion =
+    detail.setlists.find((setlist) => setlist.musicId === screenMv.musicId)?.music?.assetRegion ??
+    null;
+  const [music, musicAssetRegion] = await Promise.all([
+    fetchScreenMvMusicDisplay(baseUrl, region, screenMv.musicId),
+    setlistAssetRegion ?? fetchMusicAssetRegion(baseUrl, region, screenMv.musicId)
+  ]);
   if (music === null) {
     return detail;
   }
@@ -229,9 +262,7 @@ const enrichScreenMvMusicDisplay = async (
       ...screenMv,
       musicTitle: music.title,
       musicAssetBundleName: music.assetBundleName,
-      musicAssetRegion:
-        detail.setlists.find((setlist) => setlist.musicId === screenMv.musicId)?.music
-          ?.assetRegion ?? null
+      musicAssetRegion
     }
   };
 };

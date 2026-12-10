@@ -160,47 +160,69 @@ describe("virtual live detail page load", () => {
       });
     }
   );
+  const loadScreenMvAssetRegion = async (
+    setlistMusicId: number,
+    screenMvAvailability: () => Promise<unknown>
+  ) => {
+    getVirtualLivesByRegionById.mockResolvedValue({ data: {} });
+    parseVirtualLiveDetail.mockReturnValue({
+      schedules: [{}],
+      setlists: [{ virtualLiveSetlistType: "music", musicId: setlistMusicId, musicVocalId: null }],
+      screenMvMusicVocal: { musicId: 5, musicVocalType: null, caption: null, characterIds: [] }
+    });
+    enrichVirtualLiveCharacters.mockImplementation((detail) => detail);
+    getMusicsByRegionByIdDetail.mockResolvedValue({ data: {} });
+    getMusicsRegionsByIdAvailability.mockImplementation(({ path }: { path: { id: string } }) =>
+      path.id === "5" && setlistMusicId !== 5
+        ? screenMvAvailability()
+        : Promise.resolve({ data: ["jp", "en"] })
+    );
+    getMusicAssetServer.mockImplementation((region: string, availableRegions: string[]) =>
+      availableRegions.includes("jp") ? "jp" : region
+    );
+    parseMusicDetail.mockReturnValue({
+      id: String(setlistMusicId),
+      title: "Setlist song",
+      assetBundleName: "jacket_s_set",
+      fillerSec: null,
+      creatorArtist: null,
+      vocals: []
+    });
+    getMusicsByRegionById.mockResolvedValue({
+      data: { title: "Screen song", assetbundleName: "jacket_s_005" }
+    });
+
+    const result = (await runLoad("en", "1")) as unknown as {
+      virtualLivePayload: Promise<{
+        virtualLive: { screenMvMusicVocal: { musicAssetRegion: string | null } } | null;
+      }>;
+    };
+    return (await result.virtualLivePayload).virtualLive?.screenMvMusicVocal.musicAssetRegion;
+  };
+
+  it("takes the screen MV jacket region from a setlist that holds the song", async () => {
+    await expect(loadScreenMvAssetRegion(5, vi.fn())).resolves.toBe("jp");
+    // The jacket region adds no request: only the setlist song's availability is loaded.
+    expect(getMusicsRegionsByIdAvailability).toHaveBeenCalledExactlyOnceWith({
+      baseUrl: "https://master-api.test",
+      path: { id: "5" }
+    });
+  });
+
   it.each([
-    ["holds the screen MV song", 5, "jp"],
-    ["does not hold the screen MV song", 6, null]
+    ["only the Japanese server holds the song", () => Promise.resolve({ data: ["jp"] }), "jp"],
+    ["the current server holds the song", () => Promise.resolve({ data: ["en"] }), "en"],
+    ["the lookup answers with an error", () => Promise.resolve({ error: new Error("x") }), "en"],
+    ["the lookup rejects", () => Promise.reject(new Error("network failure")), "en"]
   ] as const)(
-    "takes the screen MV jacket region from a setlist that %s",
-    async (_, setlistMusicId, musicAssetRegion) => {
-      getVirtualLivesByRegionById.mockResolvedValue({ data: {} });
-      parseVirtualLiveDetail.mockReturnValue({
-        schedules: [{}],
-        setlists: [
-          { virtualLiveSetlistType: "music", musicId: setlistMusicId, musicVocalId: null }
-        ],
-        screenMvMusicVocal: { musicId: 5, musicVocalType: null, caption: null, characterIds: [] }
-      });
-      enrichVirtualLiveCharacters.mockImplementation((detail) => detail);
-      getMusicsByRegionByIdDetail.mockResolvedValue({ data: {} });
-      getMusicsRegionsByIdAvailability.mockResolvedValue({ data: ["jp", "en"] });
-      parseMusicDetail.mockReturnValue({
-        id: String(setlistMusicId),
-        title: "Setlist song",
-        assetBundleName: "jacket_s_set",
-        fillerSec: null,
-        creatorArtist: null,
-        vocals: []
-      });
-      getMusicsByRegionById.mockResolvedValue({
-        data: { title: "Screen song", assetbundleName: "jacket_s_005" }
-      });
-
-      const result = (await runLoad("en", "1")) as unknown as {
-        virtualLivePayload: Promise<{
-          virtualLive: { screenMvMusicVocal: { musicAssetRegion: string | null } } | null;
-        }>;
-      };
-
-      const payload = await result.virtualLivePayload;
-      expect(payload.virtualLive?.screenMvMusicVocal.musicAssetRegion).toBe(musicAssetRegion);
-      // The jacket region adds no request: only the setlist song's availability is loaded.
-      expect(getMusicsRegionsByIdAvailability).toHaveBeenCalledExactlyOnceWith({
+    "looks up the screen MV jacket region itself when %s",
+    async (_, screenMvAvailability, musicAssetRegion) => {
+      await expect(loadScreenMvAssetRegion(6, screenMvAvailability)).resolves.toBe(
+        musicAssetRegion
+      );
+      expect(getMusicsRegionsByIdAvailability).toHaveBeenCalledWith({
         baseUrl: "https://master-api.test",
-        path: { id: String(setlistMusicId) }
+        path: { id: "5" }
       });
     }
   );

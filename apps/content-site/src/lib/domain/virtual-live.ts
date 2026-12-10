@@ -316,8 +316,8 @@ export type VirtualLiveScreenMvMusicVocalDisplay = {
   /** Asset bundle from the resolved music record, used only for jacket artwork. */
   musicAssetBundleName?: string | null;
   /**
-   * Bucket for the jacket, taken from the same song in the setlist (whose availability the
-   * setlist enrichment already loads); `null` when the setlist does not hold the song.
+   * Bucket for the jacket, taken from the same song in the setlist when it holds the song,
+   * otherwise from the song's own region availability.
    */
   musicAssetRegion?: SupportedRegion | null;
 };

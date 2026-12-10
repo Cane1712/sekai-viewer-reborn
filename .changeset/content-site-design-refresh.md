@@ -93,3 +93,5 @@ Refresh the design across the site, Media Lab, the tools site, and the account s
 **Title images.** Titles with their own frame (World Link chapter and birthday titles) and Rank Match titles now show on the Taiwan, Global, Korean, and Chinese servers too: their frames, level marks, and Rank Match art are read from the Japanese assets, the only place that holds them, instead of ending in "Image unavailable". The Event Tracker's reward titles follow the same rule.
 
 **Game News.** One announcement with missing data no longer hides the whole Game News list (this affected the Taiwan server).
+
+**Virtual Lives.** Message segments in the Performance Program can now be opened to show their timeline, timelines no longer time out so quickly when they take a while to load, and the Screen MV song in Additional Data now loads its jacket from the server that holds it instead of showing an empty frame.

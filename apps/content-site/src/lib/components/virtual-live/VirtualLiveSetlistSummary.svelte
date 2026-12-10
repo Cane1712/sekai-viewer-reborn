@@ -54,7 +54,9 @@
   const getRowId = (setlist: VirtualLiveSetlist, index: number): number =>
     setlist.id ?? -(index + 1);
   const hasTimeline = (setlist: VirtualLiveSetlist): boolean =>
-    setlist.virtualLiveSetlistType === "mc" || setlist.virtualLiveSetlistType === "mc_timeline";
+    setlist.virtualLiveSetlistType === "mc" ||
+    setlist.virtualLiveSetlistType === "mc_timeline" ||
+    setlist.virtualLiveSetlistType === "virtual_message";
   const getTitle = (setlist: VirtualLiveSetlist): string => {
     if (setlist.music?.title) return setlist.music.title;
     if (setlist.virtualLiveSetlistType === "mc_timeline")
