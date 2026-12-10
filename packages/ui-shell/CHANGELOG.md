@@ -1,5 +1,11 @@
 # @platform/ui-shell
 
+## 0.9.1
+
+### Patch Changes
+
+- 55aff65: Load Cloudflare Web Analytics on a site when `PUBLIC_CF_WEB_ANALYTICS_TOKEN` is set. Unset, no analytics script is loaded.
+
 ## 0.9.0
 
 ### Minor Changes

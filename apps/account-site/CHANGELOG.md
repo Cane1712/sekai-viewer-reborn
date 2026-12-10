@@ -1,5 +1,12 @@
 # @apps/account-site
 
+## 0.2.5
+
+### Patch Changes
+
+- Updated dependencies [55aff65]
+  - @platform/ui-shell@0.9.1
+
 ## 0.2.4
 
 ### Patch Changes

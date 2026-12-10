@@ -1,5 +1,11 @@
 # @platform/i18n-source
 
+## 0.5.3
+
+### Patch Changes
+
+- 55aff65: Load Cloudflare Web Analytics on a site when `PUBLIC_CF_WEB_ANALYTICS_TOKEN` is set. Unset, no analytics script is loaded.
+
 ## 0.5.2
 
 ### Patch Changes
