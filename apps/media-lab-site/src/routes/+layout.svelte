@@ -29,11 +29,12 @@
   } from "#lib/story/story-picker.js";
   import {
     DEFAULT_UI_LOCALE,
-    buildUiLocaleCookie,
     filterUiLocales,
     getUiLocaleDirection,
     getUiLocaleDisplayNames,
     normalizeUiLocale,
+    migrateUiLocaleCookie,
+    persistUiLocale,
     SIDEBAR_COLLAPSED_COOKIE_NAME,
     suggestUiLocales,
     supportedUiLocales,
@@ -50,10 +51,8 @@
   import type { LayoutData } from "./$types";
   import {
     applyDocumentTheme,
-    normalizeThemeMode,
-    normalizeThemeName,
-    THEME_MODE_STORAGE_KEY,
-    THEME_NAME_STORAGE_KEY,
+    loadTheme,
+    saveTheme,
     type ResolvedTheme,
     type ThemeMode,
     type ThemeName
@@ -64,7 +63,11 @@
   const supportPageUrl = PUBLIC_SUPPORT_PAGE_URL?.trim();
   const contentSiteHref = getContentSiteHomeHref();
   const regionSelection = provideRegionSelection();
-  regionSelection.primary = normalizePrimaryRegion(page.url.searchParams.get("region"));
+  // An explicit `?region=` wins; without one, the region chosen on any site. Read once: later
+  // changes come from `?region=` (see the effect below).
+  const readInitialPrimaryRegion = (): SupportedRegion =>
+    normalizePrimaryRegion(page.url.searchParams.get("region") ?? data.preferredRegion);
+  regionSelection.primary = readInitialPrimaryRegion();
   // The shell (including the sidebar's story-type labels) translates keys
   // from every namespace, so the SSR fallback must too; `data.i18nMessages`
   // layers any remote overrides on top after hydration.
@@ -206,18 +209,17 @@
     window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
   const applyTheme = (nextName: ThemeName, nextMode: ThemeMode): void => {
     applyDocumentTheme(document.documentElement, nextName, nextMode, systemTheme());
-    localStorage.setItem(THEME_NAME_STORAGE_KEY, nextName);
-    localStorage.setItem(THEME_MODE_STORAGE_KEY, nextMode);
+    saveTheme(nextName, nextMode);
     themeName = nextName;
     themeMode = nextMode;
   };
 
-  // Persists the normalized locale in the site cookie, then re-runs every load
+  // Persists the normalized locale in the shared cookie, then re-runs every load
   // function so the SSR layout returns the selected locale and its messages.
   const applyUiLocale = async (localeValue: SupportedUiLocale): Promise<void> => {
     const nextLocale = normalizeUiLocale(localeValue, DEFAULT_UI_LOCALE);
     if (nextLocale === data.uiLocale) return;
-    document.cookie = buildUiLocaleCookie(nextLocale);
+    persistUiLocale(nextLocale);
     await refreshAll();
   };
 
@@ -307,8 +309,8 @@
   });
 
   onMount(() => {
-    themeName = normalizeThemeName(localStorage.getItem(THEME_NAME_STORAGE_KEY));
-    themeMode = normalizeThemeMode(localStorage.getItem(THEME_MODE_STORAGE_KEY));
+    migrateUiLocaleCookie();
+    ({ name: themeName, mode: themeMode } = loadTheme());
     applyDocumentTheme(document.documentElement, themeName, themeMode, systemTheme());
     const colorScheme = window.matchMedia("(prefers-color-scheme: dark)");
     const handleSystemThemeChange = (): void => {

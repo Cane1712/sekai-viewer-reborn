@@ -1,4 +1,16 @@
-import { createRequestUiLocaleReader, type SupportedUiLocale } from "@platform/i18n-runtime";
+import { PUBLIC_SHARED_COOKIE_DOMAIN } from "$app/env/public";
+import {
+  createRequestUiLocaleReader,
+  findStoredUiLocale,
+  type SupportedUiLocale
+} from "@platform/i18n-runtime";
+import {
+  migrateSharedSettingCookie,
+  readCookie,
+  readDocumentCookie,
+  SHARED_UI_LOCALE_COOKIE_NAME,
+  writeSharedSettingCookie
+} from "@platform/ui-shell/shared-settings";
 
 export {
   DEFAULT_UI_LOCALE,
@@ -13,20 +25,31 @@ export {
 } from "@platform/i18n-runtime";
 export type { SupportedUiLocale } from "@platform/i18n-runtime";
 
-export const UI_LOCALE_COOKIE_NAME = "media_lab_site_ui_locale";
+/** The locale cookie this site wrote before the shared one; still read, no longer written. */
+export const LEGACY_UI_LOCALE_COOKIE_NAME = "media_lab_site_ui_locale";
 export const SIDEBAR_COLLAPSED_COOKIE_NAME = "media_lab_site_sidebar_collapsed";
-export const UI_LOCALE_COOKIE_MAX_AGE_SECONDS = 31_536_000;
 
 /**
- * Builds the persisted UI-locale cookie value. The cookie is path-scoped to the
- * whole site and SameSite=Lax, so the SSR layout load observes the selection on
- * the next navigation. Writing it stays a client-side `document.cookie`
- * assignment; this builder is pure so the shape stays unit-testable.
+ * Saves the selected locale in the cookie shared by every site. The SSR layout
+ * load observes it on the next navigation.
  */
-export const buildUiLocaleCookie = (locale: SupportedUiLocale): string =>
-  `${UI_LOCALE_COOKIE_NAME}=${locale}; Path=/; Max-Age=${UI_LOCALE_COOKIE_MAX_AGE_SECONDS}; SameSite=Lax`;
+export const persistUiLocale = (locale: SupportedUiLocale): void =>
+  writeSharedSettingCookie(SHARED_UI_LOCALE_COOKIE_NAME, locale, PUBLIC_SHARED_COOKIE_DOMAIN);
+
+/** Copies a locale saved only in this site's legacy cookie to the shared cookie. */
+export const migrateUiLocaleCookie = (): void => {
+  migrateSharedSettingCookie(
+    SHARED_UI_LOCALE_COOKIE_NAME,
+    readCookie(readDocumentCookie(), LEGACY_UI_LOCALE_COOKIE_NAME),
+    findStoredUiLocale,
+    PUBLIC_SHARED_COOKIE_DOMAIN
+  );
+};
 
 export type { UiLocaleRequest } from "@platform/i18n-runtime";
 
-/** The UI locale for a server request; see `createRequestUiLocaleReader`. */
-export const getRequestUiLocale = createRequestUiLocaleReader(UI_LOCALE_COOKIE_NAME);
+/** The UI locale for a server request: the shared cookie, then the legacy one; see `createRequestUiLocaleReader`. */
+export const getRequestUiLocale = createRequestUiLocaleReader([
+  SHARED_UI_LOCALE_COOKIE_NAME,
+  LEGACY_UI_LOCALE_COOKIE_NAME
+]);

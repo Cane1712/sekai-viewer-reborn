@@ -2,6 +2,7 @@
   import "../app.css";
   import "#lib/icons/mdi.js";
   import { version as clientVersion } from "$app/env";
+  import { PUBLIC_SHARED_COOKIE_DOMAIN } from "$app/env/public";
   import { asset, resolve } from "$app/paths";
   import { beforeNavigate, goto, refreshAll } from "$app/navigation";
   import { navigating, page, updated } from "$app/state";
@@ -50,9 +51,11 @@
     PREFERRED_REGION_STORAGE_KEY,
     persistPreferredRegion,
     resolvePreferredRegion,
-    SIDEBAR_COLLAPSED_COOKIE_NAME,
-    UI_LOCALE_COOKIE_NAME
+    migrateUiLocaleCookie,
+    persistUiLocale,
+    SIDEBAR_COLLAPSED_COOKIE_NAME
   } from "#lib/i18n/region.js";
+  import { loadSharedTheme, saveSharedTheme } from "@platform/ui-shell/shared-settings";
 
   import {
     setTitlePreviewLabels,
@@ -94,8 +97,11 @@
         groupId: SidebarGroupId;
       };
 
-  const THEME_STORAGE_KEY = "content_site_theme_mode";
-  const THEME_NAME_STORAGE_KEY = "content_site_theme_name";
+  // The theme moved to the cookies shared by every site; these keys are only read to migrate.
+  const LEGACY_THEME_STORAGE_KEYS = {
+    name: "content_site_theme_name",
+    mode: "content_site_theme_mode"
+  };
   const CONTENT_DISPLAY_STORAGE_KEY = "content_site_content_display_settings";
   const DESKTOP_SETTINGS_MENU_ID = "content-site-desktop-settings-menu";
   const DESKTOP_THEME_MENU_ID = "content-site-desktop-theme-menu";
@@ -789,7 +795,7 @@
     const nextResolvedTheme = resolveThemeMode(nextThemeMode);
     document.documentElement.setAttribute("data-theme", nextThemeName);
     document.documentElement.classList.toggle("dark", nextResolvedTheme === "dark");
-    persistThemePreferences(nextThemeName, nextThemeMode);
+    saveSharedTheme(nextThemeName, nextThemeMode, PUBLIC_SHARED_COOKIE_DOMAIN);
     themeName = nextThemeName;
     resolvedTheme = nextResolvedTheme;
     themeMode = nextThemeMode;
@@ -800,45 +806,6 @@
       const nextResolvedTheme = getSystemTheme();
       document.documentElement.classList.toggle("dark", nextResolvedTheme === "dark");
       resolvedTheme = nextResolvedTheme;
-    }
-  };
-
-  const resolvePreferredTheme = (): ThemeMode => {
-    const storedTheme = readThemePreference(THEME_STORAGE_KEY);
-    if (storedTheme === "light" || storedTheme === "dark" || storedTheme === "auto") {
-      return storedTheme;
-    }
-
-    return "auto";
-  };
-
-  const resolvePreferredThemeName = (): ThemeName => {
-    const storedThemeName = readThemePreference(THEME_NAME_STORAGE_KEY);
-    if (
-      storedThemeName === "default" ||
-      storedThemeName === "sakura" ||
-      storedThemeName === "mint"
-    ) {
-      return storedThemeName;
-    }
-
-    return "default";
-  };
-
-  const readThemePreference = (storageKey: string): string | null => {
-    try {
-      return localStorage.getItem(storageKey);
-    } catch {
-      return null;
-    }
-  };
-
-  const persistThemePreferences = (nextThemeName: ThemeName, nextThemeMode: ThemeMode): void => {
-    try {
-      localStorage.setItem(THEME_NAME_STORAGE_KEY, nextThemeName);
-      localStorage.setItem(THEME_STORAGE_KEY, nextThemeMode);
-    } catch {
-      // Storage can be unavailable in privacy-restricted browsing contexts.
     }
   };
 
@@ -1213,7 +1180,7 @@
     }
 
     uiLocale = nextLocale;
-    document.cookie = `${UI_LOCALE_COOKIE_NAME}=${nextLocale}; Path=/; Max-Age=31536000; SameSite=Lax`;
+    persistUiLocale(nextLocale);
     await refreshAll();
   };
 
@@ -1307,8 +1274,11 @@
 
     systemThemeMediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
     systemThemeMediaQuery.addEventListener("change", handleSystemThemeChange);
-    const preferredThemeName = resolvePreferredThemeName();
-    const preferredThemeMode = resolvePreferredTheme();
+    migrateUiLocaleCookie();
+    const { name: preferredThemeName, mode: preferredThemeMode } = loadSharedTheme(
+      LEGACY_THEME_STORAGE_KEYS,
+      PUBLIC_SHARED_COOKIE_DOMAIN
+    );
     const preferredResolvedTheme = resolveThemeMode(preferredThemeMode);
     document.documentElement.setAttribute("data-theme", preferredThemeName);
     document.documentElement.classList.toggle("dark", preferredResolvedTheme === "dark");

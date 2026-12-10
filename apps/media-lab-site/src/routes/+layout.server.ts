@@ -7,7 +7,9 @@ import { getRequestUiLocale, SIDEBAR_COLLAPSED_COOKIE_NAME } from "#lib/i18n/reg
 import { fetchGlobalNotices } from "#lib/server/notifications.js";
 import { getStoryAssetBase } from "#lib/story/story-resolver.server.js";
 import { resolveI18nMessageBundle } from "@platform/i18n-runtime";
+import { SHARED_PREFERRED_REGION_COOKIE_NAME } from "@platform/ui-shell/shared-settings";
 import { readSidebarCollapsedCookie } from "@platform/ui-shell/sidebar-rail";
+import { normalizePrimaryRegion } from "#lib/region-selection.svelte.js";
 import packageJson from "../../package.json";
 import type { LayoutServerLoad } from "./$types";
 
@@ -22,6 +24,8 @@ export const load: LayoutServerLoad = async ({ cookies, fetch, request }) => {
   return {
     i18nMessages,
     uiLocale,
+    // The region chosen on any site; the primary region defaults to it without `?region=`.
+    preferredRegion: normalizePrimaryRegion(cookies.get(SHARED_PREFERRED_REGION_COOKIE_NAME)),
     sidebarCollapsed: readSidebarCollapsedCookie(cookies, SIDEBAR_COLLAPSED_COOKIE_NAME),
     globalNotices: await fetchGlobalNotices(fetch),
     siteVersion: packageJson.version,

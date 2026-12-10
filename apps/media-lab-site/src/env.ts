@@ -1,5 +1,6 @@
 import { defineEnvVars } from "@sveltejs/kit/env";
 import { envUrl } from "@platform/ui-shell/env-url";
+import { envCookieDomain } from "@platform/ui-shell/shared-settings";
 
 const optionalUrl = envUrl();
 
@@ -13,5 +14,7 @@ export const variables = defineEnvVars({
   PUBLIC_REMOTE_ASSET_BASE_URL: { public: true, schema: envUrl({ allowPath: true }) },
   SEKAI_API_BASE_URL: { schema: optionalUrl },
   SEKAI_REMOTE_ASSET_BASE_URL: { schema: optionalUrl },
-  PUBLIC_SEKAI_I18N_BASE_URL: { public: true, schema: optionalUrl }
+  PUBLIC_SEKAI_I18N_BASE_URL: { public: true, schema: optionalUrl },
+  // parent domain shared by the sites (e.g. sekai.best); unset keeps settings cookies host-only
+  PUBLIC_SHARED_COOKIE_DOMAIN: { public: true, schema: envCookieDomain }
 });

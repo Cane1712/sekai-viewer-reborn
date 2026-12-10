@@ -2,8 +2,7 @@ import { getServerI18nText } from "#lib/i18n/runtime.js";
 import {
   DEFAULT_REGION,
   getRequestUiLocale,
-  normalizeRegion,
-  PREFERRED_REGION_COOKIE_NAME
+  readRequestPreferredRegion
 } from "#lib/i18n/region.js";
 import { getVersions } from "@platform/sekai-master-api-sdk";
 import {
@@ -43,7 +42,7 @@ export const load: PageServerLoad = async ({ cookies, fetch, request }) => {
     ]),
     loadVersionsByRegion(baseUrl)
   ]);
-  const initialRegion = normalizeRegion(cookies.get(PREFERRED_REGION_COOKIE_NAME), DEFAULT_REGION);
+  const initialRegion = readRequestPreferredRegion(cookies) ?? DEFAULT_REGION;
   const initialCard = loadHomeRegionEventCard({
     baseUrl,
     region: initialRegion,

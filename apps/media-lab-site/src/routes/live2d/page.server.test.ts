@@ -112,6 +112,27 @@ describe("Live2D catalog page load", () => {
     expect(resolveCharacters).toHaveBeenCalledWith(readyCatalog.models, fetcher, region);
   });
 
+  it.each([
+    ["", "kr"],
+    ["?region=tw", "tw"]
+  ])("defaults to the shared preferred region without ?region= (%s)", async (search, region) => {
+    const resolveCatalog = vi.fn().mockResolvedValue(readyCatalog);
+    const resolveCharacters = vi.fn().mockResolvedValue({
+      models: readyCatalog.models,
+      characters: []
+    });
+    const fetcher = vi.fn() as unknown as typeof fetch;
+    const load = _createLive2dCatalogPageLoad(resolveCatalog, resolveCharacters);
+    const loaded = (await load({
+      cookies: { get: (name: string) => (name === "sekai_preferred_region" ? "kr" : undefined) },
+      fetch: fetcher,
+      url: new URL(`https://media-lab.test/live2d${search}`)
+    } as unknown as Parameters<typeof load>[0])) as unknown as StreamingPageData;
+
+    await loaded.characters;
+    expect(resolveCharacters).toHaveBeenCalledWith(readyCatalog.models, fetcher, region);
+  });
+
   it("returns before the catalog and character promises settle", async () => {
     const catalogRequest = deferred<ReadyCatalog>();
     const characterRequest = deferred<{

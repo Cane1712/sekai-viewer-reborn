@@ -25,18 +25,17 @@
     uiLocaleNameByCode
   } from "#lib/i18n/config.js";
   import {
-    buildUiLocaleCookie,
     normalizeUiLocale,
+    migrateUiLocaleCookie,
+    persistUiLocale,
     SIDEBAR_COLLAPSED_COOKIE_NAME,
     type SupportedUiLocale
   } from "#lib/i18n/region.js";
   import type { LayoutData } from "./$types";
   import {
     applyDocumentTheme,
-    normalizeThemeMode,
-    normalizeThemeName,
-    THEME_MODE_STORAGE_KEY,
-    THEME_NAME_STORAGE_KEY,
+    loadTheme,
+    saveTheme,
     type ResolvedTheme,
     type ThemeMode,
     type ThemeName
@@ -69,8 +68,9 @@
   const translate = $derived(createI18nTranslator(data.uiLocale, messages));
   const activeRegion = $derived.by<TrackerSupportedRegion>(() => {
     const [, route, region] = page.url.pathname.split("/");
-    if (route !== "tracker") return "jp";
-    return isTrackerSupportedRegion(region) ? region : "jp";
+    const defaultRegion = data.preferredTrackerRegion ?? "jp";
+    if (route !== "tracker") return defaultRegion;
+    return isTrackerSupportedRegion(region) ? region : defaultRegion;
   });
   const trackerRegionHref = (region: TrackerSupportedRegion): string => {
     const search = page.url.search;
@@ -178,18 +178,17 @@
     window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
   const applyTheme = (nextName: ThemeName, nextMode: ThemeMode): void => {
     applyDocumentTheme(document.documentElement, nextName, nextMode, systemTheme());
-    localStorage.setItem(THEME_NAME_STORAGE_KEY, nextName);
-    localStorage.setItem(THEME_MODE_STORAGE_KEY, nextMode);
+    saveTheme(nextName, nextMode);
     themeName = nextName;
     themeMode = nextMode;
   };
 
-  // Persists the selected locale in the site cookie, then re-runs every load
+  // Persists the selected locale in the shared cookie, then re-runs every load
   // function so the SSR layout returns the selected locale and its messages.
   const applyUiLocale = async (localeValue: SupportedUiLocale): Promise<void> => {
     const nextLocale = normalizeUiLocale(localeValue);
     if (nextLocale === data.uiLocale) return;
-    document.cookie = buildUiLocaleCookie(nextLocale);
+    persistUiLocale(nextLocale);
     await refreshAll();
   };
 
@@ -255,8 +254,8 @@
   });
 
   onMount(() => {
-    themeName = normalizeThemeName(localStorage.getItem(THEME_NAME_STORAGE_KEY));
-    themeMode = normalizeThemeMode(localStorage.getItem(THEME_MODE_STORAGE_KEY));
+    migrateUiLocaleCookie();
+    ({ name: themeName, mode: themeMode } = loadTheme());
     applyDocumentTheme(document.documentElement, themeName, themeMode, systemTheme());
     const colorScheme = window.matchMedia("(prefers-color-scheme: dark)");
     const handleSystemThemeChange = (): void => {

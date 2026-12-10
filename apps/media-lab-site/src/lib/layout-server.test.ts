@@ -13,7 +13,7 @@ import { getLocalI18nMessages, mediaLabI18nNamespaces } from "#lib/i18n/runtime.
 import {
   DEFAULT_UI_LOCALE,
   SIDEBAR_COLLAPSED_COOKIE_NAME,
-  UI_LOCALE_COOKIE_NAME,
+  LEGACY_UI_LOCALE_COOKIE_NAME,
   supportedUiLocales
 } from "#lib/i18n/region.js";
 import { load } from "../routes/+layout.server";
@@ -29,11 +29,30 @@ describe("media-lab-site layout server load", () => {
       globalNotices: [],
       i18nMessages: getLocalI18nMessages(mediaLabI18nNamespaces),
       uiLocale: DEFAULT_UI_LOCALE,
+      preferredRegion: "jp",
       sidebarCollapsed: false,
       siteVersion: packageJson.version,
       assetBase: "https://storage.example.test"
     });
-    expect(loadEvent.cookies.get).toHaveBeenCalledWith(UI_LOCALE_COOKIE_NAME);
+    expect(loadEvent.cookies.get).toHaveBeenCalledWith("sekai_ui_locale");
+    expect(loadEvent.cookies.get).toHaveBeenCalledWith(LEGACY_UI_LOCALE_COOKIE_NAME);
+  });
+
+  it("reads the shared locale and region cookies before the legacy locale cookie", async () => {
+    const cookies: Record<string, string> = {
+      sekai_ui_locale: "ko",
+      sekai_preferred_region: "tw",
+      media_lab_site_ui_locale: "de"
+    };
+    const loadEvent = {
+      cookies: { get: (name: string) => cookies[name] },
+      fetch: vi.fn()
+    } as unknown as Parameters<typeof load>[0];
+
+    await expect(load(loadEvent)).resolves.toMatchObject({
+      uiLocale: "ko-KR",
+      preferredRegion: "tw"
+    });
   });
 
   it("reads the saved collapsed sidebar rail from its cookie", async () => {

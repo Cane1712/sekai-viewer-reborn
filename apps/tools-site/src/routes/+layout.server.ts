@@ -2,7 +2,9 @@ import { getLocalI18nMessages, loadI18nMessageBundle } from "#lib/i18n/runtime.j
 import { getRequestUiLocale, SIDEBAR_COLLAPSED_COOKIE_NAME } from "#lib/i18n/region.js";
 import { fetchGlobalNotices } from "#lib/server/notifications.js";
 import { resolveI18nMessageBundle } from "@platform/i18n-runtime";
+import { SHARED_PREFERRED_REGION_COOKIE_NAME } from "@platform/ui-shell/shared-settings";
 import { readSidebarCollapsedCookie } from "@platform/ui-shell/sidebar-rail";
+import { isTrackerSupportedRegion } from "#lib/regions.js";
 import packageJson from "../../package.json";
 import type { LayoutServerLoad } from "./$types";
 
@@ -18,9 +20,13 @@ export const load: LayoutServerLoad = async ({ cookies, fetch, request }) => {
     fetchGlobalNotices(fetch)
   ]);
 
+  // The region chosen on any site; the settings region links default to it off the tracker.
+  const preferredRegion = cookies.get(SHARED_PREFERRED_REGION_COOKIE_NAME) ?? "";
+
   return {
     i18nMessages,
     uiLocale,
+    preferredTrackerRegion: isTrackerSupportedRegion(preferredRegion) ? preferredRegion : null,
     sidebarCollapsed: readSidebarCollapsedCookie(cookies, SIDEBAR_COLLAPSED_COOKIE_NAME),
     globalNotices,
     siteVersion: packageJson.version

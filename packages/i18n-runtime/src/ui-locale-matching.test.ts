@@ -5,6 +5,7 @@ import {
   matchUiLocale,
   normalizeUiLocale,
   createRequestUiLocaleReader,
+  findStoredUiLocale,
   resolveRequestUiLocale,
   resolveUiLocaleFromAcceptLanguage,
   suggestUiLocales,
@@ -150,6 +151,30 @@ describe("createRequestUiLocaleReader", () => {
     expect(read({ cookies: cookies(), request: request("xx") }).locale).toBe("zh-CN");
     expect(read({ cookies: cookies() }).locale).toBe("zh-CN");
     expect(createRequestUiLocaleReader("site_locale")({ cookies: cookies() }).locale).toBe("en");
+  });
+
+  it("reads the first cookie holding a recognized locale", () => {
+    const read = createRequestUiLocaleReader(["shared_locale", "site_locale"]);
+    const both = (shared?: string, site?: string) => ({
+      get: (name: string) =>
+        name === "shared_locale" ? shared : name === "site_locale" ? site : undefined
+    });
+
+    expect(read({ cookies: both("ko", "ja-JP") }).locale).toBe("ko-KR");
+    expect(read({ cookies: both(undefined, "ja-JP") }).locale).toBe("ja-JP");
+    expect(read({ cookies: both("xx", "ja-JP") }).locale).toBe("ja-JP");
+    expect(read({ cookies: both("xx", "yy"), request: request("fr") })).toEqual({
+      locale: "fr",
+      fromAcceptLanguage: true
+    });
+  });
+});
+
+describe("findStoredUiLocale", () => {
+  it("returns the recognized stored locale or null", () => {
+    expect(findStoredUiLocale("ja_jp")).toBe("ja-JP");
+    expect(findStoredUiLocale("xx")).toBeNull();
+    expect(findStoredUiLocale(undefined)).toBeNull();
   });
 });
 

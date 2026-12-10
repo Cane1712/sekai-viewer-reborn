@@ -1,17 +1,20 @@
-import { describe, expect, it } from "vitest";
+// @vitest-environment jsdom
+
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   DEFAULT_UI_LOCALE,
-  UI_LOCALE_COOKIE_MAX_AGE_SECONDS,
-  UI_LOCALE_COOKIE_NAME,
-  buildUiLocaleCookie,
+  LEGACY_UI_LOCALE_COOKIE_NAME,
+  migrateUiLocaleCookie,
   normalizeUiLocale,
+  persistUiLocale,
   supportedUiLocales
 } from "./region";
 
+afterEach(() => vi.restoreAllMocks());
+
 describe("media-lab-site ui locale region module", () => {
-  it("keeps the documented cookie name and lifetime contract", () => {
-    expect(UI_LOCALE_COOKIE_NAME).toBe("media_lab_site_ui_locale");
-    expect(UI_LOCALE_COOKIE_MAX_AGE_SECONDS).toBe(31_536_000);
+  it("keeps the legacy cookie name it still reads", () => {
+    expect(LEGACY_UI_LOCALE_COOKIE_NAME).toBe("media_lab_site_ui_locale");
   });
 
   it("offers every shared UI locale with English as the default", () => {
@@ -30,11 +33,31 @@ describe("media-lab-site ui locale region module", () => {
     expect(normalizeUiLocale(undefined)).toBe(DEFAULT_UI_LOCALE);
   });
 
-  it("builds a path-scoped SameSite cookie for every supported locale", () => {
-    for (const locale of supportedUiLocales) {
-      expect(buildUiLocaleCookie(locale)).toBe(
-        `${UI_LOCALE_COOKIE_NAME}=${locale}; Path=/; Max-Age=${UI_LOCALE_COOKIE_MAX_AGE_SECONDS}; SameSite=Lax`
-      );
-    }
+  it("saves every supported locale in the shared cookie", () => {
+    const cookieSetter = vi.spyOn(document, "cookie", "set").mockImplementation(() => {});
+    for (const locale of supportedUiLocales) persistUiLocale(locale);
+    expect(cookieSetter.mock.calls.map(([cookie]) => cookie)).toEqual(
+      supportedUiLocales.map(
+        (locale) => `sekai_ui_locale=${locale}; Path=/; Max-Age=31536000; SameSite=Lax`
+      )
+    );
+  });
+
+  it("copies only a recognized legacy locale and keeps an existing shared locale", () => {
+    const cookieSetter = vi.spyOn(document, "cookie", "set").mockImplementation(() => {});
+    const cookieGetter = vi.spyOn(document, "cookie", "get");
+
+    cookieGetter.mockReturnValue("media_lab_site_ui_locale=ja_JP");
+    migrateUiLocaleCookie();
+    cookieGetter.mockReturnValue("media_lab_site_ui_locale=xx");
+    migrateUiLocaleCookie();
+    cookieGetter.mockReturnValue("sekai_ui_locale=fr; media_lab_site_ui_locale=de");
+    migrateUiLocaleCookie();
+
+    // The legacy value is copied once; an existing shared value is only renewed, never replaced.
+    expect(cookieSetter.mock.calls).toEqual([
+      ["sekai_ui_locale=ja-JP; Path=/; Max-Age=31536000; SameSite=Lax"],
+      ["sekai_ui_locale=fr; Path=/; Max-Age=31536000; SameSite=Lax"]
+    ]);
   });
 });

@@ -162,7 +162,7 @@ When using this targeted form for an existing release, include the complete
 operator-owned values file as well, or use `--reuse-values` deliberately after
 reviewing the resulting values.
 
-The content site has nine default environment keys. The `SEKAI_API_BASE_URL`,
+The content site has ten default environment keys. The `SEKAI_API_BASE_URL`,
 `SEKAI_MASTER_API_BASE_URL`, and `PUBLIC_REMOTE_ASSET_BASE_URL` URL values are
 empty and must be set by the operator; `PUBLIC_SEKAI_I18N_BASE_URL` defaults to
 `https://sekai-world.github.io/sekai-i18n-reborn`. The optional
@@ -197,6 +197,11 @@ and Live2D asset relay fetches. Asset URLs sent to the browser keep the public
 origin; an empty value keeps server-side fetches on the public origin.
 `tools-site` and `media-lab-site` also declare `PUBLIC_SEKAI_I18N_BASE_URL` with
 the same default as `content-site`.
+`content-site`, `tools-site`, and `media-lab-site` declare an empty, optional
+`PUBLIC_SHARED_COOKIE_DOMAIN`: the parent domain of their hosts (for example
+`sekai.best`), set to the same value on all three so the interface language,
+theme, and preferred region carry over between them. It must be a bare hostname
+or the server refuses to start; an empty value keeps those cookies host-only.
 `envFrom` and `extraEnv` are available per application for straightforward
 Secret/ConfigMap references and additional environment entries.
 

@@ -62,6 +62,7 @@ instead of draining every pod.
   Reader, Live2D, and Chibi links; empty hides them (same reference)
 - `PUBLIC_SUPPORT_PAGE_URL`, `PUBLIC_PATREON_URL`, `PUBLIC_KOFI_URL`: empty and
   optional
+- `PUBLIC_SHARED_COOKIE_DOMAIN`: empty and optional; see below
 
 Every app (`content-site`, `tools-site`, `media-lab-site`, `account-site`)
 declares an empty `SEKAI_API_BASE_URL` default for server-side dynamic
@@ -70,7 +71,16 @@ notifications and an empty `PUBLIC_SUPPORT_PAGE_URL`. `tools-site` and
 optional `PUBLIC_CONTENT_SITE_BASE_URL` (the content-site origin for their links
 back to the content site; empty hides them). `tools-site` and `media-lab-site`
 also declare `PUBLIC_SEKAI_I18N_BASE_URL` with the same default as
-`content-site`; those are the only defaults of the three non-content apps. `envFrom` and `extraEnv` can
+`content-site` and an empty `PUBLIC_SHARED_COOKIE_DOMAIN`; those are the only
+defaults of the three non-content apps.
+
+`PUBLIC_SHARED_COOKIE_DOMAIN` is the parent domain of the content, tools, and
+media-lab hosts, such as `sekai.best` in production or `tailb18840.ts.net` for
+the test hosts. Set the same value on all three apps so the interface language,
+theme, and preferred region carry over between them (see
+[Shared settings](i18n-translation-workflow.md#shared-settings)). Empty keeps
+those cookies host-only, which is enough for local development because
+`localhost` ports share cookies. `envFrom` and `extraEnv` can
 be set per app for simple Secret/ConfigMap references and additional
 environment entries. Environment map values are rendered as quoted strings,
 including empty strings.
@@ -95,7 +105,8 @@ not its value. Empty values stay allowed, except `content-site`'s
 `PUBLIC_REMOTE_ASSET_BASE_URL`: without it every client-side asset URL throws,
 so the server refuses to start. `PUBLIC_PATREON_URL` and `PUBLIC_KOFI_URL` are
 not checked at startup; the support page hides anything but an HTTPS Patreon or
-Ko-fi URL.
+Ko-fi URL. A set `PUBLIC_SHARED_COOKIE_DOMAIN` must be a bare hostname with at
+least two labels (no scheme, port, or path), or the server exits the same way.
 
 | Variable                         | Apps                                 | Scope   | When unset or empty                                                                                      |
 | -------------------------------- | ------------------------------------ | ------- | -------------------------------------------------------------------------------------------------------- |
@@ -110,6 +121,7 @@ Ko-fi URL.
 | `PUBLIC_SUPPORT_PAGE_URL`        | all                                  | public  | content links to its own `/support`; the other apps hide the support link                                |
 | `PUBLIC_PATREON_URL`             | content                              | public  | Button hidden                                                                                            |
 | `PUBLIC_KOFI_URL`                | content                              | public  | Button hidden                                                                                            |
+| `PUBLIC_SHARED_COOKIE_DOMAIN`    | content, tools, media-lab            | public  | Settings cookies are host-only, so they are not shared between hosts                                     |
 
 `SEKAI_REMOTE_ASSET_BASE_URL` is an internal asset origin with the public host's
 `{base}/{bucket}/{key}` layout, used only for server-side fetches; URLs sent to

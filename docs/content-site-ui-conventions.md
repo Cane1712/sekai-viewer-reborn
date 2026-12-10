@@ -12,7 +12,7 @@ Follow these rules before introducing new page-level patterns, daisyUI overrides
 
 ### Theme initialization
 
-`apps/content-site/src/app.html` synchronously reads and validates the saved theme name/mode and, for `auto`, the system dark preference before SvelteKit head/styles/hydration run. It sets `data-theme` and the `dark` class early to prevent a light-to-dark first-paint flash. `+layout.svelte` must use the same storage keys and validated values (`default`/`sakura`/`mint`; `light`/`dark`/`auto`), and theme storage reads/writes must tolerate unavailable `localStorage`.
+`apps/content-site/src/app.html` synchronously reads and validates the saved theme name/mode and, for `auto`, the system dark preference before SvelteKit head/styles/hydration run. It sets `data-theme` and the `dark` class early to prevent a light-to-dark first-paint flash. It reads the shared `sekai_theme_name`/`sekai_theme_mode` cookies first and falls back to the legacy `content_site_theme_*` `localStorage` keys; `+layout.svelte` loads and saves the theme through `loadSharedTheme`/`saveSharedTheme` from `@platform/ui-shell/shared-settings` with the same validated values (`default`/`sakura`/`mint`; `light`/`dark`/`auto`), and legacy storage reads must tolerate unavailable `localStorage`. The `tools-site` and `media-lab-site` `app.html` scripts use the same logic with their own legacy keys.
 
 ### Filter guides
 

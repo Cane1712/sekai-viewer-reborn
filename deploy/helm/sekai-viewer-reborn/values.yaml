@@ -81,7 +81,11 @@ apps:
     # (jp/tw/en/kr only) and the Music Recommender link; an empty value hides
     # them. PUBLIC_MEDIA_LAB_SITE_BASE_URL is optional: set it to the deployed
     # media-lab-site origin to show Story Reader, Live2D, and Chibi links; an
-    # empty value hides them.
+    # empty value hides them. PUBLIC_SHARED_COOKIE_DOMAIN is optional: set it to
+    # the parent domain of the content, tools, and media-lab hosts (for example
+    # sekai.best), the same on all three, to share the interface language,
+    # theme, and preferred region between them; an empty value keeps those
+    # cookies host-only.
     env:
       SEKAI_MASTER_API_BASE_URL: ""
       SEKAI_API_BASE_URL: ""
@@ -92,6 +96,7 @@ apps:
       PUBLIC_SUPPORT_PAGE_URL: ""
       PUBLIC_PATREON_URL: ""
       PUBLIC_KOFI_URL: ""
+      PUBLIC_SHARED_COOKIE_DOMAIN: ""
     envFrom: []
     extraEnv: []
     ingress:
@@ -116,13 +121,15 @@ apps:
     # PUBLIC_CONTENT_SITE_BASE_URL is optional: set it to the deployed
     # content-site origin to show the "Sekai Viewer" sidebar link and the
     # tracker's event link; an empty value hides them. The i18n URL is usable
-    # as-is for the default dictionary source.
+    # as-is for the default dictionary source. PUBLIC_SHARED_COOKIE_DOMAIN is
+    # optional and must match content-site's value (see there).
     env:
       SEKAI_API_BASE_URL: ""
       SEKAI_MASTER_API_BASE_URL: ""
       PUBLIC_CONTENT_SITE_BASE_URL: ""
       PUBLIC_SUPPORT_PAGE_URL: ""
       PUBLIC_SEKAI_I18N_BASE_URL: https://sekai-world.github.io/sekai-i18n-reborn
+      PUBLIC_SHARED_COOKIE_DOMAIN: ""
     envFrom: []
     extraEnv: []
     ingress:
@@ -154,13 +161,15 @@ apps:
     # internal asset origin with the public `{base}/{bucket}/{key}` layout for
     # server-side story scenario, story Live2D model data, Live2D catalog, and
     # Live2D relay fetches; browser asset URLs keep the public origin. Unset,
-    # the server fetches from the public origin.
+    # the server fetches from the public origin. PUBLIC_SHARED_COOKIE_DOMAIN is
+    # optional and must match content-site's value (see there).
     env:
       SEKAI_API_BASE_URL: ""
       SEKAI_MASTER_API_BASE_URL: ""
       PUBLIC_CONTENT_SITE_BASE_URL: ""
       PUBLIC_SUPPORT_PAGE_URL: ""
       PUBLIC_SEKAI_I18N_BASE_URL: https://sekai-world.github.io/sekai-i18n-reborn
+      PUBLIC_SHARED_COOKIE_DOMAIN: ""
     envFrom: []
     extraEnv: []
     ingress:

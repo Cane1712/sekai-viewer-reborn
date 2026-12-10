@@ -41,6 +41,10 @@
       "types": "./src/env-url.ts",
       "default": "./src/env-url.ts"
     },
+    "./shared-settings": {
+      "types": "./src/shared-settings.ts",
+      "default": "./src/shared-settings.ts"
+    },
     "./global-notices": {
       "types": "./src/global-notices.ts",
       "default": "./src/global-notices.ts"

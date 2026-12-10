@@ -80,9 +80,11 @@ const legacyUiLocaleAliases = new Map<string, SupportedUiLocale>([
 
 const rtlUiLocales = new Set<SupportedUiLocale>(["ar", "he-IL"]);
 
-// The stored-preference reading of `normalizeUiLocale`, with `null` for a value
-// it does not recognize.
-const findStoredUiLocale = (value: string | null | undefined): SupportedUiLocale | null => {
+/**
+ * The stored-preference reading of `normalizeUiLocale`, with `null` for a value
+ * it does not recognize.
+ */
+export const findStoredUiLocale = (value: string | null | undefined): SupportedUiLocale | null => {
   const normalizedValue = value?.trim().replaceAll("_", "-").toLowerCase();
   if (!normalizedValue) return null;
 
@@ -259,16 +261,22 @@ export type UiLocaleRequest = {
 /**
  * Builds a site's request-locale reader: the saved locale cookie wins; without a
  * recognized cookie, the browser's `Accept-Language` decides (first visit), then
- * the fallback. Detection never writes the cookie.
+ * the fallback. Detection never writes the cookie. With several cookie names,
+ * the first one holding a recognized locale wins, so a shared cookie can take
+ * precedence over a site's legacy cookie.
  */
-export const createRequestUiLocaleReader =
-  (cookieName: string, fallback: SupportedUiLocale = DEFAULT_UI_LOCALE) =>
-  ({ cookies, request }: UiLocaleRequest): RequestUiLocale =>
+export const createRequestUiLocaleReader = (
+  cookieNames: string | readonly string[],
+  fallback: SupportedUiLocale = DEFAULT_UI_LOCALE
+) => {
+  const names = typeof cookieNames === "string" ? [cookieNames] : cookieNames;
+  return ({ cookies, request }: UiLocaleRequest): RequestUiLocale =>
     resolveRequestUiLocale(
-      cookies.get(cookieName),
+      names.map((name) => cookies.get(name)).find((value) => findStoredUiLocale(value) !== null),
       request?.headers.get("accept-language"),
       fallback
     );
+};
 
 /**
  * Marks a page (HTML), page-data, or other localized response as

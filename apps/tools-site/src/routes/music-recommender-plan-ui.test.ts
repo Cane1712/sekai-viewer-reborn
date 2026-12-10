@@ -63,7 +63,8 @@ const createPageData = (
   i18nMessages: {},
   globalNotices: [],
   siteVersion: "test",
-  sidebarCollapsed: false
+  sidebarCollapsed: false,
+  preferredTrackerRegion: null
 });
 
 const readyPlan = (): Plan => ({

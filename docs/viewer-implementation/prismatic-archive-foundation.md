@@ -165,9 +165,11 @@ Phase 3 confirms that `content-site` should read as a calm, readable archive/cat
   mappings for the established `data-theme` plus `.dark` contract, including the
   archive surface, text, border, focus, and daisyUI-compatible base variables.
   It contains no browser state, persistence, locale text, or framework code.
-- Each app imports that CSS and owns its theme mode/name preference, storage
-  keys, `prefers-color-scheme` listener, and document updates. This keeps SSR
-  safe and prevents one site's preferences from leaking into another.
+- Each app imports that CSS and owns its `prefers-color-scheme` listener and
+  document updates. The theme mode/name preference is shared by the sites
+  through the `sekai_theme_*` cookies of `@platform/ui-shell/shared-settings`
+  (see [Shared settings](i18n-translation-workflow.md#shared-settings)); reads
+  stay in the browser, so SSR stays safe.
 - `ThemeControls` in `@platform/ui-shell` is a controlled display primitive:
   callers supply labels, values, and callbacks. Apps remain responsible for
   localization and state. Content-site intentionally retains its established,

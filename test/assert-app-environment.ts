@@ -14,6 +14,8 @@ interface ExpectedEnvironmentVariables {
   public: readonly string[];
   /** URL variables that also accept a same-origin path such as `/storage`. */
   paths?: readonly string[];
+  /** Hostname variables, such as a cookie domain, that reject URLs. */
+  hostnames?: readonly string[];
   /** Variables whose consumers validate the value instead of the URL schema. */
   unvalidated?: readonly string[];
   /** Variables that must be set when the server starts, but not while building. */
@@ -43,13 +45,16 @@ export const testAppEnvironment = (
 
     setBuilding(true);
     const publicNames = new Set(expected.public);
+    const hostnames = new Set(expected.hostnames);
     for (const [name, definition] of entries) {
       expect(definition.public === true).toBe(publicNames.has(name));
       expect(definition.schema?.["~standard"]?.validate).toBeTypeOf("function");
       expect(validate(definition, undefined)).toEqual({ value: "" });
-      expect(validate(definition, "https://configured.test")).toEqual({
-        value: "https://configured.test"
-      });
+      const configured = hostnames.has(name) ? "configured.test" : "https://configured.test";
+      expect(validate(definition, configured)).toEqual({ value: configured });
+      if (hostnames.has(name)) {
+        expect(rejects(validate(definition, "https://configured.test")), name).toBe(true);
+      }
     }
   });
 

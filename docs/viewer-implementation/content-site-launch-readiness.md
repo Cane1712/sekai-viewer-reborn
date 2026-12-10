@@ -20,8 +20,9 @@ deployment, not a production migration.
     full list in `REGION_LIST_PATHS`,
     `apps/content-site/src/lib/server/region-list-redirect.ts`) →
     `/<list>/<region>` (302, `Cache-Control: private, no-store`, query kept,
-    GET/HEAD only). The region is the `content_site_preferred_region` cookie,
-    or `jp` when it is absent or unsupported. Handled in
+    GET/HEAD only). The region is the shared `sekai_preferred_region` cookie,
+    then the legacy `content_site_preferred_region` cookie, or `jp` when both
+    are absent or unsupported. Handled in
     `apps/content-site/src/hooks.server.ts`. Detail URLs without a region
     (`/music/:id`) are not redirected.
 - The confirmation is recorded on #302. Revisit this section only if a

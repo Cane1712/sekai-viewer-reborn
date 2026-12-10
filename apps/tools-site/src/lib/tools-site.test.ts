@@ -6,13 +6,14 @@ vi.mock("$app/env/private", () => ({
 }));
 
 vi.mock("$app/env/public", () => ({
-  PUBLIC_SEKAI_I18N_BASE_URL: " https://i18n.example.test/// "
+  PUBLIC_SEKAI_I18N_BASE_URL: " https://i18n.example.test/// ",
+  PUBLIC_SHARED_COOKIE_DOMAIN: ""
 }));
 
 vi.mock("$app/env", () => ({ browser: false, dev: false }));
 
 import { repoLocaleByUiLocale, supportedUiLocales } from "#lib/i18n/config.js";
-import { buildUiLocaleCookie, DEFAULT_UI_LOCALE, normalizeUiLocale } from "#lib/i18n/region.js";
+import { DEFAULT_UI_LOCALE, getRequestUiLocale, normalizeUiLocale } from "#lib/i18n/region.js";
 import { normalizeRegion, supportedRegions, trackerSupportedRegions } from "#lib/regions.js";
 import { getMasterApiBaseUrl, getSekaiApiBaseUrl } from "#lib/server/config.js";
 
@@ -51,10 +52,13 @@ describe("tools-site region and locale helpers", () => {
     });
   });
 
-  it("builds a site-wide SameSite cookie for the selected locale", () => {
-    expect(buildUiLocaleCookie("ar")).toBe(
-      "tools_site_ui_locale=ar; Path=/; Max-Age=31536000; SameSite=Lax"
-    );
+  it("reads the shared locale cookie before the legacy tools-site cookie", () => {
+    const read = (cookies: Record<string, string>) =>
+      getRequestUiLocale({ cookies: { get: (name: string) => cookies[name] } }).locale;
+
+    expect(read({ sekai_ui_locale: "ar", tools_site_ui_locale: "de" })).toBe("ar");
+    expect(read({ tools_site_ui_locale: "de" })).toBe("de");
+    expect(read({})).toBe(DEFAULT_UI_LOCALE);
   });
 });
 

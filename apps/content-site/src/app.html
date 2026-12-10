@@ -5,46 +5,56 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <script>
       (() => {
+        // Theme before first paint: the cookies shared by every site win, then this
+        // site's legacy localStorage keys, then the default theme in auto mode.
         const root = document.documentElement;
-        let themeName = "default";
-        let themeMode = "auto";
-
-        try {
-          const storedThemeName = localStorage.getItem("content_site_theme_name");
-          const storedThemeMode = localStorage.getItem("content_site_theme_mode");
-
-          if (
-            storedThemeName === "default" ||
-            storedThemeName === "sakura" ||
-            storedThemeName === "mint"
-          ) {
-            themeName = storedThemeName;
+        const readCookie = (name) => {
+          try {
+            const match = document.cookie.match(new RegExp("(?:^|; )" + name + "=([^;]*)"));
+            return match ? match[1] : null;
+          } catch {
+            // Cookies are unavailable in sandboxed or opaque-origin documents.
+            return null;
           }
-
-          if (
-            storedThemeMode === "light" ||
-            storedThemeMode === "dark" ||
-            storedThemeMode === "auto"
-          ) {
-            themeMode = storedThemeMode;
+        };
+        const readStorage = (key) => {
+          try {
+            return localStorage.getItem(key);
+          } catch {
+            // Storage can be unavailable in privacy-restricted browsing contexts.
+            return null;
           }
-        } catch {
-          // Storage can be unavailable in privacy-restricted browsing contexts.
-        }
+        };
+        const pick = (cookieName, storageKey, values, fallback) => {
+          const shared = readCookie(cookieName);
+          if (values.includes(shared)) return shared;
+          const legacy = readStorage(storageKey);
+          return values.includes(legacy) ? legacy : fallback;
+        };
+        const themeName = pick(
+          "sekai_theme_name",
+          "content_site_theme_name",
+          ["default", "sakura", "mint"],
+          "default"
+        );
+        const themeMode = pick(
+          "sekai_theme_mode",
+          "content_site_theme_mode",
+          ["auto", "light", "dark"],
+          "auto"
+        );
 
-        let resolvedTheme = themeMode;
+        let dark = themeMode === "dark";
         if (themeMode === "auto") {
           try {
-            resolvedTheme = window.matchMedia("(prefers-color-scheme: dark)").matches
-              ? "dark"
-              : "light";
+            dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
           } catch {
-            resolvedTheme = "light";
+            dark = false;
           }
         }
 
         root.setAttribute("data-theme", themeName);
-        root.classList.toggle("dark", resolvedTheme === "dark");
+        root.classList.toggle("dark", dark);
       })();
     </script>
     %sveltekit.head%

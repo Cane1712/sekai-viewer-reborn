@@ -30,12 +30,17 @@ const LANGUAGE_MENU_ID = "media-lab-site-desktop-language-menu";
 
 let cookieWrites: string[] = [];
 
-const renderLayout = (uiLocale: SupportedUiLocale = "en", sidebarCollapsed = false) =>
+const renderLayout = (
+  uiLocale: SupportedUiLocale = "en",
+  sidebarCollapsed = false,
+  preferredRegion: LayoutData["preferredRegion"] = "jp"
+) =>
   render(Layout, {
     data: {
       uiLocale,
       siteVersion: "0.0.0",
       sidebarCollapsed,
+      preferredRegion,
       i18nMessages: {},
       globalNotices: [],
       assetBase: "/assets"
@@ -106,6 +111,8 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  appState.page.url = new URL("http://localhost/story-reader");
+  localStorage.clear();
   document.documentElement.removeAttribute("lang");
   document.documentElement.removeAttribute("dir");
   vi.restoreAllMocks();
@@ -155,9 +162,7 @@ describe("media-lab-site language selector", () => {
 
     await fireEvent.click(await optionFor(menu, "he-IL"));
 
-    expect(cookieWrites).toEqual([
-      "media_lab_site_ui_locale=he-IL; Path=/; Max-Age=31536000; SameSite=Lax"
-    ]);
+    expect(cookieWrites).toEqual(["sekai_ui_locale=he-IL; Path=/; Max-Age=31536000; SameSite=Lax"]);
     expect(navigation.refreshAll).toHaveBeenCalledTimes(1);
     await waitFor(() => expect(container.querySelector(`#${LANGUAGE_MENU_ID}`)).toBeNull());
   });
@@ -195,9 +200,7 @@ describe("media-lab-site language selector", () => {
     await fireEvent.click(await optionFor(dialog, "de"));
 
     expect(dialog.open).toBe(false);
-    expect(cookieWrites).toEqual([
-      "media_lab_site_ui_locale=de; Path=/; Max-Age=31536000; SameSite=Lax"
-    ]);
+    expect(cookieWrites).toEqual(["sekai_ui_locale=de; Path=/; Max-Age=31536000; SameSite=Lax"]);
     expect(navigation.refreshAll).toHaveBeenCalledTimes(1);
     expect(container.querySelector("#media-lab-site-mobile-settings-menu")).not.toBeNull();
   });
@@ -309,5 +312,46 @@ describe("media-lab-site document language", () => {
       expect(document.documentElement.lang).toBe(locale);
       expect(document.documentElement.dir).toBe(direction);
     });
+  });
+});
+
+describe("media-lab-site shared settings", () => {
+  const pressedPrimaryRegion = async (container: HTMLElement): Promise<string | undefined> => {
+    await fireEvent.click(
+      container.querySelector<HTMLButtonElement>(
+        'button[aria-controls="media-lab-site-desktop-settings-menu"]'
+      )!
+    );
+    return container
+      .querySelector('#media-lab-site-desktop-settings-menu button[aria-pressed="true"]')
+      ?.textContent?.trim();
+  };
+
+  it("copies the legacy locale cookie and theme to the shared cookies on first load", async () => {
+    vi.spyOn(document, "cookie", "get").mockReturnValue("media_lab_site_ui_locale=de");
+    localStorage.setItem("media_lab_site_theme_name", "mint");
+    localStorage.setItem("media_lab_site_theme_mode", "dark");
+
+    renderLayout("de");
+
+    await waitFor(() =>
+      expect(cookieWrites).toEqual([
+        "sekai_ui_locale=de; Path=/; Max-Age=31536000; SameSite=Lax",
+        "sekai_theme_name=mint; Path=/; Max-Age=31536000; SameSite=Lax",
+        "sekai_theme_mode=dark; Path=/; Max-Age=31536000; SameSite=Lax"
+      ])
+    );
+    expect(document.documentElement.dataset.theme).toBe("mint");
+  });
+
+  it("starts the primary region at the shared region without ?region=", async () => {
+    const { container } = renderLayout("en", false, "kr");
+    expect(await pressedPrimaryRegion(container)).toBe("KR");
+  });
+
+  it("lets an explicit ?region= win over the shared region", async () => {
+    appState.page.url = new URL("http://localhost/story-reader?region=tw");
+    const { container } = renderLayout("en", false, "kr");
+    expect(await pressedPrimaryRegion(container)).toBe("TW");
   });
 });

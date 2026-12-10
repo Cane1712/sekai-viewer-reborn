@@ -4,7 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { goto, refreshAll } from "$app/navigation";
 import Layout from "./+layout.svelte";
 import LayoutWithHomeSiteUpdateNotice from "#lib/test/LayoutWithHomeSiteUpdateNotice.svelte";
-import { PREFERRED_REGION_COOKIE_NAME, PREFERRED_REGION_STORAGE_KEY } from "#lib/i18n/region.js";
+import { PREFERRED_REGION_STORAGE_KEY } from "#lib/i18n/region.js";
+import { SHARED_PREFERRED_REGION_COOKIE_NAME as PREFERRED_REGION_COOKIE_NAME } from "@platform/ui-shell/shared-settings";
 import type { LayoutData } from "./$types";
 
 type TourProps = {
@@ -254,6 +255,30 @@ it("sets the document language and direction for an RTL locale", async () => {
   });
 });
 
+it("moves the legacy theme and locale to the shared cookies and applies them", async () => {
+  localStorage.setItem("content_site_theme_name", "sakura");
+  localStorage.setItem("content_site_theme_mode", "dark");
+  document.cookie = "content_site_ui_locale=ja-JP; Path=/";
+
+  await setup(1440, "ja-JP");
+
+  expect(document.cookie).toContain("sekai_theme_name=sakura");
+  expect(document.cookie).toContain("sekai_theme_mode=dark");
+  expect(document.cookie).toContain("sekai_ui_locale=ja-JP");
+  expect(document.documentElement.getAttribute("data-theme")).toBe("sakura");
+  expect(document.documentElement.classList.contains("dark")).toBe(true);
+  expect(localStorage.getItem("content_site_theme_name")).toBe("sakura");
+  for (const name of [
+    "sekai_theme_name",
+    "sekai_theme_mode",
+    "sekai_ui_locale",
+    "content_site_ui_locale"
+  ]) {
+    document.cookie = `${name}=; Max-Age=0; Path=/`;
+  }
+  document.documentElement.classList.remove("dark");
+});
+
 it("renders the saved collapsed rail and shows the full rail during the tour", async () => {
   const { props, container, openTour } = await setup(1440, "en", true);
   const rail = container.querySelector<HTMLElement>("#content-site-drawer-panel")!;
@@ -354,9 +379,9 @@ it("applies a language chosen in the desktop picker and closes it", async () => 
   (await findLanguage(menu, "japanese", /日本語/)).click();
 
   await waitFor(() => expect(refreshAll).toHaveBeenCalledTimes(1));
-  expect(document.cookie).toContain("content_site_ui_locale=ja-JP");
+  expect(document.cookie).toContain("sekai_ui_locale=ja-JP");
   await waitFor(() => expect(container.querySelector("#content-site-locale-menu")).toBeNull());
-  document.cookie = "content_site_ui_locale=; Max-Age=0; Path=/";
+  document.cookie = "sekai_ui_locale=; Max-Age=0; Path=/";
 });
 
 it("opens the mobile language dialog from one settings row and closes it on selection", async () => {
@@ -385,7 +410,7 @@ it("opens the mobile language dialog from one settings row and closes it on sele
   expect(dialog.open).toBe(false);
   await waitFor(() => expect(refreshAll).toHaveBeenCalledTimes(1));
   expect(container.querySelector("#content-site-mobile-settings-menu")).not.toBeNull();
-  document.cookie = "content_site_ui_locale=; Max-Age=0; Path=/";
+  document.cookie = "sekai_ui_locale=; Max-Age=0; Path=/";
 });
 
 it("keeps the mobile settings open and refocuses the row after a tapped language", async () => {
@@ -408,7 +433,7 @@ it("keeps the mobile settings open and refocuses the row after a tapped language
   await waitFor(() => expect(document.activeElement).toBe(row));
   expect(container.querySelector("#content-site-mobile-settings-menu")).not.toBeNull();
   expect(row.textContent).toContain("Deutsch");
-  document.cookie = "content_site_ui_locale=; Max-Age=0; Path=/";
+  document.cookie = "sekai_ui_locale=; Max-Age=0; Path=/";
 });
 
 it("opens the language dialog from the mobile header button and refocuses it", async () => {
@@ -442,7 +467,7 @@ it("opens the language dialog from the mobile header button and refocuses it", a
   await waitFor(() => expect(document.activeElement).toBe(languageButton));
   expect(dialog.open).toBe(false);
   expect(languageButton.getAttribute("aria-expanded")).toBe("false");
-  document.cookie = "content_site_ui_locale=; Max-Age=0; Path=/";
+  document.cookie = "sekai_ui_locale=; Max-Age=0; Path=/";
 });
 
 it("refreshes every settings label, including ongoing-first, after a language switch", async () => {
@@ -466,7 +491,7 @@ it("refreshes every settings label, including ongoing-first, after a language sw
       within(settings).getByRole("checkbox", { name: "fr:settings.ongoingFirst" })
     ).toBeTruthy()
   );
-  document.cookie = "content_site_ui_locale=; Max-Age=0; Path=/";
+  document.cookie = "sekai_ui_locale=; Max-Age=0; Path=/";
 });
 
 it("reports a failed language switch without leaving the desktop picker stuck", async () => {
@@ -489,7 +514,7 @@ it("reports a failed language switch without leaving the desktop picker stuck", 
     "content-site: failed to switch the interface language",
     expect.any(Error)
   );
-  document.cookie = "content_site_ui_locale=; Max-Age=0; Path=/";
+  document.cookie = "sekai_ui_locale=; Max-Age=0; Path=/";
 });
 
 describe("settings content region", () => {

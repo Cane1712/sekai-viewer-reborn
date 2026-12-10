@@ -16,9 +16,13 @@ vi.mock("$app/navigation", () => ({
   goto: vi.fn(),
   refreshAll: navigation.refreshAll
 }));
+const appState = vi.hoisted(() => ({
+  page: { url: new URL("http://localhost/tracker/jp") }
+}));
+
 vi.mock("$app/state", () => ({
   navigating: { to: null },
-  page: { url: new URL("http://localhost/tracker/jp") }
+  page: appState.page
 }));
 
 import Layout from "./+layout.svelte";
@@ -27,12 +31,17 @@ const LANGUAGE_MENU_ID = "tools-site-desktop-language-menu";
 
 let cookieWrites: string[] = [];
 
-const renderLayout = (uiLocale: SupportedUiLocale = "en", sidebarCollapsed = false) =>
+const renderLayout = (
+  uiLocale: SupportedUiLocale = "en",
+  sidebarCollapsed = false,
+  preferredTrackerRegion: LayoutData["preferredTrackerRegion"] = null
+) =>
   render(Layout, {
     data: {
       uiLocale,
       siteVersion: "0.0.0",
       sidebarCollapsed,
+      preferredTrackerRegion,
       i18nMessages: {},
       globalNotices: []
     } satisfies LayoutData,
@@ -102,6 +111,8 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  appState.page.url = new URL("http://localhost/tracker/jp");
+  localStorage.clear();
   document.documentElement.removeAttribute("lang");
   document.documentElement.removeAttribute("dir");
   vi.restoreAllMocks();
@@ -151,9 +162,7 @@ describe("tools-site language selector", () => {
 
     await fireEvent.click(await optionFor(menu, "he-IL"));
 
-    expect(cookieWrites).toEqual([
-      "tools_site_ui_locale=he-IL; Path=/; Max-Age=31536000; SameSite=Lax"
-    ]);
+    expect(cookieWrites).toEqual(["sekai_ui_locale=he-IL; Path=/; Max-Age=31536000; SameSite=Lax"]);
     expect(navigation.refreshAll).toHaveBeenCalledTimes(1);
     await waitFor(() => expect(container.querySelector(`#${LANGUAGE_MENU_ID}`)).toBeNull());
   });
@@ -191,9 +200,7 @@ describe("tools-site language selector", () => {
     await fireEvent.click(await optionFor(dialog, "de"));
 
     expect(dialog.open).toBe(false);
-    expect(cookieWrites).toEqual([
-      "tools_site_ui_locale=de; Path=/; Max-Age=31536000; SameSite=Lax"
-    ]);
+    expect(cookieWrites).toEqual(["sekai_ui_locale=de; Path=/; Max-Age=31536000; SameSite=Lax"]);
     expect(navigation.refreshAll).toHaveBeenCalledTimes(1);
     expect(container.querySelector("#tools-site-mobile-settings-menu")).not.toBeNull();
   });
@@ -289,5 +296,58 @@ describe("tools-site document language", () => {
       expect(document.documentElement.lang).toBe(locale);
       expect(document.documentElement.dir).toBe(direction);
     });
+  });
+});
+
+describe("tools-site shared settings", () => {
+  it("copies the legacy locale cookie and theme to the shared cookies on first load", async () => {
+    vi.spyOn(document, "cookie", "get").mockReturnValue("tools_site_ui_locale=de");
+    localStorage.setItem("tools_site_theme_name", "mint");
+    localStorage.setItem("tools_site_theme_mode", "dark");
+
+    renderLayout("de");
+
+    await waitFor(() =>
+      expect(cookieWrites).toEqual([
+        "sekai_ui_locale=de; Path=/; Max-Age=31536000; SameSite=Lax",
+        "sekai_theme_name=mint; Path=/; Max-Age=31536000; SameSite=Lax",
+        "sekai_theme_mode=dark; Path=/; Max-Age=31536000; SameSite=Lax"
+      ])
+    );
+    expect(document.documentElement.dataset.theme).toBe("mint");
+    expect(localStorage.getItem("tools_site_theme_name")).toBe("mint");
+  });
+
+  it("applies the shared theme and only renews it", async () => {
+    vi.spyOn(document, "cookie", "get").mockReturnValue(
+      "sekai_ui_locale=de; sekai_theme_name=sakura; sekai_theme_mode=light; tools_site_ui_locale=fr"
+    );
+    localStorage.setItem("tools_site_theme_name", "mint");
+
+    renderLayout("de");
+
+    await waitFor(() => expect(document.documentElement.dataset.theme).toBe("sakura"));
+    // Shared values are renewed as they are; the legacy values never replace them.
+    expect(cookieWrites.map((write) => write.split(";")[0]).sort()).toEqual([
+      "sekai_theme_mode=light",
+      "sekai_theme_name=sakura",
+      "sekai_ui_locale=de"
+    ]);
+  });
+
+  it("highlights the shared region off the tracker", async () => {
+    appState.page.url = new URL("http://localhost/");
+    const { container } = renderLayout("en", false, "kr");
+
+    await fireEvent.click(
+      container.querySelector<HTMLButtonElement>(
+        'button[aria-controls="tools-site-desktop-settings-menu"]'
+      )!
+    );
+
+    const current = container.querySelector(
+      '#tools-site-desktop-settings-menu a[aria-current="page"]'
+    );
+    expect(current?.getAttribute("href")).toBe("/tracker/kr");
   });
 });

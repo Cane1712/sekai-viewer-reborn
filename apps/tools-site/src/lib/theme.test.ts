@@ -1,10 +1,20 @@
-import { describe, expect, it } from "vitest";
+// @vitest-environment jsdom
+
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   applyDocumentTheme,
+  LEGACY_THEME_STORAGE_KEYS,
+  loadTheme,
   normalizeThemeMode,
   normalizeThemeName,
-  resolveThemeMode
+  resolveThemeMode,
+  saveTheme
 } from "./theme";
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  localStorage.clear();
+});
 
 describe("tools-site theme preferences", () => {
   it("normalizes only supported persisted values", () => {
@@ -29,5 +39,28 @@ describe("tools-site theme preferences", () => {
     expect(applyDocumentTheme(element, "sakura", "auto", "dark")).toBe("dark");
     expect(element.dataset.theme).toBe("sakura");
     expect(classes.has("dark")).toBe(true);
+  });
+
+  it("reads the app-scoped legacy storage keys", () => {
+    expect(LEGACY_THEME_STORAGE_KEYS).toEqual({
+      name: "tools_site_theme_name",
+      mode: "tools_site_theme_mode"
+    });
+  });
+
+  it("saves the theme in the shared cookies and migrates the legacy theme", () => {
+    const cookieSetter = vi.spyOn(document, "cookie", "set").mockImplementation(() => {});
+    vi.spyOn(document, "cookie", "get").mockReturnValue("");
+    localStorage.setItem("tools_site_theme_name", "sakura");
+
+    expect(loadTheme()).toEqual({ name: "sakura", mode: "auto" });
+    saveTheme("mint", "dark");
+
+    expect(cookieSetter.mock.calls.map(([cookie]) => cookie)).toEqual([
+      "sekai_theme_name=sakura; Path=/; Max-Age=31536000; SameSite=Lax",
+      "sekai_theme_name=mint; Path=/; Max-Age=31536000; SameSite=Lax",
+      "sekai_theme_mode=dark; Path=/; Max-Age=31536000; SameSite=Lax"
+    ]);
+    expect(localStorage.getItem("tools_site_theme_name")).toBe("sakura");
   });
 });

@@ -1,12 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { I18nMessages } from "@platform/i18n-runtime";
 import { getLocalI18nMessages, type I18nNamespace } from "#lib/i18n/runtime.js";
-import {
-  DEFAULT_REGION,
-  PREFERRED_REGION_COOKIE_NAME,
-  SIDEBAR_COLLAPSED_COOKIE_NAME,
-  UI_LOCALE_COOKIE_NAME
-} from "#lib/i18n/region.js";
+import { DEFAULT_REGION, SIDEBAR_COLLAPSED_COOKIE_NAME } from "#lib/i18n/region.js";
+
+const UI_LOCALE_COOKIE_NAME = "sekai_ui_locale";
+const PREFERRED_REGION_COOKIE_NAME = "sekai_preferred_region";
 import packageJson from "../../package.json";
 
 const { loadI18nMessageBundle } = vi.hoisted(() => ({

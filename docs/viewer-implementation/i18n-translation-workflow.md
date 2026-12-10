@@ -28,7 +28,36 @@ names. Locale matching ignores case and accepts `_` in place of `-`; bare `ja`,
 `ko`, and `zh` remain compatibility aliases for `ja-JP`, `ko-KR`, and `zh-CN`.
 `tools-site` and `media-lab-site` share this registry and load dictionaries from
 `<repoLocale>/<site>/<namespace>.json`, falling back to the local English source
-when a dictionary is missing. Each site keeps its own locale cookie.
+when a dictionary is missing. The three sites share one locale cookie,
+`sekai_ui_locale` (see [Shared settings](#shared-settings)).
+
+### Shared settings
+
+The interface language, theme name, theme mode, and preferred game region are
+shared by `content-site`, `tools-site`, and `media-lab-site` in the same browser
+through the cookies `sekai_ui_locale`, `sekai_theme_name`, `sekai_theme_mode`,
+and `sekai_preferred_region` (`@platform/ui-shell/shared-settings`). They are
+written client-side with `Path=/; Max-Age=31536000; SameSite=Lax`, plus
+`Domain=<PUBLIC_SHARED_COOKIE_DOMAIN>` when that variable is set (see
+[`helm-deployments.md`](helm-deployments.md)) and the page's host belongs to
+that domain, and `Secure` on https pages. Otherwise the cookies are host-only.
+Writing a domain cookie also removes a host-only cookie of the same name, which
+would otherwise be read first. A change on one site applies on the next page
+load of another site.
+
+A valid shared cookie wins; otherwise each site falls back to its legacy value
+(the `<site>_ui_locale` cookie, content-site's `content_site_preferred_region`
+cookie and `localStorage` key, and the `<site>_theme_name` / `<site>_theme_mode`
+`localStorage` keys) and, when no shared cookie exists, copies it to the shared
+cookie in the browser. A shared value a site cannot parse is left alone, because
+it may come from a newer release of another site. A valid shared cookie is
+written back on page load, which renews its one-year lifetime.
+Legacy values are kept, so an older release still reads them after a rollback,
+but are no longer written, except content-site's region `localStorage` key, which
+other content-site tabs follow through its `storage` event. Per-page filters,
+sort orders, and view modes stay per site. `tools-site` uses the shared region
+only to mark the default settings region link outside the tracker;
+`media-lab-site` uses it as the primary region when the URL has no `?region=`.
 
 ### Request locale detection
 
@@ -36,7 +65,8 @@ Every server-side locale read goes through the site's `getRequestUiLocale`
 (`src/lib/i18n/region.ts`), which wraps `resolveRequestUiLocale` from
 `@platform/i18n-runtime`:
 
-1. A locale cookie that names a supported locale wins.
+1. A locale cookie that names a supported locale wins: the shared
+   `sekai_ui_locale` first, then the site's legacy `<site>_ui_locale` cookie.
 2. Without a recognized cookie (first visit, or an unknown value), the first
    supported language of the `Accept-Language` header decides, in q-value order.
    `matchUiLocale` maps tags to the registry: `zh-Hant`, `zh-TW`, `zh-HK`, and

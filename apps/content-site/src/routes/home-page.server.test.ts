@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { DEFAULT_REGION, PREFERRED_REGION_COOKIE_NAME } from "#lib/i18n/region.js";
+import { DEFAULT_REGION } from "#lib/i18n/region.js";
+import { SHARED_PREFERRED_REGION_COOKIE_NAME as PREFERRED_REGION_COOKIE_NAME } from "@platform/ui-shell/shared-settings";
 
 const {
   getCardsByRegionList,
