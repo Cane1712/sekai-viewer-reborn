@@ -73,9 +73,21 @@ describe("getHonorAssetURL", () => {
       getHonorAssetURL(" /honor/event_123/ ", "degree_main.png", region, " https://assets.test/// ")
     ).toBe(`https://assets.test/${bucket}/honor/event_123/degree_main.webp`);
     expect(
-      getHonorAssetURL("honor_frame/event", "frame_degree_m_3", region, "https://assets.test")
-    ).toBe(`https://assets.test/${bucket}/honor_frame/event/frame_degree_m_3.webp`);
+      getHonorAssetURL("bonds_honor/word", "honorname_0102_01", region, "https://assets.test")
+    ).toBe(`https://assets.test/${bucket}/bonds_honor/word/honorname_0102_01.webp?v=2`);
   });
+
+  it.each(["jp", "en", "tw", "kr"])(
+    "reads the frames and Rank Match art of %s honors from the JP bucket",
+    (region) => {
+      expect(
+        getHonorAssetURL("honor_frame/event", "frame_degree_m_3", region, "https://assets.test")
+      ).toBe("https://assets.test/sekai-jp-assets/honor_frame/event/frame_degree_m_3.webp");
+      expect(
+        getHonorAssetURL("rank_live/honor/common/tier_25", "main", region, "https://assets.test")
+      ).toBe("https://assets.test/sekai-jp-assets/rank_live/honor/common/tier_25/main.webp");
+    }
+  );
 
   it.each(["icon_degreeLv", "icon_degreeLv6", "frame_degree_m_1", "frame_degree_s_4"])(
     "resolves local %s without remote configuration",

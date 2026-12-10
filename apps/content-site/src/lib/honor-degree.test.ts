@@ -332,9 +332,9 @@ describe("catalogue honor adapter", () => {
     const degree = toCatalogueHonorDegree(honor, { ...group, honorType: "rank_match" });
     const layers = buildHonorDegreeLayout(degree.sub, resolveAsset, "sub1").layers;
     expect(layers.map((layer) => layer.href)).toEqual([
-      "https://assets.test/sekai-tc-assets/rank_live/honor/background/degree_sub.webp",
+      "https://assets.test/sekai-jp-assets/rank_live/honor/background/degree_sub.webp",
       "/degree/frame_degree_s_3.png",
-      "https://assets.test/sekai-tc-assets/rank_live/honor/master/sub.webp"
+      "https://assets.test/sekai-jp-assets/rank_live/honor/master/sub.webp"
     ]);
   });
   it("uses birthday frame levels, suppresses invalid levels and keeps unknown types regular", () => {
@@ -349,13 +349,13 @@ describe("catalogue honor adapter", () => {
       group: { frameName: "frame" }
     });
     expect(birthdayLayout.layers.find((layer) => layer.name === "frame")?.href).toBe(
-      "https://assets.test/sekai-tc-assets/honor_frame/frame/frame_degree_m_3.webp"
+      "https://assets.test/sekai-jp-assets/honor_frame/frame/frame_degree_m_3.webp"
     );
     expect(
       birthdayLevels.every(
         (layer) =>
           layer.href ===
-          "https://assets.test/sekai-tc-assets/honor_frame/frame/frame_degree_level_3.webp"
+          "https://assets.test/sekai-jp-assets/honor_frame/frame/frame_degree_level_3.webp"
       )
     ).toBe(true);
 
@@ -365,7 +365,7 @@ describe("catalogue honor adapter", () => {
     );
     expect(birthdayLow.main).toMatchObject({ frameBundlePath: "local/honor" });
     expect(buildHonorDegreeLayout(birthdayLow.main, resolveAsset).layers[1]?.href).toBe(
-      "https://assets.test/sekai-tc-assets/honor_frame/frame/frame_degree_m_1.webp"
+      "https://assets.test/sekai-jp-assets/honor_frame/frame/frame_degree_m_1.webp"
     );
 
     const birthdayWithoutGroupFrame = toCatalogueHonorDegree(honor, {

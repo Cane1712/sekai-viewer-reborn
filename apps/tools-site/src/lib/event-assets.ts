@@ -89,7 +89,10 @@ export const getHonorAssetURL = (
   if (localDirectory !== undefined) return `${localDirectory}/${sprite}.png`;
   const base = trimTrailingSlashes(baseUrl ?? "");
   if (!base || !isTrackerSupportedRegion(region)) return null;
-  const url = `${base}/${assetBucketByRegion[region]}/${bundle}/${sprite}.webp`;
+  // As on content-site: group frames, birthday level icons, and Rank Match art exist in
+  // the JP bucket alone; the degree body, its text overlay, and Bonds art are per region.
+  const assetRegion = /^(honor_frame|rank_live\/honor)\//.test(bundle) ? "jp" : region;
+  const url = `${base}/${assetBucketByRegion[assetRegion]}/${bundle}/${sprite}.webp`;
   // Matches content-site: Bonds art was re-exported untrimmed on 2026-09-27, and the
   // query skips trimmed copies still held by the CDN and browser caches.
   return /^bonds_honor\/(character|word)$/.test(bundle) ? `${url}?v=2` : url;

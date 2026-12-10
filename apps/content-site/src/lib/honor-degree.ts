@@ -22,6 +22,9 @@ export function createHonorDegreeAssetResolver(region: SupportedRegion): HonorDe
       return `${getRemoteAssetEndpointURL(`${bundle}/${name}.webp`, region)}?v=2`;
     }
     if (!/^(honor|honor_frame|rank_live\/honor)\//.test(bundle)) return null;
-    return getRemoteAssetEndpointURL(`${bundle}/${name}.webp`, region);
+    // Only the degree body and its text overlay (`honor/*`) are exported per region. Group
+    // frames, birthday level icons, and Rank Match art exist in the JP bucket alone.
+    const assetRegion = bundle.startsWith("honor/") ? region : "jp";
+    return getRemoteAssetEndpointURL(`${bundle}/${name}.webp`, assetRegion);
   };
 }

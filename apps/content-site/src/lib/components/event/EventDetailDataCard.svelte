@@ -490,9 +490,12 @@
       return null;
     }
     const bundle = honor.group?.backgroundAssetBundleName ?? honor.assetBundleName;
-    const assetPath = honor.group?.honorType === "rank_match" ? "rank_live/honor" : "honor";
+    // Rank Match art exists in the JP bucket alone; see createHonorDegreeAssetResolver.
+    const rankMatch = honor.group?.honorType === "rank_match";
+    const assetPath = rankMatch ? "rank_live/honor" : "honor";
+    const assetRegion: AssetServer = rankMatch ? "jp" : (region as AssetServer);
     return bundle
-      ? getRemoteAssetEndpointURL(`${assetPath}/${bundle}/degree_main.webp`, region as AssetServer)
+      ? getRemoteAssetEndpointURL(`${assetPath}/${bundle}/degree_main.webp`, assetRegion)
       : null;
   };
   const getRewardKey = (reward: EventRankingReward, index: number): string =>
