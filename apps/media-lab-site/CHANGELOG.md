@@ -1,5 +1,22 @@
 # @apps/media-lab-site
 
+## 0.6.0
+
+### Minor Changes
+
+- 5061df9: Your interface language, theme, and preferred region now carry over between Sekai Viewer, Sekai Tools, and Sekai Media Lab in the same browser. A change on one site applies the next time you open a page on another.
+
+  On phones, a language button now sits in the top bar next to settings. The language setting is now simply labelled "Language".
+
+  Event Tracker: leader card thumbnails and the profile card art now fit their frame in Safari (iPhone, iPad, and Mac) instead of showing an enlarged corner of the art.
+
+### Patch Changes
+
+- Updated dependencies [5061df9]
+  - @platform/ui-shell@0.9.0
+  - @platform/i18n-runtime@0.5.0
+  - @platform/i18n-source@0.5.2
+
 ## 0.5.0
 
 ### Minor Changes
