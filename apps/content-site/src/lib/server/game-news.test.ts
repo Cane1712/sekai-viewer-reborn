@@ -128,12 +128,28 @@ describe("game news normalization", () => {
     expect(envelope?.[0].id).toBe(2);
   });
 
-  it("rejects invalid required fields and timestamps as a schema failure", () => {
+  it("skips items with invalid required fields and timestamps", () => {
     expect(normalizeGameNewsItem(null, "jp")).toBeNull();
-    expect(parseGameNewsPayload([makeItem({ title: " " })], "jp")).toBeNull();
-    expect(parseGameNewsPayload([makeItem({ informationTag: "unknown" })], "jp")).toBeNull();
-    expect(parseGameNewsPayload([makeItem({ startAt: "invalid" })], "jp")).toBeNull();
+    expect(parseGameNewsPayload([makeItem({ title: " " })], "jp")).toEqual([]);
+    expect(parseGameNewsPayload([makeItem({ informationTag: "unknown" })], "jp")).toEqual([]);
+    expect(parseGameNewsPayload([makeItem({ startAt: "invalid" })], "jp")).toEqual([]);
+  });
+
+  it("keeps valid items when another item has no title", () => {
+    const withoutTitle: Record<string, unknown> = { ...makeItem({ id: 4 }) };
+    delete withoutTitle.title;
+    const parsed = parseGameNewsPayload(
+      [makeItem({ id: 1 }), withoutTitle, makeItem({ id: 2 })],
+      "tw"
+    );
+
+    expect(parsed?.map((item) => item.id)).toEqual([1, 2]);
+  });
+
+  it("rejects a malformed payload shape", () => {
     expect(parseGameNewsPayload({ items: "not-an-array" }, "jp")).toBeNull();
+    expect(parseGameNewsPayload("nope", "jp")).toBeNull();
+    expect(parseGameNewsPayload(null, "jp")).toBeNull();
   });
 });
 
@@ -351,8 +367,12 @@ describe("loadGameNews", () => {
     await expect(loadGameNews("jp")).resolves.toEqual({ status: "error" });
 
     clearGameNewsCache();
-    getGameNewsByRegionList.mockResolvedValue({ data: { items: [makeItem({ title: "" })] } });
+    getGameNewsByRegionList.mockResolvedValue({ data: { items: "not-an-array" } });
     await expect(loadGameNews("jp")).resolves.toEqual({ status: "error" });
+
+    clearGameNewsCache();
+    getGameNewsByRegionList.mockResolvedValue({ data: { items: [makeItem({ title: "" })] } });
+    await expect(loadGameNews("jp")).resolves.toEqual({ status: "empty" });
   });
 
   it("shares an in-flight request for the same region", async () => {

@@ -311,11 +311,9 @@ export const parseGameNewsPayload = (
   const items: GameNewsItem[] = [];
   for (const sourceItem of sourceItems) {
     const item = normalizeGameNewsItem(sourceItem, region);
-    if (item === null) {
-      return null;
+    if (item !== null) {
+      items.push(item);
     }
-
-    items.push(item);
   }
 
   return items;
