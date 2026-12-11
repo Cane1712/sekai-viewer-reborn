@@ -1,5 +1,13 @@
 # @apps/account-site
 
+## 0.2.6
+
+### Patch Changes
+
+- bf8ffd8: Choose how times and dates are shown. Settings on Sekai Viewer, Sekai Tools, and Sekai Media Lab now have "Time format" (Auto, 12-hour, or 24-hour) and "Date format" (Auto, or year-month-day, month/day/year, or day/month/year, each shown as a sample date). Auto keeps following your interface language, as before. The choice applies at once, is already used when a page first loads, and carries over between the three sites in the same browser.
+- Updated dependencies [bf8ffd8]
+  - @platform/ui-shell@0.10.0
+
 ## 0.2.5
 
 ### Patch Changes
