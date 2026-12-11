@@ -19,13 +19,17 @@ The sites reuse namespace names such as `common`, so every site other than
 locale root because deployed viewers already load it from there. The mapping is
 `siteSyncTargets` in `scripts/i18n/sync.mjs`; a new site needs an entry there.
 
-The `content-site` UI locale registry includes `ar`, `ca-ES`, `cs`, `de`, `en`,
-`es`, `es-419`, `es-MX`, `fr`, `he-IL`, `id`, `it`, `ja-JP`, `ko-KR`, `ms`,
-`nl`, `pl`, `pt-BR`, `pt`, `ro`, `ru`, `sk-SK`, `th`, `tr`, `uk`, `vi-VN`,
-`yue`, `zh-CN`, and `zh-TW`. The UI codes `ja-JP` and `ko-KR` map to the
+The `content-site` UI locale registry (`supportedUiLocales` in
+`@platform/i18n-runtime`) has five locales: `en`, `ja-JP`, `ko-KR`, `zh-CN`,
+and `zh-TW`. The UI codes `ja-JP` and `ko-KR` map to the
 dictionary directories `ja` and `ko`; the other codes map to matching directory
 names. Locale matching ignores case and accepts `_` in place of `-`; bare `ja`,
-`ko`, and `zh` remain compatibility aliases for `ja-JP`, `ko-KR`, and `zh-CN`.
+`ko`, and `zh` resolve by language subtag to `ja-JP`, `ko-KR`, and `zh-CN`.
+A saved value is read like a browser language tag (`matchUiLocale`, below), so
+a saved `yue` (Cantonese, formerly a UI locale), `zh-HK`, or `zh-Hant` reads as
+`zh-TW`. A saved
+locale that is no longer in the registry, such as `fr` or `pt-BR`, counts as no
+saved preference, and no dictionary is requested for it.
 `tools-site` and `media-lab-site` share this registry and load dictionaries from
 `<repoLocale>/<site>/<namespace>.json`, falling back to the local English source
 when a dictionary is missing. The three sites share one locale cookie,
@@ -88,10 +92,10 @@ Every server-side locale read goes through the site's `getRequestUiLocale`
    supported language of the `Accept-Language` header decides, in q-value order.
    `matchUiLocale` maps tags to the registry: `zh-Hant`, `zh-TW`, `zh-HK`, and
    `zh-MO` → `zh-TW`, other `zh` → `zh-CN`, and `cmn` reads like `zh`
-   (`cmn-Hant-TW` → `zh-TW`); `yue` and the extlang form `zh-yue` → `yue`;
-   `es-MX` → `es-MX`, Latin American
-   and US Spanish → `es-419`; `pt-BR` → `pt-BR`; `iw` → `he-IL`, `in` → `id`;
-   otherwise a match by language subtag.
+   (`cmn-Hant-TW` → `zh-TW`); Cantonese (`yue`, `yue-*`, and the extlang form
+   `zh-yue`) → `zh-TW`, except in the Simplified script (`yue-Hans` → `zh-CN`);
+   otherwise a match by language subtag (`en-GB` → `en`).
+   Other languages match nothing, so the next entry of the header decides.
 3. Otherwise the site default applies: `zh-CN` for `content-site`, `en` for
    `tools-site` and `media-lab-site`.
 
@@ -107,27 +111,15 @@ locale.
 ### Language picker
 
 All three sites use `LanguagePicker` and `LanguagePickerDialog` from
-`@platform/ui-shell`. The picker is an ARIA combobox: focus stays in the search
-field, and arrow keys move `aria-activedescendant` through the visible options
-of a listbox. With an empty search it lists only a "Suggested" group (current
-locale, then up to three locales from `navigator.languages`; SSR and a browser
-without languages show the current locale alone) followed by a hint, referenced
-by the search field's `aria-describedby`, that other languages are found by name
-or by a country or region code. There is no complete list: a search lists the
-matching languages without a heading and hides the hint, and a search without
-matches shows the no-match status. The current locale shows a check mark and is
-the one `aria-selected="true"` option. Options are laid out by the picker's
-container width: one column when narrow (phones), two from the `@md` container
-size, and up to three from `@xl`. Search matches native names, English names
-(`uiLocaleEnglishNameByCode`), codes, and names in the current interface
-language (`getUiLocaleDisplayNames`) by substring, and ISO country or region
-codes (`jp` finds 日本語, `br` Português (Brasil); a small table in
-`@platform/i18n-runtime`) only as a whole code, through `filterUiLocales`. Results
-list the locale whose code equals the query first, then exact country or region
-code matches, then substring matches, each in registry order. Escape in a
-non-empty search field only clears the query and keeps the popover or dialog
-open; with an empty query, Escape closes it. Keys that belong to an IME
-composition (`isComposing`, or Safari's `keyCode` 229) are ignored.
+`@platform/ui-shell`. The picker is a plain listbox of every UI locale in
+registry order, each option showing its native name (`uiLocaleNameByCode`) with
+the code as secondary text; there is no search, no suggestion group, and no
+empty state. The current locale shows a check mark and is the one
+`aria-selected="true"` option. Options are at least 44px tall and take focus
+themselves: Tab reaches the current locale, the arrow keys, Home, and End move
+between options, and Enter or Space selects. With `autofocus`, and whenever the
+dialog opens, focus lands on the current locale. The desktop popover is a
+compact menu (`w-56`, 14rem) on every site.
 
 Desktop opens the picker in a header popover. Mobile opens the picker in a modal
 dialog from either a header language button next to the settings button (which
@@ -139,18 +131,15 @@ language in the row. The dialog reports its native `close` event through
 enough). Each layout renders the dialog outside the
 `sm:hidden` settings subtree, so an open dialog stays visible and usable when
 the viewport grows past the `sm` breakpoint (for example on rotation); focus
-then falls back to a visible settings trigger. The picker focuses its search
-field only when `autofocus` is set; the `content-site` desktop language popover
-sets it.
-Picker labels are the `shared.settings.*` keys `searchLanguages`,
-`searchLanguagesPlaceholder`, `suggestedLanguages`, `searchLanguagesHint`, and
-`noMatchingLanguage` (plus `closeLanguageDialog` in `tools-site` and
-`media-lab-site`; `content-site` reuses `closeLabel`).
+then falls back to a visible settings trigger. The desktop language
+popover of every site sets `autofocus`.
+The list's accessible name and the dialog title use
+`shared.settings.interfaceLanguage`; the dialog's close button uses
+`shared.action.close`.
 
-Expanding the registry does not add or copy legacy translation text. Current
-English source dictionaries remain the local fallback; add translations through
-the workflow below. Arabic and Hebrew set the document language and right-to-left
-direction on every site.
+Current English source dictionaries remain the local fallback; add translations
+through the workflow below. No UI locale is right-to-left, so every site sets
+`dir="ltr"` with the document language (`getUiLocaleDirection`).
 
 ## Translation PR Flow
 
@@ -253,9 +242,12 @@ the shared strings in.
   writes the English where nothing is translated) or let Weblate backfill it,
   because `--delete-old` refuses while any locale lacks a key of
   `en/shared/shared.json` (`findIncompleteLocales`).
-  `shared.settings.allLanguages` is retired from the UI but stays in
-  `shared.json` and the map until step 4 has run, since `--delete-old` builds
-  its delete list from the map.
+  `shared.settings.allLanguages`, `noMatchingLanguage`, `searchLanguages`,
+  `searchLanguagesPlaceholder`, and `suggestedLanguages` are retired from the UI
+  (the language picker no longer searches) but stay in `shared.json` and the map
+  until step 4 has run, since `--delete-old` builds its delete list from the map.
+  A retired key that replaced no per-site key, such as the former
+  `searchLanguagesHint`, is removed at once.
 - **Allowlist**: `scripts/i18n/shared-allowlist.json` lists app strings that
   share an English value with a shared key but mean something else, such as
   the automatic recommender mode against the automatic theme, or the Character

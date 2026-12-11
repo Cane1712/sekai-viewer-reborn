@@ -25,8 +25,10 @@ const renderWithLocaleCookie = async (localeCookie: string | undefined): Promise
 
 describe("media-lab-site SSR document locale", () => {
   it.each([
-    ["ar", "ar", '<html lang="ar" dir="rtl">'],
-    ["a normalized cookie", "fr_FR", '<html lang="fr" dir="ltr">'],
+    ["ko-KR", "ko-KR", '<html lang="ko-KR" dir="ltr">'],
+    ["a normalized cookie", "zh_tw", '<html lang="zh-TW" dir="ltr">'],
+    ["a Cantonese cookie", "yue", '<html lang="zh-TW" dir="ltr">'],
+    ["a dropped locale cookie", "ar", '<html lang="en" dir="ltr">'],
     ["an unsupported cookie", "xx", '<html lang="en" dir="ltr">'],
     ["no cookie", undefined, '<html lang="en" dir="ltr">']
   ])("renders the root html tag for %s", async (_caseName, cookie, rootTag) => {

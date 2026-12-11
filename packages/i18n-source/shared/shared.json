@@ -30,7 +30,6 @@
   "shared.settings.interfaceLanguage": "Language",
   "shared.settings.noMatchingLanguage": "No language matches your search.",
   "shared.settings.searchLanguages": "Search languages",
-  "shared.settings.searchLanguagesHint": "Looking for another language? Search by its name or a country or region code, such as JP, BR, or TW.",
   "shared.settings.searchLanguagesPlaceholder": "Search by name or region code",
   "shared.settings.suggestedLanguages": "Suggested",
   "shared.settings.switchInterfaceLanguage": "Change language",

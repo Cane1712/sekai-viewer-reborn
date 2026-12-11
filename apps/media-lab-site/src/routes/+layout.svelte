@@ -43,14 +43,11 @@
   } from "#lib/story/story-picker.js";
   import {
     DEFAULT_UI_LOCALE,
-    filterUiLocales,
     getUiLocaleDirection,
-    getUiLocaleDisplayNames,
     normalizeUiLocale,
     migrateUiLocaleCookie,
     persistUiLocale,
     SIDEBAR_COLLAPSED_COOKIE_NAME,
-    suggestUiLocales,
     supportedUiLocales,
     uiLocaleNameByCode,
     type SupportedUiLocale
@@ -297,23 +294,10 @@
     code,
     name: uiLocaleNameByCode[code]
   }));
-  // Language names in the current UI language, so a local name also finds a language.
-  const uiLocaleDisplayNames = $derived(getUiLocaleDisplayNames(data.uiLocale));
   const languagePickerProps = $derived({
     options: languagePickerOptions,
     currentLocale: data.uiLocale,
-    labels: {
-      list: translate("shared.settings.interfaceLanguage"),
-      search: translate("shared.settings.searchLanguages"),
-      searchPlaceholder: translate("shared.settings.searchLanguagesPlaceholder"),
-      suggested: translate("shared.settings.suggestedLanguages"),
-      searchHint: translate("shared.settings.searchLanguagesHint"),
-      noMatch: translate("shared.settings.noMatchingLanguage")
-    },
-    filterLocales: (query: string): string[] =>
-      filterUiLocales(query, { displayNames: uiLocaleDisplayNames }),
-    suggestLocales: (tags: readonly string[]): string[] =>
-      suggestUiLocales(tags, { exclude: [data.uiLocale] }),
+    labels: { list: translate("shared.settings.interfaceLanguage") },
     disabled: isApplyingUiLocale
   });
 
@@ -529,7 +513,7 @@
             id={DESKTOP_LANGUAGE_MENU_ID}
             role="dialog"
             aria-label={translate("shared.settings.interfaceLanguage")}
-            class="dropdown-content z-120 mt-3 w-[min(40rem,calc(100vw-2rem))] max-h-[calc(100dvh-6rem)] overflow-x-hidden overflow-y-auto rounded-box border border-base-content/15 bg-(--archive-surface-overlay) p-2 shadow-md"
+            class="dropdown-content z-120 mt-3 w-56 max-h-[calc(100dvh-6rem)] overflow-x-hidden overflow-y-auto rounded-box border border-base-content/15 bg-(--archive-surface-overlay) p-2 shadow-md"
           >
             <LanguagePicker
               {...languagePickerProps}

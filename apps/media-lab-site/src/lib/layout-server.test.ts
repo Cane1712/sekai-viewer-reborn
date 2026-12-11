@@ -43,7 +43,7 @@ describe("media-lab-site layout server load", () => {
     const cookies: Record<string, string> = {
       sekai_ui_locale: "ko",
       sekai_preferred_region: "tw",
-      media_lab_site_ui_locale: "de"
+      media_lab_site_ui_locale: "ja-JP"
     };
     const loadEvent = {
       cookies: { get: (name: string) => cookies[name] },
@@ -100,13 +100,22 @@ describe("media-lab-site layout server load", () => {
     }
   });
 
-  it("keeps non-CJK locale cookies such as ar", async () => {
+  it("treats a dropped locale cookie such as ar as no saved preference", async () => {
     const loadEvent = {
       cookies: { get: vi.fn().mockReturnValue("ar") },
       fetch: vi.fn()
     } as unknown as Parameters<typeof load>[0];
 
-    await expect(load(loadEvent)).resolves.toMatchObject({ uiLocale: "ar" });
+    await expect(load(loadEvent)).resolves.toMatchObject({ uiLocale: "en" });
+  });
+
+  it("reads a saved Cantonese locale cookie as Traditional Chinese", async () => {
+    const loadEvent = {
+      cookies: { get: vi.fn().mockReturnValue("yue") },
+      fetch: vi.fn()
+    } as unknown as Parameters<typeof load>[0];
+
+    await expect(load(loadEvent)).resolves.toMatchObject({ uiLocale: "zh-TW" });
   });
 
   it("falls back to the default locale for unknown locale cookies", async () => {

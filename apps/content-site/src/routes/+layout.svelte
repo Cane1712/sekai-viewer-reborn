@@ -13,10 +13,7 @@
   } from "#lib/settings/content-display.js";
 
   import {
-    filterUiLocales,
     getUiLocaleDirection,
-    getUiLocaleDisplayNames,
-    suggestUiLocales,
     supportedUiLocales,
     uiLocaleNameByCode,
     type SupportedUiLocale
@@ -246,13 +243,6 @@
   let gameContentRegionHint = $state(getInitialI18nText("settings.gameContentRegionHint"));
   let interfaceLanguageLabel = $state(getInitialI18nText("shared.settings.interfaceLanguage"));
   let changeLanguageLabel = $state(getInitialI18nText("shared.settings.switchInterfaceLanguage"));
-  let searchLanguagesLabel = $state(getInitialI18nText("shared.settings.searchLanguages"));
-  let searchLanguagesPlaceholder = $state(
-    getInitialI18nText("shared.settings.searchLanguagesPlaceholder")
-  );
-  let suggestedLanguagesLabel = $state(getInitialI18nText("shared.settings.suggestedLanguages"));
-  let searchLanguagesHint = $state(getInitialI18nText("shared.settings.searchLanguagesHint"));
-  let noMatchingLanguageLabel = $state(getInitialI18nText("shared.settings.noMatchingLanguage"));
   let dialogCloseLabel = $state(getInitialI18nText("shared.action.close"));
   let contentDisplayLabel = $state(getInitialI18nText("settings.contentDisplay"));
   let showSpoilerContentLabel = $state(getInitialI18nText("settings.showSpoilerContent"));
@@ -597,20 +587,7 @@
     layoutTranslate(`shared.theme.${resolvedTheme}`, resolvedTheme)
   );
   const uiLocaleDisplayLabel = $derived(`${uiLocaleNameByCode[uiLocale]}(${uiLocale})`);
-  const languagePickerLabels = $derived({
-    list: interfaceLanguageLabel,
-    search: searchLanguagesLabel,
-    searchPlaceholder: searchLanguagesPlaceholder,
-    suggested: suggestedLanguagesLabel,
-    searchHint: searchLanguagesHint,
-    noMatch: noMatchingLanguageLabel
-  });
-  // Language names in the current UI language, so "日语" or "German" both find a language.
-  const uiLocaleDisplayNames = $derived(getUiLocaleDisplayNames(uiLocale));
-  const filterLanguagePickerLocales = (query: string): SupportedUiLocale[] =>
-    filterUiLocales(query, { displayNames: uiLocaleDisplayNames });
-  const suggestLanguagePickerLocales = (tags: readonly string[]): SupportedUiLocale[] =>
-    suggestUiLocales(tags, { exclude: [uiLocale] });
+  const languagePickerLabels = $derived({ list: interfaceLanguageLabel });
   // The same five steps on every route; only targets and copy follow the layout.
   const onboardingSteps = $derived([
     {
@@ -772,11 +749,6 @@
     gameContentRegionHint = translate("settings.gameContentRegionHint");
     interfaceLanguageLabel = translate("shared.settings.interfaceLanguage");
     changeLanguageLabel = translate("shared.settings.switchInterfaceLanguage");
-    searchLanguagesLabel = translate("shared.settings.searchLanguages");
-    searchLanguagesPlaceholder = translate("shared.settings.searchLanguagesPlaceholder");
-    suggestedLanguagesLabel = translate("shared.settings.suggestedLanguages");
-    searchLanguagesHint = translate("shared.settings.searchLanguagesHint");
-    noMatchingLanguageLabel = translate("shared.settings.noMatchingLanguage");
     dialogCloseLabel = translate("shared.action.close");
     contentDisplayLabel = translate("settings.contentDisplay");
     showSpoilerContentLabel = translate("settings.showSpoilerContent");
@@ -1801,14 +1773,12 @@
             id={LOCALE_MENU_ID}
             role="dialog"
             aria-label={interfaceLanguageLabel}
-            class="dropdown-content z-120 mt-3 w-[min(40rem,calc(100vw-2rem))] max-h-[calc(100dvh-6rem)] overflow-x-hidden overflow-y-auto rounded-box border border-base-content/15 bg-(--archive-surface-overlay) p-2 shadow-md"
+            class="dropdown-content z-120 mt-3 w-56 max-h-[calc(100dvh-6rem)] overflow-x-hidden overflow-y-auto rounded-box border border-base-content/15 bg-(--archive-surface-overlay) p-2 shadow-md"
           >
             <LanguagePicker
               options={languagePickerOptions}
               currentLocale={uiLocale}
               labels={languagePickerLabels}
-              filterLocales={filterLanguagePickerLocales}
-              suggestLocales={suggestLanguagePickerLocales}
               disabled={$isLocaleLoading}
               autofocus
               onselect={async (code) => {
@@ -1986,8 +1956,6 @@
       options={languagePickerOptions}
       currentLocale={uiLocale}
       labels={languagePickerLabels}
-      filterLocales={filterLanguagePickerLocales}
-      suggestLocales={suggestLanguagePickerLocales}
       disabled={$isLocaleLoading}
       onselect={(code) => {
         void switchUiLocale(code);

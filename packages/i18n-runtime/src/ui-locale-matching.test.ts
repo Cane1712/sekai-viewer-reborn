@@ -1,50 +1,25 @@
 import { describe, expect, it } from "vitest";
 import {
-  filterUiLocales,
-  getUiLocaleDisplayNames,
   matchUiLocale,
   normalizeUiLocale,
   createRequestUiLocaleReader,
   findStoredUiLocale,
   resolveRequestUiLocale,
   resolveUiLocaleFromAcceptLanguage,
-  suggestUiLocales,
-  supportedUiLocales,
-  uiLocaleEnglishNameByCode,
-  uiLocaleNameByCode,
   varyOnDetectedUiLocale
 } from "./index";
-
-describe("uiLocaleEnglishNameByCode", () => {
-  it("names every supported locale in English", () => {
-    expect(Object.keys(uiLocaleEnglishNameByCode).sort()).toEqual([...supportedUiLocales].sort());
-    for (const locale of supportedUiLocales) {
-      expect(uiLocaleEnglishNameByCode[locale]).toMatch(/^[A-Z][A-Za-z ()]+$/);
-    }
-  });
-});
 
 describe("matchUiLocale", () => {
   it.each([
     ["ja-JP", "ja-JP"],
     ["JA-jp", "ja-JP"],
-    ["es-419", "es-419"],
-    ["pt_br", "pt-BR"],
+    ["ko_kr", "ko-KR"],
     ["en", "en"],
     ["en-US", "en"],
     ["en-GB", "en"],
+    ["en-US-u-ca-gregory", "en"],
     ["ja", "ja-JP"],
-    ["ko", "ko-KR"],
-    ["ca", "ca-ES"],
-    ["sk", "sk-SK"],
-    ["vi", "vi-VN"],
-    ["he", "he-IL"],
-    ["iw", "he-IL"],
-    ["iw-IL", "he-IL"],
-    ["in", "id"],
-    ["ar-EG", "ar"],
-    ["de-CH-1996", "de"],
-    ["fr-u-ca-gregory", "fr"]
+    ["ko", "ko-KR"]
   ])("matches %s exactly or by language to %s", (tag, expected) => {
     expect(matchUiLocale(tag)).toBe(expected);
   });
@@ -61,11 +36,16 @@ describe("matchUiLocale", () => {
     ["zh-Hant", "zh-TW"],
     ["zh-Hant-CN", "zh-TW"],
     ["zh-hant-tw", "zh-TW"],
-    ["yue", "yue"],
-    ["yue-HK", "yue"],
-    ["yue-Hant-HK", "yue"],
-    ["zh-yue", "yue"],
-    ["zh-yue-HK", "yue"],
+    ["yue", "zh-TW"],
+    ["YUE", "zh-TW"],
+    ["yue-HK", "zh-TW"],
+    ["yue-Hant-HK", "zh-TW"],
+    ["zh-yue", "zh-TW"],
+    ["zh-yue-HK", "zh-TW"],
+    ["yue-Latn", "zh-TW"],
+    ["yue-Hans", "zh-CN"],
+    ["yue-Hans-CN", "zh-CN"],
+    ["zh-yue-Hans", "zh-CN"],
     ["cmn", "zh-CN"],
     ["cmn-Hans-CN", "zh-CN"],
     ["cmn-Hant-TW", "zh-TW"],
@@ -76,22 +56,20 @@ describe("matchUiLocale", () => {
   });
 
   it.each([
-    ["es", "es"],
-    ["es-ES", "es"],
-    ["es-GQ", "es"],
-    ["es-MX", "es-MX"],
-    ["es-419", "es-419"],
-    ["es-AR", "es-419"],
-    ["es-CO", "es-419"],
-    ["es-PR", "es-419"],
-    ["es-US", "es-419"],
-    ["es-VE", "es-419"],
-    ["pt", "pt"],
-    ["pt-PT", "pt"],
-    ["pt-AO", "pt"],
-    ["pt-BR", "pt-BR"]
-  ])("matches Spanish and Portuguese tag %s to %s", (tag, expected) => {
-    expect(matchUiLocale(tag)).toBe(expected);
+    ["es"],
+    ["es-419"],
+    ["es-MX"],
+    ["pt-BR"],
+    ["pt"],
+    ["fr-u-ca-gregory"],
+    ["de-CH-1996"],
+    ["ar-EG"],
+    ["he"],
+    ["iw"],
+    ["in"],
+    ["vi-VN"]
+  ])("returns null for %s, a language that is not a UI locale", (tag) => {
+    expect(matchUiLocale(tag)).toBeNull();
   });
 
   it.each([[undefined], [null], [""], ["  "], ["*"], ["x-klingon"], ["i-default"], ["sw"], ["1a"]])(
@@ -105,7 +83,9 @@ describe("matchUiLocale", () => {
 describe("resolveUiLocaleFromAcceptLanguage", () => {
   it("returns the first supported language in q-value order", () => {
     expect(resolveUiLocaleFromAcceptLanguage("sw, ja;q=0.8, en;q=0.9")).toBe("en");
-    expect(resolveUiLocaleFromAcceptLanguage("de-DE,de;q=0.9,en-US;q=0.8,en;q=0.7")).toBe("de");
+    expect(resolveUiLocaleFromAcceptLanguage("de-DE,de;q=0.9,en-US;q=0.8,en;q=0.7")).toBe("en");
+    expect(resolveUiLocaleFromAcceptLanguage("fr-FR,fr;q=0.9,ja;q=0.8")).toBe("ja-JP");
+    expect(resolveUiLocaleFromAcceptLanguage("yue-HK,en;q=0.8")).toBe("zh-TW");
     expect(resolveUiLocaleFromAcceptLanguage("zh-TW,zh;q=0.9")).toBe("zh-TW");
   });
 
@@ -114,10 +94,10 @@ describe("resolveUiLocaleFromAcceptLanguage", () => {
   });
 
   it("ignores q=0, the wildcard, and malformed entries", () => {
-    expect(resolveUiLocaleFromAcceptLanguage("fr;q=0, *, it;q=0.4")).toBe("it");
-    expect(resolveUiLocaleFromAcceptLanguage("fr;q=abc, ;q=1, ;;, it;q=0.2")).toBe("it");
-    expect(resolveUiLocaleFromAcceptLanguage("fr;q=1.5, nl;q=0.1")).toBe("nl");
-    expect(resolveUiLocaleFromAcceptLanguage("fr; level=1; q=0.9")).toBe("fr");
+    expect(resolveUiLocaleFromAcceptLanguage("ja;q=0, *, ko;q=0.4")).toBe("ko-KR");
+    expect(resolveUiLocaleFromAcceptLanguage("ja;q=abc, ;q=1, ;;, ko;q=0.2")).toBe("ko-KR");
+    expect(resolveUiLocaleFromAcceptLanguage("ja;q=1.5, zh-TW;q=0.1")).toBe("zh-TW");
+    expect(resolveUiLocaleFromAcceptLanguage("ja; level=1; q=0.9")).toBe("ja-JP");
   });
 
   it("uses the fallback when nothing matches", () => {
@@ -125,6 +105,7 @@ describe("resolveUiLocaleFromAcceptLanguage", () => {
     expect(resolveUiLocaleFromAcceptLanguage("")).toBe("en");
     expect(resolveUiLocaleFromAcceptLanguage("*", "zh-CN")).toBe("zh-CN");
     expect(resolveUiLocaleFromAcceptLanguage("sw, am;q=0.5", "zh-CN")).toBe("zh-CN");
+    expect(resolveUiLocaleFromAcceptLanguage("fr-FR,fr;q=0.9")).toBe("en");
   });
 });
 
@@ -163,8 +144,8 @@ describe("createRequestUiLocaleReader", () => {
     expect(read({ cookies: both("ko", "ja-JP") }).locale).toBe("ko-KR");
     expect(read({ cookies: both(undefined, "ja-JP") }).locale).toBe("ja-JP");
     expect(read({ cookies: both("xx", "ja-JP") }).locale).toBe("ja-JP");
-    expect(read({ cookies: both("xx", "yy"), request: request("fr") })).toEqual({
-      locale: "fr",
+    expect(read({ cookies: both("xx", "yy"), request: request("ko") })).toEqual({
+      locale: "ko-KR",
       fromAcceptLanguage: true
     });
   });
@@ -174,6 +155,29 @@ describe("findStoredUiLocale", () => {
   it("returns the recognized stored locale or null", () => {
     expect(findStoredUiLocale("ja_jp")).toBe("ja-JP");
     expect(findStoredUiLocale("xx")).toBeNull();
+    expect(findStoredUiLocale("zh")).toBe("zh-CN");
+  });
+
+  it("reads a saved Cantonese preference as Traditional Chinese", () => {
+    for (const value of ["yue", "YUE", "yue-HK", "yue_hk"]) {
+      expect(findStoredUiLocale(value)).toBe("zh-TW");
+    }
+    expect(findStoredUiLocale("yue-Hans")).toBe("zh-CN");
+  });
+
+  it("reads a saved Chinese tag by script and region, like a browser tag", () => {
+    for (const value of ["zh-HK", "zh_mo", "zh-Hant", "zh-hant-cn", "zh-yue", "cmn-Hant-TW"]) {
+      expect(findStoredUiLocale(value)).toBe("zh-TW");
+    }
+    for (const value of ["zh", "ZH", "zh-SG", "zh-Hans-HK", "cmn"]) {
+      expect(findStoredUiLocale(value)).toBe("zh-CN");
+    }
+  });
+
+  it("does not recognize a saved locale that is no longer offered", () => {
+    for (const value of ["fr", "de", "es", "es-419", "pt-BR", "ar", "he-IL", "vi-VN", "ca-ES"]) {
+      expect(findStoredUiLocale(value)).toBeNull();
+    }
     expect(findStoredUiLocale(undefined)).toBeNull();
   });
 });
@@ -192,12 +196,12 @@ describe("resolveRequestUiLocale", () => {
   });
 
   it("detects from the header when the saved preference is missing or unknown", () => {
-    expect(resolveRequestUiLocale(undefined, "pt-BR,pt;q=0.9")).toEqual({
-      locale: "pt-BR",
+    expect(resolveRequestUiLocale(undefined, "zh-HK,zh;q=0.9")).toEqual({
+      locale: "zh-TW",
       fromAcceptLanguage: true
     });
-    expect(resolveRequestUiLocale("not_a_locale", "es-AR")).toEqual({
-      locale: "es-419",
+    expect(resolveRequestUiLocale("not_a_locale", "ko-KR")).toEqual({
+      locale: "ko-KR",
       fromAcceptLanguage: true
     });
     expect(resolveRequestUiLocale("", null, "zh-CN")).toEqual({
@@ -205,101 +209,20 @@ describe("resolveRequestUiLocale", () => {
       fromAcceptLanguage: true
     });
   });
-});
 
-describe("suggestUiLocales", () => {
-  it("returns de-duplicated supported locales in preference order", () => {
-    expect(suggestUiLocales(["en-US", "en", "ja", "zh-HK", "sw", "ko-KR"])).toEqual([
-      "en",
-      "ja-JP",
-      "zh-TW"
-    ]);
-  });
-
-  it("skips excluded locales and honors the limit", () => {
-    expect(suggestUiLocales(["en-US", "ja", "ko"], { exclude: ["en"], limit: 1 })).toEqual([
-      "ja-JP"
-    ]);
-    expect(suggestUiLocales(["en", "ja"], { limit: 0 })).toEqual([]);
-    expect(suggestUiLocales([])).toEqual([]);
-  });
-});
-
-describe("filterUiLocales", () => {
-  it("returns every locale in registry order for an empty query", () => {
-    expect(filterUiLocales("")).toEqual([...supportedUiLocales]);
-    expect(filterUiLocales("   ")).toEqual([...supportedUiLocales]);
-  });
-
-  it("matches native names without case or diacritics", () => {
-    expect(filterUiLocales("ESPANOL")).toEqual(["es", "es-419", "es-MX"]);
-    expect(filterUiLocales("cestina")).toEqual(["cs"]);
-    expect(filterUiLocales("日本")).toEqual(["ja-JP"]);
-  });
-
-  it("matches English names and codes", () => {
-    expect(filterUiLocales("chinese")).toEqual(["zh-CN", "zh-TW"]);
-    expect(filterUiLocales("portuguese")).toEqual(["pt-BR", "pt"]);
-    expect(filterUiLocales("zh_tw")).toEqual(["zh-TW"]);
-    expect(filterUiLocales("419")).toEqual(["es-419"]);
-  });
-
-  it("finds languages by a whole country or region code", () => {
-    expect(filterUiLocales("JP")).toEqual(["ja-JP"]);
-    expect(filterUiLocales("hk")).toEqual(["yue"]);
-    expect(filterUiLocales("ua")).toEqual(["uk"]);
-    expect(filterUiLocales("gb")).toEqual(["en"]);
-    expect(filterUiLocales(" US ")).toEqual(["en", "ru"]);
-    expect(filterUiLocales("cz")).toEqual(["cs"]);
-  });
-
-  it("lists exact matches first: the locale code, then a region code, then substrings", () => {
-    expect(filterUiLocales("br")).toEqual(["pt-BR", "he-IL"]);
-    expect(filterUiLocales("ES")[0]).toBe("es");
-    expect(filterUiLocales("es")).toEqual(
-      expect.arrayContaining(["ca-ES", "es", "es-419", "es-MX"])
-    );
-    expect(filterUiLocales("pt")).toEqual(["pt", "pt-BR"]);
-    expect(filterUiLocales("tw")).toEqual(["zh-TW"]);
-    expect(filterUiLocales("us")[0]).toBe("en");
-    // Substring matches keep the registry order.
-    expect(filterUiLocales("chinese")).toEqual(["zh-CN", "zh-TW"]);
-  });
-
-  it("does not match a partial country or region code", () => {
-    // Neither the names nor the codes of Cantonese (HK) and Arabic (SA) contain these letters.
-    expect(filterUiLocales("h")).not.toContain("yue");
-    expect(filterUiLocales("k")).not.toContain("yue");
-    expect(filterUiLocales("s")).not.toContain("ar");
-  });
-
-  it("matches extra display names in registry order", () => {
-    expect(
-      filterUiLocales("ドイツ", { displayNames: { de: "ドイツ語", "ja-JP": "日本語" } })
-    ).toEqual(["de"]);
-  });
-
-  it("finds languages by their names in the current UI language", () => {
-    const japaneseNames = getUiLocaleDisplayNames("ja-JP");
-    expect(japaneseNames.de).toBe("ドイツ語");
-    expect(filterUiLocales("ドイツ語", { displayNames: japaneseNames })).toEqual(["de"]);
-    expect(filterUiLocales("allemand", { displayNames: getUiLocaleDisplayNames("fr") })).toEqual([
-      "de"
-    ]);
-  });
-
-  it("returns no display names for a locale the runtime cannot use", () => {
-    expect(getUiLocaleDisplayNames("not a locale")).toEqual({});
-  });
-
-  it("returns nothing when no name matches", () => {
-    expect(filterUiLocales("klingon")).toEqual([]);
-  });
-
-  it("finds every locale by its own native name", () => {
-    for (const locale of supportedUiLocales) {
-      expect(filterUiLocales(uiLocaleNameByCode[locale])).toContain(locale);
-    }
+  it("treats a saved dropped locale as no preference", () => {
+    expect(resolveRequestUiLocale("fr", "es-ES,es;q=0.9,ja;q=0.8")).toEqual({
+      locale: "ja-JP",
+      fromAcceptLanguage: true
+    });
+    expect(resolveRequestUiLocale("pt-BR", "pt-BR,pt;q=0.9")).toEqual({
+      locale: "en",
+      fromAcceptLanguage: true
+    });
+    expect(resolveRequestUiLocale("yue", "en")).toEqual({
+      locale: "zh-TW",
+      fromAcceptLanguage: false
+    });
   });
 });
 

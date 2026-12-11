@@ -165,22 +165,25 @@ export const sharedKeyMap = {
     tools("common", "settings.interfaceLanguage"),
     media("common", "settings.interfaceLanguage")
   ],
+  // Retired from the UI; kept only until rollout step 4 (`--delete-old`) has removed the old keys.
   "shared.settings.noMatchingLanguage": [
     content("common", "settings.noMatchingLanguage"),
     tools("common", "settings.noMatchingLanguage"),
     media("common", "settings.noMatchingLanguage")
   ],
+  // Retired from the UI; kept only until rollout step 4 (`--delete-old`) has removed the old keys.
   "shared.settings.searchLanguages": [
     content("common", "settings.searchLanguages"),
     tools("common", "settings.searchLanguages"),
     media("common", "settings.searchLanguages")
   ],
-  "shared.settings.searchLanguagesHint": [],
+  // Retired from the UI; kept only until rollout step 4 (`--delete-old`) has removed the old keys.
   "shared.settings.searchLanguagesPlaceholder": [
     content("common", "settings.searchLanguagesPlaceholder"),
     tools("common", "settings.searchLanguagesPlaceholder"),
     media("common", "settings.searchLanguagesPlaceholder")
   ],
+  // Retired from the UI; kept only until rollout step 4 (`--delete-old`) has removed the old keys.
   "shared.settings.suggestedLanguages": [
     content("common", "settings.suggestedLanguages"),
     tools("common", "settings.suggestedLanguages"),

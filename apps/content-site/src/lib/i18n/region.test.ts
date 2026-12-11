@@ -55,9 +55,9 @@ describe("region and locale preferences", () => {
     ["zh", "zh-CN"],
     ["JA", "ja-JP"],
     ["ko_kr", "ko-KR"],
-    ["CA_es", "ca-ES"],
-    ["PT_br", "pt-BR"],
-    ["ES_419", "es-419"],
+    ["ZH_tw", "zh-TW"],
+    ["YUE", "zh-TW"],
+    ["yue_HK", "zh-TW"],
     ["ja-JP", "ja-JP"],
     ["ko-KR", "ko-KR"],
     ["zh-CN", "zh-CN"],
@@ -68,6 +68,8 @@ describe("region and locale preferences", () => {
 
   it("uses the locale fallback for missing and unsupported values", () => {
     expect(normalizeUiLocale(undefined)).toBe(DEFAULT_UI_LOCALE);
+    expect(normalizeUiLocale("pt-BR")).toBe(DEFAULT_UI_LOCALE);
+    expect(normalizeUiLocale("ar")).toBe(DEFAULT_UI_LOCALE);
     expect(normalizeUiLocale(null, "en")).toBe("en");
     expect(normalizeUiLocale("unsupported", "ja-JP")).toBe("ja-JP");
   });
@@ -144,9 +146,9 @@ describe("region and locale preferences", () => {
     migrateUiLocaleCookie();
     expect(document.cookie).toContain(`${UI_LOCALE_COOKIE_NAME}=ja-JP`);
 
-    persistUiLocale("fr");
+    persistUiLocale("ko-KR");
     migrateUiLocaleCookie();
-    expect(document.cookie).toContain(`${UI_LOCALE_COOKIE_NAME}=fr`);
+    expect(document.cookie).toContain(`${UI_LOCALE_COOKIE_NAME}=ko-KR`);
     expect(document.cookie).toContain(`${LEGACY_UI_LOCALE_COOKIE_NAME}=ja-JP`);
   });
 
