@@ -61,7 +61,8 @@ describe("MySekai list loaders", () => {
     expect(server.fetchMysekaiFixtureListPage).toHaveBeenCalledWith(
       "https://master-api.test",
       "jp",
-      data.query
+      data.query,
+      1
     );
   });
 

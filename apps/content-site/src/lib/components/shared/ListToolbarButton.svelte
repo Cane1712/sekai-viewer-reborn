@@ -8,6 +8,7 @@
     ariaLabel = label,
     title = label,
     sortIndicatorIcon,
+    pressed,
     class: className = "",
     onclick
   }: {
@@ -17,6 +18,8 @@
     ariaLabel?: string;
     title?: string;
     sortIndicatorIcon?: string;
+    /** Set for a toggle button: exposed as aria-pressed. */
+    pressed?: boolean;
     class?: string;
     onclick: (event: MouseEvent) => void;
   } = $props();
@@ -30,7 +33,15 @@
   );
 </script>
 
-<button {id} type="button" class={buttonClass} {onclick} {title} aria-label={ariaLabel}>
+<button
+  {id}
+  type="button"
+  class={buttonClass}
+  {onclick}
+  {title}
+  aria-label={ariaLabel}
+  aria-pressed={pressed}
+>
   <Icon {icon} class="size-5" aria-hidden="true" />
   {#if sortIndicatorIcon}
     <span

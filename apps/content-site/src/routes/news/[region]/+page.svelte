@@ -4,6 +4,7 @@
   import { refreshAll } from "$app/navigation";
   import { resolve } from "$app/paths";
   import { swipeRegion } from "#lib/actions/swipe-region.js";
+  import ListPager from "#lib/components/shared/ListPager.svelte";
   import PageHeader from "#lib/components/shared/PageHeader.svelte";
   import RegionBadgeSwitch from "#lib/components/shared/RegionBadgeSwitch.svelte";
   import { createI18nTranslator, resolveStreamingMessages } from "#lib/i18n/runtime.js";
@@ -279,27 +280,17 @@
             </li>
           {/each}
         </ul>
-        <nav class={GAME_NEWS_PAGINATION_CLASS} aria-label={t("gameNews.pagination")}>
-          <button
-            class="btn min-h-11"
-            disabled={currentPage === 1}
-            onclick={() => (page = currentPage - 1)}
-            ><Icon icon="mdi:chevron-left" class="size-5 rtl:-scale-x-100" aria-hidden="true" />{t(
-              "gameNews.previous"
-            )}</button
-          ><span class="text-sm text-(--archive-text-muted) tabular-nums"
-            >{pageLabel(currentPage, totalPages)}</span
-          ><button
-            class="btn min-h-11"
-            disabled={currentPage >= totalPages}
-            onclick={() => (page = currentPage + 1)}
-            >{t("gameNews.next")}<Icon
-              icon="mdi:chevron-right"
-              class="size-5 rtl:-scale-x-100"
-              aria-hidden="true"
-            /></button
-          >
-        </nav>
+        <ListPager
+          page={currentPage}
+          {totalPages}
+          onPageChange={(nextPage) => (page = nextPage)}
+          labels={{
+            navigation: t("gameNews.pagination"),
+            previous: t("gameNews.previous"),
+            next: t("gameNews.next"),
+            position: (current, total) => pageLabel(current, total ?? current)
+          }}
+        />
       {/if}
     {/await}
   </div>

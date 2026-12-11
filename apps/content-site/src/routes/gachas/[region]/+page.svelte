@@ -15,6 +15,7 @@
     ignoreUnhandledFilterGroup,
     type ActiveFilterChip
   } from "#lib/components/shared/active-filter-bar.js";
+  import ListPager from "#lib/components/shared/ListPager.svelte";
   import ListToolbarButton from "#lib/components/shared/ListToolbarButton.svelte";
   import PageHeader from "#lib/components/shared/PageHeader.svelte";
   import RegionBadgeSwitch, {
@@ -26,6 +27,7 @@
   import { getContentDisplaySettings } from "#lib/settings/content-display.js";
   import { getGachaStatus } from "#lib/domain/gacha-schedule.js";
   import { createPageTitle } from "#lib/page-title.js";
+  import { createListPaging } from "#lib/list-paging.svelte.js";
   import { createListReturn } from "#lib/list-return.svelte.js";
   import type { PageData } from "./$types";
 
@@ -58,6 +60,13 @@
   let currentPage = $state(1);
   let hasNext = $state(false);
   let total = $state<number | null>(null);
+  let totalPages = $state<number | null>(null);
+  // Scrolling loads more items into one list; page mode shows one numbered page (?page=N).
+  const paging = createListPaging({
+    pageHref: (pageNumber) => getPageHref(pageNumber),
+    scrollHref: () => getGachaListHref(data.region)
+  });
+  const pagesMode = $derived(paging.pages);
   let isLoading = $state(false);
   let isInitialLoading = $state(true);
   let isReloadingFirstPage = $state(false);
@@ -225,6 +234,7 @@
     currentPage = page.pagination.page;
     hasNext = page.pagination.hasNext;
     total = page.pagination.total;
+    totalPages = page.pagination.totalPages ?? null;
     sortBy = data.initialQuery.sortBy;
     sortOrder = data.initialQuery.sortOrder;
     ongoingFilter = data.initialQuery.ongoing;
@@ -250,6 +260,7 @@
     page: number;
     hasNext: boolean;
     total: number | null;
+    totalPages?: number | null;
     sortBy: GachaListSortBy;
     sortOrder: GachaListSortOrder;
     ongoing: boolean;
@@ -269,6 +280,7 @@
               page: currentPage,
               hasNext,
               total,
+              totalPages,
               sortBy,
               sortOrder,
               ongoing: ongoingFilter
@@ -281,6 +293,7 @@
     currentPage = restored.page;
     hasNext = restored.hasNext;
     total = restored.total;
+    totalPages = restored.totalPages ?? null;
     isLoading = false;
     isInitialLoading = false;
     isReloadingFirstPage = false;
@@ -370,7 +383,7 @@
   });
 
   $effect(() => {
-    if (!browser || !hasNext) {
+    if (!browser || !hasNext || pagesMode) {
       return;
     }
 
@@ -499,6 +512,8 @@
     return searchParams;
   };
 
+  const getPageHref = (pageNumber: number): string =>
+    `${resolve("/gachas/[region]", { region: data.region })}?${createListSearchParams(pageNumber).toString()}`;
   const getDataHref = (page: number): string => {
     const searchParams = createListSearchParams(page);
     return `${resolve("/gachas/[region]/data", { region: data.region })}?${searchParams.toString()}`;
@@ -509,8 +524,10 @@
       return;
     }
 
-    const searchParams = createListSearchParams(1);
-    searchParams.delete("page");
+    const searchParams = createListSearchParams(currentPage);
+    if (!pagesMode) {
+      searchParams.delete("page");
+    }
     const pathname = resolve("/gachas/[region]", { region: data.region });
     const query = searchParams.toString();
     const nextUrl = query.length > 0 ? `${pathname}?${query}` : pathname;
@@ -622,6 +639,7 @@
       currentPage = nextPage.pagination.page;
       hasNext = nextPage.pagination.hasNext;
       total = nextPage.pagination.total;
+      totalPages = nextPage.pagination.totalPages ?? null;
       syncPageUrl();
     } catch {
       if (isCurrentListRequest(requestId, listIdentity)) {
@@ -754,6 +772,13 @@
 
     <div class="archive-control-group flex items-center justify-between gap-2 sm:justify-end">
       <ListToolbarButton
+        icon="mdi:book-open-page-variant-outline"
+        label={tf("listPagingPages", {})}
+        pressed={pagesMode}
+        class={pagesMode ? "btn-primary" : "btn-outline border-primary text-primary"}
+        onclick={paging.toggle}
+      />
+      <ListToolbarButton
         id="list-filter-button"
         icon="mdi:funnel"
         label={listOpenFilters}
@@ -833,14 +858,32 @@
         <button
           type="button"
           class="btn btn-outline btn-sm min-h-12! sm:min-h-11!"
-          onclick={() => void loadNextPage()}
+          onclick={() => (pagesMode ? paging.retry(currentPage) : void loadNextPage())}
         >
           {listRetry}
         </button>
       </div>
     {/if}
 
-    {#if hasNext}
+    {#if pagesMode}
+      {#if !errorMessage && (visibleItems.length > 0 || currentPage > 1)}
+        <ListPager
+          page={currentPage}
+          {totalPages}
+          {hasNext}
+          hrefFor={getPageHref}
+          labels={{
+            navigation: tf("listPagerLabel", {}),
+            previous: tf("listPagerPrevious", {}),
+            next: tf("listPagerNext", {}),
+            position: (pageNumber, pageCount) =>
+              pageCount === null
+                ? tf("listPagerPage", { page: pageNumber })
+                : tf("listPagerPosition", { page: pageNumber, total: pageCount })
+          }}
+        />
+      {/if}
+    {:else if hasNext}
       <div
         bind:this={sentinel}
         class="archive-list-sentinel flex min-h-24 items-center justify-center rounded-2xl py-5"

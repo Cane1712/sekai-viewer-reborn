@@ -44,7 +44,24 @@ describe("stamp list loader", () => {
     expect(server.fetchStampListPage).toHaveBeenCalledWith(
       "https://master-api.test",
       "jp",
-      data.query
+      data.query,
+      1
+    );
+  });
+
+  it("loads the page the address names in page mode", () => {
+    server.fetchStampListPage.mockResolvedValue(page);
+    server.fetchMissionCharacterOptions.mockResolvedValue([]);
+
+    const data = loadStamps(
+      event({ region: "jp" }, "http://localhost/?page=3") as never
+    ) as Exclude<ReturnType<typeof loadStamps>, void | Promise<unknown>>;
+
+    expect(server.fetchStampListPage).toHaveBeenCalledWith(
+      "https://master-api.test",
+      "jp",
+      data.query,
+      3
     );
   });
 

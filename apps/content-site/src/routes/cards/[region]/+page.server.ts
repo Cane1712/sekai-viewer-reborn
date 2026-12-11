@@ -10,6 +10,7 @@ import {
   parseCardListQueryState,
   type CardListPage
 } from "#lib/server/card-list.js";
+import { parseListPageParam } from "#lib/list-paging.js";
 import { getMasterApiBaseUrl } from "#lib/server/config.js";
 import { fetchUnitProfiles, toUnitProfileMap } from "#lib/server/unit-profiles.js";
 import type { PageServerLoad } from "./$types";
@@ -58,7 +59,13 @@ export const load: PageServerLoad = async ({ params, url }) => {
     hasFilters
   });
 
-  const requestQuery = createCardListRequestQuery(queryState, 1, DEFAULT_CARD_LIST_PAGE_SIZE);
+  // In page mode the address names the page to show; otherwise the list starts at page 1.
+  const requestedPage = parseListPageParam(url.searchParams.get("page")) ?? 1;
+  const requestQuery = createCardListRequestQuery(
+    queryState,
+    requestedPage,
+    DEFAULT_CARD_LIST_PAGE_SIZE
+  );
 
   const initialPage: Promise<
     | { page: ReturnType<typeof parseCardListPage>; loadFailed: false }
@@ -79,7 +86,7 @@ export const load: PageServerLoad = async ({ params, url }) => {
         return { page: createEmptyPage(), loadFailed: true as const };
       }
 
-      const page = parseCardListPage(response.data, 1, DEFAULT_CARD_LIST_PAGE_SIZE);
+      const page = parseCardListPage(response.data, requestedPage, DEFAULT_CARD_LIST_PAGE_SIZE);
 
       logCardListFilterDebug("initial response", {
         region,

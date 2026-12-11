@@ -7,6 +7,7 @@
   import ListToolbarButton from "#lib/components/shared/ListToolbarButton.svelte";
   import CatalogueFrame from "#lib/components/mission/CatalogueFrame.svelte";
   import MysekaiLoadMore from "#lib/components/mysekai/MysekaiLoadMore.svelte";
+  import ListPager from "#lib/components/shared/ListPager.svelte";
   import StampTile from "#lib/components/stamp/StampTile.svelte";
   import StampPreviewDialog from "#lib/components/stamp/StampPreviewDialog.svelte";
   import type { MissionCharacterOption } from "#lib/domain/mission.js";
@@ -20,6 +21,8 @@
   } from "#lib/domain/stamp.js";
   import { createStreamedTranslator } from "#lib/i18n/streamed-translator.svelte.js";
   import { fetchPagedResult, PagedList } from "#lib/paged-list.svelte.js";
+  import { createListPaging } from "#lib/list-paging.svelte.js";
+  import { withListPage } from "#lib/list-paging.js";
   import { createPageTitle } from "#lib/page-title.js";
   import type { PageProps } from "./$types";
 
@@ -29,6 +32,11 @@
   const tf = $derived(i18n.tf);
 
   const list = new PagedList<StampItem>((stamp) => stamp.id);
+  // Scrolling loads more items into one list; page mode shows one numbered page (?page=N).
+  const paging = createListPaging({
+    pageHref: (pageNumber) => withListPage(listPath(data.region, data.query), pageNumber),
+    scrollHref: () => listPath(data.region, data.query)
+  });
   $effect(() => {
     list.reset(Promise.resolve(data.catalogue));
   });
@@ -219,6 +227,13 @@
           navigateQuery({ sortOrder: data.query.sortOrder === "asc" ? "desc" : "asc" })}
       />
     </div>
+    <ListToolbarButton
+      icon="mdi:book-open-page-variant-outline"
+      label={tf("listPagingPages", {})}
+      pressed={paging.pages}
+      class={paging.pages ? "btn-primary" : "btn-outline border-primary text-primary"}
+      onclick={paging.toggle}
+    />
   </div>
 {/snippet}
 
@@ -309,16 +324,37 @@
       </li>
     {/each}
   </ul>
-  <MysekaiLoadMore
-    hasNext={list.hasNext}
-    isLoading={list.isLoadingMore}
-    error={list.loadMoreError}
-    loadingLabel={t("stamp.loadingMore")}
-    idleLabel={t("stamp.loadMore")}
-    errorLabel={t("stamp.loadMoreError")}
-    retryLabel={t("shared.action.tryAgain")}
-    onLoadMore={loadMore}
-  />
+  {#if paging.pages}
+    {#if list.status === "ready" && (list.items.length > 0 || list.page > 1)}
+      <ListPager
+        class="mt-5"
+        page={list.page}
+        totalPages={list.totalPages}
+        hasNext={list.hasNext}
+        hrefFor={(pageNumber) => withListPage(listPath(data.region, data.query), pageNumber)}
+        labels={{
+          navigation: tf("listPagerLabel", {}),
+          previous: tf("listPagerPrevious", {}),
+          next: tf("listPagerNext", {}),
+          position: (pageNumber, pageCount) =>
+            pageCount === null
+              ? tf("listPagerPage", { page: pageNumber })
+              : tf("listPagerPosition", { page: pageNumber, total: pageCount })
+        }}
+      />
+    {/if}
+  {:else}
+    <MysekaiLoadMore
+      hasNext={list.hasNext}
+      isLoading={list.isLoadingMore}
+      error={list.loadMoreError}
+      loadingLabel={t("stamp.loadingMore")}
+      idleLabel={t("stamp.loadMore")}
+      errorLabel={t("stamp.loadMoreError")}
+      retryLabel={t("shared.action.tryAgain")}
+      onLoadMore={loadMore}
+    />
+  {/if}
 </CatalogueFrame>
 
 <StampPreviewDialog

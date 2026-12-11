@@ -27,7 +27,8 @@ export type ListReturnEntry<S> = {
 };
 
 // The card list keeps its view mode in the address, but the view does not change the data.
-const PRESENTATION_PARAMS = new Set(["view", "page"]);
+// `page` is data: in page mode (list-paging.ts) each numbered page is a list of its own.
+const PRESENTATION_PARAMS = new Set(["view"]);
 
 /** The list a URL shows: its path and data parameters, in a stable order. */
 export const getListReturnKey = (url: {

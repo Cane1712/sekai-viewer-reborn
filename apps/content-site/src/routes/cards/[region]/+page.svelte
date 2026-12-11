@@ -34,6 +34,7 @@
     type ActiveFilterChip
   } from "#lib/components/shared/active-filter-bar.js";
   import CharacterAvatar from "#lib/components/shared/CharacterAvatar.svelte";
+  import ListPager from "#lib/components/shared/ListPager.svelte";
   import ListToolbarButton from "#lib/components/shared/ListToolbarButton.svelte";
   import PageHeader from "#lib/components/shared/PageHeader.svelte";
   import RegionBadgeSwitch, {
@@ -59,6 +60,7 @@
   import type { CardListPage, CardListItem as CardListItemType } from "#lib/server/card-list.js";
   import { createPageTitle } from "#lib/page-title.js";
   import { createListReturn } from "#lib/list-return.svelte.js";
+  import { createListPaging } from "#lib/list-paging.svelte.js";
   import type { PageData } from "./$types";
 
   type CardListPagePayload = CardListPage;
@@ -110,6 +112,13 @@
   let currentPage = $state(1);
   let hasNext = $state(false);
   let total = $state<number | null>(null);
+  let totalPages = $state<number | null>(null);
+  // Scrolling loads more items into one list; page mode shows one numbered page (?page=N).
+  const paging = createListPaging({
+    pageHref: (pageNumber) => getPageHref(pageNumber),
+    scrollHref: () => getCardListHref(data.region)
+  });
+  const pagesMode = $derived(paging.pages);
   let isLoading = $state(false);
   let isInitialLoading = $state(true);
   let isReloadingFirstPage = $state(false);
@@ -179,6 +188,10 @@
   let listFilterApply = $state(getInitialI18nText("listFilterApply"));
   let cardListLoading = $state(getInitialI18nText("cardListLoading"));
   let listViewGrid = $state(getInitialI18nText("listViewGrid"));
+  let listPagingPages = $state(getInitialI18nText("listPagingPages"));
+  let listPagerLabel = $state(getInitialI18nText("listPagerLabel"));
+  let listPagerPrevious = $state(getInitialI18nText("listPagerPrevious"));
+  let listPagerNext = $state(getInitialI18nText("listPagerNext"));
   let listViewAgenda = $state(getInitialI18nText("listViewAgenda"));
   let cardListViewComfy = $state(getInitialI18nText("cardListViewComfy"));
   let cardListCharacterFallback = $state(getInitialI18nText("cardListCharacterFallback"));
@@ -328,6 +341,7 @@
     currentPage = 1;
     hasNext = false;
     total = null;
+    totalPages = null;
     isLoading = false;
     isInitialLoading = true;
     isReloadingFirstPage = false;
@@ -494,6 +508,7 @@
     currentPage = result.page.pagination.page;
     hasNext = result.page.pagination.hasNext;
     total = result.page.pagination.total;
+    totalPages = result.page.pagination.totalPages;
     errorMessage = result.loadFailed ? getInitialI18nText("cardListLoadFailed") : null;
 
     // Initialize filter/sort state from server query params once per navigation.
@@ -555,6 +570,7 @@
     page: number;
     hasNext: boolean;
     total: number | null;
+    totalPages: number | null;
     query: CardListQueryState;
   };
 
@@ -572,6 +588,7 @@
               page: currentPage,
               hasNext,
               total,
+              totalPages,
               query: {
                 sortBy,
                 sortOrder,
@@ -595,6 +612,7 @@
     currentPage = restored.page;
     hasNext = restored.hasNext;
     total = restored.total;
+    totalPages = restored.totalPages;
     isLoading = false;
     isInitialLoading = false;
     isReloadingFirstPage = false;
@@ -712,7 +730,7 @@
   });
 
   $effect(() => {
-    if (!browser || !hasNext) {
+    if (!browser || !hasNext || pagesMode) {
       return;
     }
 
@@ -819,6 +837,10 @@
     listFilterApply = translate("listFilterApply");
     cardListLoading = translate("cardListLoading");
     listViewGrid = translate("listViewGrid");
+    listPagingPages = translate("listPagingPages");
+    listPagerLabel = translate("listPagerLabel");
+    listPagerPrevious = translate("listPagerPrevious");
+    listPagerNext = translate("listPagerNext");
     listViewAgenda = translate("listViewAgenda");
     cardListViewComfy = translate("cardListViewComfy");
     cardListCharacterFallback = translate("cardListCharacterFallback");
@@ -905,8 +927,10 @@
       return;
     }
 
-    const searchParams = createListSearchParams(1);
-    searchParams.delete("page");
+    const searchParams = createListSearchParams(currentPage);
+    if (!pagesMode) {
+      searchParams.delete("page");
+    }
     const pathname = resolve("/cards/[region]", { region: data.region });
     const query = searchParams.toString();
     const nextUrl = query.length > 0 ? `${pathname}?${query}` : pathname;
@@ -939,6 +963,21 @@
     const pathname = resolve("/cards/[region]", { region });
     const href = query.length > 0 ? `${pathname}?${query}` : pathname;
     return withCardListView(href, getViewModeForNavigation());
+  };
+
+  const getPageHref = (pageNumber: number): string => {
+    const searchParams = createListSearchParams(pageNumber);
+    const pathname = resolve("/cards/[region]", { region: data.region });
+    return withCardListView(`${pathname}?${searchParams.toString()}`, getViewModeForNavigation());
+  };
+
+  const retryList = (): void => {
+    if (pagesMode) {
+      paging.retry(currentPage);
+      return;
+    }
+
+    void loadNextPage();
   };
 
   const getCardDetailHref = (item: CardListItem): string =>
@@ -1031,6 +1070,7 @@
       currentPage = nextPage.pagination.page;
       hasNext = nextPage.pagination.hasNext;
       total = nextPage.pagination.total;
+      totalPages = nextPage.pagination.totalPages;
       syncPageUrl();
     } catch {
       if (isCurrentListRequest(requestId, listIdentity)) {
@@ -1326,6 +1366,14 @@
       </div>
 
       <ListToolbarButton
+        icon="mdi:book-open-page-variant-outline"
+        label={listPagingPages}
+        pressed={pagesMode}
+        class={pagesMode ? "btn-primary" : "btn-outline border-primary text-primary"}
+        onclick={paging.toggle}
+      />
+
+      <ListToolbarButton
         id="list-filter-button"
         icon="mdi:funnel"
         label={listOpenFilters}
@@ -1442,14 +1490,32 @@
         <button
           type="button"
           class="btn btn-outline btn-sm min-h-12! sm:min-h-11!"
-          onclick={() => void loadNextPage()}
+          onclick={retryList}
         >
           {listRetry}
         </button>
       </div>
     {/if}
 
-    {#if hasNext}
+    {#if pagesMode}
+      {#if !errorMessage && (visibleItems.length > 0 || currentPage > 1)}
+        <ListPager
+          page={currentPage}
+          {totalPages}
+          {hasNext}
+          hrefFor={getPageHref}
+          labels={{
+            navigation: listPagerLabel,
+            previous: listPagerPrevious,
+            next: listPagerNext,
+            position: (pageNumber, pageCount) =>
+              pageCount === null
+                ? tf("listPagerPage", { page: pageNumber })
+                : tf("listPagerPosition", { page: pageNumber, total: pageCount })
+          }}
+        />
+      {/if}
+    {:else if hasNext}
       <div
         bind:this={sentinel}
         class="archive-list-sentinel flex min-h-24 items-center justify-center rounded-2xl py-5"

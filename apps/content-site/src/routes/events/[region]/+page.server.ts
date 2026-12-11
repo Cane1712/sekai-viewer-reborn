@@ -10,6 +10,7 @@ import {
 import { getMasterApiBaseUrl } from "#lib/server/config.js";
 import { fetchUnitProfiles, toUnitProfileMap } from "#lib/server/unit-profiles.js";
 import type { PageServerLoad } from "./$types";
+import { parseListPageParam } from "#lib/list-paging.js";
 
 const createEmptyPage = () => ({
   items: [],
@@ -35,10 +36,12 @@ export const load: PageServerLoad = async ({ params, url }) => {
       return {};
     });
   const queryState = parseEventListQueryState(url.searchParams);
+  // In page mode the address names the page to show; otherwise the list starts at page 1.
+  const requestedPage = parseListPageParam(url.searchParams.get("page")) ?? 1;
   const includeSpoilerContent = url.searchParams.get("spoiler") === "true";
   const requestQuery = createEventListRequestQuery(
     queryState,
-    1,
+    requestedPage,
     DEFAULT_EVENT_LIST_PAGE_SIZE,
     includeSpoilerContent
   );
@@ -68,7 +71,7 @@ export const load: PageServerLoad = async ({ params, url }) => {
         return { page: createEmptyPage(), loadFailed: true as const };
       }
 
-      const page = parseEventListPage(response.data, 1, DEFAULT_EVENT_LIST_PAGE_SIZE);
+      const page = parseEventListPage(response.data, requestedPage, DEFAULT_EVENT_LIST_PAGE_SIZE);
 
       logEventListFilterDebug("initial response", {
         region,

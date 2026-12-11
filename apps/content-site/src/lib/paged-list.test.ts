@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { fetchPagedResult, PagedList, type PagedResult } from "./paged-list.svelte";
+import { fetchPagedResult, getPageCount, PagedList, type PagedResult } from "./paged-list.svelte";
 
 type Item = { id: number };
 
@@ -44,7 +44,12 @@ describe("PagedList", () => {
     await flush();
     await list.loadMore(async (page) => result([3, 4], page, true));
     const snapshot = list.snapshot();
-    expect(snapshot).toEqual({ items: [1, 2, 3, 4].map((id) => ({ id })), page: 2, hasNext: true });
+    expect(snapshot).toEqual({
+      items: [1, 2, 3, 4].map((id) => ({ id })),
+      page: 2,
+      hasNext: true,
+      totalPages: null
+    });
 
     const restored = new PagedList<Item>((item) => item.id);
     const stale = Promise.withResolvers<PagedResult<Item> | null>();
@@ -117,5 +122,14 @@ describe("fetchPagedResult", () => {
 
     await expect(fetchPagedResult<Item>("/data?page=2")).resolves.toEqual(result([1], 2, false));
     await expect(fetchPagedResult<Item>("/data?page=3")).rejects.toThrow("500");
+  });
+});
+
+describe("getPageCount", () => {
+  it("rounds the total up to whole pages and needs a total", () => {
+    expect(getPageCount({ total: 230, pageSize: 24 })).toBe(10);
+    expect(getPageCount({ total: 24, pageSize: 24 })).toBe(1);
+    expect(getPageCount({ total: 0, pageSize: 24 })).toBe(1);
+    expect(getPageCount({ total: null, pageSize: 24 })).toBeNull();
   });
 });

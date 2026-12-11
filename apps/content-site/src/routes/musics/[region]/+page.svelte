@@ -17,6 +17,7 @@
     type ActiveFilterChip
   } from "#lib/components/shared/active-filter-bar.js";
   import CharacterAvatar from "#lib/components/shared/CharacterAvatar.svelte";
+  import ListPager from "#lib/components/shared/ListPager.svelte";
   import ListToolbarButton from "#lib/components/shared/ListToolbarButton.svelte";
   import MusicListCard from "#lib/components/music/MusicListCard.svelte";
   import PageHeader from "#lib/components/shared/PageHeader.svelte";
@@ -40,6 +41,7 @@
   import type { UnitProfileMap } from "#lib/server/unit-profiles.js";
   import Icon from "@iconify/svelte";
   import { createPageTitle } from "#lib/page-title.js";
+  import { createListPaging } from "#lib/list-paging.svelte.js";
   import { createListReturn } from "#lib/list-return.svelte.js";
   import { untrack } from "svelte";
   import {
@@ -91,6 +93,13 @@
   let currentPage = $state(1);
   let hasNext = $state(false);
   let total = $state<number | null>(null);
+  let totalPages = $state<number | null>(null);
+  // Scrolling loads more items into one list; page mode shows one numbered page (?page=N).
+  const paging = createListPaging({
+    pageHref: (pageNumber) => getPageHref(pageNumber),
+    scrollHref: () => getMusicListHref(data.region)
+  });
+  const pagesMode = $derived(paging.pages);
   let isLoading = $state(false);
   let isInitialLoading = $state(true);
   let isReloading = $state(false);
@@ -453,6 +462,10 @@
     currentPage = result.page.pagination.page;
     hasNext = result.page.pagination.hasNext;
     total = result.loadFailed ? null : getReportedTotal(result.page);
+    totalPages =
+      result.loadFailed || result.page.pagination.totalMissing
+        ? null
+        : result.page.pagination.totalPages;
     if (result.loadFailed) {
       showListError(result.regionDataNotReady === true);
     } else {
@@ -504,6 +517,7 @@
     page: number;
     hasNext: boolean;
     total: number | null;
+    totalPages?: number | null;
     sortBy: MusicListSortBy;
     sortOrder: MusicListSortOrder;
     name: string;
@@ -533,6 +547,7 @@
               page: currentPage,
               hasNext,
               total,
+              totalPages,
               sortBy,
               sortOrder,
               name: nameFilter,
@@ -555,6 +570,7 @@
     currentPage = restored.page;
     hasNext = restored.hasNext;
     total = restored.total;
+    totalPages = restored.totalPages ?? null;
     isLoading = false;
     isInitialLoading = false;
     isReloading = false;
@@ -653,7 +669,7 @@
   });
 
   $effect(() => {
-    if (!browser || !hasNext) {
+    if (!browser || !hasNext || pagesMode) {
       return;
     }
 
@@ -843,13 +859,16 @@
 
   const syncUrl = (): void => {
     if (!browser) return;
-    const params = createSearchParams(1);
-    params.delete("page");
+    const params = createSearchParams(currentPage);
+    if (!pagesMode) params.delete("page");
     goto(`${resolve("/musics/[region]", { region: data.region })}?${params}`, {
       shallow: true,
       replace: true
     });
   };
+
+  const getPageHref = (pageNumber: number): string =>
+    `${resolve("/musics/[region]", { region: data.region })}?${createSearchParams(pageNumber).toString()}`;
 
   const fetchPage = async (page: number): Promise<MusicListPagePayload> => {
     const params = createSearchParams(page);
@@ -887,6 +906,7 @@
       currentPage = 1;
       hasNext = nextPage.pagination.hasNext;
       total = getReportedTotal(nextPage);
+      totalPages = nextPage.pagination.totalMissing ? null : nextPage.pagination.totalPages;
       persistFilters();
       syncUrl();
     } catch (error) {
@@ -1257,6 +1277,13 @@
           />
         </div>
         <ListToolbarButton
+          icon="mdi:book-open-page-variant-outline"
+          label={tf("listPagingPages", {})}
+          pressed={pagesMode}
+          class={pagesMode ? "btn-primary" : "btn-outline border-primary text-primary"}
+          onclick={paging.toggle}
+        />
+        <ListToolbarButton
           id="list-filter-button"
           icon="mdi:funnel"
           label={listOpenFilters}
@@ -1350,7 +1377,25 @@
         </div>
       </div>
     {/if}
-    {#if hasNext}
+    {#if pagesMode}
+      {#if !errorMessage && (visibleItems.length > 0 || currentPage > 1)}
+        <ListPager
+          page={currentPage}
+          {totalPages}
+          {hasNext}
+          hrefFor={getPageHref}
+          labels={{
+            navigation: tf("listPagerLabel", {}),
+            previous: tf("listPagerPrevious", {}),
+            next: tf("listPagerNext", {}),
+            position: (pageNumber, pageCount) =>
+              pageCount === null
+                ? tf("listPagerPage", { page: pageNumber })
+                : tf("listPagerPosition", { page: pageNumber, total: pageCount })
+          }}
+        />
+      {/if}
+    {:else if hasNext}
       <div
         bind:this={sentinel}
         class="archive-list-sentinel flex min-h-24 items-center justify-center rounded-2xl py-5"

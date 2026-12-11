@@ -9,6 +9,7 @@ import {
   parseGachaListQueryState
 } from "#lib/server/gacha-list.js";
 import type { PageServerLoad } from "./$types";
+import { parseListPageParam } from "#lib/list-paging.js";
 
 const createEmptyPage = () => ({
   items: [],
@@ -25,7 +26,13 @@ export const load: PageServerLoad = async ({ params, url }) => {
   const region = normalizeRegion(params.region);
   const baseUrl = getMasterApiBaseUrl();
   const queryState = parseGachaListQueryState(url.searchParams);
-  const requestQuery = createGachaListRequestQuery(queryState, 1, DEFAULT_GACHA_LIST_PAGE_SIZE);
+  // In page mode the address names the page to show; otherwise the list starts at page 1.
+  const requestedPage = parseListPageParam(url.searchParams.get("page")) ?? 1;
+  const requestQuery = createGachaListRequestQuery(
+    queryState,
+    requestedPage,
+    DEFAULT_GACHA_LIST_PAGE_SIZE
+  );
 
   logGachaListFilterDebug("initial request", {
     region,
@@ -52,7 +59,7 @@ export const load: PageServerLoad = async ({ params, url }) => {
         return { page: createEmptyPage(), loadFailed: true as const };
       }
 
-      const page = parseGachaListPage(response.data, 1, DEFAULT_GACHA_LIST_PAGE_SIZE);
+      const page = parseGachaListPage(response.data, requestedPage, DEFAULT_GACHA_LIST_PAGE_SIZE);
 
       logGachaListFilterDebug("initial response", {
         region,
