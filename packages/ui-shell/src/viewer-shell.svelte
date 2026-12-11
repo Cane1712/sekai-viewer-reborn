@@ -285,13 +285,12 @@
     <nav
       id={sidebarPanelId}
       aria-label={sidebarLabel}
-      class={`viewer-shell-rail menu min-h-full w-72 bg-base-100 p-4 ${desktopRailOpen ? `xl:border-e xl:border-base-content/10 xl:py-5 ${railCollapsed ? "xl:w-16 xl:px-2" : "xl:w-68 xl:px-3"}` : ""}`}
+      class={`viewer-shell-rail menu min-h-full w-72 bg-base-100 p-4 ${desktopRailOpen ? `xl:border-e xl:border-base-content/10 xl:px-2 xl:py-5 ${railCollapsed ? "xl:w-16" : "xl:w-68"}` : ""}`}
       data-collapsed={railCollapsed ? "" : undefined}
     >
-      <div
-        class={`mb-2 flex items-center justify-between px-2 py-1 ${railCollapsed ? "xl:justify-center xl:px-0" : ""}`}
-      >
-        <span class={`text-sm font-semibold ${railCollapsed ? "xl:hidden" : ""}`}
+      <div class="relative mb-2 flex w-full min-w-0 items-center justify-end py-1">
+        <span
+          class="viewer-shell-rail-fade pointer-events-none absolute start-2 top-1/2 -translate-y-1/2 text-sm font-semibold"
           >{sidebarLabel}</span
         >
         {#if desktopRailOpen}
@@ -326,24 +325,19 @@
           <Icon icon="mdi:close" class="size-5" aria-hidden="true" />
         </button>
       </div>
-      <ul>
+      <ul class="w-full min-w-0">
         {#each sidebarItems as item (`${item.type ?? "link"}:${item.label}`)}
           {#if item.type === "section"}
-            <li
-              class={`px-2 pt-4 first:pt-0 ${railCollapsed ? "xl:px-1 xl:pt-2 xl:pb-1" : ""}`}
-              data-sidebar-group={item.groupId}
-            >
-              <div
-                class={`menu-title pointer-events-none px-0 py-1 select-none ${railCollapsed ? "xl:sr-only" : ""}`}
-              >
-                <span>{item.label}</span>
+            <li class="px-2 pt-2 first:pt-0" data-sidebar-group={item.groupId}>
+              <div class="menu-title pointer-events-none relative px-0 py-0.5 select-none">
+                <span class="viewer-shell-rail-fade">{item.label}</span>
+                {#if desktopRailOpen}
+                  <span
+                    class="viewer-shell-rail-divider hidden h-px! min-h-0! rounded-none! bg-base-content/10 p-0! xl:block"
+                    aria-hidden="true"
+                  ></span>
+                {/if}
               </div>
-              {#if railCollapsed}
-                <span
-                  class="viewer-shell-rail-divider hidden h-px! min-h-0! rounded-none! bg-base-content/10 p-0! xl:block"
-                  aria-hidden="true"
-                ></span>
-              {/if}
             </li>
           {:else if item.href && !item.disabled}
             <li
@@ -361,7 +355,7 @@
                   ? `${item.label} (${externalLinkLabel})`
                   : undefined}
                 aria-current={item.active ? "page" : undefined}
-                class={`grid ${item.external ? "grid-cols-[1.25rem_minmax(0,1fr)_auto]" : "grid-cols-[1.25rem_minmax(0,1fr)]"} items-center gap-3 ${item.active ? "active" : ""} ${railCollapsed ? "xl:flex xl:min-h-11 xl:justify-center xl:px-0" : ""}`}
+                class={`grid ${item.external ? "grid-cols-[1.25rem_minmax(0,1fr)_auto]" : "grid-cols-[1.25rem_minmax(0,1fr)]"} items-center gap-3 ${item.active ? "active" : ""}`}
                 onclick={() => {
                   sidebarOpen = false;
                 }}
@@ -376,14 +370,13 @@
                     aria-hidden="true">{railInitial(item.label)}</span
                   >
                 {/if}
-                <span
-                  class={`${item.icon ? "" : "col-span-2"} ${railCollapsed ? "xl:sr-only" : ""}`}
+                <span class={`viewer-shell-rail-fade ${item.icon ? "" : "col-span-2"}`}
                   >{item.label}</span
                 >
                 {#if item.external}
                   <Icon
                     icon={openInNewIcon}
-                    class={`size-4 shrink-0 opacity-60 ${railCollapsed ? "xl:hidden" : ""}`}
+                    class="viewer-shell-rail-fade size-4 shrink-0 opacity-60"
                     aria-hidden="true"
                   />
                 {/if}
@@ -399,7 +392,7 @@
               <button
                 type="button"
                 disabled
-                class={`grid min-h-11 w-full grid-cols-[1.25rem_minmax(0,1fr)] items-center gap-3 opacity-45 ${railCollapsed ? "xl:flex xl:justify-center xl:px-0" : ""}`}
+                class={`grid min-h-11 w-full grid-cols-[1.25rem_minmax(0,1fr)] items-center gap-3 opacity-45`}
               >
                 {#if item.icon}
                   <span class="grid size-5 shrink-0 place-items-center">
@@ -411,8 +404,7 @@
                     aria-hidden="true">{railInitial(item.label)}</span
                   >
                 {/if}
-                <span
-                  class={`${item.icon ? "" : "col-span-2"} ${railCollapsed ? "xl:sr-only" : ""}`}
+                <span class={`viewer-shell-rail-fade ${item.icon ? "" : "col-span-2"}`}
                   >{item.label}</span
                 >
               </button>
@@ -514,6 +506,62 @@
     background: color-mix(in oklab, var(--color-base-100) 96%, var(--color-base-200));
   }
 
+  /* Collapsing only narrows the rail (daisyUI animates its width): rows keep their
+     height and icons keep their place, while labels stay on one line, are clipped
+     by the narrowing rail, and fade out. Section titles give way to a divider in
+     the same slot, so nothing moves vertically. */
+  @media (width >= 1280px) {
+    .viewer-shell-rail {
+      overflow-x: hidden;
+    }
+
+    /* Rows stay as wide as the rail; the one-line labels must not stretch them. */
+    .viewer-shell-rail li,
+    .viewer-shell-rail li > a,
+    .viewer-shell-rail li > button {
+      min-width: 0;
+    }
+
+    /* 14px puts the 20px icon slot at the centre of the 64px collapsed rail; the
+       collapsed row drops its end padding so it fits the rail instead of overflowing it. */
+    .viewer-shell-rail li > a,
+    .viewer-shell-rail li > button {
+      overflow: hidden;
+      padding-inline-start: 14px;
+    }
+
+    .viewer-shell-rail[data-collapsed] li > a,
+    .viewer-shell-rail[data-collapsed] li > button {
+      padding-inline-end: 0;
+    }
+
+    .viewer-shell-rail-fade {
+      white-space: nowrap;
+      transition: opacity 150ms ease-out;
+    }
+
+    .viewer-shell-rail[data-collapsed] .viewer-shell-rail-fade {
+      opacity: 0;
+    }
+
+    /* A short line under the icon column, anchored to the start edge like the
+       icons (the section box can be wider than the rail in some browsers). The
+       icon slot starts 14px into the row and is 20px wide; the line overhangs it
+       by 2px on each side. */
+    .viewer-shell-rail-divider {
+      position: absolute;
+      inset-inline-start: 4px;
+      width: 1.5rem;
+      top: 50%;
+      opacity: 0;
+      transition: opacity 150ms ease-out;
+    }
+
+    .viewer-shell-rail[data-collapsed] .viewer-shell-rail-divider {
+      opacity: 1;
+    }
+  }
+
   :global([data-low-motion]) .viewer-shell-nav {
     background: color-mix(in oklab, var(--color-base-100) 92%, transparent);
     backdrop-filter: none;
@@ -528,7 +576,9 @@
     }
 
     .viewer-shell-skip,
-    .viewer-shell-main {
+    .viewer-shell-main,
+    .viewer-shell-rail-fade,
+    .viewer-shell-rail-divider {
       transition: none;
     }
   }
@@ -536,6 +586,11 @@
   /* The drawer keeps its slide; low-motion only drops the rail width change. */
   :global([data-low-motion]) .viewer-shell-rail {
     transition-property: translate;
+  }
+
+  :global([data-low-motion]) .viewer-shell-rail-fade,
+  :global([data-low-motion]) .viewer-shell-rail-divider {
+    transition: none;
   }
 
   :global([data-low-motion]) .viewer-shell-skip,

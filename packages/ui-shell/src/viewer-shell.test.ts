@@ -221,21 +221,37 @@ describe("collapsible desktop rail", () => {
     const home = screen.getByRole("link", { name: "Home" });
     expect(home.getAttribute("aria-current")).toBe("page");
     expect(home.className).toContain("active");
-    expect(screen.getByText("Home").className).toContain("xl:sr-only");
+    expect(rail().hasAttribute("data-collapsed")).toBe(true);
+    expect(screen.getByText("Home").className).toContain("viewer-shell-rail-fade");
     expect(screen.getByRole("link", { name: "Cards" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Assets" }).hasAttribute("disabled")).toBe(true);
 
     const external = screen.getByRole("link", { name: "Other site (Opens in a new window)" });
     expect(external.querySelector("svg:last-of-type")?.getAttribute("class")).toContain(
-      "xl:hidden"
+      "viewer-shell-rail-fade"
     );
 
     const section = screen.getByText("Library").closest("li")!;
     expect(section.getAttribute("data-sidebar-group")).toBe("library");
-    expect(screen.getByText("Library").parentElement?.className).toContain("xl:sr-only");
+    expect(screen.getByText("Library").className).toContain("viewer-shell-rail-fade");
     const divider = section.querySelector(".viewer-shell-rail-divider");
     expect(divider?.getAttribute("aria-hidden")).toBe("true");
     expect(rail().querySelectorAll(".viewer-shell-rail-divider")).toHaveLength(1);
+  });
+
+  it("keeps the same row and section geometry when the rail collapses", () => {
+    const rowClasses = () =>
+      [...rail().querySelectorAll("ul > li, ul > li > a, ul > li > button, .menu-title")].map(
+        (element) => element.getAttribute("class")
+      );
+
+    renderShell({ desktopRailOpen: true, sidebarCollapsed: false, sidebarItems: railItems });
+    expect(rail().hasAttribute("data-collapsed")).toBe(false);
+    const expanded = rowClasses();
+    cleanup();
+
+    renderShell({ desktopRailOpen: true, sidebarCollapsed: true, sidebarItems: railItems });
+    expect(rowClasses()).toEqual(expanded);
   });
 
   const tip = () => document.querySelector<HTMLElement>(".viewer-shell-rail-tip");
