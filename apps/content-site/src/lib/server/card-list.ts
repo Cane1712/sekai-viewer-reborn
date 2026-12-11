@@ -573,12 +573,13 @@ const getUnitLabel = (unitProfiles: UnitProfileMap, value: string): string =>
   unitProfiles[value] ?? formatUnitFallbackLabel(value);
 
 export const getDefaultCardListFilterMeta = (
-  unitProfiles: UnitProfileMap = {}
+  unitProfiles: UnitProfileMap = {},
+  characterNames: ReadonlyMap<string, string> = new Map()
 ): CardListFilterMeta => ({
   unit: UNIT_CODE_ORDER.map((value) => ({ value, label: getUnitLabel(unitProfiles, value) })),
   character: Array.from({ length: 26 }, (_, index) => {
     const value = String(index + 1);
-    return { value, label: `Character ${value}` };
+    return { value, label: characterNames.get(value) ?? `Character ${value}` };
   }),
   skill: CARD_LIST_SKILL_ORDER.map((value) => ({ value, label: formatLabel(value) })),
   type: CARD_LIST_TYPE_ORDER.map((value) => ({ value, label: formatLabel(value) }))
