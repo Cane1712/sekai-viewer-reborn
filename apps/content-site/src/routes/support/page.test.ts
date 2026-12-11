@@ -1,6 +1,7 @@
 import { cleanup, render, screen, within } from "@testing-library/svelte";
 import type { I18nMessages } from "@platform/i18n-runtime";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { DEFAULT_DATE_TIME_FORMAT_PREFERENCES } from "@platform/ui-shell/date-time-format";
 
 const providerEnv = vi.hoisted(() => ({ patreon: "", kofi: "" }));
 
@@ -47,7 +48,8 @@ const renderPage = () =>
       preferredRegion: "jp",
       globalNotices: [],
       siteVersion: "test",
-      sidebarCollapsed: false
+      sidebarCollapsed: false,
+      dateTimeFormat: DEFAULT_DATE_TIME_FORMAT_PREFERENCES
     } as PageData
   });
 

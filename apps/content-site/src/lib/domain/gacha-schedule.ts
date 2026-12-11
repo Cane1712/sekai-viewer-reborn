@@ -1,5 +1,6 @@
 import { isPermanentEnd } from "#lib/domain/home-latest.js";
 import { formatDisplayDateTime, toTimestampMs } from "#lib/time/date-time.js";
+import type { DateTimeFormatPreferences } from "@platform/ui-shell/date-time-format";
 
 export type GachaStatus = "current" | "upcoming" | "ended";
 
@@ -53,8 +54,11 @@ export const formatGachaPeriod = (
   startAt: string | number | null,
   endAt: string | number | null,
   locale: string,
+  preferences: DateTimeFormatPreferences,
   permanentLabel: string
 ): string => {
-  const end = isPermanentEnd(endAt) ? permanentLabel : formatDisplayDateTime(endAt, locale);
-  return `${formatDisplayDateTime(startAt, locale)} – ${end}`;
+  const end = isPermanentEnd(endAt)
+    ? permanentLabel
+    : formatDisplayDateTime(endAt, locale, preferences);
+  return `${formatDisplayDateTime(startAt, locale, preferences)} – ${end}`;
 };

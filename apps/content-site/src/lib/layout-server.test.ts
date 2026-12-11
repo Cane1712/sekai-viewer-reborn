@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { I18nMessages } from "@platform/i18n-runtime";
+import { DEFAULT_DATE_TIME_FORMAT_PREFERENCES } from "@platform/ui-shell/date-time-format";
 import { getLocalI18nMessages, type I18nNamespace } from "#lib/i18n/runtime.js";
 import { DEFAULT_REGION, SIDEBAR_COLLAPSED_COOKIE_NAME } from "#lib/i18n/region.js";
 
@@ -62,6 +63,7 @@ describe("content-site layout server load", () => {
       uiLocale: "en",
       preferredRegion: DEFAULT_REGION,
       sidebarCollapsed: false,
+      dateTimeFormat: DEFAULT_DATE_TIME_FORMAT_PREFERENCES,
       globalNotices: [],
       siteVersion: packageJson.version
     });
@@ -100,6 +102,19 @@ describe("content-site layout server load", () => {
 
     await expect(load(event)).resolves.toMatchObject({ sidebarCollapsed: true });
     expect(SIDEBAR_COLLAPSED_COOKIE_NAME).toBe("content_site_sidebar_collapsed");
+  });
+
+  it("reads the shared date and time format cookies", async () => {
+    loadI18nMessageBundle.mockResolvedValueOnce({});
+    const cookies: Record<string, string> = { sekai_time_format: "24", sekai_date_format: "ymd" };
+    const event = {
+      ...createLoadEvent("/"),
+      cookies: { get: vi.fn((name: string) => cookies[name]) }
+    } as unknown as Parameters<typeof load>[0];
+
+    await expect(load(event)).resolves.toMatchObject({
+      dateTimeFormat: { timeFormat: "24", dateFormat: "ymd" }
+    });
   });
 
   it("loads the mysekai namespace for MySekai routes", async () => {
@@ -158,6 +173,7 @@ describe("content-site layout server load", () => {
       uiLocale: "en",
       preferredRegion: DEFAULT_REGION,
       sidebarCollapsed: false,
+      dateTimeFormat: DEFAULT_DATE_TIME_FORMAT_PREFERENCES,
       globalNotices: [],
       siteVersion: packageJson.version
     });
@@ -176,6 +192,7 @@ describe("content-site layout server load", () => {
       uiLocale: "en",
       preferredRegion: DEFAULT_REGION,
       sidebarCollapsed: false,
+      dateTimeFormat: DEFAULT_DATE_TIME_FORMAT_PREFERENCES,
       globalNotices: [],
       siteVersion: packageJson.version
     });
@@ -195,6 +212,7 @@ describe("content-site layout server load", () => {
       uiLocale: "en",
       preferredRegion: DEFAULT_REGION,
       sidebarCollapsed: false,
+      dateTimeFormat: DEFAULT_DATE_TIME_FORMAT_PREFERENCES,
       globalNotices: [],
       siteVersion: packageJson.version
     });
@@ -221,6 +239,7 @@ describe("content-site layout server load", () => {
       uiLocale: "en",
       preferredRegion: DEFAULT_REGION,
       sidebarCollapsed: false,
+      dateTimeFormat: DEFAULT_DATE_TIME_FORMAT_PREFERENCES,
       globalNotices: [],
       siteVersion: packageJson.version
     });
@@ -238,6 +257,7 @@ describe("content-site layout server load", () => {
       uiLocale: "en",
       preferredRegion: DEFAULT_REGION,
       sidebarCollapsed: false,
+      dateTimeFormat: DEFAULT_DATE_TIME_FORMAT_PREFERENCES,
       globalNotices: [],
       siteVersion: packageJson.version
     });
@@ -256,6 +276,7 @@ describe("content-site layout server load", () => {
       uiLocale: "en",
       preferredRegion: DEFAULT_REGION,
       sidebarCollapsed: false,
+      dateTimeFormat: DEFAULT_DATE_TIME_FORMAT_PREFERENCES,
       globalNotices: notices,
       siteVersion: packageJson.version
     });
@@ -272,6 +293,7 @@ describe("content-site layout server load", () => {
       uiLocale: "en",
       preferredRegion: DEFAULT_REGION,
       sidebarCollapsed: false,
+      dateTimeFormat: DEFAULT_DATE_TIME_FORMAT_PREFERENCES,
       globalNotices: [],
       siteVersion: packageJson.version
     });

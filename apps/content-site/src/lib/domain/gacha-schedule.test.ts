@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { DEFAULT_DATE_TIME_FORMAT_PREFERENCES as AUTO } from "@platform/ui-shell/date-time-format";
 import {
   formatGachaPeriod,
   getGachaStatus,
@@ -89,19 +90,19 @@ describe("isPermanentGacha", () => {
 
 describe("formatGachaPeriod", () => {
   it("joins the start and end date-times", () => {
-    const period = formatGachaPeriod(start, end, "en", "Permanent");
+    const period = formatGachaPeriod(start, end, "en", AUTO, "Permanent");
     expect(period).toContain(" – ");
     expect(period).not.toContain("Permanent");
     expect(period.split(" – ")).toHaveLength(2);
   });
 
   it("shows the permanent label instead of a placeholder end", () => {
-    const period = formatGachaPeriod(start, permanentEnd, "en", "Permanent");
+    const period = formatGachaPeriod(start, permanentEnd, "en", AUTO, "Permanent");
     expect(period.endsWith(" – Permanent")).toBe(true);
     expect(period).not.toContain("2099");
   });
 
   it("keeps the placeholder for a missing start", () => {
-    expect(formatGachaPeriod(null, end, "en", "Permanent").startsWith("-- – ")).toBe(true);
+    expect(formatGachaPeriod(null, end, "en", AUTO, "Permanent").startsWith("-- – ")).toBe(true);
   });
 });

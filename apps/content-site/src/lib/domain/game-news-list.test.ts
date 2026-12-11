@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { DEFAULT_DATE_TIME_FORMAT_PREFERENCES as AUTO } from "@platform/ui-shell/date-time-format";
 import type { GameNewsItem } from "#lib/server/game-news.js";
 import {
   GAME_NEWS_PAGE_SIZE,
@@ -99,13 +100,13 @@ describe("formatGameNewsPeriod", () => {
   const start = localNoon(2026, 10, 30);
 
   it("shows the start and end in short form", () => {
-    expect(formatGameNewsPeriod(start, localNoon(2026, 11, 10), "en-US", "Permanent", now)).toEqual(
-      { start: "11/30", end: "12/10", endIsDate: true }
-    );
+    expect(
+      formatGameNewsPeriod(start, localNoon(2026, 11, 10), "en-US", AUTO, "Permanent", now)
+    ).toEqual({ start: "11/30", end: "12/10", endIsDate: true });
   });
 
   it("shows the start alone without an end", () => {
-    expect(formatGameNewsPeriod(start, null, "en-US", "Permanent", now)).toEqual({
+    expect(formatGameNewsPeriod(start, null, "en-US", AUTO, "Permanent", now)).toEqual({
       start: "11/30",
       end: null,
       endIsDate: false
@@ -113,7 +114,9 @@ describe("formatGameNewsPeriod", () => {
   });
 
   it("names a far-future placeholder end as permanent", () => {
-    expect(formatGameNewsPeriod(start, localNoon(2099, 5, 1), "en-US", "Permanent", now)).toEqual({
+    expect(
+      formatGameNewsPeriod(start, localNoon(2099, 5, 1), "en-US", AUTO, "Permanent", now)
+    ).toEqual({
       start: "11/30",
       end: "Permanent",
       endIsDate: false
@@ -122,11 +125,11 @@ describe("formatGameNewsPeriod", () => {
 
   it("adds the year outside the current one", () => {
     expect(
-      formatGameNewsPeriod(localNoon(2025, 5, 15), null, "en-US", "Permanent", now)?.start
+      formatGameNewsPeriod(localNoon(2025, 5, 15), null, "en-US", AUTO, "Permanent", now)?.start
     ).toBe("06/15/2025");
   });
 
   it("returns null when the start is not a date", () => {
-    expect(formatGameNewsPeriod(Number.NaN, null, "en-US", "Permanent", now)).toBeNull();
+    expect(formatGameNewsPeriod(Number.NaN, null, "en-US", AUTO, "Permanent", now)).toBeNull();
   });
 });

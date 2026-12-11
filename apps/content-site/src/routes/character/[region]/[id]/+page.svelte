@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { getDateTimeFormatContext } from "@platform/ui-shell/date-time-format";
   import {
     STAGE_CARD_CLASS,
     STAGE_PADDING_CLASS,
@@ -40,6 +41,8 @@
   import { createPageTitle } from "#lib/page-title.js";
   import { getCharacterStoryReaderHref } from "#lib/media-lab-site.js";
   import type { PageData } from "./$types";
+
+  const dateTimeFormat = getDateTimeFormatContext();
 
   let { data }: { data: PageData } = $props();
   const getInitialMessages = (): Record<string, string> =>
@@ -449,7 +452,11 @@
               {#if latestRelatedCards(character.relatedCards).length > 0}
                 <ul class="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-6">
                   {#each latestRelatedCards(character.relatedCards) as card (card.id)}
-                    {@const releaseDate = formatShortDate(card.releaseAt, data.uiLocale)}
+                    {@const releaseDate = formatShortDate(
+                      card.releaseAt,
+                      data.uiLocale,
+                      dateTimeFormat
+                    )}
                     <li class="min-w-0">
                       <a
                         href={resolve("/card/[region]/[id]", { region: data.region, id: card.id })}

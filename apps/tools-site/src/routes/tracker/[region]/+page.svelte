@@ -54,6 +54,9 @@
   import type { ChapterTrackerResult } from "#lib/server/chapter-tracker.js";
   import type { WorldBloomMetadata, WorldBloomRankableChapter } from "#lib/server/world-bloom.js";
   import type { PageData } from "./$types";
+  import { formatDateTime, getDateTimeFormatContext } from "@platform/ui-shell/date-time-format";
+
+  const dateTimeFormat = getDateTimeFormatContext();
 
   type EventMetadata = {
     id: number;
@@ -586,39 +589,39 @@
     const date = new Date(value);
     return Number.isNaN(date.getTime())
       ? translate("shared.status.notAvailable")
-      : new Intl.DateTimeFormat(data.uiLocale, {
+      : formatDateTime(date, data.uiLocale, dateTimeFormat, {
           dateStyle: "medium",
           timeStyle: "short",
           // Keep SSR deterministic, then show the ranking timestamp in the viewer's local time.
           timeZone: hasMounted ? undefined : "UTC"
-        }).format(date);
+        });
   };
   const formatSnapshotDate = (value: string): string | null => {
     const date = new Date(value);
     return Number.isNaN(date.getTime())
       ? null
-      : new Intl.DateTimeFormat(data.uiLocale, {
+      : formatDateTime(date, data.uiLocale, dateTimeFormat, {
           dateStyle: "medium",
           timeZone: hasMounted ? undefined : "UTC"
-        }).format(date);
+        });
   };
   const formatSnapshotGroupLabel = (value: string): string | null => {
     const date = new Date(value);
     return Number.isNaN(date.getTime())
       ? null
-      : new Intl.DateTimeFormat(data.uiLocale, {
+      : formatDateTime(date, data.uiLocale, dateTimeFormat, {
           dateStyle: "medium",
           timeZone: hasMounted ? undefined : "UTC"
-        }).format(date);
+        });
   };
   const formatSnapshotOption = (value: string): string => {
     const date = new Date(value);
     return Number.isNaN(date.getTime())
       ? translate("shared.status.notAvailable")
-      : new Intl.DateTimeFormat(data.uiLocale, {
+      : formatDateTime(date, data.uiLocale, dateTimeFormat, {
           timeStyle: "short",
           timeZone: hasMounted ? undefined : "UTC"
-        }).format(date);
+        });
   };
   const timePointGroups = $derived.by<TimePointGroup[]>(() => {
     const eventStart = parseTrackerTimestamp(selectedEvent?.startAt);

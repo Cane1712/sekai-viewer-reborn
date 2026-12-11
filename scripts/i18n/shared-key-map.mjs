@@ -156,6 +156,10 @@ export const sharedKeyMap = {
     tools("common", "settings.allLanguages"),
     media("common", "settings.allLanguages")
   ],
+  "shared.settings.dateFormat": [],
+  "shared.settings.formatAuto": [],
+  "shared.settings.hour12": [],
+  "shared.settings.hour24": [],
   "shared.settings.interfaceLanguage": [
     content("common", "settings.interfaceLanguage"),
     tools("common", "settings.interfaceLanguage"),
@@ -186,6 +190,7 @@ export const sharedKeyMap = {
     tools("common", "aria.switchUiLanguage"),
     media("common", "aria.switchUiLanguage")
   ],
+  "shared.settings.timeFormat": [],
   "shared.settings.title": [
     content("common", "settings.title"),
     tools("common", "settings.title"),

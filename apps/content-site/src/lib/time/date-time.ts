@@ -1,28 +1,21 @@
 import { normalizeUiLocale } from "#lib/i18n/region.js";
+import {
+  formatDateTime,
+  type DateTimeFormatPreferences
+} from "@platform/ui-shell/date-time-format";
 
-const formatterCache = new Map<string, Intl.DateTimeFormat>();
-
-const getFormatter = (localeValue: string): Intl.DateTimeFormat => {
-  const locale = normalizeUiLocale(localeValue);
-  const cached = formatterCache.get(locale);
-  if (cached) {
-    return cached;
-  }
-
-  const formatter = new Intl.DateTimeFormat(locale, {
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit"
-  });
-  formatterCache.set(locale, formatter);
-  return formatter;
+const DISPLAY_DATE_TIME_OPTIONS: Intl.DateTimeFormatOptions = {
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit"
 };
 
 export const formatDisplayDateTime = (
   value: string | number | null,
-  localeValue: string
+  localeValue: string,
+  preferences: DateTimeFormatPreferences
 ): string => {
   if (!value) {
     return "--";
@@ -33,7 +26,12 @@ export const formatDisplayDateTime = (
     return String(value);
   }
 
-  return getFormatter(localeValue).format(parsedDate);
+  return formatDateTime(
+    parsedDate,
+    normalizeUiLocale(localeValue),
+    preferences,
+    DISPLAY_DATE_TIME_OPTIONS
+  );
 };
 
 export const toTimestampMs = (value: string | number | null): number | null => {

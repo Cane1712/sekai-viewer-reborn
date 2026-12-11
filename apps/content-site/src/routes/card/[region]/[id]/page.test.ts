@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/svelte";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { DEFAULT_DATE_TIME_FORMAT_PREFERENCES } from "@platform/ui-shell/date-time-format";
 import type { CardDetail } from "#lib/domain/card-detail.js";
 import cardMessages from "../../../../../../../packages/i18n-source/content-site/card.json";
 import commonMessages from "../../../../../../../packages/i18n-source/content-site/common.json";
@@ -68,7 +69,8 @@ const createPageData = (
   preferredRegion: "jp",
   globalNotices: [],
   siteVersion: "test",
-  sidebarCollapsed: false
+  sidebarCollapsed: false,
+  dateTimeFormat: DEFAULT_DATE_TIME_FORMAT_PREFERENCES
 });
 
 const tabs = () => screen.getAllByRole("tab").filter((tab) => tab.id.startsWith("card-detail-"));

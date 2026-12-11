@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { getDateTimeFormatContext } from "@platform/ui-shell/date-time-format";
   import { resolve } from "$app/paths";
   import Icon from "@iconify/svelte";
   import { onDestroy } from "svelte";
@@ -31,6 +32,8 @@
     CURRENT_EVENT_SCRIM_CLASS,
     CURRENT_EVENT_STAGE_CLASS
   } from "#lib/styles/current-event-stage.js";
+
+  const dateTimeFormat = getDateTimeFormatContext();
 
   type CurrentEventSummary = {
     id: string;
@@ -102,8 +105,8 @@
   );
   const scheduleLabel = $derived(
     timing.phase === "upcoming"
-      ? `${translate("startAt")} ${formatDisplayDateTime(event.startAt, uiLocale)}`
-      : `${translate("endAt")} ${formatDisplayDateTime(event.endAt, uiLocale)}`
+      ? `${translate("startAt")} ${formatDisplayDateTime(event.startAt, uiLocale, dateTimeFormat)}`
+      : `${translate("endAt")} ${formatDisplayDateTime(event.endAt, uiLocale, dateTimeFormat)}`
   );
   const displayUnit = $derived.by(() => {
     const unit = event.unit?.trim().toLowerCase();

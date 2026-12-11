@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { getDateTimeFormatContext } from "@platform/ui-shell/date-time-format";
   import { resolve } from "$app/paths";
   import { getEventBannerAssetURL } from "#lib/assets/index.js";
   import type { CardRelatedEvent } from "#lib/domain/card-detail.js";
@@ -8,6 +9,8 @@
   import { formatDisplayDateTime, toTimestampMs } from "#lib/time/date-time.js";
   import Icon from "@iconify/svelte";
   import type { I18nTranslator } from "@platform/i18n-runtime";
+
+  const dateTimeFormat = getDateTimeFormatContext();
 
   let {
     events,
@@ -31,7 +34,7 @@
 
   const formatEventDateTime = (value: string | number | null): string => {
     const timestampMs = toTimestampMs(value);
-    return formatDisplayDateTime(timestampMs ?? value, uiLocale);
+    return formatDisplayDateTime(timestampMs ?? value, uiLocale, dateTimeFormat);
   };
   const getEventTimeRange = (event: CardRelatedEvent): string => {
     const endAt = event.aggregateAt ?? event.closedAt;

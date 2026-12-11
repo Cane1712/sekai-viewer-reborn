@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { getDateTimeFormatContext } from "@platform/ui-shell/date-time-format";
   import { PUBLIC_SUPPORT_PAGE_URL } from "$app/env/public";
   import { resolve } from "$app/paths";
   import Icon from "@iconify/svelte";
@@ -56,6 +57,8 @@
     CURRENT_EVENT_STAGE_CLASS
   } from "#lib/styles/current-event-stage.js";
   import type { PageData } from "./$types";
+
+  const dateTimeFormat = getDateTimeFormatContext();
 
   const HOME_I18N_NAMESPACES = ["common", "home", "event", "error"] as const;
 
@@ -423,7 +426,7 @@
     }
   ]);
   const formatNewsDate = (value: number | null): string =>
-    formatShortDate(value, data.uiLocale) ?? homeNewsDateUnavailable;
+    formatShortDate(value, data.uiLocale, dateTimeFormat) ?? homeNewsDateUnavailable;
   const visibleNews = (result: GameNewsLoadResult): GameNewsItem[] =>
     result.status === "ready"
       ? result.items
@@ -709,7 +712,11 @@
                 {#if regionData.musics.length > 0}
                   <ul class="divide-y divide-(--archive-border-subtle)">
                     {#each regionData.musics as music (music.id)}
-                      {@const publishedDate = formatShortDate(music.publishedAt, data.uiLocale)}
+                      {@const publishedDate = formatShortDate(
+                        music.publishedAt,
+                        data.uiLocale,
+                        dateTimeFormat
+                      )}
                       <li>
                         <a
                           href="/music/{regionData.region}/{music.id}"
@@ -765,6 +772,7 @@
                         gacha.startAt,
                         gacha.endAt,
                         data.uiLocale,
+                        dateTimeFormat,
                         latestDataPermanent
                       )}
                       <li class="min-w-0">

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { getDateTimeFormatContext } from "@platform/ui-shell/date-time-format";
   import Icon from "@iconify/svelte";
   import { refreshAll } from "$app/navigation";
   import { resolve } from "$app/paths";
@@ -33,6 +34,8 @@
   import type { PageProps } from "./$types";
   import { getNewsRegionOptions } from "./region-options";
 
+  const dateTimeFormat = getDateTimeFormatContext();
+
   let { data }: PageProps = $props();
   const messages = $derived(
     resolveStreamingMessages(data.i18nMessages, ["common", "home", "error"])
@@ -62,6 +65,7 @@
       item.startAt,
       item.endAt,
       data.uiLocale,
+      dateTimeFormat,
       t("latestData.permanent", "Permanent")
     );
   const isoDate = (value: number): string => new Date(value).toISOString();

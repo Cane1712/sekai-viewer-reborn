@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/sve
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { DEFAULT_DATE_TIME_FORMAT_PREFERENCES } from "@platform/ui-shell/date-time-format";
 import { JP_SOLO_FORMULA_VERSION, MUSIC_META_SOURCES } from "#lib/music-recommender.js";
 import { makeDefaultPlanInputs } from "#lib/target-plan-query.js";
 import { goto } from "../lib/test/app-navigation";
@@ -64,6 +65,7 @@ const createPageData = (
   globalNotices: [],
   siteVersion: "test",
   sidebarCollapsed: false,
+  dateTimeFormat: DEFAULT_DATE_TIME_FORMAT_PREFERENCES,
   preferredTrackerRegion: null
 });
 

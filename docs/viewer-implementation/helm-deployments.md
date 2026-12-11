@@ -79,7 +79,7 @@ non-content apps (`account-site` declares neither of the last two).
 `PUBLIC_SHARED_COOKIE_DOMAIN` is the parent domain of the content, tools, and
 media-lab hosts, such as `sekai.best` in production or `tailb18840.ts.net` for
 the test hosts. Set the same value on all three apps so the interface language,
-theme, and preferred region carry over between them (see
+theme, preferred region, and date and time formats carry over between them (see
 [Shared settings](i18n-translation-workflow.md#shared-settings)). Empty keeps
 those cookies host-only, which is enough for local development because
 `localhost` ports share cookies.

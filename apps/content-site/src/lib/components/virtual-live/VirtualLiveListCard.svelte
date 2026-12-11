@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { getDateTimeFormatContext } from "@platform/ui-shell/date-time-format";
   import { resolve } from "$app/paths";
   import { getVirtualLiveBannerAssetURL } from "#lib/assets/index.js";
   import { BannerListCard, type BannerListCardStatus } from "@platform/ui-shell";
@@ -10,6 +11,8 @@
   } from "#lib/domain/virtual-live.js";
   import { getContentDisplaySettings } from "#lib/settings/content-display.js";
   import { toTimestampMs } from "#lib/time/date-time.js";
+
+  const dateTimeFormat = getDateTimeFormatContext();
 
   let {
     region,
@@ -50,7 +53,7 @@
 
   // The live type goes last, so a narrow card truncates it before the period.
   const getMeta = (): (string | null)[] => [
-    formatShortDateRange(item.startAt, item.endAt, uiLocale, permanentLabel),
+    formatShortDateRange(item.startAt, item.endAt, uiLocale, dateTimeFormat, permanentLabel),
     typeLabel
   ];
 

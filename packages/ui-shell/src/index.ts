@@ -17,6 +17,7 @@ export { default as AudioPlayer } from "./audio-player.svelte";
 export { default as CirclePlayButton } from "./circle-play-button.svelte";
 export { default as VoicePlayButton } from "./voice-play-button.svelte";
 export { default as ThemeControls } from "./theme-controls.svelte";
+export { default as DateTimeFormatSettings } from "./date-time-format-settings.svelte";
 export { default as LanguagePicker } from "./language-picker.svelte";
 export { default as LanguagePickerDialog } from "./language-picker-dialog.svelte";
 export type {

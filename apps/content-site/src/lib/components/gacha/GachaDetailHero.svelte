@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { getDateTimeFormatContext } from "@platform/ui-shell/date-time-format";
   import {
     getGachaBackgroundAssetURL,
     getGachaBackgroundFallbackAssetURL,
@@ -22,6 +23,8 @@
     STAGE_CONTENT_MEDIA_CLASS,
     STAGE_TITLE_CLASS
   } from "#lib/styles/stage-card.js";
+
+  const dateTimeFormat = getDateTimeFormatContext();
 
   let {
     gacha,
@@ -61,7 +64,7 @@
   const timing = $derived(getGachaTiming(gacha.startAt, gacha.endAt, nowMs));
   const countdownParts = $derived(getCountdownParts(timing.remainingMs));
   const period = $derived(
-    formatGachaPeriod(gacha.startAt, gacha.endAt, uiLocale, labels.permanent)
+    formatGachaPeriod(gacha.startAt, gacha.endAt, uiLocale, dateTimeFormat, labels.permanent)
   );
   const title = $derived(gacha.name ?? labels.fallbackTitle);
   const titleId = $derived(`gacha-hero-${region}-${gachaId}`);

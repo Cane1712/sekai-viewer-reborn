@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { formatDateTime, getDateTimeFormatContext } from "@platform/ui-shell/date-time-format";
+
   type Projection = Readonly<{ startScore: number; finalScore: number; capturedAt: number }>;
   let {
     user,
@@ -17,13 +19,14 @@
     targetLabel: string;
     ariaLabel: string;
   } = $props();
+  const dateTimeFormat = getDateTimeFormatContext();
   const width = 640,
     height = 260,
     padding = { top: 20, right: 24, bottom: 42, left: 58 };
   const formatScore = (value: number) =>
     new Intl.NumberFormat(locale, { notation: "compact", maximumFractionDigits: 1 }).format(value);
   const formatTime = (value: number) =>
-    new Intl.DateTimeFormat(locale, { dateStyle: "short", timeStyle: "short" }).format(value);
+    formatDateTime(value, locale, dateTimeFormat, { dateStyle: "short", timeStyle: "short" });
   const startAt = $derived(Math.min(user.capturedAt, target.capturedAt));
   const values = $derived([user.startScore, user.finalScore, target.startScore, target.finalScore]);
   const minScore = $derived(Math.max(0, Math.min(...values) * 0.96));

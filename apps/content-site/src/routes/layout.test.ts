@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/svelte";
 import { createRawSnippet, flushSync, tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { DEFAULT_DATE_TIME_FORMAT_PREFERENCES } from "@platform/ui-shell/date-time-format";
 import { goto, refreshAll } from "$app/navigation";
 import Layout from "./+layout.svelte";
 import LayoutWithHomeSiteUpdateNotice from "#lib/test/LayoutWithHomeSiteUpdateNotice.svelte";
@@ -204,7 +205,8 @@ const setup = async (
   width: number,
   uiLocale: LayoutData["uiLocale"] = "en",
   sidebarCollapsed = false,
-  pageHtml = "<div></div>"
+  pageHtml = "<div></div>",
+  dateTimeFormat: LayoutData["dateTimeFormat"] = DEFAULT_DATE_TIME_FORMAT_PREFERENCES
 ) => {
   viewport = width;
   const result = render(Layout, {
@@ -213,6 +215,7 @@ const setup = async (
       preferredRegion: "jp",
       siteVersion: "0.0.2",
       sidebarCollapsed,
+      dateTimeFormat,
       i18nMessages: {},
       globalNotices: []
     } satisfies LayoutData,
@@ -515,6 +518,44 @@ it("reports a failed language switch without leaving the desktop picker stuck", 
     expect.any(Error)
   );
   document.cookie = "sekai_ui_locale=; Max-Age=0; Path=/";
+});
+
+describe("settings date and time formats", () => {
+  afterEach(() => {
+    document.cookie = "sekai_time_format=; Max-Age=0; Path=/";
+    document.cookie = "sekai_date_format=; Max-Age=0; Path=/";
+  });
+
+  it.each([390, 1280])(
+    "shows the server's formats at %ipx and saves a change to the shared cookies",
+    async (width) => {
+      const { button, container } = await setup(width, "en", false, undefined, {
+        timeFormat: "24",
+        dateFormat: "mdy"
+      });
+      const id =
+        width < 640 ? "content-site-mobile-settings-menu" : "content-site-desktop-settings-menu";
+      button(id).click();
+      await tick();
+      const panel = container.querySelector<HTMLElement>(`#${id}`)!;
+      const time = within(panel).getByRole("group", { name: "shared.settings.timeFormat" });
+      const date = within(panel).getByRole("group", { name: "shared.settings.dateFormat" });
+      const option = (group: HTMLElement, name: string) =>
+        within(group).getByRole<HTMLButtonElement>("button", { name });
+
+      expect(option(time, "shared.settings.hour24").getAttribute("aria-pressed")).toBe("true");
+      expect(option(date, "12/31/2026").getAttribute("aria-pressed")).toBe("true");
+
+      option(time, "shared.settings.formatAuto").click();
+      option(date, "31/12/2026").click();
+      await tick();
+
+      expect(option(time, "shared.settings.formatAuto").getAttribute("aria-pressed")).toBe("true");
+      expect(option(date, "31/12/2026").getAttribute("aria-pressed")).toBe("true");
+      expect(document.cookie).toContain("sekai_time_format=auto");
+      expect(document.cookie).toContain("sekai_date_format=dmy");
+    }
+  );
 });
 
 describe("settings content region", () => {
@@ -1102,6 +1143,7 @@ describe("deployment update prompt", () => {
         preferredRegion: "jp",
         siteVersion: "0.0.2",
         sidebarCollapsed: false,
+        dateTimeFormat: DEFAULT_DATE_TIME_FORMAT_PREFERENCES,
         i18nMessages: {},
         globalNotices: []
       } satisfies LayoutData,
@@ -1169,6 +1211,7 @@ describe("curated site update notice placement", () => {
     preferredRegion: "jp",
     siteVersion: "0.0.2",
     sidebarCollapsed: false,
+    dateTimeFormat: DEFAULT_DATE_TIME_FORMAT_PREFERENCES,
     i18nMessages: {},
     globalNotices: []
   } satisfies LayoutData;

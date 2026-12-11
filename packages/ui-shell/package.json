@@ -49,6 +49,10 @@
       "types": "./src/web-analytics.ts",
       "default": "./src/web-analytics.ts"
     },
+    "./date-time-format": {
+      "types": "./src/date-time-format.ts",
+      "default": "./src/date-time-format.ts"
+    },
     "./global-notices": {
       "types": "./src/global-notices.ts",
       "default": "./src/global-notices.ts"

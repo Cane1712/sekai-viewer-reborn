@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { VirtualLiveSchedule } from "#lib/domain/virtual-live.js";
 import {
-  getCachedDateTimeFormat,
   getDurationParts,
   getRelativeTimeParts,
   getVirtualLiveSessionState,
@@ -259,15 +258,5 @@ describe("limitSessionDays", () => {
     expect(summary.days.at(-1)?.key).toBe(UNDATED_SESSION_DAY_KEY);
     expect(window.limited).toBe(true);
     expect(window.days.map((day) => day.key)).toEqual(["2026-11-10", UNDATED_SESSION_DAY_KEY]);
-  });
-});
-
-describe("getCachedDateTimeFormat", () => {
-  it("returns the same formatter for the same locale and name", () => {
-    const options: Intl.DateTimeFormatOptions = { hour: "2-digit" };
-    const first = getCachedDateTimeFormat("en", "hour", options);
-
-    expect(getCachedDateTimeFormat("en", "hour", options)).toBe(first);
-    expect(getCachedDateTimeFormat("ja", "hour", options)).not.toBe(first);
   });
 });

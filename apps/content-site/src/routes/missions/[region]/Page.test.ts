@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/svelte";
 import type { ComponentProps } from "svelte";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { DEFAULT_DATE_TIME_FORMAT_PREFERENCES } from "@platform/ui-shell/date-time-format";
 import type { Mission, MissionCharacterOption, MissionFamily } from "#lib/domain/mission.js";
 import "#lib/icons/mdi.js";
 import MissionsPage from "./+page.svelte";
@@ -108,6 +109,7 @@ const data = (
   globalNotices: [],
   siteVersion: "test",
   sidebarCollapsed: false,
+  dateTimeFormat: DEFAULT_DATE_TIME_FORMAT_PREFERENCES,
   i18nMessages: {
     "navigation.missions": "Missions",
     "shared.shell.home": "Home",

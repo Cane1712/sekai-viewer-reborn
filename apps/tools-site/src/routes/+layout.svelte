@@ -1,12 +1,17 @@
 <script lang="ts">
   import "../app.css";
   import "#lib/icons/mdi.js";
-  import { PUBLIC_CF_WEB_ANALYTICS_TOKEN, PUBLIC_SUPPORT_PAGE_URL } from "$app/env/public";
+  import {
+    PUBLIC_CF_WEB_ANALYTICS_TOKEN,
+    PUBLIC_SHARED_COOKIE_DOMAIN,
+    PUBLIC_SUPPORT_PAGE_URL
+  } from "$app/env/public";
   import { beforeNavigate, refreshAll } from "$app/navigation";
   import { asset } from "$app/paths";
   import { navigating, page } from "$app/state";
   import Icon from "@iconify/svelte";
   import {
+    DateTimeFormatSettings,
     GlobalNotificationBanner,
     LanguagePicker,
     LanguagePickerDialog,
@@ -15,6 +20,14 @@
     type SidebarItem
   } from "@platform/ui-shell";
   import { loadCloudflareWebAnalytics } from "@platform/ui-shell/web-analytics";
+  import {
+    renewDateTimeFormatCookies,
+    saveDateFormatPreference,
+    saveTimeFormatPreference,
+    setDateTimeFormatContext,
+    type DateFormatPreference,
+    type TimeFormatPreference
+  } from "@platform/ui-shell/date-time-format";
   import { onMount, tick, type Snippet } from "svelte";
   import { createI18nTranslator, getLocalI18nMessages } from "#lib/i18n/runtime.js";
   import {
@@ -55,6 +68,17 @@
   const pageLeave = trackPageLeave(beforeNavigate);
   const fallbackMessages = getLocalI18nMessages(["common", "tracker", "music-recommender"]);
   let messages = $state(fallbackMessages);
+  // Read from the shared cookies on the server, so the first render already uses them.
+  let timeFormat = $derived<TimeFormatPreference>(data.dateTimeFormat.timeFormat);
+  let dateFormat = $derived<DateFormatPreference>(data.dateTimeFormat.dateFormat);
+  setDateTimeFormatContext({
+    get timeFormat() {
+      return timeFormat;
+    },
+    get dateFormat() {
+      return dateFormat;
+    }
+  });
   let themeName = $state<ThemeName>("default");
   let themeMode = $state<ThemeMode>("auto");
   let isDesktopSettingsMenuOpen = $state(false);
@@ -183,6 +207,14 @@
     themeName = nextName;
     themeMode = nextMode;
   };
+  const applyTimeFormat = (value: TimeFormatPreference): void => {
+    timeFormat = value;
+    saveTimeFormatPreference(value, PUBLIC_SHARED_COOKIE_DOMAIN);
+  };
+  const applyDateFormat = (value: DateFormatPreference): void => {
+    dateFormat = value;
+    saveDateFormatPreference(value, PUBLIC_SHARED_COOKIE_DOMAIN);
+  };
 
   // Persists the selected locale in the shared cookie, then re-runs every load
   // function so the SSR layout returns the selected locale and its messages.
@@ -257,6 +289,7 @@
   onMount(() => {
     migrateUiLocaleCookie();
     loadCloudflareWebAnalytics(PUBLIC_CF_WEB_ANALYTICS_TOKEN);
+    renewDateTimeFormatCookies(PUBLIC_SHARED_COOKIE_DOMAIN);
     ({ name: themeName, mode: themeMode } = loadTheme());
     applyDocumentTheme(document.documentElement, themeName, themeMode, systemTheme());
     const colorScheme = window.matchMedia("(prefers-color-scheme: dark)");
@@ -377,6 +410,8 @@
             class="dropdown-content z-120 mt-3 w-max max-w-[calc(100vw-2rem)] overflow-hidden rounded-box border border-base-content/15 bg-(--archive-surface-overlay) p-3 shadow-md"
           >
             {@render regionSelector()}
+            <div class="my-3 h-px bg-base-content/12"></div>
+            {@render dateTimeFormatSelector()}
           </div>
         {/if}
       </div>
@@ -501,6 +536,8 @@
             <div class="my-3 h-px bg-base-content/12"></div>
             {@render themeSelector(() => {})}
             <div class="my-3 h-px bg-base-content/12"></div>
+            {@render dateTimeFormatSelector()}
+            <div class="my-3 h-px bg-base-content/12"></div>
             <div class="flex flex-col gap-1">
               <button
                 bind:this={languageRowButton}
@@ -568,6 +605,23 @@
       {/each}
     </div>
   </div>
+{/snippet}
+
+{#snippet dateTimeFormatSelector()}
+  <DateTimeFormatSettings
+    locale={data.uiLocale}
+    {timeFormat}
+    {dateFormat}
+    labels={{
+      timeFormat: translate("shared.settings.timeFormat"),
+      dateFormat: translate("shared.settings.dateFormat"),
+      auto: translate("shared.settings.formatAuto"),
+      hour12: translate("shared.settings.hour12"),
+      hour24: translate("shared.settings.hour24")
+    }}
+    onTimeFormatChange={applyTimeFormat}
+    onDateFormatChange={applyDateFormat}
+  />
 {/snippet}
 
 {#snippet themeSelector(close: () => void)}

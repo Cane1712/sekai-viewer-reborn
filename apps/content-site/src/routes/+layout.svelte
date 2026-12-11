@@ -28,6 +28,7 @@
   import OnboardingInvitation from "#lib/components/OnboardingInvitation.svelte";
   import SiteUpdateNotice from "#lib/components/SiteUpdateNotice.svelte";
   import {
+    DateTimeFormatSettings,
     GlobalNotificationBanner,
     LanguagePicker,
     LanguagePickerDialog,
@@ -57,6 +58,14 @@
   } from "#lib/i18n/region.js";
   import { loadSharedTheme, saveSharedTheme } from "@platform/ui-shell/shared-settings";
   import { loadCloudflareWebAnalytics } from "@platform/ui-shell/web-analytics";
+  import {
+    renewDateTimeFormatCookies,
+    saveDateFormatPreference,
+    saveTimeFormatPreference,
+    setDateTimeFormatContext,
+    type DateFormatPreference,
+    type TimeFormatPreference
+  } from "@platform/ui-shell/date-time-format";
 
   import {
     setTitlePreviewLabels,
@@ -123,6 +132,17 @@
     createI18nTranslator(data.uiLocale, getInitialMessages())(key);
   let uiLocale = $derived<SupportedUiLocale>(normalizeUiLocale(data.uiLocale, DEFAULT_UI_LOCALE));
   const layoutTranslate = $derived(createI18nTranslator(uiLocale, currentLayoutMessages));
+  // Read from the shared cookies on the server, so the first render already uses them.
+  let timeFormat = $derived<TimeFormatPreference>(data.dateTimeFormat.timeFormat);
+  let dateFormat = $derived<DateFormatPreference>(data.dateTimeFormat.dateFormat);
+  setDateTimeFormatContext({
+    get timeFormat() {
+      return timeFormat;
+    },
+    get dateFormat() {
+      return dateFormat;
+    }
+  });
   let themeName = $state<ThemeName>("default");
   let themeMode = $state<ThemeMode>("auto");
   const getInitialPreferredRegion = (): SupportedRegion => data.preferredRegion;
@@ -802,6 +822,15 @@
     themeMode = nextThemeMode;
   };
 
+  const applyTimeFormat = (value: TimeFormatPreference): void => {
+    timeFormat = value;
+    saveTimeFormatPreference(value, PUBLIC_SHARED_COOKIE_DOMAIN);
+  };
+  const applyDateFormat = (value: DateFormatPreference): void => {
+    dateFormat = value;
+    saveDateFormatPreference(value, PUBLIC_SHARED_COOKIE_DOMAIN);
+  };
+
   const handleSystemThemeChange = (): void => {
     if (themeMode === "auto") {
       const nextResolvedTheme = getSystemTheme();
@@ -1277,6 +1306,7 @@
     systemThemeMediaQuery.addEventListener("change", handleSystemThemeChange);
     migrateUiLocaleCookie();
     loadCloudflareWebAnalytics(PUBLIC_CF_WEB_ANALYTICS_TOKEN);
+    renewDateTimeFormatCookies(PUBLIC_SHARED_COOKIE_DOMAIN);
     const { name: preferredThemeName, mode: preferredThemeMode } = loadSharedTheme(
       LEGACY_THEME_STORAGE_KEYS,
       PUBLIC_SHARED_COOKIE_DOMAIN
@@ -1524,6 +1554,23 @@
   </div>
 {/snippet}
 
+{#snippet dateTimeFormatSection()}
+  <DateTimeFormatSettings
+    locale={uiLocale}
+    {timeFormat}
+    {dateFormat}
+    labels={{
+      timeFormat: layoutTranslate("shared.settings.timeFormat"),
+      dateFormat: layoutTranslate("shared.settings.dateFormat"),
+      auto: layoutTranslate("shared.settings.formatAuto"),
+      hour12: layoutTranslate("shared.settings.hour12"),
+      hour24: layoutTranslate("shared.settings.hour24")
+    }}
+    onTimeFormatChange={applyTimeFormat}
+    onDateFormatChange={applyDateFormat}
+  />
+{/snippet}
+
 {#snippet siteUpdateNotice()}
   <SiteUpdateNotice
     version={siteVersion}
@@ -1617,6 +1664,10 @@
             <div class="my-2 h-px bg-base-content/12"></div>
 
             {@render contentDisplaySection()}
+
+            <div class="my-2 h-px bg-base-content/12"></div>
+
+            {@render dateTimeFormatSection()}
 
             <div class="my-2 h-px bg-base-content/12"></div>
 
@@ -1863,6 +1914,10 @@
                 </div>
               </div>
             </div>
+
+            <div class="my-2 h-px bg-base-content/12"></div>
+
+            {@render dateTimeFormatSection()}
 
             <div class="my-2 h-px bg-base-content/12"></div>
 

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { getDateTimeFormatContext } from "@platform/ui-shell/date-time-format";
   import { PlaceholderImage } from "@platform/ui-shell";
   import { browser, dev } from "$app/env";
   import { resolve } from "$app/paths";
@@ -40,6 +41,8 @@
     REWARD_CHIP_ICON_CLASS,
     REWARD_CHIP_QUANTITY_CLASS
   } from "#lib/styles/reward-chip.js";
+
+  const dateTimeFormat = getDateTimeFormatContext();
 
   let { data }: { data: PageData } = $props();
   const getInitialMessages = (): Record<string, string> =>
@@ -95,7 +98,7 @@
       ? data.virtualLiveUnavailableInCurrentRegionMessage
       : data.failedToLoadVirtualLiveDataMessage;
   const formatDate = (value: string | number | null): string =>
-    formatDisplayDateTime(toTimestampMs(value) ?? value, data.uiLocale);
+    formatDisplayDateTime(toTimestampMs(value) ?? value, data.uiLocale, dateTimeFormat);
   const typeLabel = (type: string | null): string =>
     type
       ? t(virtualLiveTypeLabelKey(type), type.replaceAll("_", " "))

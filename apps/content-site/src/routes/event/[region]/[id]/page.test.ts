@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, within } from "@testing-library/svelte";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { DEFAULT_DATE_TIME_FORMAT_PREFERENCES } from "@platform/ui-shell/date-time-format";
 import type {
   EventDetail,
   EventHonorBonus,
@@ -85,7 +86,8 @@ const createPageData = (
     preferredRegion: "jp",
     globalNotices: [],
     siteVersion: "test",
-    sidebarCollapsed: false
+    sidebarCollapsed: false,
+    dateTimeFormat: DEFAULT_DATE_TIME_FORMAT_PREFERENCES
   };
 };
 

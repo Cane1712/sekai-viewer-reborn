@@ -1,7 +1,10 @@
 <script lang="ts">
+  import { getDateTimeFormatContext } from "@platform/ui-shell/date-time-format";
   import { formatDisplayDateTime } from "#lib/time/date-time.js";
   import type { GachaDetail } from "#lib/domain/gacha-detail.js";
   import Icon from "@iconify/svelte";
+
+  const dateTimeFormat = getDateTimeFormatContext();
 
   /** Map from raw gachaType value (lowercase) to localized display string. */
   let {
@@ -76,13 +79,17 @@
       <div class={ROW_CLASS}>
         <dt class={TERM_CLASS}>{startAtLabel}</dt>
         <dd class={VALUE_CLASS}>
-          {gacha.startAt ? formatDisplayDateTime(gacha.startAt, uiLocale) : noGachaDataLabel}
+          {gacha.startAt
+            ? formatDisplayDateTime(gacha.startAt, uiLocale, dateTimeFormat)
+            : noGachaDataLabel}
         </dd>
       </div>
       <div class={ROW_CLASS}>
         <dt class={TERM_CLASS}>{endAtLabel}</dt>
         <dd class={VALUE_CLASS}>
-          {gacha.endAt ? formatDisplayDateTime(gacha.endAt, uiLocale) : noGachaDataLabel}
+          {gacha.endAt
+            ? formatDisplayDateTime(gacha.endAt, uiLocale, dateTimeFormat)
+            : noGachaDataLabel}
         </dd>
       </div>
       <div class={ROW_CLASS}>

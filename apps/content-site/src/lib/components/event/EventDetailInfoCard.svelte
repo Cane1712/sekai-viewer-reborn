@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { getDateTimeFormatContext } from "@platform/ui-shell/date-time-format";
   import { resolve } from "$app/paths";
   import { getEventPointIconAssetURL } from "#lib/assets/index.js";
   import { getLocalCharacterThumbnailAssetURL } from "#lib/assets/characters.js";
@@ -12,6 +13,8 @@
   import { resolveCanonicalUnitSlug } from "#lib/domain/unit-icon.js";
   import Icon from "@iconify/svelte";
   import type { I18nTranslator } from "@platform/i18n-runtime";
+
+  const dateTimeFormat = getDateTimeFormatContext();
 
   let {
     event,
@@ -204,13 +207,13 @@
       <div class="content-card-inset rounded-xl border-(--archive-border-subtle) p-3 sm:px-4">
         <dt class="text-xs font-semibold uppercase tracking-[0.16em] opacity-60">{startAtLabel}</dt>
         <dd class="mt-1 text-sm font-medium">
-          {formatDisplayDateTime(event.startAt, displayLocale)}
+          {formatDisplayDateTime(event.startAt, displayLocale, dateTimeFormat)}
         </dd>
       </div>
       <div class="content-card-inset rounded-xl border-(--archive-border-subtle) p-3 sm:px-4">
         <dt class="text-xs font-semibold uppercase tracking-[0.16em] opacity-60">{endAtLabel}</dt>
         <dd class="mt-1 text-sm font-medium">
-          {formatDisplayDateTime(event.endAt, displayLocale)}
+          {formatDisplayDateTime(event.endAt, displayLocale, dateTimeFormat)}
         </dd>
       </div>
       <div class="content-card-inset rounded-xl border-(--archive-border-subtle) p-3 sm:px-4">

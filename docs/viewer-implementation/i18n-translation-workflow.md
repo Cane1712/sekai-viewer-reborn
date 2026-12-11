@@ -33,10 +33,12 @@ when a dictionary is missing. The three sites share one locale cookie,
 
 ### Shared settings
 
-The interface language, theme name, theme mode, and preferred game region are
-shared by `content-site`, `tools-site`, and `media-lab-site` in the same browser
-through the cookies `sekai_ui_locale`, `sekai_theme_name`, `sekai_theme_mode`,
-and `sekai_preferred_region` (`@platform/ui-shell/shared-settings`). They are
+The interface language, theme name, theme mode, preferred game region, time
+format, and date format are shared by `content-site`, `tools-site`, and
+`media-lab-site` in the same browser through the cookies `sekai_ui_locale`,
+`sekai_theme_name`, `sekai_theme_mode`, `sekai_preferred_region`,
+`sekai_time_format`, and `sekai_date_format`
+(`@platform/ui-shell/shared-settings`). They are
 written client-side with `Path=/; Max-Age=31536000; SameSite=Lax`, plus
 `Domain=<PUBLIC_SHARED_COOKIE_DOMAIN>` when that variable is set (see
 [`helm-deployments.md`](helm-deployments.md)) and the page's host belongs to
@@ -58,6 +60,21 @@ other content-site tabs follow through its `storage` event. Per-page filters,
 sort orders, and view modes stay per site. `tools-site` uses the shared region
 only to mark the default settings region link outside the tracker;
 `media-lab-site` uses it as the primary region when the URL has no `?region=`.
+
+The time format (`auto`, `12`, `24`) and date format (`auto`, `ymd`, `mdy`,
+`dmy`) have no legacy value. Each site's `+layout.server.ts` reads them with
+`readDateTimeFormatPreferences` from `@platform/ui-shell/date-time-format`, so
+the server render already uses them; a missing or unknown value is `auto`. The
+root layout shares them with every component through
+`setDateTimeFormatContext`, and a change in the settings panel
+(`DateTimeFormatSettings`) applies at once without a reload. Every displayed
+date goes through `formatDateTime` / `getDateTimeFormatter` from that module:
+`auto` renders exactly what `Intl.DateTimeFormat(locale, options)` renders for
+the interface language; `12`/`24` set the hour cycle; an explicit date format
+prints the date as numbers in that order (`2026-12-10`, `12/10/2026`,
+`10/12/2026`, or `12-10`, `12/10`, `10/12` where only month and day are shown),
+which also replaces a medium or long date style. Time zones stay as each call
+site sets them.
 
 ### Request locale detection
 

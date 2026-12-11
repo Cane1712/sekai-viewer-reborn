@@ -1,10 +1,13 @@
 <script lang="ts">
+  import { getDateTimeFormatContext } from "@platform/ui-shell/date-time-format";
   import { formatShortDateRange } from "@platform/ui-shell/short-date";
   import StoryPicker from "#lib/components/story-reader/StoryPicker.svelte";
   import { createI18nFormatter } from "#lib/i18n/formatter.js";
   import { createI18nTranslator } from "#lib/i18n/runtime.js";
   import { createPageTitle } from "#lib/page-title.js";
   import type { PageProps } from "./$types";
+
+  const dateTimeFormat = getDateTimeFormatContext();
 
   let { data }: PageProps = $props();
 
@@ -80,7 +83,8 @@
     episodeNumber: (episodeNo) => tf("storyReader.picker.episodeNumber", { number: episodeNo }),
     storyCount: (count) => tf("storyReader.picker.storyCount", { count }),
     eventCount: (count) => tf("storyReader.picker.eventCount", { count }),
-    eventPeriod: (startAt, endAt) => formatShortDateRange(startAt, endAt, data.uiLocale, ""),
+    eventPeriod: (startAt, endAt) =>
+      formatShortDateRange(startAt, endAt, data.uiLocale, dateTimeFormat, ""),
     cardCount: (count) => tf("storyReader.picker.cardCount", { count }),
     episodeCount: (count) => tf("storyReader.picker.episodeCount", { count }),
     characterCount: (count) => tf("storyReader.picker.characterCount", { count })

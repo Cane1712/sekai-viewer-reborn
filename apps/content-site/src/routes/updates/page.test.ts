@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { cleanup, render, screen, within } from "@testing-library/svelte";
 import type { I18nMessages } from "@platform/i18n-runtime";
 import { afterEach, describe, expect, it } from "vitest";
+import { DEFAULT_DATE_TIME_FORMAT_PREFERENCES } from "@platform/ui-shell/date-time-format";
 import { currentSiteUpdate, siteUpdates } from "#lib/site-updates.js";
 import UpdatesPage from "./+page.svelte";
 import type { PageData } from "./$types";
@@ -41,7 +42,8 @@ const renderPage = (siteVersion: string, overrides: I18nMessages = {}) =>
       preferredRegion: "jp",
       globalNotices: [],
       siteVersion,
-      sidebarCollapsed: false
+      sidebarCollapsed: false,
+      dateTimeFormat: DEFAULT_DATE_TIME_FORMAT_PREFERENCES
     } as PageData
   });
 

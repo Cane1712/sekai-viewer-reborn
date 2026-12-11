@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { getDateTimeFormatContext } from "@platform/ui-shell/date-time-format";
   import { asset, resolve } from "$app/paths";
   import type { GalleryDialogLabels } from "@platform/ui-shell";
   import { getCardFullAssetURL, getCardThumbnailAssetURL } from "#lib/assets/index.js";
@@ -22,6 +23,8 @@
   import { CardThumbnail, ImagePreviewDialog, UnitIconBadge } from "@platform/ui-shell";
   import { resolveCardRarityCount } from "@platform/ui-shell/card-thumbnail";
   import { STAGE_CONTENT_CLASS, STAGE_TITLE_CLASS } from "#lib/styles/stage-card.js";
+
+  const dateTimeFormat = getDateTimeFormatContext();
 
   export type CardAssetTab = "normal" | "trained";
 
@@ -312,7 +315,8 @@
       <li class={`${chipClass} tabular-nums`} data-testid="card-detail-release">
         <span class="sr-only">{`${labels.release}: `}</span>{formatDisplayDateTime(
           releaseAt,
-          uiLocale
+          uiLocale,
+          dateTimeFormat
         )}
       </li>
     {/if}

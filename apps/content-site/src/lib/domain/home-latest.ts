@@ -2,6 +2,7 @@ import { getCardSmallAssetURL } from "#lib/assets/index.js";
 import type { SupportedRegion } from "#lib/domain/regions.js";
 import { toTimestampMs } from "#lib/time/date-time.js";
 import { resolveCardTrained, type CardTrainingMetadata } from "@platform/ui-shell/card-thumbnail";
+import type { DateTimeFormatPreferences } from "@platform/ui-shell/date-time-format";
 import {
   formatShortDate as formatShortDateMs,
   formatShortDateRange as formatShortDateRangeMs,
@@ -40,8 +41,9 @@ export const getLatestCardArt = (
 export const formatShortDate = (
   value: string | number | null,
   locale: string,
+  preferences: DateTimeFormatPreferences,
   nowMs: number = Date.now()
-): string | null => formatShortDateMs(toTimestampMs(value), locale, nowMs);
+): string | null => formatShortDateMs(toTimestampMs(value), locale, preferences, nowMs);
 
 /** Game data gives gachas without an end an end date in 2099; any end from 2090 on means none. */
 export const isPermanentEnd = (endAt: string | number | null): boolean =>
@@ -55,6 +57,7 @@ export const formatShortDateRange = (
   startAt: string | number | null,
   endAt: string | number | null,
   locale: string,
+  preferences: DateTimeFormatPreferences,
   permanentLabel: string,
   nowMs: number = Date.now()
 ): string | null =>
@@ -62,6 +65,7 @@ export const formatShortDateRange = (
     toTimestampMs(startAt),
     toTimestampMs(endAt),
     locale,
+    preferences,
     permanentLabel,
     nowMs
   );

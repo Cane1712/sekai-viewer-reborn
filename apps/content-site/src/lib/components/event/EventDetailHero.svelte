@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { getDateTimeFormatContext } from "@platform/ui-shell/date-time-format";
   import AssetImage from "#lib/components/shared/AssetImage.svelte";
   import DetailHeroStage from "#lib/components/shared/DetailHeroStage.svelte";
   import {
@@ -17,6 +18,8 @@
     STAGE_CONTENT_MEDIA_CLASS,
     STAGE_TITLE_CLASS
   } from "#lib/styles/stage-card.js";
+
+  const dateTimeFormat = getDateTimeFormatContext();
 
   let {
     event,
@@ -54,7 +57,7 @@
   // Without an end date "ended" only means "not upcoming", so no chip claims it.
   const showStatus = $derived(timing.phase !== "ended" || toTimestampMs(event.endAt) !== null);
   const formatDate = (value: string | number | null): string =>
-    formatDisplayDateTime(toTimestampMs(value) ?? value, uiLocale);
+    formatDisplayDateTime(toTimestampMs(value) ?? value, uiLocale, dateTimeFormat);
   const period = $derived(`${formatDate(event.startAt)} – ${formatDate(event.endAt)}`);
   const titleId = $derived(`event-hero-${region}-${event.id}`);
 

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { getDateTimeFormatContext } from "@platform/ui-shell/date-time-format";
   import {
     STAGE_CARD_CLASS,
     STAGE_CONTENT_MEDIA_CLASS,
@@ -19,6 +20,8 @@
     DETAIL_TAG_CHIP_CLASS
   } from "#lib/styles/mysekai-detail.js";
   import { ImagePreviewDialog } from "@platform/ui-shell";
+
+  const dateTimeFormat = getDateTimeFormatContext();
 
   let {
     live,
@@ -61,7 +64,7 @@
   // Without an end date "ended" only means "not upcoming", so no chip claims it.
   const showStatus = $derived(phase !== "ended" || toTimestampMs(live.endAt) !== null);
   const formatDate = (value: string | number | null): string =>
-    formatDisplayDateTime(toTimestampMs(value) ?? value, uiLocale);
+    formatDisplayDateTime(toTimestampMs(value) ?? value, uiLocale, dateTimeFormat);
 
   // Another live or region reuses this component, so a preview left open closes.
   $effect(() => {

@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/svelte";
+import { DEFAULT_DATE_TIME_FORMAT_PREFERENCES } from "@platform/ui-shell/date-time-format";
 import { formatShortDateRange } from "@platform/ui-shell/short-date";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getLocalI18nMessages, mediaLabI18nNamespaces } from "#lib/i18n/runtime.js";
@@ -284,6 +285,7 @@ describe("story picker page", () => {
       Date.UTC(2026, 9, 31, 6),
       Date.UTC(2026, 10, 8, 12),
       "en",
+      DEFAULT_DATE_TIME_FORMAT_PREFERENCES,
       ""
     );
     // The ID is its own line above the name (the content-site event list's ID line), not in the meta.

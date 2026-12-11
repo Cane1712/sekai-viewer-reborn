@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { getDateTimeFormatContext } from "@platform/ui-shell/date-time-format";
   import { getMusicAssetServer, getMusicJacketAssetURL } from "#lib/assets/index.js";
   import { getContentDisplaySettings } from "#lib/settings/content-display.js";
   import { toTimestampMs } from "#lib/time/date-time.js";
@@ -8,6 +9,8 @@
   import { getMusicDifficultyClass, sortByMusicDifficulty } from "#lib/domain/music-difficulty.js";
   import { MUSIC_LIST_AGENDA_ROW_CLASS } from "#lib/styles/music-list.js";
   import { LIST_CARD_ID_CLASS } from "@platform/ui-shell";
+
+  const dateTimeFormat = getDateTimeFormatContext();
 
   type MusicListItem = {
     id: string;
@@ -120,7 +123,7 @@
 
   const sortedDifficultyLevels = $derived(sortByMusicDifficulty(item.difficultyLevels));
   const idText = $derived(`${idLabel}${item.id}`);
-  const releaseDate = $derived(formatShortDate(item.publishedAt, uiLocale));
+  const releaseDate = $derived(formatShortDate(item.publishedAt, uiLocale, dateTimeFormat));
   // The agenda row's meta line is `#id · release date`; the grid tile puts the ID above the title.
   const metaLine = $derived([idText, releaseDate].filter(Boolean).join(" · "));
   // "Exclusive · EN / TW" for a song that is not on the JP server.

@@ -156,6 +156,7 @@ describe("tools-site server loaders", () => {
     );
     expect(result.siteVersion).toBe(packageJson.version);
     expect(result.sidebarCollapsed).toBe(false);
+    expect(result.dateTimeFormat).toEqual({ timeFormat: "auto", dateFormat: "auto" });
   });
 
   it("reads the saved collapsed sidebar rail from its cookie", async () => {
@@ -170,5 +171,18 @@ describe("tools-site server loaders", () => {
     const result = await runLayoutLoad(event);
 
     expect(result.sidebarCollapsed).toBe(true);
+  });
+
+  it("reads the shared date and time format cookies", async () => {
+    mocks.loadI18nMessageBundle.mockResolvedValueOnce({});
+    const cookies: Record<string, string> = { sekai_time_format: "24", sekai_date_format: "mdy" };
+    const event = {
+      ...request("https://tools.test/"),
+      cookies: { get: (name: string) => cookies[name] }
+    } as unknown as ReturnType<typeof request>;
+
+    const result = await runLayoutLoad(event);
+
+    expect(result.dateTimeFormat).toEqual({ timeFormat: "24", dateFormat: "mdy" });
   });
 });

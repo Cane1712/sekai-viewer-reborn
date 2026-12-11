@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { getDateTimeFormatContext } from "@platform/ui-shell/date-time-format";
   import { resolve } from "$app/paths";
   import { getMusicAssetServer, getMusicJacketAssetURL } from "#lib/assets/index.js";
   import MusicJacketHero from "#lib/components/music/MusicJacketHero.svelte";
@@ -14,6 +15,8 @@
     STAGE_JACKET_SCRIM_CLASS,
     STAGE_TITLE_CLASS
   } from "#lib/styles/stage-card.js";
+
+  const dateTimeFormat = getDateTimeFormatContext();
 
   let {
     music,
@@ -58,7 +61,9 @@
       { label: labels.lyricist, value: music.lyricist },
       {
         label: labels.publishedAt,
-        value: music.publishedAt ? formatDisplayDateTime(music.publishedAt, displayLocale) : null
+        value: music.publishedAt
+          ? formatDisplayDateTime(music.publishedAt, displayLocale, dateTimeFormat)
+          : null
       }
     ].filter((credit): credit is { label: string; value: string } => Boolean(credit.value))
   );

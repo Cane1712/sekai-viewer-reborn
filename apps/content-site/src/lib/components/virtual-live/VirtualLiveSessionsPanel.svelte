@@ -1,10 +1,13 @@
 <script lang="ts">
+  import {
+    getDateTimeFormatContext,
+    getDateTimeFormatter
+  } from "@platform/ui-shell/date-time-format";
   import { untrack } from "svelte";
   import Icon from "@iconify/svelte";
   import MysekaiDetailSection from "#lib/components/mysekai/MysekaiDetailSection.svelte";
   import type { VirtualLiveSchedule } from "#lib/domain/virtual-live.js";
   import {
-    getCachedDateTimeFormat as getDateTimeFormatter,
     getDurationParts,
     getRelativeTimeParts,
     getVisibleSessionDays,
@@ -17,6 +20,8 @@
   import { createI18nFormatter } from "#lib/i18n/formatter.js";
   import { normalizeUiLocale } from "#lib/i18n/region.js";
   import { formatDisplayDateTime } from "#lib/time/date-time.js";
+
+  const dateTimeFormat = getDateTimeFormatContext();
 
   let {
     schedules,
@@ -49,12 +54,14 @@
   const locale = $derived(normalizeUiLocale(uiLocale));
   const tf = $derived(createI18nFormatter(uiLocale, t));
   const timeFormatter = $derived(
-    getDateTimeFormatter(locale, "time", { hour: "2-digit", minute: "2-digit" })
+    getDateTimeFormatter(locale, dateTimeFormat, { hour: "2-digit", minute: "2-digit" })
   );
   const dayFormatter = $derived(
-    getDateTimeFormatter(locale, "day", { month: "2-digit", day: "2-digit" })
+    getDateTimeFormatter(locale, dateTimeFormat, { month: "2-digit", day: "2-digit" })
   );
-  const weekdayFormatter = $derived(getDateTimeFormatter(locale, "weekday", { weekday: "short" }));
+  const weekdayFormatter = $derived(
+    getDateTimeFormatter(locale, dateTimeFormat, { weekday: "short" })
+  );
   const relativeFormatter = $derived(new Intl.RelativeTimeFormat(locale, { numeric: "auto" }));
 
   const summary = $derived(summarizeVirtualLiveSessions(schedules, nowMs));
@@ -103,10 +110,10 @@
     if (session.endMs === null) return notAvailable();
     return session.startMs !== null && isSameDay(session.startMs, session.endMs)
       ? timeFormatter.format(session.endMs)
-      : formatDisplayDateTime(session.endMs, uiLocale);
+      : formatDisplayDateTime(session.endMs, uiLocale, dateTimeFormat);
   };
   const fullRange = (session: VirtualLiveSession): string =>
-    `${session.startMs === null ? notAvailable() : formatDisplayDateTime(session.startMs, uiLocale)} – ${formatEnd(session)}`;
+    `${session.startMs === null ? notAvailable() : formatDisplayDateTime(session.startMs, uiLocale, dateTimeFormat)} – ${formatEnd(session)}`;
   const relativeStart = (session: VirtualLiveSession): string => {
     const { value, unit } = getRelativeTimeParts((session.startMs ?? nowMs) - nowMs);
     return relativeFormatter.format(value, unit);

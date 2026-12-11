@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { DEFAULT_DATE_TIME_FORMAT_PREFERENCES as AUTO } from "@platform/ui-shell/date-time-format";
 import { formatShortDate, formatShortDateRange, getLatestCardArt } from "./home-latest";
 
 vi.mock("$app/env/public", () => ({ PUBLIC_REMOTE_ASSET_BASE_URL: "https://assets.example.test" }));
@@ -39,34 +40,36 @@ describe("short dates", () => {
   const now = Date.UTC(2026, 11, 20, 12);
 
   it("formats month and day within the current year", () => {
-    expect(formatShortDate(start, "en-US", now)).toBe("12/06");
-    expect(formatShortDate(null, "en-US", now)).toBeNull();
+    expect(formatShortDate(start, "en-US", AUTO, now)).toBe("12/06");
+    expect(formatShortDate(null, "en-US", AUTO, now)).toBeNull();
   });
 
   it("adds the year when the date falls in another year", () => {
-    expect(formatShortDate(Date.UTC(2025, 5, 15, 12), "en-US", now)).toBe("06/15/2025");
-    expect(formatShortDate(start, "en-US", Date.UTC(2027, 5, 1, 12))).toBe("12/06/2026");
+    expect(formatShortDate(Date.UTC(2025, 5, 15, 12), "en-US", AUTO, now)).toBe("06/15/2025");
+    expect(formatShortDate(start, "en-US", AUTO, Date.UTC(2027, 5, 1, 12))).toBe("12/06/2026");
   });
 
   it("formats a period only when both ends are known", () => {
-    expect(formatShortDateRange(start, end, "en-US", "Permanent", now)).toBe("12/06 – 12/13");
-    expect(formatShortDateRange(start, Date.UTC(2027, 0, 3, 12), "en-US", "Permanent", now)).toBe(
-      "12/06 – 01/03/2027"
-    );
-    expect(formatShortDateRange(start, null, "en-US", "Permanent", now)).toBeNull();
-    expect(formatShortDateRange(null, end, "en-US", "Permanent", now)).toBeNull();
+    expect(formatShortDateRange(start, end, "en-US", AUTO, "Permanent", now)).toBe("12/06 – 12/13");
+    expect(
+      formatShortDateRange(start, Date.UTC(2027, 0, 3, 12), "en-US", AUTO, "Permanent", now)
+    ).toBe("12/06 – 01/03/2027");
+    expect(formatShortDateRange(start, null, "en-US", AUTO, "Permanent", now)).toBeNull();
+    expect(formatShortDateRange(null, end, "en-US", AUTO, "Permanent", now)).toBeNull();
   });
 
   it("shows the permanent label instead of a placeholder end from 2090 on", () => {
-    expect(formatShortDateRange(start, Date.UTC(2099, 11, 31, 12), "en-US", "Permanent", now)).toBe(
-      "12/06 – Permanent"
-    );
-    expect(formatShortDateRange(start, "2090-01-01T00:00:00.000Z", "en-US", "Permanent", now)).toBe(
-      "12/06 – Permanent"
-    );
-    expect(formatShortDateRange(start, Date.UTC(2089, 11, 31, 12), "en-US", "Permanent", now)).toBe(
-      "12/06 – 12/31/2089"
-    );
-    expect(formatShortDateRange(null, Date.UTC(2099, 0, 1), "en-US", "Permanent", now)).toBeNull();
+    expect(
+      formatShortDateRange(start, Date.UTC(2099, 11, 31, 12), "en-US", AUTO, "Permanent", now)
+    ).toBe("12/06 – Permanent");
+    expect(
+      formatShortDateRange(start, "2090-01-01T00:00:00.000Z", "en-US", AUTO, "Permanent", now)
+    ).toBe("12/06 – Permanent");
+    expect(
+      formatShortDateRange(start, Date.UTC(2089, 11, 31, 12), "en-US", AUTO, "Permanent", now)
+    ).toBe("12/06 – 12/31/2089");
+    expect(
+      formatShortDateRange(null, Date.UTC(2099, 0, 1), "en-US", AUTO, "Permanent", now)
+    ).toBeNull();
   });
 });

@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
 import type { I18nMessages } from "@platform/i18n-runtime";
 import { createRawSnippet, tick, type Snippet } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { DEFAULT_DATE_TIME_FORMAT_PREFERENCES } from "@platform/ui-shell/date-time-format";
 import type { SupportedRegion } from "#lib/domain/regions.js";
 import { PREFERRED_REGION_STORAGE_KEY } from "#lib/i18n/region.js";
 import { SHARED_PREFERRED_REGION_COOKIE_NAME as PREFERRED_REGION_COOKIE_NAME } from "@platform/ui-shell/shared-settings";
@@ -75,7 +76,8 @@ const createPageData = (): PageData =>
     preferredRegion: "jp",
     globalNotices: [],
     siteVersion: "test",
-    sidebarCollapsed: false
+    sidebarCollapsed: false,
+    dateTimeFormat: DEFAULT_DATE_TIME_FORMAT_PREFERENCES
   }) as PageData;
 
 const flushEffects = async (): Promise<void> => {

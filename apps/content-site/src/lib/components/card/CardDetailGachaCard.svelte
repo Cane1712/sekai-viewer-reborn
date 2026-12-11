@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { getDateTimeFormatContext } from "@platform/ui-shell/date-time-format";
   import { resolve } from "$app/paths";
   import { getGachaLogoAssetURL } from "#lib/assets/index.js";
   import type { CardGachaBanner } from "#lib/domain/card-detail.js";
@@ -6,6 +7,8 @@
   import { formatDisplayDateTime, toTimestampMs } from "#lib/time/date-time.js";
   import AssetImage from "#lib/components/shared/AssetImage.svelte";
   import Icon from "@iconify/svelte";
+
+  const dateTimeFormat = getDateTimeFormatContext();
 
   let {
     gachas,
@@ -35,7 +38,7 @@
 
   const formatGachaDateTime = (value: string | number | null): string => {
     const timestampMs = toTimestampMs(value);
-    return formatDisplayDateTime(timestampMs ?? value, uiLocale);
+    return formatDisplayDateTime(timestampMs ?? value, uiLocale, dateTimeFormat);
   };
 
   const getGachaTimeRange = (gacha: CardGachaBanner): string => {

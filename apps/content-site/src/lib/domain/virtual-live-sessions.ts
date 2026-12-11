@@ -85,25 +85,6 @@ const getUniformDuration = (sessions: VirtualLiveSession[]): number | null => {
     : null;
 };
 
-const namedFormatters = new Map<string, Intl.DateTimeFormat>();
-
-/**
- * A date formatter cached by locale and a caller-chosen name for its options, so the
- * sessions panel's clock ticks never rebuild one.
- */
-export const getCachedDateTimeFormat = (
-  locale: string,
-  name: string,
-  options: Intl.DateTimeFormatOptions
-): Intl.DateTimeFormat => {
-  const cacheKey = `${locale}|${name}`;
-  const cached = namedFormatters.get(cacheKey);
-  if (cached) return cached;
-  const formatter = new Intl.DateTimeFormat(locale, options);
-  namedFormatters.set(cacheKey, formatter);
-  return formatter;
-};
-
 const dayKeyFormatters = new Map<string, Intl.DateTimeFormat>();
 const getDayKeyFormatter = (timeZone: string | undefined): Intl.DateTimeFormat => {
   const cacheKey = timeZone ?? "";

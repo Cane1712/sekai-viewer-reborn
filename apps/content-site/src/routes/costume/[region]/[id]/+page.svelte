@@ -26,6 +26,9 @@
   import { createPageTitle } from "#lib/page-title.js";
   import { DETAIL_HERO_IMAGE_CLASS, DETAIL_TAG_CHIP_CLASS } from "#lib/styles/mysekai-detail.js";
   import type { PageProps } from "./$types";
+  import { formatDateTime, getDateTimeFormatContext } from "@platform/ui-shell/date-time-format";
+
+  const dateTimeFormat = getDateTimeFormatContext();
 
   let { data }: PageProps = $props();
   const i18n = createStreamedTranslator(() => data, ["common", "costume"]);
@@ -82,7 +85,7 @@
   const rarity = $derived(costumeRarities.find((value) => value === outfit?.rarity));
   const publishedAt = $derived(
     outfit?.publishedAt
-      ? new Intl.DateTimeFormat(data.uiLocale, { dateStyle: "medium" }).format(outfit.publishedAt)
+      ? formatDateTime(outfit.publishedAt, data.uiLocale, dateTimeFormat, { dateStyle: "medium" })
       : null
   );
   const formatNumber = (value: number): string =>

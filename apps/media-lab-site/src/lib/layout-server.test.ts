@@ -31,6 +31,7 @@ describe("media-lab-site layout server load", () => {
       uiLocale: DEFAULT_UI_LOCALE,
       preferredRegion: "jp",
       sidebarCollapsed: false,
+      dateTimeFormat: { timeFormat: "auto", dateFormat: "auto" },
       siteVersion: packageJson.version,
       assetBase: "https://storage.example.test"
     });
@@ -52,6 +53,18 @@ describe("media-lab-site layout server load", () => {
     await expect(load(loadEvent)).resolves.toMatchObject({
       uiLocale: "ko-KR",
       preferredRegion: "tw"
+    });
+  });
+
+  it("reads the shared date and time format cookies", async () => {
+    const cookies: Record<string, string> = { sekai_time_format: "12", sekai_date_format: "dmy" };
+    const loadEvent = {
+      cookies: { get: (name: string) => cookies[name] },
+      fetch: vi.fn()
+    } as unknown as Parameters<typeof load>[0];
+
+    await expect(load(loadEvent)).resolves.toMatchObject({
+      dateTimeFormat: { timeFormat: "12", dateFormat: "dmy" }
     });
   });
 

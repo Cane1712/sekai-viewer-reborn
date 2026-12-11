@@ -7,6 +7,8 @@ export const SHARED_UI_LOCALE_COOKIE_NAME = "sekai_ui_locale";
 export const SHARED_THEME_NAME_COOKIE_NAME = "sekai_theme_name";
 export const SHARED_THEME_MODE_COOKIE_NAME = "sekai_theme_mode";
 export const SHARED_PREFERRED_REGION_COOKIE_NAME = "sekai_preferred_region";
+export const SHARED_TIME_FORMAT_COOKIE_NAME = "sekai_time_format";
+export const SHARED_DATE_FORMAT_COOKIE_NAME = "sekai_date_format";
 export const SHARED_SETTING_COOKIE_MAX_AGE_SECONDS = 31_536_000;
 
 const hostnameLabel = "[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?";

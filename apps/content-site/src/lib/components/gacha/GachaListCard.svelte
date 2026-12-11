@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { getDateTimeFormatContext } from "@platform/ui-shell/date-time-format";
   import { resolve } from "$app/paths";
   import { getGachaBannerAssetURL, getGachaLogoAssetURL } from "#lib/assets/index.js";
   import { BannerListCard, type BannerListCardStatus } from "@platform/ui-shell";
@@ -7,6 +8,8 @@
   import type { SupportedRegion } from "#lib/domain/regions.js";
   import { getContentDisplaySettings } from "#lib/settings/content-display.js";
   import type { GachaListItem } from "#lib/server/gacha-list.js";
+
+  const dateTimeFormat = getDateTimeFormatContext();
 
   let {
     region,
@@ -46,7 +49,7 @@
   };
 
   const getMeta = (): (string | null)[] => [
-    formatShortDateRange(item.startAt, item.endAt, uiLocale, permanentLabel)
+    formatShortDateRange(item.startAt, item.endAt, uiLocale, dateTimeFormat, permanentLabel)
   ];
 
   const hasSpoiler = (): boolean => getStatus() === "upcoming";

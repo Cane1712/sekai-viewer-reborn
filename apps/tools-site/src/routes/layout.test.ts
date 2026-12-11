@@ -3,6 +3,7 @@
 import { cleanup, fireEvent, render, waitFor } from "@testing-library/svelte";
 import { createRawSnippet, flushSync, tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { DEFAULT_DATE_TIME_FORMAT_PREFERENCES } from "@platform/ui-shell/date-time-format";
 import { uiLocaleNameByCode } from "#lib/i18n/config.js";
 import type { SupportedUiLocale } from "#lib/i18n/region.js";
 import type { LayoutData } from "./$types";
@@ -25,7 +26,18 @@ vi.mock("$app/state", () => ({
   page: appState.page
 }));
 
+// LayerChart reads matchMedia when it is imported, before beforeEach can stub it.
+vi.hoisted(() => {
+  window.matchMedia ??= ((query: string) => ({
+    matches: false,
+    media: query,
+    addEventListener: () => {},
+    removeEventListener: () => {}
+  })) as unknown as typeof window.matchMedia;
+});
+
 import Layout from "./+layout.svelte";
+import LayoutWithDates from "#lib/test/layout-with-dates.svelte";
 
 const LANGUAGE_MENU_ID = "tools-site-desktop-language-menu";
 
@@ -34,13 +46,15 @@ let cookieWrites: string[] = [];
 const renderLayout = (
   uiLocale: SupportedUiLocale = "en",
   sidebarCollapsed = false,
-  preferredTrackerRegion: LayoutData["preferredTrackerRegion"] = null
+  preferredTrackerRegion: LayoutData["preferredTrackerRegion"] = null,
+  dateTimeFormat: LayoutData["dateTimeFormat"] = DEFAULT_DATE_TIME_FORMAT_PREFERENCES
 ) =>
   render(Layout, {
     data: {
       uiLocale,
       siteVersion: "0.0.0",
       sidebarCollapsed,
+      dateTimeFormat,
       preferredTrackerRegion,
       i18nMessages: {},
       globalNotices: []
@@ -349,5 +363,126 @@ describe("tools-site shared settings", () => {
       '#tools-site-desktop-settings-menu a[aria-current="page"]'
     );
     expect(current?.getAttribute("href")).toBe("/tracker/kr");
+  });
+});
+
+describe("tools-site date and time formats", () => {
+  const openSettings = async (container: HTMLElement): Promise<HTMLElement> => {
+    await fireEvent.click(
+      container.querySelector<HTMLButtonElement>(
+        'button[aria-controls="tools-site-desktop-settings-menu"]'
+      )!
+    );
+    return container.querySelector<HTMLElement>("#tools-site-desktop-settings-menu")!;
+  };
+  const pressed = (menu: HTMLElement, label: string): string | null =>
+    [...menu.querySelectorAll("button")]
+      .find((button) => button.textContent?.trim() === label)
+      ?.getAttribute("aria-pressed") ?? null;
+
+  it("shows the server's formats and saves a change to the shared cookies", async () => {
+    const { container } = renderLayout("en", false, null, {
+      timeFormat: "24",
+      dateFormat: "dmy"
+    });
+    const menu = await openSettings(container);
+    expect(pressed(menu, "24-hour")).toBe("true");
+    expect(pressed(menu, "31/12/2026")).toBe("true");
+
+    await fireEvent.click(
+      [...menu.querySelectorAll("button")].find((b) => b.textContent?.trim() === "12-hour")!
+    );
+    await fireEvent.click(
+      [...menu.querySelectorAll("button")].find((b) => b.textContent?.trim() === "2026-12-31")!
+    );
+
+    expect(pressed(menu, "12-hour")).toBe("true");
+    expect(pressed(menu, "2026-12-31")).toBe("true");
+    expect(cookieWrites).toContain("sekai_time_format=12; Path=/; Max-Age=31536000; SameSite=Lax");
+    expect(cookieWrites).toContain("sekai_date_format=ymd; Path=/; Max-Age=31536000; SameSite=Lax");
+  });
+
+  it("renews saved formats on load", async () => {
+    vi.spyOn(document, "cookie", "get").mockReturnValue(
+      "sekai_time_format=24; sekai_date_format=mdy"
+    );
+    renderLayout("en");
+    await waitFor(() =>
+      expect(cookieWrites.map((write) => write.split(";")[0])).toEqual(
+        expect.arrayContaining(["sekai_time_format=24", "sekai_date_format=mdy"])
+      )
+    );
+  });
+});
+
+describe("tools-site dates follow the format settings", () => {
+  // jsdom lays nothing out; the chart needs a size to draw its x-axis ticks.
+  const sizeProperties = ["clientWidth", "clientHeight", "offsetWidth", "offsetHeight"] as const;
+  beforeEach(() => {
+    for (const property of sizeProperties) {
+      Object.defineProperty(HTMLElement.prototype, property, {
+        configurable: true,
+        get: () => (property.endsWith("Width") ? 640 : 260)
+      });
+    }
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      }
+    );
+  });
+  afterEach(() => {
+    for (const property of sizeProperties) {
+      Reflect.deleteProperty(HTMLElement.prototype, property);
+    }
+  });
+
+  it("re-renders page dates and chart ticks at once when a format changes", async () => {
+    const value = new Date(2026, 11, 10, 15, 4).getTime();
+    const points = [0, 1, 2, 3].map((day) => ({
+      rank: 1,
+      userId: "1",
+      userName: "Player",
+      score: 1000 * (day + 1),
+      timestamp: new Date(2026, 11, 10 + day).toISOString()
+    }));
+    const { container, getByTestId } = render(LayoutWithDates, {
+      data: {
+        uiLocale: "en",
+        siteVersion: "0.0.0",
+        sidebarCollapsed: false,
+        dateTimeFormat: DEFAULT_DATE_TIME_FORMAT_PREFERENCES,
+        preferredTrackerRegion: null,
+        i18nMessages: {},
+        globalNotices: []
+      } satisfies LayoutData,
+      value,
+      points
+    });
+    const tickLabels = (): string[] =>
+      [...container.querySelectorAll(".lc-axis-tick-label")].map(
+        (label) => label.textContent?.trim() ?? ""
+      );
+
+    await waitFor(() => expect(tickLabels()).toContain("12/11"));
+    expect(getByTestId("date-consumer").textContent).toBe("12/10/2026, 03:04 PM");
+
+    await fireEvent.click(
+      container.querySelector<HTMLButtonElement>(
+        'button[aria-controls="tools-site-desktop-settings-menu"]'
+      )!
+    );
+    const menu = container.querySelector<HTMLElement>("#tools-site-desktop-settings-menu")!;
+    const option = (label: string) =>
+      [...menu.querySelectorAll("button")].find((button) => button.textContent?.trim() === label)!;
+    await fireEvent.click(option("24-hour"));
+    await fireEvent.click(option("2026-12-31"));
+
+    expect(getByTestId("date-consumer").textContent).toBe("2026-12-10 15:04");
+    await waitFor(() => expect(tickLabels()).toContain("12-11"));
+    expect(tickLabels()).not.toContain("12/11");
   });
 });

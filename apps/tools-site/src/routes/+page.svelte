@@ -10,6 +10,9 @@
   import { getEventBannerAssetURL } from "#lib/event-assets.js";
   import { getTrackerCountdown } from "#lib/tracker-countdown.js";
   import EventBanner from "#lib/components/EventBanner.svelte";
+  import { formatDateTime, getDateTimeFormatContext } from "@platform/ui-shell/date-time-format";
+
+  const dateTimeFormat = getDateTimeFormatContext();
 
   type AvailableEvent = Extract<RegionCurrentEvent, { status: "available" }>;
 
@@ -76,11 +79,11 @@
     const date = new Date(value);
     return Number.isNaN(date.getTime())
       ? translate("home.dateUnavailable")
-      : new Intl.DateTimeFormat(data.uiLocale, {
+      : formatDateTime(date, data.uiLocale, dateTimeFormat, {
           dateStyle: "medium",
           timeStyle: "short",
           timeZone: "UTC"
-        }).format(date);
+        });
   };
 
   $effect(() => {

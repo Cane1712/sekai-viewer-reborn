@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { getDateTimeFormatContext } from "@platform/ui-shell/date-time-format";
   import { goto } from "$app/navigation";
   import { getCardSmallAssetURL, getCardThumbnailAssetURL } from "#lib/assets/index.js";
   import { getLocalCharacterThumbnailAssetURL } from "#lib/assets/characters.js";
@@ -32,6 +33,8 @@
     CARD_LIST_COMFY_BODY_CLASS,
     CARD_LIST_COMFY_THUMBS_CLASS
   } from "#lib/styles/card-list.js";
+
+  const dateTimeFormat = getDateTimeFormatContext();
 
   type CardListCardItem = {
     id: string;
@@ -376,7 +379,11 @@
         <p class="truncate text-sm opacity-70">{getCharacterLabel()}</p>
         {#if getReleaseAt() !== null}
           <p class="text-xs opacity-55">
-            {cardListReleaseLabel}: {formatDisplayDateTime(getReleaseAt(), displayLocale)}
+            {cardListReleaseLabel}: {formatDisplayDateTime(
+              getReleaseAt(),
+              displayLocale,
+              dateTimeFormat
+            )}
           </p>
         {/if}
       </div>

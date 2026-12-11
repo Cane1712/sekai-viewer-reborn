@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { getDateTimeFormatContext } from "@platform/ui-shell/date-time-format";
   import { resolve } from "$app/paths";
   import type { I18nTranslator } from "@platform/i18n-runtime";
   import {
@@ -14,6 +15,8 @@
   import type { SupportedRegion } from "#lib/domain/regions.js";
   import { getContentDisplaySettings } from "#lib/settings/content-display.js";
   import type { EventListItem } from "#lib/server/event-list.js";
+
+  const dateTimeFormat = getDateTimeFormatContext();
 
   let {
     region,
@@ -57,7 +60,7 @@
 
   // The event type goes last, so a narrow card truncates it before the period.
   const getMeta = (): (string | null)[] => [
-    formatShortDateRange(item.startAt, item.endAt, uiLocale, ""),
+    formatShortDateRange(item.startAt, item.endAt, uiLocale, dateTimeFormat, ""),
     getEventTypeDisplay(item.eventType, translate)
   ];
 

@@ -1,4 +1,5 @@
 import { formatShortDate, isPermanentEnd } from "#lib/domain/home-latest.js";
+import type { DateTimeFormatPreferences } from "@platform/ui-shell/date-time-format";
 import type { GameNewsItem, GameNewsTag } from "#lib/server/game-news.js";
 
 /** News rows on one page of the Game News list. */
@@ -57,14 +58,15 @@ export const formatGameNewsPeriod = (
   startAt: number,
   endAt: number | null,
   locale: string,
+  preferences: DateTimeFormatPreferences,
   permanentLabel: string,
   nowMs: number = Date.now()
 ): GameNewsPeriod | null => {
-  const start = formatShortDate(startAt, locale, nowMs);
+  const start = formatShortDate(startAt, locale, preferences, nowMs);
   if (start === null) return null;
   if (endAt !== null && isPermanentEnd(endAt)) {
     return { start, end: permanentLabel, endIsDate: false };
   }
-  const end = endAt === null ? null : formatShortDate(endAt, locale, nowMs);
+  const end = endAt === null ? null : formatShortDate(endAt, locale, preferences, nowMs);
   return { start, end, endIsDate: end !== null };
 };

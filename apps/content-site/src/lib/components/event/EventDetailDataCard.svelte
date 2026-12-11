@@ -3,6 +3,7 @@
 </script>
 
 <script lang="ts">
+  import { getDateTimeFormatContext } from "@platform/ui-shell/date-time-format";
   import { asset, resolve } from "$app/paths";
   import { page } from "$app/state";
   import { getCardListViewFromSearchParams, withCardListView } from "#lib/card-list-view.js";
@@ -43,6 +44,8 @@
     REWARD_CHIP_ICON_CLASS,
     REWARD_CHIP_QUANTITY_CLASS
   } from "#lib/styles/reward-chip.js";
+
+  const dateTimeFormat = getDateTimeFormatContext();
 
   type SummaryItem = {
     key: string;
@@ -600,7 +603,7 @@
     return [
       {
         key: "period",
-        value: `${formatDisplayDateTime(currentEvent.virtualLive.startAt, displayLocale)} - ${formatDisplayDateTime(currentEvent.virtualLive.endAt, displayLocale)}`
+        value: `${formatDisplayDateTime(currentEvent.virtualLive.startAt, displayLocale, dateTimeFormat)} - ${formatDisplayDateTime(currentEvent.virtualLive.endAt, displayLocale, dateTimeFormat)}`
       }
     ];
   };

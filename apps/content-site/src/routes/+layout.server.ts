@@ -10,6 +10,7 @@ import {
   readRequestPreferredRegion,
   SIDEBAR_COLLAPSED_COOKIE_NAME
 } from "#lib/i18n/region.js";
+import { readDateTimeFormatPreferences } from "@platform/ui-shell/date-time-format";
 import { readSidebarCollapsedCookie } from "@platform/ui-shell/sidebar-rail";
 import { fetchGlobalNotices } from "#lib/server/notifications.js";
 import packageJson from "../../package.json";
@@ -94,6 +95,7 @@ export const load: LayoutServerLoad = async ({ cookies, fetch, request, url }) =
     uiLocale,
     preferredRegion: readRequestPreferredRegion(cookies) ?? DEFAULT_REGION,
     sidebarCollapsed: readSidebarCollapsedCookie(cookies, SIDEBAR_COLLAPSED_COOKIE_NAME),
+    dateTimeFormat: readDateTimeFormatPreferences((name) => cookies.get(name)),
     globalNotices,
     siteVersion: packageJson.version
   };
