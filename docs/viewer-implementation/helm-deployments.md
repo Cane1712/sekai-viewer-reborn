@@ -64,6 +64,7 @@ instead of draining every pod.
   optional
 - `PUBLIC_SHARED_COOKIE_DOMAIN`: empty and optional; see below
 - `PUBLIC_CF_WEB_ANALYTICS_TOKEN`: empty and optional; see below
+- `ROBOTS_NOINDEX`: empty and optional; see below
 
 Every app (`content-site`, `tools-site`, `media-lab-site`, `account-site`)
 declares an empty `SEKAI_API_BASE_URL` default for server-side dynamic
@@ -94,6 +95,15 @@ the beacon sets no cookies and counts client-side navigation as page views.
 Empty loads nothing, so test and local deployments report no data. Keep
 Cloudflare's automatic injection off for the zone, or the sites report twice.
 
+`ROBOTS_NOINDEX` keeps a publicly reachable non-production content-site host,
+such as staging, out of search indexes. Set to `true`, the `handle` hook in
+`apps/content-site/src/hooks.server.ts` adds `X-Robots-Tag: noindex, nofollow`
+to every response the app renders: pages, data requests, endpoints, and the
+app's own redirects. Files under `static/` and `/_app/`, and SvelteKit's
+trailing-slash redirects, are served before the hook and do not carry it; no
+HTML page is among them. Empty or `false`, as in production, adds nothing. Crawlers only see the header on pages
+they fetch, so robots.txt must not block that host.
+
 `envFrom` and `extraEnv` can
 be set per app for simple Secret/ConfigMap references and additional
 environment entries. Environment map values are rendered as quoted strings,
@@ -121,8 +131,8 @@ so the server refuses to start. `PUBLIC_PATREON_URL` and `PUBLIC_KOFI_URL` are
 not checked at startup; the support page hides anything but an HTTPS Patreon or
 Ko-fi URL. A set `PUBLIC_SHARED_COOKIE_DOMAIN` must be a bare hostname with at
 least two labels (no scheme, port, or path), or the server exits the same way.
-A set `PUBLIC_CF_WEB_ANALYTICS_TOKEN` must be 32 hex digits, or the server
-exits the same way.
+A set `PUBLIC_CF_WEB_ANALYTICS_TOKEN` must be 32 hex digits, and a set
+`ROBOTS_NOINDEX` must be `true` or `false`, or the server exits the same way.
 
 | Variable                         | Apps                                 | Scope   | When unset or empty                                                                                      |
 | -------------------------------- | ------------------------------------ | ------- | -------------------------------------------------------------------------------------------------------- |
@@ -139,6 +149,7 @@ exits the same way.
 | `PUBLIC_KOFI_URL`                | content                              | public  | Button hidden                                                                                            |
 | `PUBLIC_SHARED_COOKIE_DOMAIN`    | content, tools, media-lab            | public  | Settings cookies are host-only, so they are not shared between hosts                                     |
 | `PUBLIC_CF_WEB_ANALYTICS_TOKEN`  | content, tools, media-lab            | public  | No analytics script is loaded                                                                            |
+| `ROBOTS_NOINDEX`                 | content                              | private | No `X-Robots-Tag` header is sent, so the host can be indexed                                             |
 
 `SEKAI_REMOTE_ASSET_BASE_URL` is an internal asset origin with the public host's
 `{base}/{bucket}/{key}` layout, used only for server-side fetches; URLs sent to

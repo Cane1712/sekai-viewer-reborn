@@ -88,6 +88,9 @@ apps:
     # cookies host-only. PUBLIC_CF_WEB_ANALYTICS_TOKEN is optional: set it to
     # this site's Cloudflare Web Analytics site token (each site has its own)
     # to load the Cloudflare beacon; an empty value loads no analytics.
+    # ROBOTS_NOINDEX is optional: set it to "true" on a publicly reachable
+    # non-production host (such as staging) to send X-Robots-Tag: noindex,
+    # nofollow on every response the app renders; empty or "false" sends nothing.
     env:
       SEKAI_MASTER_API_BASE_URL: ""
       SEKAI_API_BASE_URL: ""
@@ -100,6 +103,7 @@ apps:
       PUBLIC_KOFI_URL: ""
       PUBLIC_SHARED_COOKIE_DOMAIN: ""
       PUBLIC_CF_WEB_ANALYTICS_TOKEN: ""
+      ROBOTS_NOINDEX: ""
     envFrom: []
     extraEnv: []
     ingress:

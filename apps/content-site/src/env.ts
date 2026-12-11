@@ -6,6 +6,13 @@ import { envWebAnalyticsToken } from "@platform/ui-shell/web-analytics";
 
 const optionalUrl = envUrl();
 
+// An on/off switch: unset or blank stays "" (off); a set value must be "true" or "false".
+const envFlag = (input: string | undefined): string => {
+  const value = input?.trim() ?? "";
+  if (value === "" || value === "true" || value === "false") return value;
+  throw new Error('Value must be "true" or "false".');
+};
+
 // Unset values stay "" so image builds need no runtime configuration; server helpers report
 // missing API URLs per request. Set URLs must be well formed so a typo fails at startup instead
 // of degrading SSR. Client asset URLs throw without a base, so that one is required at startup.
@@ -13,6 +20,9 @@ export const variables = defineEnvVars({
   SEKAI_MASTER_API_BASE_URL: { schema: optionalUrl },
   SEKAI_API_BASE_URL: { schema: optionalUrl },
   SEKAI_REMOTE_ASSET_BASE_URL: { schema: optionalUrl },
+  // "true" on publicly reachable non-production hosts (such as staging) sends
+  // `X-Robots-Tag: noindex, nofollow` on every rendered response; unset or "false" sends nothing
+  ROBOTS_NOINDEX: { schema: envFlag },
   PUBLIC_SUPPORT_PAGE_URL: { public: true, schema: optionalUrl },
   // the /support page shows only HTTPS Patreon or Ko-fi URLs and hides anything else
   PUBLIC_PATREON_URL: { public: true, schema: (input) => input ?? "" },

@@ -1,4 +1,4 @@
-import { vi } from "vitest";
+import { expect, it, vi } from "vitest";
 import { testAppEnvironment } from "../../../test/assert-app-environment.js";
 import { variables } from "./env.js";
 
@@ -12,7 +12,12 @@ vi.mock("$app/env", () => ({
 testAppEnvironment(
   variables,
   {
-    private: ["SEKAI_API_BASE_URL", "SEKAI_MASTER_API_BASE_URL", "SEKAI_REMOTE_ASSET_BASE_URL"],
+    private: [
+      "ROBOTS_NOINDEX",
+      "SEKAI_API_BASE_URL",
+      "SEKAI_MASTER_API_BASE_URL",
+      "SEKAI_REMOTE_ASSET_BASE_URL"
+    ],
     public: [
       "PUBLIC_CF_WEB_ANALYTICS_TOKEN",
       "PUBLIC_KOFI_URL",
@@ -26,6 +31,7 @@ testAppEnvironment(
     ],
     hostnames: ["PUBLIC_SHARED_COOKIE_DOMAIN"],
     tokens: ["PUBLIC_CF_WEB_ANALYTICS_TOKEN"],
+    flags: ["ROBOTS_NOINDEX"],
     paths: ["PUBLIC_REMOTE_ASSET_BASE_URL"],
     unvalidated: ["PUBLIC_KOFI_URL", "PUBLIC_PATREON_URL"],
     requiredAtRuntime: ["PUBLIC_REMOTE_ASSET_BASE_URL"]
@@ -34,3 +40,13 @@ testAppEnvironment(
     appEnvironment.building = building;
   }
 );
+
+it("accepts only true or false as the ROBOTS_NOINDEX switch", () => {
+  const validate = (input: string) => variables.ROBOTS_NOINDEX.schema["~standard"].validate(input);
+
+  expect(validate("false")).toEqual({ value: "false" });
+  expect(validate(" true ")).toEqual({ value: "true" });
+  for (const input of ["TRUE", "1", "yes", "noindex"]) {
+    expect(validate(input), input).toHaveProperty("issues");
+  }
+});

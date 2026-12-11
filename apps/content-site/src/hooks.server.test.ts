@@ -1,6 +1,14 @@
 import type { Handle } from "@sveltejs/kit/hooks";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { handle } from "./hooks.server";
+
+const privateEnv = vi.hoisted(() => ({ ROBOTS_NOINDEX: "" }));
+vi.mock("$app/env/private", async (importOriginal) => ({
+  ...(await importOriginal<Record<string, string>>()),
+  get ROBOTS_NOINDEX() {
+    return privateEnv.ROBOTS_NOINDEX;
+  }
+}));
 
 type HandleInput = Parameters<Handle>[0];
 
@@ -184,5 +192,97 @@ describe("content-site first-visit locale detection", () => {
     await expect(
       respond({ acceptLanguage: "fr", contentType: "application/json" })
     ).resolves.toMatchObject({ vary: null });
+  });
+});
+
+describe("content-site ROBOTS_NOINDEX switch", () => {
+  afterEach(() => {
+    privateEnv.ROBOTS_NOINDEX = "";
+  });
+
+  const pageEvent = (path = "/", acceptLanguage?: string) =>
+    ({
+      cookies: { get: () => undefined },
+      request: new Request(`https://example.test${path}`, {
+        headers: acceptLanguage ? { "accept-language": acceptLanguage } : {}
+      }),
+      url: new URL(`https://example.test${path}`),
+      isDataRequest: false
+    }) as unknown as HandleInput["event"];
+  const htmlPage: HandleInput["resolve"] = async () =>
+    new Response("<html>", { headers: { "content-type": "text/html" } });
+
+  it("marks page responses noindex when on, without touching Vary", async () => {
+    privateEnv.ROBOTS_NOINDEX = "true";
+
+    const response = await handle({ event: pageEvent("/", "ja"), resolve: htmlPage });
+
+    expect(response.headers.get("x-robots-tag")).toBe("noindex, nofollow");
+    expect(response.headers.get("vary")).toBe("Accept-Language");
+    await expect(response.text()).resolves.toBe("<html>");
+  });
+
+  it("marks the region-list redirect noindex when on", async () => {
+    privateEnv.ROBOTS_NOINDEX = "true";
+
+    const response = await handle({ event: pageEvent("/cards"), resolve: vi.fn() });
+
+    expect(response.status).toBe(302);
+    expect(response.headers.get("location")).toBe("/cards/jp");
+    expect(response.headers.get("x-robots-tag")).toBe("noindex, nofollow");
+  });
+
+  it("copies a response with immutable headers without buffering its body", async () => {
+    privateEnv.ROBOTS_NOINDEX = "true";
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode("streamed"));
+        controller.close();
+      }
+    });
+    const original = new Response(body, {
+      status: 203,
+      statusText: "Proxied",
+      headers: { "content-type": "application/json", "cache-control": "no-store" }
+    });
+    const headers = original.headers;
+    vi.spyOn(headers, "set").mockImplementation(() => {
+      throw new TypeError("immutable");
+    });
+
+    const response = await handle({ event: pageEvent("/api/x"), resolve: async () => original });
+
+    expect(response).not.toBe(original);
+    expect(response.body).toBe(body);
+    expect(response.status).toBe(203);
+    expect(response.statusText).toBe("Proxied");
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    expect(response.headers.get("x-robots-tag")).toBe("noindex, nofollow");
+    await expect(response.text()).resolves.toBe("streamed");
+  });
+
+  it("marks a Response.redirect passthrough noindex when on", async () => {
+    privateEnv.ROBOTS_NOINDEX = "true";
+
+    const response = await handle({
+      event: pageEvent("/old"),
+      resolve: async () => Response.redirect("https://example.test/new", 301)
+    });
+
+    expect(response.status).toBe(301);
+    expect(response.headers.get("location")).toBe("https://example.test/new");
+    expect(response.headers.get("x-robots-tag")).toBe("noindex, nofollow");
+  });
+
+  it.each(["", "false"])("adds no header when the switch is %j", async (value) => {
+    privateEnv.ROBOTS_NOINDEX = value;
+    const original = new Response("<html>", { headers: { "content-type": "text/html" } });
+
+    const page = await handle({ event: pageEvent(), resolve: async () => original });
+    const redirect = await handle({ event: pageEvent("/cards"), resolve: vi.fn() });
+
+    expect(page).toBe(original);
+    expect(page.headers.has("x-robots-tag")).toBe(false);
+    expect(redirect.headers.has("x-robots-tag")).toBe(false);
   });
 });

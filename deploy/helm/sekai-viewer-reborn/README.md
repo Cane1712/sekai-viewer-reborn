@@ -206,6 +206,11 @@ The same three apps declare an empty, optional `PUBLIC_CF_WEB_ANALYTICS_TOKEN`:
 that site's Cloudflare Web Analytics site token (one per site). Set, the site
 loads the Cloudflare beacon; empty, it loads no analytics. It must be 32 hex
 digits or the server refuses to start.
+`content-site` also declares an empty, optional private `ROBOTS_NOINDEX`. Set
+it to `true` on a publicly reachable non-production host, such as staging, and
+every response the app renders carries `X-Robots-Tag: noindex, nofollow` (static
+files and build assets are served without it); empty or `false` adds nothing. Any other value makes the server refuse to start. Crawlers only see
+the header on pages they fetch, so robots.txt must not block that host.
 `envFrom` and `extraEnv` are available per application for straightforward
 Secret/ConfigMap references and additional environment entries.
 
