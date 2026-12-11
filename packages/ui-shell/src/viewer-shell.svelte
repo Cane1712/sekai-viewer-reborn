@@ -392,7 +392,7 @@
               <button
                 type="button"
                 disabled
-                class={`grid min-h-11 w-full grid-cols-[1.25rem_minmax(0,1fr)] items-center gap-3 opacity-45`}
+                class="grid min-h-11 w-full grid-cols-[1.25rem_minmax(0,1fr)] items-center gap-3 opacity-45"
               >
                 {#if item.icon}
                   <span class="grid size-5 shrink-0 place-items-center">
