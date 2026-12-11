@@ -208,7 +208,21 @@ const fetchCardPayload = async ({
   }
 };
 
-export const load: PageServerLoad = async ({ params, url, request, cookies, fetch }) => {
+// How long a document request waits for the first-screen data before falling back to the
+// streamed skeleton, so a slow upstream never blocks the first byte for long.
+const FIRST_SCREEN_SSR_BUDGET_MS = 500;
+// Once the card is in, the unit names only label it, so they get a short grace period and
+// are streamed after that rather than holding the document back.
+const UNIT_PROFILES_GRACE_MS = 100;
+
+export const load: PageServerLoad = async ({
+  params,
+  url,
+  request,
+  cookies,
+  fetch,
+  isDataRequest
+}) => {
   if (parseRouteId(params.id) === null) error(404, "Not found");
   const cardId = params.id;
   const uiLocale = getRequestUiLocale({ cookies, request }).locale;
@@ -219,10 +233,35 @@ export const load: PageServerLoad = async ({ params, url, request, cookies, fetc
   const region = normalizeRegion(params.region);
   const baseUrl = getMasterApiBaseUrl();
   const detailPromise = fetchCardDetail({ baseUrl, region, cardId });
+  const cardPayloadPromise = fetchCardPayload({ detailPromise, failedToLoadCardDataMessage });
+  const unitProfilesPromise = fetchUnitProfiles(baseUrl, region).then(toUnitProfileMap);
+  // Returned as is, the page's `{:catch}` still sees a rejection; this only keeps one
+  // that lands while the crawler embed is awaited from counting as unhandled.
+  unitProfilesPromise.catch(() => undefined);
+
+  // A full document load waits (within the budget) for the card and the unit names the
+  // stage hero shows, so the HTML carries the title and hero image instead of the
+  // skeleton. Client navigations (`isDataRequest`) keep streaming. A timeout or a
+  // rejection resolves to null and leaves the promise streamed, so its pending and
+  // error branches behave as before.
+  const budgetedCardPayload = resolveSeoWithBudget(
+    () => cardPayloadPromise,
+    FIRST_SCREEN_SSR_BUDGET_MS
+  );
+  const firstScreenPromise = isDataRequest
+    ? Promise.resolve([null, null] as const)
+    : Promise.all([
+        budgetedCardPayload,
+        budgetedCardPayload.then((payload) =>
+          payload ? resolveSeoWithBudget(() => unitProfilesPromise, UNIT_PROFILES_GRACE_MS) : null
+        )
+      ]);
+  // Started before the wait below so the secondary data keeps loading alongside it.
+  const availableRegions = fetchAvailableRegions({ baseUrl, cardId, region, detailPromise });
 
   // Link-preview crawlers never execute JavaScript, so streaming `{#await}`
   // titles are invisible to them. Resolve the SEO bundle server-side for crawlers only;
-  // browsers keep the fast streaming path. The budget guard keeps slow
+  // browsers skip the embed. The budget guard keeps slow
   // upstream responses from blowing Discord's 10s unfurl window.
   const trained = parseTrainedParam(url?.searchParams.get("trained"));
   let seo: DiscordEmbedSeo | null = null;
@@ -269,6 +308,8 @@ export const load: PageServerLoad = async ({ params, url, request, cookies, fetc
     });
   }
 
+  const [resolvedCardPayload, resolvedUnitProfiles] = await firstScreenPromise;
+
   return {
     cardId,
     region,
@@ -277,20 +318,12 @@ export const load: PageServerLoad = async ({ params, url, request, cookies, fetc
     seo,
     cardUnavailableInCurrentRegionMessage,
     failedToLoadCardDataMessage,
-    availableRegions: fetchAvailableRegions({
-      baseUrl,
-      cardId,
-      region,
-      detailPromise
-    }),
-    cardPayload: fetchCardPayload({
-      detailPromise,
-      failedToLoadCardDataMessage
-    }),
+    availableRegions,
+    cardPayload: resolvedCardPayload ?? cardPayloadPromise,
     params: detailPromise.then((d) => d.params),
     episodes: detailPromise.then((d) => d.episodes),
     relatedEvents: detailPromise.then((d) => d.relatedEvents),
     gachas: detailPromise.then((d) => d.gachas),
-    unitProfiles: fetchUnitProfiles(baseUrl, region).then(toUnitProfileMap)
+    unitProfiles: resolvedUnitProfiles ?? unitProfilesPromise
   };
 };

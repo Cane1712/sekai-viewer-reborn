@@ -405,7 +405,8 @@
           ? createPageTitle(payload.card.title, currentTranslate("navigation.cards"))
           : createPageTitle(`${pageTitlePrefix} ${data.cardId}`)}
       </title>
-      {#if !payload.card}<meta name="robots" content="noindex" />{/if}
+      <!-- A failed load is temporary; only a card that does not exist is kept out of indexes. -->
+      {#if !payload.card && !payload.error}<meta name="robots" content="noindex" />{/if}
     {:catch}
       <title>{createPageTitle(`${pageTitlePrefix} ${data.cardId}`)}</title>
       <meta name="robots" content="noindex" />
@@ -436,7 +437,9 @@
             {debugCardJsonButtonLabel}
           </button>
         {/if}
-        {#await data.availableRegions then availableRegions}
+        {#await data.availableRegions}
+          <RegionBadgeSwitch options={getCurrentRegionBadgeOption()} />
+        {:then availableRegions}
           <RegionBadgeSwitch options={getRegionBadgeOptions(getRegionOptions(availableRegions))} />
         {:catch}
           <RegionBadgeSwitch options={getCurrentRegionBadgeOption()} />

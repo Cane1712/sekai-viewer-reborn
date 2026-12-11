@@ -1,10 +1,12 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/svelte";
 import { createRawSnippet, tick } from "svelte";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { hydration } from "#lib/hydration.js";
 import DetailHeroStage from "./DetailHeroStage.svelte";
 
 afterEach(() => {
   cleanup();
+  hydration.active = false;
   vi.useRealTimers();
   vi.restoreAllMocks();
 });
@@ -72,6 +74,46 @@ describe("DetailHeroStage", () => {
 
     renderStage();
     expect(screen.getByRole("heading").textContent).toBe("Without art");
+  });
+
+  it("hides art created by a client navigation behind the placeholder until it loads", async () => {
+    renderStage({ art });
+
+    const backdrop = screen.getByTestId("detail-hero-backdrop");
+    expect(backdrop.querySelector(".skeleton")).not.toBeNull();
+    expect(backdropImage().classList).toContain("opacity-0");
+
+    await fireEvent.load(backdropImage());
+    expect(backdrop.querySelector(".skeleton")).toBeNull();
+    expect(backdropImage().classList).toContain("opacity-100");
+  });
+
+  it("keeps art the server painted visible over the placeholder while it hydrates", async () => {
+    hydration.active = true;
+    renderStage({ art });
+
+    const backdrop = screen.getByTestId("detail-hero-backdrop");
+    expect(backdrop.querySelector(".skeleton")).not.toBeNull();
+    expect(backdropImage().classList).toContain("opacity-100");
+
+    await fireEvent.load(backdropImage());
+    expect(backdrop.querySelector(".skeleton")).toBeNull();
+    expect(backdropImage().classList).toContain("opacity-100");
+  });
+
+  it("puts a retry of server-painted art back behind the placeholder", async () => {
+    vi.useFakeTimers();
+    hydration.active = true;
+    renderStage({ art });
+
+    await fireEvent.error(backdropImage());
+    await vi.advanceTimersByTimeAsync(400);
+    await tick();
+
+    const backdrop = screen.getByTestId("detail-hero-backdrop");
+    expect(backdropImage().getAttribute("src")).not.toBe(art.backdrop);
+    expect(backdrop.querySelector(".skeleton")).not.toBeNull();
+    expect(backdropImage().classList).toContain("opacity-0");
   });
 
   it("treats art that is already complete on mount as loaded", () => {

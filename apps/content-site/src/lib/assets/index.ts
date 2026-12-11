@@ -23,6 +23,19 @@ export const getRemoteAssetBaseURL = (baseUrlOverride?: string | null): string =
   return configuredBaseUrl;
 };
 
+/**
+ * The origin of the configured asset base, for a `preconnect` hint; null when the base is
+ * relative or on `pageOrigin`, where the page's own connection is reused.
+ */
+export const getRemoteAssetOrigin = (pageOrigin?: string): string | null => {
+  try {
+    const { origin } = new URL(getRemoteAssetBaseURL());
+    return origin === "null" || origin === pageOrigin ? null : origin;
+  } catch {
+    return null;
+  }
+};
+
 export type AssetServer = SupportedRegion | "comic" | "musicChart" | "live2d" | "best";
 
 type AssetTestGlobal = {

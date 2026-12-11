@@ -1,5 +1,5 @@
 import { isHttpError } from "@sveltejs/kit";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { getCardsByRegionByIdDetail, getCardsRegionsByIdAvailability } = vi.hoisted(() => ({
   getCardsByRegionByIdDetail: vi.fn(),
@@ -33,20 +33,24 @@ const messages = {
   failedToLoadCardData: "Failed to load card data"
 } as const;
 
-type CardPageLoadResult = {
-  region: string;
-  cardPayload: Promise<{
-    card: null;
-    debugCardJson: null;
-    error: string | null;
-  }>;
+type CardPayload = {
+  card: { title: string } | null;
+  debugCardJson: null;
+  error: string | null;
 };
 
-const runLoad = (region: string, id: string) =>
+type CardPageLoadResult = {
+  region: string;
+  cardPayload: CardPayload | Promise<CardPayload>;
+  unitProfiles: Record<string, string> | Promise<Record<string, string>>;
+};
+
+const runLoad = (region: string, id: string, { isDataRequest = false } = {}) =>
   load({
     params: { region, id },
     cookies: { get: () => undefined },
-    fetch: vi.fn()
+    fetch: vi.fn(),
+    isDataRequest
   } as unknown as Parameters<typeof load>[0]);
 
 describe("card detail page load", () => {
@@ -83,19 +87,25 @@ describe("card detail page load", () => {
     expect(result.region).toBe("jp");
   });
 
-  it.each(["error response", "request rejection"] as const)(
-    "returns the failed-load message after a detail API %s",
-    async (failureMode) => {
+  it.each([
+    { failureMode: "error response", isDataRequest: true },
+    { failureMode: "request rejection", isDataRequest: true },
+    { failureMode: "error response", isDataRequest: false },
+    { failureMode: "request rejection", isDataRequest: false }
+  ] as const)(
+    "returns the failed-load message after a detail API $failureMode (data request: $isDataRequest)",
+    async ({ failureMode, isDataRequest }) => {
       if (failureMode === "error response") {
         getCardsByRegionByIdDetail.mockResolvedValue({ error: new Error("upstream failure") });
       } else {
         getCardsByRegionByIdDetail.mockRejectedValue(new Error("network failure"));
       }
 
-      const result = (await runLoad("invalid", "1")) as CardPageLoadResult;
+      const result = (await runLoad("invalid", "1", { isDataRequest })) as CardPageLoadResult;
 
       expect(result.region).toBe("jp");
-      await expect(result.cardPayload).resolves.toEqual({
+      expect(result.cardPayload instanceof Promise).toBe(isDataRequest);
+      expect(await result.cardPayload).toEqual({
         card: null,
         debugCardJson: null,
         error: messages.failedToLoadCardData
@@ -109,12 +119,95 @@ describe("card detail page load", () => {
   it("does not report an error when the detail API succeeds", async () => {
     getCardsByRegionByIdDetail.mockResolvedValue({ data: {} });
 
-    const result = (await runLoad("jp", "1")) as CardPageLoadResult;
+    const result = (await runLoad("jp", "1", { isDataRequest: true })) as CardPageLoadResult;
 
     await expect(result.cardPayload).resolves.toEqual({
       card: null,
       debugCardJson: null,
       error: null
+    });
+  });
+
+  describe("first-screen data", () => {
+    const cardData = { data: { card: { id: "1", prefix: "Card title" } } };
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it("resolves the card and unit names before a document request renders", async () => {
+      getCardsByRegionByIdDetail.mockResolvedValue(cardData);
+      toUnitProfileMap.mockReturnValue({ street: "Vivid BAD SQUAD" });
+
+      const result = (await runLoad("jp", "1")) as CardPageLoadResult;
+
+      expect(result.cardPayload).not.toBeInstanceOf(Promise);
+      expect((result.cardPayload as CardPayload).card?.title).toBe("Card title");
+      expect((result.cardPayload as CardPayload).error).toBe(null);
+      expect(result.unitProfiles).toEqual({ street: "Vivid BAD SQUAD" });
+    });
+
+    it("keeps streaming on a client navigation", async () => {
+      getCardsByRegionByIdDetail.mockResolvedValue(cardData);
+
+      const result = (await runLoad("jp", "1", { isDataRequest: true })) as CardPageLoadResult;
+
+      expect(result.cardPayload).toBeInstanceOf(Promise);
+      expect(result.unitProfiles).toBeInstanceOf(Promise);
+      expect((await result.cardPayload).card?.title).toBe("Card title");
+    });
+
+    it("falls back to streaming when the upstream misses the budget", async () => {
+      vi.useFakeTimers();
+      let resolveDetail: (value: unknown) => void = () => undefined;
+      getCardsByRegionByIdDetail.mockReturnValue(
+        new Promise((resolve) => {
+          resolveDetail = resolve;
+        })
+      );
+
+      const pending = Promise.resolve(runLoad("jp", "1"));
+      await vi.advanceTimersByTimeAsync(499);
+      let settled = false;
+      void pending.then(() => (settled = true));
+      await vi.advanceTimersByTimeAsync(0);
+      expect(settled).toBe(false);
+
+      await vi.advanceTimersByTimeAsync(1);
+      const result = (await pending) as CardPageLoadResult;
+
+      expect(result.cardPayload).toBeInstanceOf(Promise);
+      expect(result.unitProfiles).toBeInstanceOf(Promise);
+      resolveDetail(cardData);
+      expect((await result.cardPayload).card?.title).toBe("Card title");
+    });
+
+    it("streams slow unit names instead of holding the card back", async () => {
+      vi.useFakeTimers();
+      getCardsByRegionByIdDetail.mockResolvedValue(cardData);
+      fetchUnitProfiles.mockReturnValue(new Promise(() => undefined));
+
+      const pending = Promise.resolve(runLoad("jp", "1"));
+      let settled = false;
+      void pending.then(() => (settled = true));
+      await vi.advanceTimersByTimeAsync(99);
+      expect(settled).toBe(false);
+
+      await vi.advanceTimersByTimeAsync(1);
+      const result = (await pending) as CardPageLoadResult;
+
+      expect((result.cardPayload as CardPayload).card?.title).toBe("Card title");
+      expect(result.unitProfiles).toBeInstanceOf(Promise);
+    });
+
+    it("leaves a failed unit-profile request streamed for the page's fallback", async () => {
+      getCardsByRegionByIdDetail.mockResolvedValue(cardData);
+      fetchUnitProfiles.mockRejectedValue(new Error("unit profiles failed"));
+
+      const result = (await runLoad("jp", "1")) as CardPageLoadResult;
+
+      expect((result.cardPayload as CardPayload).card?.title).toBe("Card title");
+      await expect(result.unitProfiles).rejects.toThrow("unit profiles failed");
     });
   });
 

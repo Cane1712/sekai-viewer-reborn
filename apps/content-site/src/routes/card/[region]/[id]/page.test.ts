@@ -110,6 +110,60 @@ describe("card detail hero", () => {
     expect(thumbnail.querySelectorAll('image[href$="/rarity_star_normal.png"]')).toHaveLength(4);
   });
 
+  it("renders a payload resolved on the server at once and preloads the hero art", () => {
+    vi.stubGlobal("IntersectionObserver", undefined);
+    render(CardPage, {
+      data: {
+        ...createPageData(),
+        cardPayload: { card, debugCardJson: null, error: null },
+        unitProfiles: { street: "Vivid BAD SQUAD" }
+      }
+    });
+
+    expect(screen.getByRole("heading", { level: 1, name: card.title })).toBeTruthy();
+    expect(screen.getByTestId("card-detail-unit").textContent).toContain("Vivid BAD SQUAD");
+    const artUrl = backdrop().querySelector("img")!.getAttribute("src");
+    expect(artUrl).toContain("/card_normal.webp");
+    const preload = document.head.querySelector('link[rel="preload"][as="image"]');
+    expect(preload?.getAttribute("href")).toBe(artUrl);
+    expect(preload?.getAttribute("fetchpriority")).toBe("high");
+  });
+
+  it("keeps a card out of indexes only when it does not exist, not when the load failed", () => {
+    vi.stubGlobal("IntersectionObserver", undefined);
+    const robots = () => document.head.querySelector('meta[name="robots"]');
+
+    const failed = render(CardPage, {
+      data: {
+        ...createPageData(),
+        cardPayload: { card: null, debugCardJson: null, error: "Failed to load" }
+      }
+    });
+    expect(screen.getByText("Failed to load")).toBeTruthy();
+    expect(robots()).toBeNull();
+    failed.unmount();
+
+    render(CardPage, {
+      data: { ...createPageData(), cardPayload: { card: null, debugCardJson: null, error: null } }
+    });
+    expect(robots()?.getAttribute("content")).toBe("noindex");
+  });
+
+  it("shows the current region in the header while the other regions load", () => {
+    vi.stubGlobal("IntersectionObserver", undefined);
+    render(CardPage, {
+      data: {
+        ...createPageData(),
+        cardPayload: { card, debugCardJson: null, error: null },
+        availableRegions: new Promise<never>(() => undefined)
+      }
+    });
+
+    expect(
+      document.querySelector('[data-region-option][data-region-active="true"]')
+    ).not.toBeNull();
+  });
+
   it("switches the art and the framed thumbnail to trained stars", async () => {
     await renderPage();
 

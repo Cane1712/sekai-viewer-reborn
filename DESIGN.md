@@ -336,7 +336,9 @@ the item has, and the page stays usable. A logo or other overlay that fails is
 simply left out; it never takes the backdrop with it, because the heading
 already names the item. The art reserves its frame, shows the shared loading
 placeholder until it arrives, and fades in; under low motion it appears without
-a fade, and it never scales on hover. Loading placeholders reserve the stage's
+a fade, and it never scales on hover. Art that is already part of the page the
+server sent is the exception to the fade: it shows over the placeholder as it
+arrives and is never hidden to be faded in. Loading placeholders reserve the stage's
 geometry from the same layout values as the loaded hero.
 
 ### Character avatars

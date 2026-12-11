@@ -3,6 +3,7 @@
   import { PlaceholderImage } from "@platform/ui-shell";
   import { onDestroy, untrack, type Snippet } from "svelte";
   import { ImageRetryController, STATIC_ASSET_RETRY_POLICY } from "@platform/ui-shell/image-retry";
+  import { hydration } from "#lib/hydration.js";
   import {
     STAGE_BACKDROP_CLASS,
     STAGE_BACKDROP_FRAME_CLASS,
@@ -91,6 +92,14 @@
     logoRetry.dispose();
   });
 
+  // A backdrop the server already painted stays visible over the placeholder, before and
+  // through hydration; one created during a client navigation, or a retry, fades in over it.
+  const paintedByServer = typeof window === "undefined" || hydration.active;
+  const serverRequestKey = untrack(() => backdropRetry.requestKey);
+  const backdropShown = $derived(
+    backdropRetry.imageLoaded || (paintedByServer && backdropRetry.requestKey === serverRequestKey)
+  );
+
   const fadeClass = (loaded: boolean): string =>
     `transition-opacity duration-280 ease-out motion-reduce:transition-none in-data-low-motion:transition-none ${loaded ? "opacity-100" : "opacity-0"}`;
 </script>
@@ -108,7 +117,7 @@
       height={art?.height}
       decoding="async"
       fetchpriority="high"
-      class={`size-full object-cover ${art?.positionClass ?? ""} ${fadeClass(backdropRetry.imageLoaded)}`}
+      class={`size-full object-cover ${art?.positionClass ?? ""} ${fadeClass(backdropShown)}`}
       onload={() => snapshot && backdropRetry.handleImageLoad(snapshot)}
       onerror={() => snapshot && backdropRetry.handleImageError(snapshot)}
       {@attach (image) => {

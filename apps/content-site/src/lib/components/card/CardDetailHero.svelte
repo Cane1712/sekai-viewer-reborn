@@ -188,6 +188,13 @@
   />
 {/snippet}
 
+<svelte:head>
+  <!-- Starts the backdrop art fetch from the document head on a server-rendered load. -->
+  {#if fullArtUrl}
+    <link rel="preload" as="image" href={fullArtUrl} fetchpriority="high" />
+  {/if}
+</svelte:head>
+
 <DetailHeroStage
   {titleId}
   testId="card-detail-hero"

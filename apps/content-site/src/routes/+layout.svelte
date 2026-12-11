@@ -22,6 +22,8 @@
     type SupportedUiLocale
   } from "#lib/i18n/config.js";
   import { regionLabels, supportedRegions, type SupportedRegion } from "#lib/domain/regions.js";
+  import { getRemoteAssetOrigin } from "#lib/assets/index.js";
+  import { hydration } from "#lib/hydration.js";
   import { getCardListViewFromSearchParams, withCardListView } from "#lib/card-list-view.js";
   import MobileQuickNavigation from "#lib/components/MobileQuickNavigation.svelte";
   import OnboardingDialog from "#lib/components/OnboardingDialog.svelte";
@@ -113,6 +115,10 @@
     mode: "content_site_theme_mode"
   };
   const CONTENT_DISPLAY_STORAGE_KEY = "content_site_content_display_settings";
+  // Opens the asset host's connection before the first asset image (e.g. hero art) needs it.
+  const remoteAssetOrigin = getRemoteAssetOrigin(page.url.origin);
+  // On until this layout mounts: components rendered meanwhile are hydrating server markup.
+  hydration.active = typeof window !== "undefined";
   const DESKTOP_SETTINGS_MENU_ID = "content-site-desktop-settings-menu";
   const DESKTOP_THEME_MENU_ID = "content-site-desktop-theme-menu";
   const LOCALE_MENU_ID = "content-site-locale-menu";
@@ -1296,6 +1302,7 @@
   });
 
   onMount(() => {
+    hydration.active = false;
     onboardingSeenAtLoad = readOnboardingSeen();
     seenSiteVersion = readSeenSiteVersion();
     // A brand-new visitor has nothing to be updated about: the version they first see
@@ -1435,6 +1442,9 @@
   <title>Sekai Viewer</title>
 
   <link rel="icon" href={asset("favicon.svg")} type="image/svg+xml" />
+  {#if remoteAssetOrigin}
+    <link rel="preconnect" href={remoteAssetOrigin} />
+  {/if}
 </svelte:head>
 
 <GlobalNotificationBanner
