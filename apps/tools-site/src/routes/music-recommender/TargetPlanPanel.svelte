@@ -546,7 +546,7 @@
   }
   .section-kicker {
     margin: 0 0 0.4rem;
-    color: var(--color-primary);
+    color: var(--archive-accent-on-surface);
     font-size: 0.72rem;
     font-weight: 800;
     text-transform: uppercase;
@@ -725,7 +725,7 @@
     font-variant-numeric: tabular-nums;
   }
   .result-value {
-    color: var(--color-primary);
+    color: var(--archive-accent-on-surface);
     font-weight: 800;
   }
   .difficulty-badge,
@@ -741,7 +741,7 @@
   }
   .required-badge {
     margin-inline-start: 0.5rem;
-    color: var(--color-primary);
+    color: var(--archive-accent-on-surface);
   }
   .plan-assumptions {
     display: grid;

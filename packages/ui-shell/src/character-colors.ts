@@ -1,4 +1,4 @@
-type CharacterColorCode = `#${string}`;
+export type CharacterColorCode = `#${string}`;
 
 const characterColorById = {
   1: "#33aaee",
@@ -30,6 +30,10 @@ const characterColorById = {
 } as const satisfies Record<number, CharacterColorCode>;
 
 export type GameCharacterColorId = keyof typeof characterColorById;
+
+/** The game's own colour code for a known character id. */
+export const getGameCharacterColor = (characterId: GameCharacterColorId): CharacterColorCode =>
+  characterColorById[characterId];
 
 const isGameCharacterColorId = (value: number): value is GameCharacterColorId =>
   Number.isInteger(value) && value in characterColorById;

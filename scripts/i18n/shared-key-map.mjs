@@ -301,6 +301,7 @@ export const sharedKeyMap = {
     tools("common", "theme.dark"),
     media("common", "theme.dark")
   ],
+  // Retired from the UI; kept only until rollout step 4 (`--delete-old`) has removed the old keys.
   "shared.theme.default": [
     content("common", "themeName.default"),
     tools("common", "theme.default"),
@@ -311,13 +312,21 @@ export const sharedKeyMap = {
     tools("common", "theme.light"),
     media("common", "theme.light")
   ],
+  "shared.theme.kaito": [],
+  "shared.theme.len": [],
+  "shared.theme.luka": [],
+  "shared.theme.meiko": [],
+  // Retired from the UI; kept only until rollout step 4 (`--delete-old`) has removed the old keys.
   "shared.theme.mint": [
     content("common", "themeName.mint"),
     tools("common", "theme.mint"),
     media("common", "theme.mint")
   ],
+  "shared.theme.miku": [],
   "shared.theme.mode": [tools("common", "theme.mode"), media("common", "theme.mode")],
   "shared.theme.palette": [tools("common", "theme.palette"), media("common", "theme.palette")],
+  "shared.theme.rin": [],
+  // Retired from the UI; kept only until rollout step 4 (`--delete-old`) has removed the old keys.
   "shared.theme.sakura": [
     content("common", "themeName.sakura"),
     tools("common", "theme.sakura"),

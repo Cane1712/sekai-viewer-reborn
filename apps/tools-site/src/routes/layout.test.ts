@@ -315,29 +315,67 @@ describe("tools-site shared settings", () => {
     await waitFor(() =>
       expect(cookieWrites).toEqual([
         "sekai_ui_locale=ko-KR; Path=/; Max-Age=31536000; SameSite=Lax",
-        "sekai_theme_name=mint; Path=/; Max-Age=31536000; SameSite=Lax",
+        "sekai_theme_name=miku; Path=/; Max-Age=31536000; SameSite=Lax",
         "sekai_theme_mode=dark; Path=/; Max-Age=31536000; SameSite=Lax"
       ])
     );
-    expect(document.documentElement.dataset.theme).toBe("mint");
+    // The retired mint palette reads as Miku.
+    expect(document.documentElement.dataset.theme).toBe("miku");
     expect(localStorage.getItem("tools_site_theme_name")).toBe("mint");
   });
 
   it("applies the shared theme and only renews it", async () => {
     vi.spyOn(document, "cookie", "get").mockReturnValue(
-      "sekai_ui_locale=ko-KR; sekai_theme_name=sakura; sekai_theme_mode=light; tools_site_ui_locale=ja-JP"
+      "sekai_ui_locale=ko-KR; sekai_theme_name=meiko; sekai_theme_mode=light; tools_site_ui_locale=ja-JP"
     );
     localStorage.setItem("tools_site_theme_name", "mint");
 
     renderLayout("ko-KR");
 
-    await waitFor(() => expect(document.documentElement.dataset.theme).toBe("sakura"));
+    await waitFor(() => expect(document.documentElement.dataset.theme).toBe("meiko"));
     // Shared values are renewed as they are; the legacy values never replace them.
     expect(cookieWrites.map((write) => write.split(";")[0]).sort()).toEqual([
       "sekai_theme_mode=light",
-      "sekai_theme_name=sakura",
+      "sekai_theme_name=meiko",
       "sekai_ui_locale=ko-KR"
     ]);
+  });
+
+  it("renews an earlier release's shared palette as its successor", async () => {
+    vi.spyOn(document, "cookie", "get").mockReturnValue("sekai_theme_name=sakura");
+
+    renderLayout("en");
+
+    await waitFor(() => expect(document.documentElement.dataset.theme).toBe("luka"));
+    expect(cookieWrites).toContain("sekai_theme_name=luka; Path=/; Max-Age=31536000; SameSite=Lax");
+  });
+
+  it("lists the phone settings as rows with region links and six palette swatches", async () => {
+    appState.page.url = new URL("http://localhost/");
+    const { container } = renderLayout("en", false, "tw");
+    await fireEvent.click(
+      container.querySelector<HTMLButtonElement>(
+        'button[aria-controls="tools-site-mobile-settings-menu"]'
+      )!
+    );
+
+    const panel = container.querySelector<HTMLElement>("#tools-site-mobile-settings-menu")!;
+    expect(panel.className).toContain("w-[min(24rem,calc(100vw-1rem))]");
+    const groups = [...panel.querySelectorAll<HTMLElement>('[role="group"]')];
+    // Region, palette, appearance and time format; the date format is a select.
+    expect(groups).toHaveLength(4);
+    expect(groups[0]!.querySelector('a[aria-current="page"]')?.getAttribute("href")).toBe(
+      "/tracker/tw"
+    );
+    const swatches = [...groups[1]!.querySelectorAll("button")];
+    expect(swatches).toHaveLength(6);
+    expect(swatches[0]!.getAttribute("aria-pressed")).toBe("true");
+    await fireEvent.click(swatches[4]!);
+    expect(document.documentElement.dataset.theme).toBe("meiko");
+    expect(cookieWrites).toContain(
+      "sekai_theme_name=meiko; Path=/; Max-Age=31536000; SameSite=Lax"
+    );
+    expect(panel.querySelector("select")).not.toBeNull();
   });
 
   it("highlights the shared region off the tracker", async () => {

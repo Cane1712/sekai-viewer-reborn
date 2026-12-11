@@ -106,7 +106,7 @@
 
   .navigation-progress-bar {
     height: 100%;
-    background: var(--color-primary);
+    background: var(--archive-accent-on-surface);
     opacity: 0;
     transform: scaleX(0);
     transform-origin: left center;

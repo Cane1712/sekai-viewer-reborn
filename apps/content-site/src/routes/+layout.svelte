@@ -28,11 +28,23 @@
   import SiteUpdateNotice from "#lib/components/SiteUpdateNotice.svelte";
   import {
     DateTimeFormatSettings,
+    DEFAULT_THEME_NAME,
     GlobalNotificationBanner,
     LanguagePicker,
     LanguagePickerDialog,
+    MOBILE_SETTINGS_PANEL_CLASS,
+    SegmentedControl,
+    SETTINGS_ROWS_CLASS,
+    SettingsRow,
+    ThemeControls,
+    themeModeIcons,
+    themeNames,
+    ThemeSwatch,
     trackPageLeave,
-    ViewerShell
+    ViewerShell,
+    type ResolvedTheme,
+    type ThemeMode,
+    type ThemeName
   } from "@platform/ui-shell";
   import { onMount, tick, type Snippet } from "svelte";
   import {
@@ -84,9 +96,6 @@
   import { getEventTrackerSiteHref, getMusicRecommenderHref } from "#lib/tools-site.js";
   import type { LayoutData } from "./$types";
 
-  type ThemeMode = "light" | "dark" | "auto";
-  type ThemeName = "default" | "sakura" | "mint";
-  type ResolvedTheme = "light" | "dark";
   type SidebarGroupId =
     "library" | "activities" | "progression" | "mysekai" | "project" | "moreSites";
   type ContentSiteSidebarItem =
@@ -126,7 +135,6 @@
     code,
     name: uiLocaleNameByCode[code]
   }));
-  const themeNameOptions: ThemeName[] = ["default", "sakura", "mint"];
   let { data, children }: { data: LayoutData; children: Snippet } = $props();
   const getInitialMessages = (): Record<string, string> =>
     resolveStreamingMessages(data.i18nMessages, ["common"]);
@@ -146,7 +154,7 @@
       return dateFormat;
     }
   });
-  let themeName = $state<ThemeName>("default");
+  let themeName = $state<ThemeName>(DEFAULT_THEME_NAME);
   let themeMode = $state<ThemeMode>("auto");
   const getInitialPreferredRegion = (): SupportedRegion => data.preferredRegion;
   let preferredRegion = $state<SupportedRegion>(getInitialPreferredRegion());
@@ -167,11 +175,11 @@
   let mobileSettingsButton: HTMLButtonElement | null = null;
   let mobileLanguageButton: HTMLButtonElement | null = null;
   // The control that opened the language dialog; focus returns to it on close.
-  let languageDialogOpener: HTMLButtonElement | null = null;
+  let languageDialogOpener: HTMLElement | null = null;
   let desktopSettingsButton: HTMLButtonElement | null = null;
   let desktopThemeButton: HTMLButtonElement | null = null;
   let localeButton: HTMLButtonElement | null = null;
-  let languageRowButton: HTMLButtonElement | null = $state(null);
+  let languageRowButton: HTMLElement | null = $state(null);
   let localeLoadingProgress = $state(0);
   let localeLoadingInterval: ReturnType<typeof setInterval> | null = null;
   let localeProgressResetTimeout: ReturnType<typeof setTimeout> | null = null;
@@ -253,11 +261,11 @@
   let loadingLanguagePackLabel = $state(getInitialI18nText("loadingLanguagePack"));
   let switchThemeAriaLabel = $state(getInitialI18nText("aria.switchTheme"));
   let switchUiLanguageCurrentLabel = $state(getInitialI18nText("aria.switchUiLanguageCurrent"));
-  let themeNameLabels = $state<Record<ThemeName, string>>({
-    default: getInitialI18nText("shared.theme.default"),
-    sakura: getInitialI18nText("shared.theme.sakura"),
-    mint: getInitialI18nText("shared.theme.mint")
-  });
+  const themeNameLabelsFrom = (translate: (key: string) => string): Record<ThemeName, string> =>
+    Object.fromEntries(
+      themeNames.map((name) => [name, translate(`shared.theme.${name}`)])
+    ) as Record<ThemeName, string>;
+  let themeNameLabels = $state<Record<ThemeName, string>>(themeNameLabelsFrom(getInitialI18nText));
   let showBackToTop = $state(false);
   // Read once per page load: the curated notice never follows the tour in the same session.
   let onboardingSeenAtLoad = $state(false);
@@ -759,11 +767,7 @@
     loadingLanguagePackLabel = translate("loadingLanguagePack");
     switchThemeAriaLabel = translate("aria.switchTheme");
     switchUiLanguageCurrentLabel = translate("aria.switchUiLanguageCurrent");
-    themeNameLabels = {
-      default: translate("shared.theme.default"),
-      sakura: translate("shared.theme.sakura"),
-      mint: translate("shared.theme.mint")
-    };
+    themeNameLabels = themeNameLabelsFrom(translate);
   };
 
   const refreshTranslations = async (
@@ -882,14 +886,6 @@
     );
   };
 
-  const getThemeModeIcon = (themeModeValue: ThemeMode): string => {
-    if (themeModeValue === "auto") {
-      return "mdi:brightness-auto";
-    }
-
-    return themeModeValue === "light" ? "mdi:white-balance-sunny" : "mdi:weather-night";
-  };
-
   const getThemeButtonTitle = (): string => {
     const modeLabel =
       themeMode === "auto" ? `${themeModeLabel} (${resolvedThemeLabel})` : themeModeLabel;
@@ -937,6 +933,13 @@
       ? preferredRegion
       : normalizeRegion(shownRegionParam, preferredRegion)
   );
+  const regionOptions = supportedRegions.map((value) => ({ value, label: regionLabels[value] }));
+  const themeControlLabels = $derived({
+    ...themeNameLabels,
+    auto: layoutTranslate("shared.theme.auto"),
+    light: layoutTranslate("shared.theme.light"),
+    dark: layoutTranslate("shared.theme.dark")
+  });
 
   // SvelteKit 3 has no focus-only option: `reset: false` keeps focus on the pressed button in
   // the still-open settings menu (and the scroll), so scroll to the top as a navigation would.
@@ -1201,7 +1204,7 @@
     }
   };
 
-  const openLanguageDialog = (opener: HTMLButtonElement | null): void => {
+  const openLanguageDialog = (opener: HTMLElement | null): void => {
     languageDialogOpener = opener;
     isLanguageDialogModal = true;
     isLanguageDialogOpen = true;
@@ -1536,8 +1539,28 @@
   </div>
 {/snippet}
 
-{#snippet dateTimeFormatSection()}
+{#snippet contentDisplayToggleRow(
+  label: string,
+  checked: boolean,
+  onchange: (event: Event) => void,
+  onboardingTarget?: string
+)}
+  <SettingsRow as="label" {label} data-onboarding-target={onboardingTarget}>
+    {#snippet control()}
+      <input
+        type="checkbox"
+        class="toggle toggle-primary shrink-0"
+        {checked}
+        {onchange}
+        aria-label={label}
+      />
+    {/snippet}
+  </SettingsRow>
+{/snippet}
+
+{#snippet dateTimeFormatSection(layout: "stack" | "rows" = "stack")}
   <DateTimeFormatSettings
+    {layout}
     locale={uiLocale}
     {timeFormat}
     {dateFormat}
@@ -1563,15 +1586,6 @@
     onRead={navigateToUpdates}
     onDismiss={markCurrentSiteVersionSeen}
   />
-{/snippet}
-
-{#snippet themePalettePreview(themeNameOption: ThemeName)}
-  <span
-    class="theme-palette-preview size-4 shrink-0 rounded-full border border-base-content/15 bg-primary"
-    class:dark={resolvedTheme === "dark"}
-    data-theme={themeNameOption}
-    aria-hidden="true"
-  ></span>
 {/snippet}
 
 {#if isDesktopSettingsMenuOpen || isDesktopThemeMenuOpen || isLocaleMenuOpen || isMobileSettingsMenuOpen}
@@ -1695,17 +1709,18 @@
             <li class="menu-title px-2 py-1 text-xs font-semibold opacity-60">
               {themePaletteLabel}
             </li>
-            {#each themeNameOptions as themeNameOption (themeNameOption)}
+            {#each themeNames as themeNameOption (themeNameOption)}
               <li>
                 <button
                   type="button"
                   class={themeName === themeNameOption ? "menu-active font-semibold" : ""}
+                  aria-pressed={themeName === themeNameOption}
                   onclick={() => {
                     applyTheme(themeNameOption, themeMode);
                     isDesktopThemeMenuOpen = false;
                   }}
                 >
-                  {@render themePalettePreview(themeNameOption)}
+                  <ThemeSwatch name={themeNameOption} class="size-4" />
                   <span>{getThemeNameLabel(themeNameOption)}</span>
                   {#if themeName === themeNameOption}
                     <Icon icon="mdi:check" class="size-4 opacity-80" aria-hidden="true" />
@@ -1722,13 +1737,14 @@
                 <button
                   type="button"
                   class={themeMode === themeOption ? "menu-active font-semibold" : ""}
+                  aria-pressed={themeMode === themeOption}
                   onclick={() => {
                     applyTheme(themeName, themeOption as ThemeMode);
                     isDesktopThemeMenuOpen = false;
                   }}
                 >
                   <Icon
-                    icon={getThemeModeIcon(themeOption as ThemeMode)}
+                    icon={themeModeIcons[themeOption as ThemeMode]}
                     class="size-4 opacity-80"
                     aria-hidden="true"
                   />
@@ -1834,115 +1850,96 @@
             id={MOBILE_SETTINGS_MENU_ID}
             role="dialog"
             aria-label={settingsLabel}
-            class="dropdown-content z-130 mt-3 w-[min(13rem,calc(100vw-1rem))] max-w-[calc(100vw-1rem)] max-h-[70vh] overflow-x-hidden overflow-y-auto rounded-box border border-base-content/15 bg-(--archive-surface-overlay) p-2 shadow-md"
+            class={MOBILE_SETTINGS_PANEL_CLASS}
           >
-            {@render regionSelectorSection()}
-
-            <div class="my-2 h-px bg-base-content/12"></div>
-
-            {@render contentDisplaySection()}
-
-            <div class="my-2 h-px bg-base-content/12"></div>
-
-            <div>
-              <div class="flex flex-col gap-1">
-                <span class="px-1 text-xs font-semibold opacity-70">
-                  {themePaletteLabel}
-                </span>
-                <div class="grid grid-cols-2 gap-1 sm:grid-cols-3">
-                  {#each themeNameOptions as themeNameOption (themeNameOption)}
-                    <button
-                      type="button"
-                      class={`btn btn-sm h-auto min-h-12! flex-col justify-center gap-1 rounded-lg border-base-content/15 py-2 ${themeName === themeNameOption ? "btn-primary" : "bg-base-100"}`}
-                      onclick={() => {
-                        applyTheme(themeNameOption, themeMode);
-                      }}
-                    >
-                      {@render themePalettePreview(themeNameOption)}
-                      <span class="text-[0.6rem] font-semibold leading-none"
-                        >{getThemeNameLabel(themeNameOption)}</span
-                      >
-                    </button>
-                  {/each}
-                </div>
+            <div class={SETTINGS_ROWS_CLASS}>
+              <div data-onboarding-target="region">
+                <SettingsRow label={gameContentRegionLabel}>
+                  {#snippet control(labelId)}
+                    <SegmentedControl
+                      options={regionOptions}
+                      value={settingsActiveRegion}
+                      labelledby={labelId}
+                      onchange={selectSettingsRegion}
+                    />
+                  {/snippet}
+                </SettingsRow>
+                {#if pageRegionParam !== undefined}
+                  <p class="px-1 pb-2 text-xs text-(--archive-text-muted)">
+                    {gameContentRegionHint}
+                  </p>
+                {/if}
               </div>
-
-              <div class="my-2 h-px bg-base-content/12"></div>
-
-              <div class="flex flex-col gap-1">
-                <span class="px-1 text-xs font-semibold opacity-70">
-                  {themeControlLabel}
-                </span>
-                <div class="grid grid-cols-2 gap-1 sm:grid-cols-3">
-                  {#each ["auto", "light", "dark"] as themeOption (themeOption)}
-                    <button
-                      type="button"
-                      class={`btn btn-sm h-auto min-h-12! flex-col justify-center gap-1 rounded-lg border-base-content/15 py-2 ${themeMode === themeOption ? "btn-primary" : "bg-base-100"}`}
-                      onclick={() => {
-                        applyTheme(themeName, themeOption as ThemeMode);
-                      }}
-                    >
-                      <Icon
-                        icon={getThemeModeIcon(themeOption as ThemeMode)}
-                        class="size-5 shrink-0"
-                      />
-                      <span class="text-[0.6rem] font-semibold leading-none"
-                        >{layoutTranslate(`shared.theme.${themeOption}`, themeOption)}</span
-                      >
-                    </button>
-                  {/each}
-                </div>
-              </div>
-            </div>
-
-            <div class="my-2 h-px bg-base-content/12"></div>
-
-            {@render dateTimeFormatSection()}
-
-            <div class="my-2 h-px bg-base-content/12"></div>
-
-            <div class="flex flex-col gap-1">
-              <button
-                bind:this={languageRowButton}
-                type="button"
-                class="btn btn-ghost h-auto min-h-11 justify-between gap-2 p-1 text-start font-normal"
-                aria-haspopup="dialog"
-                aria-expanded={isLanguageDialogOpen}
-                onclick={() => {
-                  openLanguageDialog(languageRowButton);
-                }}
-              >
-                <span class="flex min-w-0 items-center gap-2">
-                  <Icon icon="mdi:translate" class="size-5 shrink-0" aria-hidden="true" />
-                  <span class="flex min-w-0 flex-col items-start gap-0.5">
-                    <span class="text-xs font-semibold opacity-70">{interfaceLanguageLabel}</span>
-                    <span class="wrap-break-word text-sm" lang={uiLocale} dir="auto"
+              {@render contentDisplayToggleRow(
+                showSpoilerContentLabel,
+                contentDisplaySettings.showSpoilerContent,
+                handleShowSpoilerContentChange,
+                "content-display-spoiler"
+              )}
+              {#if contentDisplaySettings.showSpoilerContent}
+                {@render contentDisplayToggleRow(
+                  mosaickedSpoilerContentLabel,
+                  contentDisplaySettings.mosaickedSpoilerContent,
+                  handleMosaickedSpoilerContentChange
+                )}
+              {/if}
+              {@render contentDisplayToggleRow(
+                lowMotionModeLabel,
+                contentDisplaySettings.lowMotionMode,
+                handleLowMotionModeChange
+              )}
+              {@render contentDisplayToggleRow(
+                ongoingFirstLabel,
+                contentDisplaySettings.ongoingFirst,
+                handleOngoingFirstChange
+              )}
+              <ThemeControls
+                layout="rows"
+                {themeName}
+                {themeMode}
+                paletteLabel={themePaletteLabel}
+                modeLabel={themeControlLabel}
+                labels={themeControlLabels}
+                onThemeNameChange={(name) => applyTheme(name, themeMode)}
+                onThemeModeChange={(mode) => applyTheme(themeName, mode)}
+              />
+              {@render dateTimeFormatSection("rows")}
+              <div>
+                <SettingsRow
+                  as="button"
+                  label={interfaceLanguageLabel}
+                  icon="mdi:translate"
+                  bind:element={languageRowButton}
+                  aria-haspopup="dialog"
+                  aria-expanded={isLanguageDialogOpen}
+                  onclick={() => {
+                    openLanguageDialog(languageRowButton);
+                  }}
+                >
+                  {#snippet control()}
+                    <span class="truncate" lang={uiLocale} dir="auto"
                       >{uiLocaleNameByCode[uiLocale]}</span
                     >
-                  </span>
-                </span>
-                <Icon
-                  icon="mdi:chevron-right"
-                  class="size-5 shrink-0 opacity-70 rtl:-scale-x-100"
-                  aria-hidden="true"
-                />
-              </button>
-              {#if $isLocaleLoading}
-                <span class="px-1 text-xs opacity-70">{loadingLanguagePackLabel}</span>
-              {/if}
-            </div>
-
-            <div class="my-2 h-px bg-base-content/12"></div>
-
-            <div class="flex flex-col gap-1">
-              <button
-                type="button"
-                class="btn btn-ghost min-h-11 justify-start gap-2"
-                onclick={openOnboarding}
-              >
-                <Icon icon="mdi:book-open-page-variant-outline" class="size-4" aria-hidden="true" />
-                {layoutTranslate("settings.openOnboarding")}
-              </button>
+                  {/snippet}
+                </SettingsRow>
+                {#if $isLocaleLoading}
+                  <span class="block px-1 pb-1 text-xs opacity-70">{loadingLanguagePackLabel}</span>
+                {/if}
+              </div>
+              <div class="py-1">
+                <button
+                  type="button"
+                  class="btn btn-ghost min-h-11 w-full justify-start gap-2"
+                  onclick={openOnboarding}
+                >
+                  <Icon
+                    icon="mdi:book-open-page-variant-outline"
+                    class="size-4"
+                    aria-hidden="true"
+                  />
+                  {layoutTranslate("settings.openOnboarding")}
+                </button>
+              </div>
             </div>
           </div>
         {/if}

@@ -243,9 +243,11 @@ the shared strings in.
   because `--delete-old` refuses while any locale lacks a key of
   `en/shared/shared.json` (`findIncompleteLocales`).
   `shared.settings.allLanguages`, `noMatchingLanguage`, `searchLanguages`,
-  `searchLanguagesPlaceholder`, and `suggestedLanguages` are retired from the UI
-  (the language picker no longer searches) but stay in `shared.json` and the map
-  until step 4 has run, since `--delete-old` builds its delete list from the map.
+  `searchLanguagesPlaceholder`, and `suggestedLanguages` (the language picker no
+  longer searches) and the old palette names `shared.theme.default`,
+  `shared.theme.mint`, and `shared.theme.sakura` are retired from the UI but
+  stay in `shared.json` and the map until step 4 has run, since `--delete-old`
+  builds its delete list from the map.
   A retired key that replaced no per-site key, such as the former
   `searchLanguagesHint`, is removed at once.
 - **Allowlist**: `scripts/i18n/shared-allowlist.json` lists app strings that

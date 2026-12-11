@@ -321,6 +321,28 @@ describe("media-lab-site shared settings", () => {
       ?.textContent?.trim();
   };
 
+  it("lists the phone settings as rows with both regions and six palette swatches", async () => {
+    const { container } = renderLayout("en");
+    await fireEvent.click(
+      container.querySelector<HTMLButtonElement>(
+        'button[aria-controls="media-lab-site-mobile-settings-menu"]'
+      )!
+    );
+
+    const panel = container.querySelector<HTMLElement>("#media-lab-site-mobile-settings-menu")!;
+    expect(panel.className).toContain("w-[min(24rem,calc(100vw-1rem))]");
+    const groups = [...panel.querySelectorAll<HTMLElement>('[role="group"]')];
+    // Primary and secondary region, palette, appearance and time format.
+    expect(groups).toHaveLength(5);
+    const secondary = [...groups[1]!.querySelectorAll("button")];
+    await fireEvent.click(secondary.find((button) => button.textContent?.trim() === "KR")!);
+    expect(groups[1]!.querySelector('button[aria-pressed="true"]')?.textContent?.trim()).toBe("KR");
+    const swatches = [...groups[2]!.querySelectorAll("button")];
+    expect(swatches).toHaveLength(6);
+    await fireEvent.click(swatches[1]!);
+    expect(document.documentElement.dataset.theme).toBe("rin");
+  });
+
   it("copies the legacy locale cookie and theme to the shared cookies on first load", async () => {
     vi.spyOn(document, "cookie", "get").mockReturnValue("media_lab_site_ui_locale=ko-KR");
     localStorage.setItem("media_lab_site_theme_name", "mint");
@@ -331,11 +353,12 @@ describe("media-lab-site shared settings", () => {
     await waitFor(() =>
       expect(cookieWrites).toEqual([
         "sekai_ui_locale=ko-KR; Path=/; Max-Age=31536000; SameSite=Lax",
-        "sekai_theme_name=mint; Path=/; Max-Age=31536000; SameSite=Lax",
+        "sekai_theme_name=miku; Path=/; Max-Age=31536000; SameSite=Lax",
         "sekai_theme_mode=dark; Path=/; Max-Age=31536000; SameSite=Lax"
       ])
     );
-    expect(document.documentElement.dataset.theme).toBe("mint");
+    // The retired mint palette reads as Miku.
+    expect(document.documentElement.dataset.theme).toBe("miku");
   });
 
   it("starts the primary region at the shared region without ?region=", async () => {
