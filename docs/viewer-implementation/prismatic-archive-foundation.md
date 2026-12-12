@@ -138,14 +138,14 @@ spacing to distinguish record identity from metadata before adding color.
 Phase 3 confirms that `content-site` should read as a calm, readable archive/catalogue, not as a generic dashboard or decorative landing page. Keep these reusable implementation rules grounded in `apps/content-site/src/app.css`, `apps/content-site/src/routes/cards/[region]/+page.svelte`, `apps/content-site/src/routes/event/[region]/[id]/+page.svelte`, and their detail/list components:
 
 - Use four semantic surface roles—canvas/background, panel, inset/sunken, and elevated/overlay—with token-driven archive text, border, accent, and focus roles and the `content-card-*` primitives.
-- In dark mode, preserve a clear lightness ladder: canvas below inset, inset below the default card panel, then raised and overlay above it. Standard card separation comes from this ladder and the subtle border token, not from persistent shadows or component-specific colors; keep the rule aligned across default, sakura, and mint.
+- In dark mode, preserve a clear lightness ladder: canvas below inset, inset below the default card panel, then raised and overlay above it. Standard card separation comes from this ladder and the subtle border token, not from persistent shadows or component-specific colors; keep the rule aligned across the six Virtual Singer palettes.
 - Keep the visual language restrained: thin borders, modest shadows limited to interaction, no heavy blur or filters, compact but touch-safe controls, visible focus, and transitions that remain safe in low-motion mode.
 - Organize information around clear page identity, composed control decks, grouped result fields, and scannable evidence/data sections. Prefer responsive mobile-first flow over dense desktop-only composition.
 - Preserve established behavior: visibility-gated/lazy artwork, spoiler/reveal semantics, and route/query/server state remain authoritative rather than being reinterpreted by presentation code.
 - In the Phase 3 cards catalogue and event detail, apply semantic archive surfaces without changing data, route, or i18n contracts. A multi-card event identity rail flows naturally with the page; it is not a full-column sticky rail.
 - Treat this as a design evolution from generic daisyUI card/base surfaces and ad-hoc spacing/shadows to calmer semantic surfaces and explicit hierarchy, not as a claim that all previous UI has been removed.
 - The homepage current event is a data-driven Archive Banner: use the selected region's existing streamed current-event payload while preserving its event-detail link, unit metadata, countdown, and asset retry/fallback behavior. For intrinsically small event artwork, use a compact contained preview rather than a stretched hero: at `lg` widths, a modest fixed media column sits beside the content-led details within the shell's shared `max-w-384` track; mobile remains naturally stacked. Loading, empty, and error states reserve that same media/details geometry to limit shift.
-- Dark archive palettes are token-driven and hue-aware: use a gently tinted canvas with a default → raised → overlay surface ramp, restrained borders, and a quieter primary ambient glow than light mode. Preserve theme-specific indigo, sakura, and mint character without component-level hard-coded colors or heavy shadows.
+- Dark archive palettes are token-driven and hue-aware: use a gently tinted canvas with a default → raised → overlay surface ramp, restrained borders, and a quieter primary ambient glow than light mode. Preserve each Virtual Singer palette's character without component-level hard-coded colors or heavy shadows.
 
 ### Surfaces
 
@@ -161,10 +161,15 @@ Phase 3 confirms that `content-site` should read as a calm, readable archive/cat
 
 ### Cross-site palette and shell boundary
 
-- `@platform/ui-tokens/palettes.css` owns the static default, sakura, and mint
-  mappings for the established `data-theme` plus `.dark` contract, including the
-  archive surface, text, border, focus, and daisyUI-compatible base variables.
-  It contains no browser state, persistence, locale text, or framework code.
+- `@platform/ui-tokens/palettes.css` owns the static mappings of the six Virtual
+  Singer palettes (`miku`, the default, `rin`, `len`, `luka`, `meiko`, `kaito`)
+  for the established `data-theme` plus `.dark` contract, including the archive
+  surface, text, border, accent-on-surface, focus, and daisyUI-compatible base
+  variables. It is generated from `packages/ui-shell/src/theme-palettes.ts` by
+  `pnpm palettes:generate`; edit that module, not the CSS. It contains no
+  browser state, persistence, locale text, or framework code. Stored names of
+  earlier releases read as their successors (`default` and `mint` as `miku`,
+  `sakura` as `luka`).
 - Each app imports that CSS and owns its `prefers-color-scheme` listener and
   document updates. The theme mode/name preference is shared by the sites
   through the `sekai_theme_*` cookies of `@platform/ui-shell/shared-settings`
@@ -412,8 +417,9 @@ boundary checks before Phases 4 and 5 are considered complete.
   behind a small layout variant/feature flag, test drawer fallback, and retain
   route-derived region logic.
 - **Token/theme drift**: map semantic aliases to current CSS variables first,
-  compare all `default`, `sakura`, and `mint` light/dark combinations, and do
-  not remove old variables until consumers are migrated.
+  compare all six palettes' light/dark combinations (`theme-palettes.test.ts`
+  checks the ink and accent contrast), and do not remove old variables until
+  consumers are migrated.
 - **Data mutation or SSR leakage**: keep records in server load/domain parser
   boundaries, use props plus `$derived`, and test two requests with different
   regions to detect module-level state contamination.

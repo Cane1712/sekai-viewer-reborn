@@ -2914,7 +2914,7 @@
     display: grid;
     min-width: 0;
     gap: 0.75rem;
-    color: var(--color-primary);
+    color: var(--archive-accent-on-surface);
     font-size: 0.9rem;
     font-weight: 700;
   }
@@ -3400,7 +3400,7 @@
     flex-wrap: wrap;
     align-items: baseline;
     gap: 0.5rem;
-    color: var(--color-primary);
+    color: var(--archive-accent-on-surface);
   }
   .tracker-ranking-loading {
     display: flex;
@@ -3415,7 +3415,7 @@
     border: 1px solid color-mix(in srgb, var(--color-primary) 22%, var(--archive-border-subtle));
     border-radius: 9999px;
     background: color-mix(in srgb, var(--archive-surface-sunken) 92%, transparent);
-    color: color-mix(in srgb, var(--color-primary) 80%, var(--color-base-content));
+    color: var(--archive-accent-on-surface);
     font-size: 0.85rem;
     font-weight: 700;
     box-shadow: 0 4px 12px color-mix(in srgb, var(--color-base-content) 10%, transparent);
@@ -3442,12 +3442,12 @@
   .tracker-ranking-row:hover,
   .tracker-ranking-row:focus-visible {
     background: color-mix(in srgb, var(--color-primary) 10%, transparent);
-    box-shadow: inset 3px 0 var(--color-primary);
+    box-shadow: inset 3px 0 var(--archive-accent-on-surface);
     outline: none;
   }
   .tracker-row-icon {
     width: 2.5rem;
-    color: var(--color-primary);
+    color: var(--archive-accent-on-surface);
     text-align: center;
   }
   .tracker-detail-grid {

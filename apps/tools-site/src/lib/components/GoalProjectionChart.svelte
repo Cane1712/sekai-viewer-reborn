@@ -115,7 +115,7 @@
     stroke-linecap: round;
   }
   .goal-line-user {
-    stroke: var(--color-primary);
+    stroke: var(--archive-accent-on-surface);
   }
   .goal-line-target {
     stroke: var(--color-secondary);
@@ -126,7 +126,7 @@
     stroke-width: 2;
   }
   .goal-dot-user {
-    fill: var(--color-primary);
+    fill: var(--archive-accent-on-surface);
   }
   .goal-dot-target {
     fill: var(--color-secondary);
@@ -150,7 +150,7 @@
     display: inline-block;
   }
   .goal-legend-user {
-    background: var(--color-primary);
+    background: var(--archive-accent-on-surface);
   }
   .goal-legend-target {
     background: var(--color-secondary);

@@ -1,5 +1,21 @@
 # @apps/content-site
 
+## 0.8.0
+
+### Minor Changes
+
+- cb38630: Sekai Viewer, Sekai Tools, and Sekai Media Lab now offer five interface languages: English, Japanese, Korean, Simplified Chinese, and Traditional Chinese. The language menu lists all five directly, with no search. If you had chosen another language, the sites now follow your browser language when it is one of these five, and otherwise show their default language (English on Sekai Tools and Sekai Media Lab, Simplified Chinese on Sekai Viewer). If you had chosen Cantonese or a Traditional Chinese variant such as Hong Kong Chinese, they show Traditional Chinese.
+- 9152ded: Pick a theme after a Virtual Singer. Sekai Viewer, Sekai Tools, and Sekai Media Lab now offer six theme colors, Hatsune Miku (the default), Kagamine Rin, Kagamine Len, Megurine Luka, MEIKO, and KAITO, each in the singer's own color with a light and a dark version, and accent text, borders, and focus rings stay easy to read in every one. If you had chosen Default or Mint you now see Hatsune Miku, and Sakura becomes Megurine Luka. On phones, the settings menu is wider and lists one setting per row: the game region, the existing switches, the theme as six color swatches, light or dark appearance, time format, date format, and language.
+
+### Patch Changes
+
+- Updated dependencies [cb38630]
+- Updated dependencies [9152ded]
+  - @platform/i18n-runtime@0.6.0
+  - @platform/ui-shell@0.11.0
+  - @platform/i18n-source@0.5.5
+  - @platform/ui-tokens@0.5.0
+
 ## 0.7.0
 
 ### Minor Changes

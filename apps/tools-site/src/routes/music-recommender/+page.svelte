@@ -833,7 +833,7 @@
   }
 
   .mode-tab-active {
-    border-color: var(--color-primary);
+    border-color: var(--archive-accent-on-surface);
     color: var(--archive-text-strong);
   }
 
@@ -1034,7 +1034,7 @@
   }
 
   .rank-cell-top {
-    color: var(--color-primary);
+    color: var(--archive-accent-on-surface);
   }
 
   .song-cell {
@@ -1154,7 +1154,7 @@
     align-items: center;
     gap: 0.45rem;
     justify-self: start;
-    color: var(--color-primary);
+    color: var(--archive-accent-on-surface);
     font-size: 0.8rem;
     font-weight: 700;
     text-decoration: none;

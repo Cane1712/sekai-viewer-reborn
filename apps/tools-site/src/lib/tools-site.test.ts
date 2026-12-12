@@ -28,23 +28,23 @@ describe("tools-site region and locale helpers", () => {
 
   it("normalizes browser locale aliases and preserves supported locales", () => {
     expect(DEFAULT_UI_LOCALE).toBe("en");
-    expect(supportedUiLocales).toHaveLength(29);
+    expect(supportedUiLocales).toEqual(["en", "ja-JP", "ko-KR", "zh-CN", "zh-TW"]);
     expect(normalizeUiLocale("en-US")).toBe("en");
     expect(normalizeUiLocale("en-GB")).toBe("en");
     expect(normalizeUiLocale("zh")).toBe("zh-CN");
     expect(normalizeUiLocale("ja-JP")).toBe("ja-JP");
     expect(normalizeUiLocale("unsupported", "ko-KR")).toBe("ko-KR");
-    expect(normalizeUiLocale("fr-FR")).toBe("fr");
-    expect(normalizeUiLocale("ar")).toBe("ar");
-    expect(normalizeUiLocale("pt_br")).toBe("pt-BR");
+    expect(normalizeUiLocale("YUE")).toBe("zh-TW");
+    expect(normalizeUiLocale("fr-FR")).toBe("en");
+    expect(normalizeUiLocale("ar")).toBe("en");
+    expect(normalizeUiLocale("pt_br")).toBe("en");
     expect(normalizeUiLocale(undefined)).toBe("en");
   });
 
   it("maps UI locales to repository locales", () => {
     expect(Object.keys(repoLocaleByUiLocale)).toEqual(supportedUiLocales);
-    expect(repoLocaleByUiLocale).toMatchObject({
+    expect(repoLocaleByUiLocale).toEqual({
       en: "en",
-      fr: "fr",
       "ja-JP": "ja",
       "ko-KR": "ko",
       "zh-CN": "zh-CN",
@@ -56,8 +56,11 @@ describe("tools-site region and locale helpers", () => {
     const read = (cookies: Record<string, string>) =>
       getRequestUiLocale({ cookies: { get: (name: string) => cookies[name] } }).locale;
 
-    expect(read({ sekai_ui_locale: "ar", tools_site_ui_locale: "de" })).toBe("ar");
-    expect(read({ tools_site_ui_locale: "de" })).toBe("de");
+    expect(read({ sekai_ui_locale: "ko-KR", tools_site_ui_locale: "ja-JP" })).toBe("ko-KR");
+    expect(read({ tools_site_ui_locale: "ja-JP" })).toBe("ja-JP");
+    // A saved locale that is no longer offered does not count; Cantonese reads as zh-TW.
+    expect(read({ sekai_ui_locale: "de", tools_site_ui_locale: "ja-JP" })).toBe("ja-JP");
+    expect(read({ sekai_ui_locale: "yue" })).toBe("zh-TW");
     expect(read({})).toBe(DEFAULT_UI_LOCALE);
   });
 });
@@ -160,13 +163,26 @@ describe("tools-site i18n runtime", () => {
     const { getLocalI18nMessages, loadI18nMessageBundle } = await importRuntime();
     const fetcher = notFoundFetcher();
 
-    await expect(loadI18nMessageBundle("fr", ["shared", "tracker"], fetcher)).resolves.toEqual(
+    await expect(loadI18nMessageBundle("ko-KR", ["shared", "tracker"], fetcher)).resolves.toEqual(
       getLocalI18nMessages(["tracker"])
     );
     expect(fetcher).toHaveBeenCalledWith(
-      "https://i18n.example.test/fr/tools-site/tracker.json",
+      "https://i18n.example.test/ko/tools-site/tracker.json",
       expect.anything()
     );
+  });
+
+  it("never requests a dictionary for a locale that is no longer offered", async () => {
+    const { loadI18nMessageBundle } = await importRuntime();
+    const requested: string[] = [];
+    const fetcher = vi.fn(async (input: string) => {
+      requested.push(input);
+      return new Response("Not found", { status: 404 });
+    });
+
+    await loadI18nMessageBundle("fr", ["shared", "tracker"], fetcher);
+    expect(requested.length).toBeGreaterThan(0);
+    expect(requested.every((url) => url.startsWith("https://i18n.example.test/en/"))).toBe(true);
   });
 });
 

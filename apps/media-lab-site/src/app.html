@@ -6,7 +6,9 @@
     <script>
       (() => {
         // Theme before first paint: the cookies shared by every site win, then this
-        // site's legacy localStorage keys, then the default theme in auto mode.
+        // site's legacy localStorage keys, then the default theme in auto mode. Palette
+        // names of earlier releases read as their successors, as in `legacyThemeNames`
+        // of @platform/ui-shell/theme-controls.
         const root = document.documentElement;
         const readCookie = (name) => {
           try {
@@ -25,17 +27,22 @@
             return null;
           }
         };
-        const pick = (cookieName, storageKey, values, fallback) => {
-          const shared = readCookie(cookieName);
-          if (values.includes(shared)) return shared;
-          const legacy = readStorage(storageKey);
-          return values.includes(legacy) ? legacy : fallback;
+        const pick = (cookieName, storageKey, values, fallback, aliases = {}) => {
+          for (const value of [readCookie(cookieName), readStorage(storageKey)]) {
+            const name =
+              value !== null && Object.prototype.hasOwnProperty.call(aliases, value)
+                ? aliases[value]
+                : value;
+            if (values.includes(name)) return name;
+          }
+          return fallback;
         };
         const themeName = pick(
           "sekai_theme_name",
           "media_lab_site_theme_name",
-          ["default", "sakura", "mint"],
-          "default"
+          ["miku", "rin", "len", "luka", "meiko", "kaito"],
+          "miku",
+          { default: "miku", mint: "miku", sakura: "luka" }
         );
         const themeMode = pick(
           "sekai_theme_mode",

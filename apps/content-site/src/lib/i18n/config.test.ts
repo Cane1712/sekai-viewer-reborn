@@ -3,7 +3,7 @@ import { repoLocaleByUiLocale, supportedUiLocales, uiLocaleNameByCode } from "./
 
 describe("content-site UI locale registry", () => {
   it("provides a non-empty native display label for every supported locale", () => {
-    expect(supportedUiLocales).toHaveLength(29);
+    expect(supportedUiLocales).toEqual(["en", "ja-JP", "ko-KR", "zh-CN", "zh-TW"]);
     expect(Object.keys(uiLocaleNameByCode)).toEqual(supportedUiLocales);
     expect(Object.values(uiLocaleNameByCode).every((label) => label.length > 0)).toBe(true);
   });

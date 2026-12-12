@@ -6,6 +6,63 @@
   --archive-surface-asset-backdrop: #ffffff;
 }
 
+/* color.accent on a surface. A palette's primary colour is its character's own colour code,
+   which most Virtual Singer palettes make too light to read on a light surface. Wherever the
+   primary colour is drawn as text, an icon, a border, a ring, an outline, or an indicator on a
+   surface (progress, range), it resolves to --archive-accent-on-surface (palettes.css): the
+   same hue at a lightness that keeps 4.5:1 on every archive surface. Fills (bg-primary,
+   btn-primary, badge-primary) keep the exact colour, with --color-primary-content on top. */
+@theme inline {
+  --text-color-primary: var(--archive-accent-on-surface);
+  --border-color-primary: var(--archive-accent-on-surface);
+  --ring-color-primary: var(--archive-accent-on-surface);
+  --outline-color-primary: var(--archive-accent-on-surface);
+  --stroke-primary: var(--archive-accent-on-surface);
+}
+
+/* daisyUI components that draw the primary colour as text, a line, or an indicator on a
+   surface. Outside daisyUI's nested layers, so these replace its own declarations. */
+@layer utilities {
+  .link-primary {
+    color: var(--archive-accent-on-surface);
+  }
+
+  /* daisyUI darkens the link on hover; mixing toward the strong text keeps the contrast rising
+     in both modes. */
+  @media (hover: hover) {
+    .link-primary:hover {
+      color: color-mix(in oklab, var(--archive-accent-on-surface) 80%, var(--archive-text-strong));
+    }
+  }
+
+  .btn-primary {
+    --btn-rest-fg: var(--archive-accent-on-surface);
+  }
+
+  .btn-primary:is(.btn-outline, .btn-dash) {
+    --btn-border: var(--archive-accent-on-surface);
+  }
+
+  /* The bar and its track take currentColor. */
+  .progress-primary {
+    color: var(--archive-accent-on-surface);
+  }
+
+  /* The fill and the thumb's ring take currentColor; the thumb keeps daisyUI's surface knob. */
+  .range-primary {
+    color: var(--archive-accent-on-surface);
+    --range-thumb: var(--color-base-100);
+  }
+
+  .badge-primary:is(.badge-soft, .badge-outline, .badge-dash) {
+    --badge-color: var(--archive-accent-on-surface);
+  }
+
+  .toggle-primary:is(:checked, [aria-checked="true"]) {
+    --input-color: var(--archive-accent-on-surface);
+  }
+}
+
 /* Keep the visible control at its daisyUI size but give it a 44px hit area
    (DESIGN.md §3 asks for a touch-safe interactive box, not a large control).
    Only for elements that render pseudo-elements (button, a, summary), and
@@ -33,7 +90,7 @@
   .card-hover-lift:hover,
   .card-hover-lift:focus-within,
   :is(a, button):focus-visible > .card-hover-lift {
-    border-color: var(--color-primary) !important;
+    border-color: var(--archive-accent-on-surface) !important;
   }
 
   @media (hover: hover) and (pointer: fine) {

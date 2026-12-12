@@ -459,7 +459,7 @@
 
   .viewer-shell-skip:focus-visible,
   .viewer-shell-main:focus-visible {
-    outline: 3px solid var(--color-primary);
+    outline: 3px solid var(--archive-accent-on-surface);
     outline-offset: 4px;
   }
 
