@@ -17,24 +17,8 @@ html {
 }
 
 body {
-  background:
-    radial-gradient(
-      circle at 0% 0%,
-      color-mix(in oklab, var(--color-primary) 7%, transparent),
-      transparent 32rem
-    ),
-    var(--archive-surface-canvas);
+  background: var(--archive-surface-canvas);
   color: var(--archive-text-default);
-}
-
-:root.dark body {
-  background:
-    radial-gradient(
-      circle at 0% 0%,
-      color-mix(in oklab, var(--color-primary) 4%, transparent),
-      transparent 36rem
-    ),
-    var(--archive-surface-canvas);
 }
 
 /* Prismatic Archive surfaces, matching content-site's `content-card-shell` (panel) and

@@ -18,18 +18,7 @@ html {
 }
 
 body {
-  background:
-    radial-gradient(
-      circle at 0% 0%,
-      color-mix(in oklab, var(--color-primary) 7%, transparent),
-      transparent 32rem
-    ),
-    radial-gradient(
-      circle at 100% 20%,
-      color-mix(in oklab, var(--color-primary) 4%, transparent),
-      transparent 28rem
-    ),
-    var(--archive-surface-canvas);
+  background: var(--archive-surface-canvas);
   color: var(--archive-text-default);
 }
 /* Tailwind v4 in this workspace mis-resolves package-name plugins during build.
@@ -83,21 +72,6 @@ body {
   :root[data-low-motion] .hover-lift:hover {
     transform: none;
   }
-}
-
-:root.dark body {
-  background:
-    radial-gradient(
-      circle at 0% 0%,
-      color-mix(in oklab, var(--color-primary) 5%, transparent),
-      transparent 36rem
-    ),
-    radial-gradient(
-      circle at 100% 20%,
-      color-mix(in oklab, var(--color-primary) 2.5%, transparent),
-      transparent 32rem
-    ),
-    var(--archive-surface-canvas);
 }
 
 @layer components {

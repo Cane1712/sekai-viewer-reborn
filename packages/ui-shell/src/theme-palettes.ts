@@ -6,7 +6,8 @@ import { getThemeColor, themeNames, type ThemeName } from "./theme-controls.type
  * file and this module disagree, so edit the values here and regenerate.
  *
  * Every palette takes its primary colour, in light and dark mode, from the game's colour code
- * for its character (`character-colors.ts`). Surfaces carry only a faint tint of that hue.
+ * for its character (`character-colors.ts`). Surfaces stay neutral in every palette, so only the
+ * accent changes with the theme and the page never takes on the character's hue.
  * Because four of the six colours are too light to read on a light surface, each palette also
  * has an accent-on-surface colour: the same hue at a lightness that keeps 4.5:1 on every
  * archive surface and on the `bg-primary/10` tint over base-100 (`primaryTint`). Text, icons, borders, rings, and focus outlines drawn in the primary colour use it.
@@ -27,8 +28,6 @@ export type ThemePalette = {
 };
 
 type PaletteSource = {
-  /** The OKLCH hue of the character colour, used to tint the surfaces. */
-  readonly hue: number;
   /** Ink on the primary colour; at least 4.5:1 in both modes. */
   readonly primaryContent: string;
   /** The accent-on-surface colour per mode; `null` when the primary colour already passes. */
@@ -40,33 +39,27 @@ const oklch = (lightness: number, chroma: number, hue: number): string =>
 
 const paletteSources: Readonly<Record<ThemeName, PaletteSource>> = {
   miku: {
-    hue: 183.7,
     primaryContent: oklch(18, 0.03, 183.7),
     accentOnSurface: { light: oklch(51.5, 0.091, 183.7), dark: null }
   },
   rin: {
-    hue: 90.1,
     primaryContent: oklch(18, 0.03, 90.1),
     accentOnSurface: { light: oklch(52.5, 0.107, 90.1), dark: null }
   },
   len: {
-    hue: 104.2,
     primaryContent: oklch(18, 0.03, 104.2),
     accentOnSurface: { light: oklch(52.3, 0.11, 104.2), dark: null }
   },
   luka: {
-    hue: 2.4,
     primaryContent: oklch(18, 0.03, 2.4),
     accentOnSurface: { light: oklch(53.4, 0.081, 2.4), dark: null }
   },
   meiko: {
-    hue: 24.8,
     // White reaches only 4.2:1 on #dd4444, so MEIKO takes a near-black ink.
     primaryContent: oklch(15, 0.02, 24.8),
     accentOnSurface: { light: oklch(54.7, 0.19, 24.8), dark: oklch(77.2, 0.134, 24.8) }
   },
   kaito: {
-    hue: 262.3,
     primaryContent: oklch(98, 0.01, 262.3),
     accentOnSurface: { light: null, dark: oklch(76.2, 0.121, 262.3) }
   }
@@ -74,28 +67,32 @@ const paletteSources: Readonly<Record<ThemeName, PaletteSource>> = {
 
 type Declaration = readonly [property: string, value: string];
 
-const lightSurfaces = (hue: number) => ({
+/** Surfaces are a neutral grey with a barely visible cool cast, the same in every palette. */
+const SURFACE_HUE = 260;
+const SURFACE_CHROMA = 0.003;
+
+const lightSurfaces = () => ({
   base100: oklch(100, 0, 0),
-  base200: oklch(98, 0.008, hue),
-  base300: oklch(95, 0.012, hue),
-  baseContent: oklch(22, 0.02, hue),
-  canvas: oklch(97.5, 0.008, hue),
-  sunken: oklch(95.7, 0.012, hue)
+  base200: oklch(98, SURFACE_CHROMA, SURFACE_HUE),
+  base300: oklch(95, SURFACE_CHROMA, SURFACE_HUE),
+  baseContent: oklch(22, SURFACE_CHROMA, SURFACE_HUE),
+  canvas: oklch(97.5, SURFACE_CHROMA, SURFACE_HUE),
+  sunken: oklch(95.7, SURFACE_CHROMA, SURFACE_HUE)
 });
 
-const darkSurfaces = (hue: number) => ({
-  base100: oklch(25, 0.016, hue),
-  base200: oklch(20.5, 0.014, hue),
-  base300: oklch(17.5, 0.012, hue),
-  baseContent: oklch(96.5, 0.012, hue),
-  canvas: oklch(16, 0.014, hue),
-  default: oklch(26, 0.017, hue),
-  raised: oklch(32, 0.019, hue),
-  overlay: oklch(38, 0.021, hue)
+const darkSurfaces = () => ({
+  base100: oklch(25, SURFACE_CHROMA, SURFACE_HUE),
+  base200: oklch(20.5, SURFACE_CHROMA, SURFACE_HUE),
+  base300: oklch(17.5, SURFACE_CHROMA, SURFACE_HUE),
+  baseContent: oklch(96.5, SURFACE_CHROMA, SURFACE_HUE),
+  canvas: oklch(16, SURFACE_CHROMA, SURFACE_HUE),
+  default: oklch(26, SURFACE_CHROMA, SURFACE_HUE),
+  raised: oklch(32, SURFACE_CHROMA, SURFACE_HUE),
+  overlay: oklch(38, SURFACE_CHROMA, SURFACE_HUE)
 });
 
 const lightDeclarations = (name: ThemeName, source: PaletteSource): Declaration[] => {
-  const surface = lightSurfaces(source.hue);
+  const surface = lightSurfaces();
   return [
     ["--color-primary", getThemeColor(name)],
     ["--color-primary-content", source.primaryContent],
@@ -121,7 +118,7 @@ const lightDeclarations = (name: ThemeName, source: PaletteSource): Declaration[
 };
 
 const darkDeclarations = (name: ThemeName, source: PaletteSource): Declaration[] => {
-  const surface = darkSurfaces(source.hue);
+  const surface = darkSurfaces();
   return [
     ["--color-primary", getThemeColor(name)],
     ["--color-primary-content", source.primaryContent],
