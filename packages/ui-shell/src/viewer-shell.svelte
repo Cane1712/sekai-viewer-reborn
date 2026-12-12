@@ -204,9 +204,7 @@
   />
 
   <div class="drawer-content bg-base-200">
-    <header
-      class="viewer-shell-nav sticky top-0 z-40 isolate overflow-visible border-b px-2"
-    >
+    <header class="viewer-shell-nav sticky top-0 z-40 isolate overflow-visible border-b px-2">
       <div class={`navbar relative z-10 mx-auto min-h-14 w-full ${mainWidthClass} px-2`}>
         <!-- Below sm the end actions keep their width and the title shrinks into what is left. -->
         <div class="navbar-start max-sm:w-auto">

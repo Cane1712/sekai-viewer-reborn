@@ -346,9 +346,7 @@
           <!-- A group with its own body (the character missions tiles) sits straight in the
                results area; every other group keeps its card. -->
           <section
-            class={!overview && groupBody
-              ? "min-w-0"
-              : "content-card-shell min-w-0 rounded-lg p-4"}
+            class={!overview && groupBody ? "min-w-0" : "content-card-shell min-w-0 rounded-lg p-4"}
             aria-busy={group.status === "loading" ? "true" : undefined}
           >
             <div class="pb-4">{@render heading(group)}</div>

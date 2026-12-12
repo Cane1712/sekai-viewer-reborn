@@ -20,8 +20,7 @@
   } = $props();
 
   const segmented = $derived(variant === "segmented");
-  const SEGMENT_CLASS =
-    "btn btn-sm min-h-11 min-w-11 border-0 px-3 text-xs font-bold shadow-none";
+  const SEGMENT_CLASS = "btn btn-sm min-h-11 min-w-11 border-0 px-3 text-xs font-bold shadow-none";
 </script>
 
 <!-- Phones switch regions from the settings menu; the hidden switch still drives the swipe gesture. -->

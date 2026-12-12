@@ -270,9 +270,7 @@ describe("tracker page UI contract", () => {
     expect(source).toContain('translate("tracker.eventRankings")');
     expect(source).toContain('role="tablist"');
     expect(source).toContain('class="tracker-ranking-tabs min-w-max flex-nowrap"');
-    expect(source).toContain(
-      'class="btn btn-sm min-h-11 shrink-0 tracker-ladder-option"'
-    );
+    expect(source).toContain('class="btn btn-sm min-h-11 shrink-0 tracker-ladder-option"');
     expect(source).not.toContain("tabs-box");
     expect(source).not.toContain("tab-active");
     expect(source).toContain('class="tracker-ranking-tabs-scroll"');
@@ -1072,9 +1070,7 @@ describe("tracker page UI contract", () => {
     expect(source).toContain('aria-pressed={ladder === "full"}');
     expect(source).toContain('translate("tracker.eventRankings")');
     expect(source).toContain('class="tracker-ranking-tabs min-w-max flex-nowrap"');
-    expect(source).toContain(
-      'class="btn btn-sm min-h-11 shrink-0 tracker-ladder-option"'
-    );
+    expect(source).toContain('class="btn btn-sm min-h-11 shrink-0 tracker-ladder-option"');
     expect(source).toContain("class:btn-primary={selectedRankingTab === chapter.chapter.id}");
     expect(source).toContain("class:btn-outline={selectedRankingTab !== chapter.chapter.id}");
     expect(source).not.toContain("tracker-chapter-tabs");
