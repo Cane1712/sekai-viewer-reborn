@@ -222,25 +222,16 @@ describe("resolveFormatLocale", () => {
     expect(resolveFormatLocale("pt-BR")).toBe("pt-BR");
   });
 
-  it("uses European Portuguese plural rules for pt and Brazilian ones for pt-BR", () => {
+  it("selects plurals with the locale's own Intl rules", () => {
+    // Bare `pt` reads with Intl's Brazilian rules (0 is `one`); no locale is overridden.
     const message = "{count, plural, one {# objetivo} other {# objetivos}}";
-    expect(formatMessage(message, { count: 0 }, "pt")).toBe("0 objetivos");
-    expect(formatMessage(message, { count: 1 }, "pt")).toBe("1 objetivo");
-    expect(formatMessage(message, { count: 0 }, "pt-BR")).toBe("0 objetivo");
-    expect(formatMessage(message, { count: 1210 }, "pt-BR")).toBe("1.210 objetivos");
-  });
-
-  it("keeps pt number grouping for counts", () => {
-    const message = "{count, plural, one {# objetivo} other {# objetivos}}";
+    expect(formatMessage(message, { count: 0 }, "pt")).toBe("0 objetivo");
     expect(formatMessage(message, { count: 1210 }, "pt")).toBe(
       `${new Intl.NumberFormat("pt").format(1210)} objetivos`
     );
-    expect(formatMessage(message, { count: 1210 }, "pt")).toBe("1.210 objetivos");
-    expect(formatMessage("{count} objetivos", { count: 1210 }, "pt")).toBe("1.210 objetivos");
     // The last-resort reducer (this message is unclosed) selects with the same rules.
     const unclosed = "{count, plural, one {# um} other {# outros}";
-    expect(formatMessage(unclosed, { count: 0 }, "pt")).toBe("0 outros");
-    expect(formatMessage(unclosed, { count: 0 }, "pt-BR")).toBe("0 um");
+    expect(formatMessage(unclosed, { count: 0 }, "pt")).toBe("0 um");
   });
 });
 

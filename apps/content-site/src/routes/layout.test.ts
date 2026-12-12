@@ -109,9 +109,9 @@ vi.mock("#lib/onboarding.js", async (importOriginal) => {
 vi.mock("#lib/i18n/runtime.js", async () => {
   const { readable } = await import("svelte/store");
   return {
-    // French marks its keys so a test can tell refreshed labels from stale ones.
+    // Japanese marks its keys so a test can tell refreshed labels from stale ones.
     createI18nTranslator: (locale: string) => (key: string) =>
-      locale === "fr" ? `fr:${key}` : key,
+      locale === "ja-JP" ? `ja:${key}` : key,
     resolveStreamingMessages: () => ({}),
     requestI18nLocale: () => 0,
     setI18nLocale: async (locale: string) => locale,
@@ -243,32 +243,31 @@ const setup = async (
   return { ...result, props, prepare, button, openTour };
 };
 
-// The picker lists only suggestions until a search, so tests find other languages by name.
-const findLanguage = async (host: HTMLElement, query: string, name: RegExp) => {
-  await fireEvent.input(within(host).getByRole("combobox"), { target: { value: query } });
-  return within(host).getByRole("option", { name });
-};
+const findLanguage = (host: HTMLElement, name: RegExp) =>
+  within(host).getByRole("option", { name });
 
-it("sets the document language and direction for an RTL locale", async () => {
-  await setup(1440, "ar");
+it("sets the document language and left-to-right direction for the locale", async () => {
+  document.documentElement.dir = "rtl";
+  await setup(1440, "ko-KR");
 
   await waitFor(() => {
-    expect(document.documentElement.lang).toBe("ar");
-    expect(document.documentElement.dir).toBe("rtl");
+    expect(document.documentElement.lang).toBe("ko-KR");
+    expect(document.documentElement.dir).toBe("ltr");
   });
 });
 
 it("moves the legacy theme and locale to the shared cookies and applies them", async () => {
+  // The retired sakura palette reads as Megurine Luka.
   localStorage.setItem("content_site_theme_name", "sakura");
   localStorage.setItem("content_site_theme_mode", "dark");
   document.cookie = "content_site_ui_locale=ja-JP; Path=/";
 
   await setup(1440, "ja-JP");
 
-  expect(document.cookie).toContain("sekai_theme_name=sakura");
+  expect(document.cookie).toContain("sekai_theme_name=luka");
   expect(document.cookie).toContain("sekai_theme_mode=dark");
   expect(document.cookie).toContain("sekai_ui_locale=ja-JP");
-  expect(document.documentElement.getAttribute("data-theme")).toBe("sakura");
+  expect(document.documentElement.getAttribute("data-theme")).toBe("luka");
   expect(document.documentElement.classList.contains("dark")).toBe(true);
   expect(localStorage.getItem("content_site_theme_name")).toBe("sakura");
   for (const name of [
@@ -338,7 +337,7 @@ it("saves the rail choice in the content-site cookie", async () => {
   );
 });
 
-it("hosts the searchable language picker in a bounded desktop popover", async () => {
+it("hosts the language list in a compact desktop popover", async () => {
   const { button, container } = await setup(1440);
   const trigger = button("content-site-locale-menu");
   trigger.click();
@@ -346,26 +345,19 @@ it("hosts the searchable language picker in a bounded desktop popover", async ()
 
   const menu = container.querySelector<HTMLElement>("#content-site-locale-menu")!;
   expect(menu.getAttribute("role")).toBe("dialog");
-  expect(menu.classList.contains("w-[min(40rem,calc(100vw-2rem))]")).toBe(true);
+  expect(menu.classList.contains("w-56")).toBe(true);
   expect(menu.classList.contains("max-h-[calc(100dvh-6rem)]")).toBe(true);
   expect(menu.classList.contains("overflow-y-auto")).toBe(true);
   expect(menu.classList.contains("overflow-x-hidden")).toBe(true);
-  const search = within(menu).getByRole("combobox", { name: "shared.settings.searchLanguages" });
-  expect(document.activeElement).toBe(search);
-  // Only the suggestions are listed; other languages are found by searching.
-  const suggested = within(menu).getByRole("group", {
-    name: "shared.settings.suggestedLanguages"
-  });
-  expect(within(suggested).getByRole("option", { selected: true }).dataset.locale).toBe("en");
-  expect(within(menu).getAllByRole("option")).toEqual(within(suggested).getAllByRole("option"));
-  expect(within(menu).getByText("shared.settings.searchLanguagesHint")).toBeTruthy();
-
-  await fireEvent.input(search, { target: { value: "tw" } });
+  expect(within(menu).queryByRole("combobox")).toBeNull();
   expect(
     within(menu)
       .getAllByRole("option")
       .map((option) => option.dataset.locale)
-  ).toEqual(["zh-TW"]);
+  ).toEqual(["en", "ja-JP", "ko-KR", "zh-CN", "zh-TW"]);
+  const current = within(menu).getByRole("option", { selected: true });
+  expect(current.dataset.locale).toBe("en");
+  expect(document.activeElement).toBe(current);
 
   document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
   await tick();
@@ -379,12 +371,60 @@ it("applies a language chosen in the desktop picker and closes it", async () => 
   await tick();
 
   const menu = container.querySelector<HTMLElement>("#content-site-locale-menu")!;
-  (await findLanguage(menu, "japanese", /日本語/)).click();
+  findLanguage(menu, /日本語/).click();
 
   await waitFor(() => expect(refreshAll).toHaveBeenCalledTimes(1));
   expect(document.cookie).toContain("sekai_ui_locale=ja-JP");
   await waitFor(() => expect(container.querySelector("#content-site-locale-menu")).toBeNull());
   document.cookie = "sekai_ui_locale=; Max-Age=0; Path=/";
+});
+
+it("lists the phone settings as one row each, in order, with six palette swatches", async () => {
+  const { button, container } = await setup(390);
+  button("content-site-mobile-settings-menu").click();
+  await tick();
+
+  const panel = container.querySelector<HTMLElement>("#content-site-mobile-settings-menu")!;
+  expect(panel.className).toContain("w-[min(24rem,calc(100vw-1rem))]");
+  // Stops above the bottom navigation.
+  expect(panel.className).toContain("max-h-[calc(100dvh-10rem)]");
+  expect(panel.querySelector("h2, h3, [role='heading']")).toBeNull();
+  const labels = [...panel.querySelectorAll<HTMLElement>("span[title]")].map(
+    (label) => label.title
+  );
+  expect(labels.slice(0, 2)).toEqual(["settings.gameContentRegion", "settings.showSpoilerContent"]);
+  expect(labels.slice(-5)).toEqual([
+    "settings.theme",
+    "settings.appearance",
+    "shared.settings.timeFormat",
+    "shared.settings.dateFormat",
+    "shared.settings.interfaceLanguage"
+  ]);
+  expect(within(panel).getByRole("checkbox", { name: "settings.showSpoilerContent" })).toBeTruthy();
+
+  const swatches = within(
+    within(panel).getByRole("group", { name: "settings.theme" })
+  ).getAllByRole("button");
+  expect(swatches.map((swatch) => swatch.textContent?.trim())).toEqual([
+    "shared.theme.miku",
+    "shared.theme.rin",
+    "shared.theme.len",
+    "shared.theme.luka",
+    "shared.theme.meiko",
+    "shared.theme.kaito"
+  ]);
+  expect(swatches[0]!.getAttribute("aria-pressed")).toBe("true");
+  swatches[5]!.click();
+  await tick();
+  expect(document.documentElement.dataset.theme).toBe("kaito");
+  expect(document.cookie).toContain("sekai_theme_name=kaito");
+
+  const appearance = within(panel).getByRole("group", { name: "settings.appearance" });
+  within(appearance).getByRole("button", { name: "shared.theme.dark" }).click();
+  await tick();
+  expect(document.documentElement.classList.contains("dark")).toBe(true);
+  document.cookie = "sekai_theme_name=; Max-Age=0; Path=/";
+  document.cookie = "sekai_theme_mode=; Max-Age=0; Path=/";
 });
 
 it("opens the mobile language dialog from one settings row and closes it on selection", async () => {
@@ -393,7 +433,8 @@ it("opens the mobile language dialog from one settings row and closes it on sele
   await tick();
 
   const panel = container.querySelector<HTMLElement>("#content-site-mobile-settings-menu")!;
-  expect(within(panel).queryAllByRole("option")).toHaveLength(0);
+  // No language list inside the panel; the date format select's native options are fine.
+  expect(panel.querySelectorAll('[role="option"]')).toHaveLength(0);
   const row = within(panel).getByRole<HTMLButtonElement>("button", {
     name: /settings\.interfaceLanguage/
   });
@@ -407,7 +448,7 @@ it("opens the mobile language dialog from one settings row and closes it on sele
   expect(dialog.closest(".sm\\:hidden")).toBeNull();
   expect(dialog.open).toBe(true);
   expect(row.getAttribute("aria-expanded")).toBe("true");
-  (await findLanguage(dialog, "deutsch", /Deutsch/)).click();
+  findLanguage(dialog, /한국어/).click();
   await tick();
 
   expect(dialog.open).toBe(false);
@@ -425,7 +466,7 @@ it("keeps the mobile settings open and refocuses the row after a tapped language
   ).getByRole<HTMLButtonElement>("button", { name: /settings\.interfaceLanguage/ });
   row.click();
   await tick();
-  const option = await findLanguage(container.querySelector("dialog")!, "deutsch", /Deutsch/);
+  const option = findLanguage(container.querySelector("dialog")!, /한국어/);
 
   // A browser runs a microtask checkpoint between listeners, so Svelte has
   // already unmounted the chosen option when its click reaches the document.
@@ -435,7 +476,7 @@ it("keeps the mobile settings open and refocuses the row after a tapped language
 
   await waitFor(() => expect(document.activeElement).toBe(row));
   expect(container.querySelector("#content-site-mobile-settings-menu")).not.toBeNull();
-  expect(row.textContent).toContain("Deutsch");
+  expect(row.textContent).toContain("한국어");
   document.cookie = "sekai_ui_locale=; Max-Age=0; Path=/";
 });
 
@@ -463,7 +504,7 @@ it("opens the language dialog from the mobile header button and refocuses it", a
   expect(dialog.open).toBe(true);
   expect(languageButton.getAttribute("aria-expanded")).toBe("true");
   expect(container.querySelector("#content-site-mobile-settings-menu")).toBeNull();
-  const option = await findLanguage(dialog, "deutsch", /Deutsch/);
+  const option = findLanguage(dialog, /한국어/);
   document.body.addEventListener("click", () => flushSync(), { once: true });
   option.click();
 
@@ -477,12 +518,9 @@ it("refreshes every settings label, including ongoing-first, after a language sw
   const { button, container } = await setup(1440);
   button("content-site-locale-menu").click();
   await tick();
-  (
-    await findLanguage(
-      container.querySelector<HTMLElement>("#content-site-locale-menu")!,
-      "french",
-      /Français/
-    )
+  findLanguage(
+    container.querySelector<HTMLElement>("#content-site-locale-menu")!,
+    /日本語/
   ).click();
   await waitFor(() => expect(container.querySelector("#content-site-locale-menu")).toBeNull());
 
@@ -491,7 +529,7 @@ it("refreshes every settings label, including ongoing-first, after a language sw
   const settings = container.querySelector<HTMLElement>("#content-site-desktop-settings-menu")!;
   await waitFor(() =>
     expect(
-      within(settings).getByRole("checkbox", { name: "fr:settings.ongoingFirst" })
+      within(settings).getByRole("checkbox", { name: "ja:settings.ongoingFirst" })
     ).toBeTruthy()
   );
   document.cookie = "sekai_ui_locale=; Max-Age=0; Path=/";
@@ -504,12 +542,9 @@ it("reports a failed language switch without leaving the desktop picker stuck", 
   button("content-site-locale-menu").click();
   await tick();
 
-  (
-    await findLanguage(
-      container.querySelector<HTMLElement>("#content-site-locale-menu")!,
-      "deutsch",
-      /Deutsch/
-    )
+  findLanguage(
+    container.querySelector<HTMLElement>("#content-site-locale-menu")!,
+    /한국어/
   ).click();
 
   await waitFor(() => expect(container.querySelector("#content-site-locale-menu")).toBeNull());
@@ -526,36 +561,61 @@ describe("settings date and time formats", () => {
     document.cookie = "sekai_date_format=; Max-Age=0; Path=/";
   });
 
-  it.each([390, 1280])(
-    "shows the server's formats at %ipx and saves a change to the shared cookies",
-    async (width) => {
-      const { button, container } = await setup(width, "en", false, undefined, {
-        timeFormat: "24",
-        dateFormat: "mdy"
-      });
-      const id =
-        width < 640 ? "content-site-mobile-settings-menu" : "content-site-desktop-settings-menu";
-      button(id).click();
-      await tick();
-      const panel = container.querySelector<HTMLElement>(`#${id}`)!;
-      const time = within(panel).getByRole("group", { name: "shared.settings.timeFormat" });
-      const date = within(panel).getByRole("group", { name: "shared.settings.dateFormat" });
-      const option = (group: HTMLElement, name: string) =>
-        within(group).getByRole<HTMLButtonElement>("button", { name });
+  it("shows the server's formats at 1280px and saves a change to the shared cookies", async () => {
+    const { button, container } = await setup(1280, "en", false, undefined, {
+      timeFormat: "24",
+      dateFormat: "mdy"
+    });
+    const id = "content-site-desktop-settings-menu";
+    button(id).click();
+    await tick();
+    const panel = container.querySelector<HTMLElement>(`#${id}`)!;
+    const time = within(panel).getByRole("group", { name: "shared.settings.timeFormat" });
+    const date = within(panel).getByRole("group", { name: "shared.settings.dateFormat" });
+    const option = (group: HTMLElement, name: string) =>
+      within(group).getByRole<HTMLButtonElement>("button", { name });
 
-      expect(option(time, "shared.settings.hour24").getAttribute("aria-pressed")).toBe("true");
-      expect(option(date, "12/31/2026").getAttribute("aria-pressed")).toBe("true");
+    expect(option(time, "shared.settings.hour24").getAttribute("aria-pressed")).toBe("true");
+    expect(option(date, "12/31/2026").getAttribute("aria-pressed")).toBe("true");
 
-      option(time, "shared.settings.formatAuto").click();
-      option(date, "31/12/2026").click();
-      await tick();
+    option(time, "shared.settings.formatAuto").click();
+    option(date, "31/12/2026").click();
+    await tick();
 
-      expect(option(time, "shared.settings.formatAuto").getAttribute("aria-pressed")).toBe("true");
-      expect(option(date, "31/12/2026").getAttribute("aria-pressed")).toBe("true");
-      expect(document.cookie).toContain("sekai_time_format=auto");
-      expect(document.cookie).toContain("sekai_date_format=dmy");
-    }
-  );
+    expect(option(time, "shared.settings.formatAuto").getAttribute("aria-pressed")).toBe("true");
+    expect(option(date, "31/12/2026").getAttribute("aria-pressed")).toBe("true");
+    expect(document.cookie).toContain("sekai_time_format=auto");
+    expect(document.cookie).toContain("sekai_date_format=dmy");
+  });
+
+  it("shows the formats as phone rows at 390px and saves a change to the shared cookies", async () => {
+    const { button, container } = await setup(390, "en", false, undefined, {
+      timeFormat: "24",
+      dateFormat: "mdy"
+    });
+    const id = "content-site-mobile-settings-menu";
+    button(id).click();
+    await tick();
+    const panel = container.querySelector<HTMLElement>(`#${id}`)!;
+    const time = within(panel).getByRole("group", { name: "shared.settings.timeFormat" });
+    const date = within(panel).getByRole<HTMLSelectElement>("combobox", {
+      name: "shared.settings.dateFormat"
+    });
+    const option = (name: string) => within(time).getByRole<HTMLButtonElement>("button", { name });
+
+    expect(option("shared.settings.hour24").getAttribute("aria-pressed")).toBe("true");
+    expect(date.value).toBe("mdy");
+    expect([...date.options].map((entry) => entry.textContent)).toContain("31/12/2026");
+
+    option("shared.settings.formatAuto").click();
+    await fireEvent.change(date, { target: { value: "dmy" } });
+    await tick();
+
+    expect(option("shared.settings.formatAuto").getAttribute("aria-pressed")).toBe("true");
+    expect(date.value).toBe("dmy");
+    expect(document.cookie).toContain("sekai_time_format=auto");
+    expect(document.cookie).toContain("sekai_date_format=dmy");
+  });
 });
 
 describe("settings content region", () => {

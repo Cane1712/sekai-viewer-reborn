@@ -22,7 +22,7 @@
       "default": "#363b4d",
       "muted": "#687086",
       "inverse": "#ffffff",
-      "link": "#4f46e5"
+      "link": "#02786d"
     },
     "border": {
       "subtle": "#e3e6ef",
@@ -30,10 +30,11 @@
       "strong": "#a7afc1"
     },
     "accent": {
-      "primary": "#5b5ce2",
-      "primaryHover": "#4948c6",
-      "primarySoft": "#eeefff",
-      "primaryContent": "#ffffff"
+      "primary": "#33ccbb",
+      "primaryHover": "#2fbeaf",
+      "primarySoft": "#ebfaf8",
+      "primaryContent": "#011613",
+      "onSurface": "#02786d"
     },
     "status": {
       "success": "#16835b",
@@ -46,7 +47,7 @@
       "infoSoft": "#e8f2ff"
     },
     "focus": {
-      "ring": "#6366f1",
+      "ring": "#02786d",
       "offset": "#ffffff"
     }
   },

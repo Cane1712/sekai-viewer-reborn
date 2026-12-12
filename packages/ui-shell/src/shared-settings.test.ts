@@ -255,26 +255,45 @@ describe("browser helpers", () => {
   });
 
   it("loads the default theme when nothing is saved", () => {
-    expect(loadSharedTheme(legacyThemeKeys, undefined)).toEqual({ name: "default", mode: "auto" });
+    expect(loadSharedTheme(legacyThemeKeys, undefined)).toEqual({ name: "miku", mode: "auto" });
     expect(document.cookie).toBe("");
   });
 
   it("migrates the legacy theme from localStorage to the shared cookies", () => {
-    localStorage.setItem(legacyThemeKeys.name, "mint");
+    localStorage.setItem(legacyThemeKeys.name, "kaito");
     localStorage.setItem(legacyThemeKeys.mode, "dark");
 
-    expect(loadSharedTheme(legacyThemeKeys, undefined)).toEqual({ name: "mint", mode: "dark" });
-    expect(document.cookie).toContain("sekai_theme_name=mint");
+    expect(loadSharedTheme(legacyThemeKeys, undefined)).toEqual({ name: "kaito", mode: "dark" });
+    expect(document.cookie).toContain("sekai_theme_name=kaito");
     expect(document.cookie).toContain("sekai_theme_mode=dark");
-    expect(localStorage.getItem(legacyThemeKeys.name)).toBe("mint");
+    expect(localStorage.getItem(legacyThemeKeys.name)).toBe("kaito");
+  });
+
+  it.each([
+    ["default", "miku"],
+    ["mint", "miku"],
+    ["sakura", "luka"]
+  ])("reads an earlier release's %s palette from storage as %s", (legacy, name) => {
+    localStorage.setItem(legacyThemeKeys.name, legacy);
+
+    expect(loadSharedTheme(legacyThemeKeys, undefined).name).toBe(name);
+    expect(document.cookie).toContain(`sekai_theme_name=${name}`);
+    expect(localStorage.getItem(legacyThemeKeys.name)).toBe(legacy);
+  });
+
+  it("rewrites an earlier release's shared palette as its successor", () => {
+    document.cookie = "sekai_theme_name=sakura; Path=/";
+
+    expect(loadSharedTheme(legacyThemeKeys, undefined).name).toBe("luka");
+    expect(document.cookie).toContain("sekai_theme_name=luka");
   });
 
   it("prefers the shared theme cookies over legacy storage", () => {
     localStorage.setItem(legacyThemeKeys.name, "mint");
     localStorage.setItem(legacyThemeKeys.mode, "dark");
-    saveSharedTheme("sakura", "light", undefined);
+    saveSharedTheme("rin", "light", undefined);
 
-    expect(loadSharedTheme(legacyThemeKeys, undefined)).toEqual({ name: "sakura", mode: "light" });
+    expect(loadSharedTheme(legacyThemeKeys, undefined)).toEqual({ name: "rin", mode: "light" });
     expect(localStorage.getItem(legacyThemeKeys.mode)).toBe("dark");
   });
 
@@ -282,6 +301,6 @@ describe("browser helpers", () => {
     vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
       throw new Error("blocked");
     });
-    expect(loadSharedTheme(legacyThemeKeys, undefined)).toEqual({ name: "default", mode: "auto" });
+    expect(loadSharedTheme(legacyThemeKeys, undefined)).toEqual({ name: "miku", mode: "auto" });
   });
 });

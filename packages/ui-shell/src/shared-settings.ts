@@ -1,4 +1,10 @@
-import { isThemeMode, isThemeName, type ThemeMode, type ThemeName } from "./theme-controls.types";
+import {
+  DEFAULT_THEME_NAME,
+  isThemeMode,
+  parseThemeName,
+  type ThemeMode,
+  type ThemeName
+} from "./theme-controls.types";
 
 // Global settings shared by every site in the same browser. The names are identical on all sites
 // so a cookie scoped to the parent domain (`PUBLIC_SHARED_COOKIE_DOMAIN`) carries each setting
@@ -182,7 +188,6 @@ const readLegacyStorage = (key: string): string | null => {
   }
 };
 
-const parseThemeName = (value: string): ThemeName | null => (isThemeName(value) ? value : null);
 const parseThemeMode = (value: string): ThemeMode | null => (isThemeMode(value) ? value : null);
 
 export type LegacyThemeStorageKeys = {
@@ -192,7 +197,8 @@ export type LegacyThemeStorageKeys = {
 
 /**
  * Reads the shared theme in the browser, falling back to the site's legacy `localStorage` keys
- * (migrated to the shared cookies once), then to the default theme in auto mode.
+ * (migrated to the shared cookies once), then to the default theme in auto mode. A palette name
+ * from an earlier release reads as its successor (`legacyThemeNames`) and is saved as that.
  */
 export const loadSharedTheme = (
   legacyKeys: LegacyThemeStorageKeys,
@@ -204,7 +210,7 @@ export const loadSharedTheme = (
       readLegacyStorage(legacyKeys.name),
       parseThemeName,
       domain
-    ) ?? "default",
+    ) ?? DEFAULT_THEME_NAME,
   mode:
     migrateSharedSettingCookie(
       SHARED_THEME_MODE_COOKIE_NAME,

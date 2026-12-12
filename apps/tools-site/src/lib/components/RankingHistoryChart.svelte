@@ -215,7 +215,7 @@
             tickLabelProps: { fontSize: 11 }
           },
           spline: {
-            stroke: "var(--color-primary)",
+            stroke: "var(--archive-accent-on-surface)",
             strokeWidth: 3,
             "stroke-linecap": "round",
             "stroke-linejoin": "round"
@@ -224,10 +224,10 @@
         tooltipContext={{ mode: "bisect-x" }}
         highlight={{
           axis: "x",
-          lines: { stroke: "var(--color-primary)", dashArray: "4 4", opacity: 0.55 },
+          lines: { stroke: "var(--archive-accent-on-surface)", dashArray: "4 4", opacity: 0.55 },
           points: {
             r: 5,
-            fill: "var(--color-primary)",
+            fill: "var(--archive-accent-on-surface)",
             stroke: "var(--color-base-100)",
             strokeWidth: 2
           }
@@ -313,8 +313,8 @@
     height: 0.75rem;
     border: 3px solid var(--color-base-100);
     border-radius: 9999px;
-    background: var(--color-primary);
-    box-shadow: 0 0 0 0.2rem color-mix(in srgb, var(--color-primary) 20%, transparent);
+    background: var(--archive-accent-on-surface);
+    box-shadow: 0 0 0 0.2rem color-mix(in srgb, var(--archive-accent-on-surface) 20%, transparent);
   }
 
   .history-chart-empty {

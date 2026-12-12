@@ -28,14 +28,14 @@
   const id = $props.id();
   const titleId = `${id}-title`;
   let dialog: HTMLDialogElement | null = $state(null);
-  // Escape in a non-empty search only clears it (the picker handles that), so the
-  // dialog must not close for that keystroke in browsers that still fire `cancel`.
-  let escapeClearsSearch = false;
 
   $effect(() => {
     if (!dialog) return;
     if (open) {
-      if (!dialog.open) dialog.showModal();
+      if (dialog.open) return;
+      dialog.showModal();
+      // Start on the current language, not the close button.
+      dialog.querySelector<HTMLElement>('[role="option"][tabindex="0"]')?.focus();
     } else if (dialog.open) {
       dialog.close();
     }
@@ -46,21 +46,8 @@
   bind:this={dialog}
   class="modal"
   aria-labelledby={titleId}
-  onkeydowncapture={(event) => {
-    escapeClearsSearch =
-      event.key === "Escape" &&
-      event.target instanceof HTMLInputElement &&
-      event.target.value !== "";
-    // `cancel` follows within the same task, so a later task ends the exemption.
-    if (escapeClearsSearch) setTimeout(() => (escapeClearsSearch = false));
-  }}
-  oncancel={(event) => {
-    if (escapeClearsSearch) event.preventDefault();
-    escapeClearsSearch = false;
-  }}
   onclose={() => {
     open = false;
-    escapeClearsSearch = false;
     onclose?.();
   }}
 >

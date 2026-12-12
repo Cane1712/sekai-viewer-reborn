@@ -34,7 +34,7 @@
   <Icon {icon} class="size-5" aria-hidden="true" />
   {#if sortIndicatorIcon}
     <span
-      class="absolute bottom-1 right-1 grid size-3.5 place-items-center rounded-full bg-primary-content/90 text-primary"
+      class="absolute bottom-1 right-1 grid size-3.5 place-items-center rounded-full bg-primary-content/90 text-(--color-primary)"
       aria-hidden="true"
     >
       <Icon icon={sortIndicatorIcon} class="size-3" />
