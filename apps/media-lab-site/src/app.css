@@ -8,11 +8,11 @@
 @plugin "../daisyui.mjs";
 @source "../../../packages/ui-shell/src";
 
-/* Cards and banners share one corner radius (rounded-xl, 0.75rem). daisyUI
+/* Cards and banners share one corner radius (rounded-lg, 0.75rem). daisyUI
    components (.card, rounded-box) resolve through --radius-box, whose stock
    0.5rem left mode cards visibly squarer than the picker cards beside them. */
 :root {
-  --radius-box: var(--radius-xl);
+  --radius-box: var(--radius-lg);
 }
 
 /* Tailwind v4 preflight dropped the pointer cursor v3 put on <button>, and

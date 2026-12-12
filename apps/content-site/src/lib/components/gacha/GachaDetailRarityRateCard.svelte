@@ -168,12 +168,12 @@
     </p>
 
     {#if rates.length === 0}
-      <div class="content-card-inset rounded-xl px-3 sm:px-4 py-6 text-center text-sm opacity-70">
+      <div class="content-card-inset rounded-lg px-3 sm:px-4 py-6 text-center text-sm opacity-70">
         {noRatesLabel}
       </div>
     {:else}
       <!-- One bar per rarity, each as long as its share of a single pull. -->
-      <ul class="content-card-inset space-y-1 rounded-xl p-3 sm:px-4">
+      <ul class="content-card-inset space-y-1 rounded-lg p-3 sm:px-4">
         {#each grouped as group (group.cardRarityType)}
           <li title={getGroupTooltip(group)}>
             <div

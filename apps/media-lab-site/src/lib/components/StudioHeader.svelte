@@ -43,7 +43,7 @@
     {@render status()}
     {#if modelCode}
       <code
-        class="inline-flex h-8 items-center rounded-full border border-(--archive-border-subtle) px-3 font-mono text-xs break-all text-(--archive-text-muted)"
+        class="inline-flex h-8 items-center rounded border border-(--archive-border-subtle) px-3 font-mono text-xs break-all text-(--archive-text-muted)"
         >{modelCode}</code
       >
     {/if}

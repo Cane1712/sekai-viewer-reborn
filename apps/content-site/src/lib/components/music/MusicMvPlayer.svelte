@@ -390,7 +390,7 @@
 
       {#if loadState === "loading"}
         <div
-          class="flex aspect-video items-center justify-center rounded-xl bg-(--archive-surface-sunken)"
+          class="flex aspect-video items-center justify-center rounded-lg bg-(--archive-surface-sunken)"
           role="status"
         >
           <span class="loading loading-spinner loading-sm" aria-hidden="true"></span>
@@ -398,7 +398,7 @@
         </div>
       {:else if loadState === "error" || mediaError}
         <div
-          class="flex aspect-video flex-col items-center justify-center gap-3 rounded-xl bg-(--archive-surface-sunken) px-6 text-center"
+          class="flex aspect-video flex-col items-center justify-center gap-3 rounded-lg bg-(--archive-surface-sunken) px-6 text-center"
           role="alert"
         >
           <p class="text-sm text-base-content/70">{unsupportedLabel}</p>
@@ -410,7 +410,7 @@
         <!-- Caption assets are not part of the current music detail payload. -->
         <video
           bind:this={videoElement}
-          class="mx-auto aspect-video h-full w-auto max-w-full rounded-xl bg-black object-contain"
+          class="mx-auto aspect-video h-full w-auto max-w-full rounded-lg bg-black object-contain"
           controls
           preload="metadata"
           playsinline

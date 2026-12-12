@@ -67,6 +67,13 @@ const paletteSources: Readonly<Record<ThemeName, PaletteSource>> = {
 
 type Declaration = readonly [property: string, value: string];
 
+/** daisyUI corner radii, the same in every palette: 4px for controls and badges, 8px for boxes. */
+const radiusDeclarations: Declaration[] = [
+  ["--radius-selector", "0.25rem"],
+  ["--radius-field", "0.25rem"],
+  ["--radius-box", "0.5rem"]
+];
+
 /** Surfaces are a neutral grey with a barely visible cool cast, the same in every palette. */
 const SURFACE_HUE = 260;
 const SURFACE_CHROMA = 0.003;
@@ -113,6 +120,7 @@ const lightDeclarations = (name: ThemeName, source: PaletteSource): Declaration[
     ["--archive-accent-on-surface", source.accentOnSurface.light ?? "var(--color-primary)"],
     ["--archive-focus-ring", "var(--archive-accent-on-surface)"],
     ["--archive-focus-offset", "var(--color-base-100)"],
+    ...radiusDeclarations,
     ["color-scheme", "light"]
   ];
 };
@@ -139,6 +147,7 @@ const darkDeclarations = (name: ThemeName, source: PaletteSource): Declaration[]
     ["--archive-accent-on-surface", source.accentOnSurface.dark ?? "var(--color-primary)"],
     ["--archive-focus-ring", "var(--archive-accent-on-surface)"],
     ["--archive-focus-offset", "var(--color-base-100)"],
+    ...radiusDeclarations,
     ["color-scheme", "dark"]
   ];
 };

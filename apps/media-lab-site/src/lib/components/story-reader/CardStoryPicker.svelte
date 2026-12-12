@@ -269,7 +269,7 @@
   };
 
   const chipClass = (active: boolean): string =>
-    `btn min-h-11 rounded-full ${active ? "btn-primary border-transparent" : "btn-ghost border-(--archive-border-subtle) text-(--archive-text-default)"} ${focusRing}`;
+    `btn min-h-11 ${active ? "btn-primary border-transparent" : "btn-ghost border-(--archive-border-subtle) text-(--archive-text-default)"} ${focusRing}`;
 
   const metaLine = $derived(
     pickerMetaLine(
@@ -381,7 +381,7 @@
     </ul>
     {#if loading}
       <div
-        class="absolute inset-0 z-10 flex items-center justify-center rounded-xl bg-(--archive-surface-canvas)/70"
+        class="absolute inset-0 z-10 flex items-center justify-center rounded-lg bg-(--archive-surface-canvas)/70"
         role="status"
       >
         <span class="loading loading-spinner loading-md" aria-hidden="true"></span>
@@ -431,7 +431,7 @@
 
 <dialog class="modal" bind:this={cardFilterDialog} aria-labelledby="card-filter-dialog-title">
   <div
-    class="modal-box max-w-xl rounded-xl border border-(--archive-border-subtle) bg-(--archive-surface-overlay)"
+    class="modal-box max-w-xl rounded-lg border border-(--archive-border-subtle) bg-(--archive-surface-overlay)"
   >
     <h3 id="card-filter-dialog-title" class="text-lg font-bold text-(--archive-text-strong)">
       {labels.filterOpen}
@@ -533,7 +533,7 @@
   onclose={() => (episodePickerCard = null)}
 >
   <div
-    class="modal-box max-w-sm rounded-xl border border-(--archive-border-subtle) bg-(--archive-surface-overlay)"
+    class="modal-box max-w-sm rounded-lg border border-(--archive-border-subtle) bg-(--archive-surface-overlay)"
   >
     <h3 id="card-episode-dialog-title" class="text-lg font-bold text-(--archive-text-strong)">
       {episodePickerCard?.cardName ?? ""}
@@ -545,7 +545,7 @@
       {#each episodePickerCard?.episodes ?? [] as episode (episode.storyId)}
         <button
           type="button"
-          class={`flex min-h-11 items-center gap-3 rounded-xl border border-(--archive-border-subtle) bg-(--archive-surface-default) px-3 py-2 text-start transition-colors duration-150 hover:border-primary/50 motion-reduce:transition-none ${focusRing}`}
+          class={`flex min-h-11 items-center gap-3 rounded-lg border border-(--archive-border-subtle) bg-(--archive-surface-default) px-3 py-2 text-start transition-colors duration-150 hover:border-primary/50 motion-reduce:transition-none ${focusRing}`}
           onclick={() => chooseCardEpisode(episode.storyId)}
         >
           <Icon

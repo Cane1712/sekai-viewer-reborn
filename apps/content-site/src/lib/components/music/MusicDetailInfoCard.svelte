@@ -68,7 +68,7 @@
 
     <dl class="space-y-2">
       {#if music.fillerSec !== null && Number.isFinite(music.fillerSec)}
-        <div class="content-card-inset rounded-xl p-3 sm:px-4">
+        <div class="content-card-inset rounded-lg p-3 sm:px-4">
           <dt class="text-xs font-semibold uppercase tracking-[0.16em] opacity-60">
             {fillerSecLabel}
           </dt>
@@ -76,7 +76,7 @@
         </div>
       {/if}
       {#if hasVideoLinks && videoLinks}
-        <div class="content-card-inset rounded-xl p-3 sm:px-4">
+        <div class="content-card-inset rounded-lg p-3 sm:px-4">
           <dt class="text-xs font-semibold uppercase tracking-[0.16em] opacity-60">
             {videoLinks.heading}
           </dt>
@@ -85,7 +85,7 @@
           </dd>
         </div>
       {/if}
-      <div class="content-card-inset rounded-xl p-3 sm:px-4">
+      <div class="content-card-inset rounded-lg p-3 sm:px-4">
         <dt class="text-xs font-semibold uppercase tracking-[0.16em] opacity-60">
           {internalResourceCodeLabel}
         </dt>

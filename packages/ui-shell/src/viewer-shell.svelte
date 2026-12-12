@@ -212,7 +212,7 @@
         <div class="navbar-start max-sm:w-auto">
           <button
             type="button"
-            class={`btn btn-ghost btn-circle size-11! min-h-11! ${desktopRailOpen ? "xl:hidden" : ""}`}
+            class={`btn btn-ghost btn-square size-11! min-h-11! ${desktopRailOpen ? "xl:hidden" : ""}`}
             aria-label={openSidebarLabel}
             aria-controls={sidebarPanelId}
             aria-expanded={sidebarOpen}
@@ -297,7 +297,7 @@
         {#if desktopRailOpen}
           <button
             type="button"
-            class="btn btn-ghost btn-sm btn-circle hidden size-11! min-h-11! xl:inline-flex"
+            class="btn btn-ghost btn-sm btn-square hidden size-11! min-h-11! xl:inline-flex"
             aria-label={railCollapsed ? expandSidebarLabel : collapseSidebarLabel}
             aria-controls={sidebarPanelId}
             aria-expanded={!railCollapsed}
@@ -316,7 +316,7 @@
         {/if}
         <button
           type="button"
-          class={`btn btn-ghost btn-sm btn-circle size-11! min-h-11! ${desktopRailOpen ? "xl:hidden" : ""}`}
+          class={`btn btn-ghost btn-sm btn-square size-11! min-h-11! ${desktopRailOpen ? "xl:hidden" : ""}`}
           aria-label={closeSidebarLabel}
           aria-controls={sidebarPanelId}
           onclick={() => {
@@ -448,7 +448,7 @@
     left: 0.75rem;
     z-index: 100;
     transform: translateY(-160%);
-    border-radius: 9999px;
+    border-radius: var(--radius-sm);
     background: var(--color-primary);
     color: var(--color-primary-content);
     padding: 0.625rem 1rem;

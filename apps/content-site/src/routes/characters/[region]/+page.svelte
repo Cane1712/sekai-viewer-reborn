@@ -138,11 +138,11 @@
         <div class="flex flex-col gap-3" aria-hidden="true">
           <div class="flex items-center gap-3">
             <div class="skeleton h-11 w-1.5 rounded-full sm:h-13"></div>
-            <div class="skeleton h-11 w-36 rounded-xl sm:h-13 sm:w-44"></div>
+            <div class="skeleton h-11 w-36 rounded-lg sm:h-13 sm:w-44"></div>
           </div>
           <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
             {#each Array(4) as _, tileIndex (tileIndex)}
-              <div class="skeleton h-17 rounded-xl"></div>
+              <div class="skeleton h-17 rounded-lg"></div>
             {/each}
           </div>
         </div>
@@ -157,7 +157,7 @@
     </div>
   {:else if catalogue.length === 0}
     <div
-      class="content-card-inset flex min-h-48 flex-col items-center justify-center gap-3 rounded-xl px-6 text-center"
+      class="content-card-inset flex min-h-48 flex-col items-center justify-center gap-3 rounded-lg px-6 text-center"
     >
       <Icon icon="mdi:account-search-outline" class="size-9 opacity-45" aria-hidden="true" />
       <p class="font-semibold">
@@ -182,7 +182,7 @@
             {/if}
             {#if logoUrl}
               <span
-                class="relative flex h-11 shrink-0 items-center rounded-xl border border-base-content/10 bg-(--archive-surface-asset-backdrop) px-2.5 py-1 sm:h-13"
+                class="relative flex h-11 shrink-0 items-center rounded-lg border border-base-content/10 bg-(--archive-surface-asset-backdrop) px-2.5 py-1 sm:h-13"
                 aria-hidden="true"
               >
                 <PlaceholderImage

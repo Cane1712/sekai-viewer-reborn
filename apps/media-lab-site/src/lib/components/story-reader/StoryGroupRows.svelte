@@ -54,7 +54,7 @@
       <li class="min-w-0">
         {#if singleEpisode}
           <a
-            class={`group ${rowGrid} rounded-xl ${tileClass}`}
+            class={`group ${rowGrid} rounded-lg ${tileClass}`}
             href={storyHref(singleEpisode.storyId)}
             onclick={(event) => onOpenStory(event, singleEpisode.storyId)}
           >
@@ -73,7 +73,7 @@
         {:else}
           <details class={`group ${panelClass}`}>
             <summary
-              class={`${rowGrid} list-none rounded-xl [&::-webkit-details-marker]:hidden ${focusRing}`}
+              class={`${rowGrid} list-none rounded-lg [&::-webkit-details-marker]:hidden ${focusRing}`}
             >
               {@render thumb()}
               <span class="min-w-0">
@@ -94,7 +94,7 @@
               {#each group.items as item (item.storyId)}
                 <li class="min-w-0">
                   <a
-                    class={`flex min-h-11 items-center gap-2.5 rounded-xl bg-(--archive-surface-sunken) px-3.5 py-2 text-sm font-medium text-(--archive-text-default) hover:text-primary ${focusRing}`}
+                    class={`flex min-h-11 items-center gap-2.5 rounded-lg bg-(--archive-surface-sunken) px-3.5 py-2 text-sm font-medium text-(--archive-text-default) hover:text-primary ${focusRing}`}
                     href={storyHref(item.storyId)}
                     onclick={(event) => onOpenStory(event, item.storyId)}
                   >

@@ -29,7 +29,7 @@
     showFrame = true,
     showIcons = true,
     maxSize = 160,
-    containerClass = "relative overflow-hidden rounded-xl bg-base-200 aspect-square",
+    containerClass = "relative overflow-hidden rounded-lg bg-base-200 aspect-square",
     imageClass = "size-full object-cover",
     retryPolicy = STATIC_ASSET_RETRY_POLICY
   }: {

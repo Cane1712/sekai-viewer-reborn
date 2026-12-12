@@ -94,7 +94,7 @@
     document.getElementById(tabId(nextTab))?.focus();
   };
   const getTabClass = (tab: CardAssetTab): string =>
-    `tab min-h-11 min-w-0 flex-1 rounded-xl border border-transparent px-3 text-xs font-semibold whitespace-nowrap transition-colors sm:text-sm ${
+    `tab min-h-11 min-w-0 flex-1 rounded-lg border border-transparent px-3 text-xs font-semibold whitespace-nowrap transition-colors sm:text-sm ${
       resolvedTab === tab
         ? "tab-active border-primary/45 bg-primary text-primary-content shadow-sm"
         : "text-(--archive-text-muted) hover:bg-(--archive-surface-raised)"
@@ -184,7 +184,7 @@
     rarityCount={resolveCardRarityCount(card.rarityType)}
     loadMode="immediate"
     maxSize={null}
-    containerClass="relative aspect-square overflow-hidden rounded-xl bg-(--archive-surface-sunken)"
+    containerClass="relative aspect-square overflow-hidden rounded-lg bg-(--archive-surface-sunken)"
   />
 {/snippet}
 
@@ -364,7 +364,7 @@
     downloadLabel={labels.gallery.download}
     openInNewWindowLabel={labels.gallery.openInNewWindow}
     formatOptions={previewFormatOptions}
-    dialogImageClass="h-auto max-h-[88vh] w-auto max-w-full object-contain rounded-xl"
+    dialogImageClass="h-auto max-h-[88vh] w-auto max-w-full object-contain rounded-lg"
   />
 {/if}
 

@@ -153,7 +153,7 @@
           </h2>
           <button
             type="button"
-            class="btn btn-circle btn-ghost btn-sm min-h-11 min-w-11 shrink-0"
+            class="btn btn-square btn-ghost btn-sm min-h-11 min-w-11 shrink-0"
             aria-label={closeLabel}
             title={closeLabel}
             onclick={closePreview}
@@ -163,7 +163,7 @@
         </header>
         {#if dialogOpen && previewId === selected.id && selected.embedUrl}
           <iframe
-            class="mt-4 aspect-video w-full rounded-xl border-0"
+            class="mt-4 aspect-video w-full rounded-lg border-0"
             src={selected.embedUrl}
             title={`${songTitle} — ${selected.sourceLabel}`}
             allow="encrypted-media; fullscreen; picture-in-picture"

@@ -133,7 +133,7 @@
   // Grid and row frame shared by the loaded list and its loading placeholder.
   const MATERIAL_GRID_CLASS = "grid items-stretch gap-3 sm:grid-cols-2 lg:grid-cols-3";
   const MATERIAL_ROW_CLASS =
-    "content-card-shell grid h-full min-w-0 grid-cols-[3.5rem_minmax(0,1fr)] items-center gap-3 rounded-xl p-3";
+    "content-card-shell grid h-full min-w-0 grid-cols-[3.5rem_minmax(0,1fr)] items-center gap-3 rounded-lg p-3";
 </script>
 
 <svelte:head><title>{createPageTitle(`${title} ${regionLabels[data.region]}`)}</title></svelte:head>
@@ -189,7 +189,7 @@
     <div class={MATERIAL_GRID_CLASS}>
       {#each Array.from({ length: 12 }) as _, index (index)}
         <div class={MATERIAL_ROW_CLASS}>
-          <div class="skeleton size-14 rounded-xl"></div>
+          <div class="skeleton size-14 rounded-lg"></div>
           <div class="min-w-0 space-y-1.5">
             <div class="skeleton h-5 w-3/4 rounded"></div>
             <div class="skeleton h-3 w-1/2 rounded"></div>
@@ -212,7 +212,7 @@
           class="{MATERIAL_ROW_CLASS} outline-none transition-[transform,border-color,background-color] duration-180 hover-lift hover:border-primary/35 hover:bg-(--archive-surface-raised) focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 motion-reduce:transition-none"
         >
           <span
-            class="relative flex size-14 items-center justify-center overflow-hidden rounded-xl bg-(--archive-surface-sunken)"
+            class="relative flex size-14 items-center justify-center overflow-hidden rounded-lg bg-(--archive-surface-sunken)"
           >
             {#if iconSrc}
               <PlaceholderImage
@@ -233,7 +233,7 @@
               >
               {#if rarity !== null}
                 <span
-                  class="shrink-0 rounded-full bg-(--archive-surface-sunken) px-2 py-px text-xs font-bold whitespace-nowrap text-(--archive-text-muted) tabular-nums"
+                  class="shrink-0 rounded bg-(--archive-surface-sunken) px-2 py-px text-xs font-bold whitespace-nowrap text-(--archive-text-muted) tabular-nums"
                   >{`${t("shared.game.rarity")} ${formatNumber(rarity)}`}</span
                 >
               {/if}

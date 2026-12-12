@@ -66,7 +66,7 @@
     <svelte:element
       this={unitHref ? "a" : "div"}
       href={unitHref ?? undefined}
-      class={`content-card-inset flex items-center gap-3 rounded-xl p-3 sm:px-4 outline-none transition-[background-color,border-color,transform] duration-180 ease-out ${
+      class={`content-card-inset flex items-center gap-3 rounded-lg p-3 sm:px-4 outline-none transition-[background-color,border-color,transform] duration-180 ease-out ${
         unitHref
           ? "group/card-unit-row hover-lift hover:border-primary/35 hover:bg-primary/5 focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
           : ""
@@ -91,7 +91,7 @@
 
 {#snippet gachaPhraseRow()}
   {#if shouldShowGachaPhrase}
-    <div class="content-card-inset flex items-center justify-between gap-4 rounded-xl p-3 sm:px-4">
+    <div class="content-card-inset flex items-center justify-between gap-4 rounded-lg p-3 sm:px-4">
       <div class="min-w-0">
         <dt class="text-xs font-semibold uppercase tracking-[0.16em] opacity-60">
           {gachaPhraseLabel}

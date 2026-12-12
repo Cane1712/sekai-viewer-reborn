@@ -88,7 +88,7 @@
 
   // Media and cue rows sit in a sunken inset aligned with the line text
   // column on wide screens.
-  const mediaInset = "my-1 rounded-xl bg-(--archive-surface-sunken) md:ms-14";
+  const mediaInset = "my-1 rounded-lg bg-(--archive-surface-sunken) md:ms-14";
   const talkBodyClass = (monologue: boolean | undefined): string =>
     monologue ? "italic text-(--archive-text-muted)" : "text-(--archive-text-strong)";
 
@@ -106,7 +106,7 @@
       {#if row.kind === "talk"}
         {@const avatarUrl = row.characterId ? localCharacterAvatarUrl(row.characterId) : null}
         <article
-          class="grid grid-cols-[2.25rem_minmax(0,1fr)_auto] items-start gap-3 rounded-xl px-1 py-2 transition-colors duration-150 focus-within:bg-(--archive-surface-default) hover:bg-(--archive-surface-default) motion-reduce:transition-none md:grid-cols-[2.75rem_minmax(0,1fr)_auto] md:p-2.5"
+          class="grid grid-cols-[2.25rem_minmax(0,1fr)_auto] items-start gap-3 rounded-lg px-1 py-2 transition-colors duration-150 focus-within:bg-(--archive-surface-default) hover:bg-(--archive-surface-default) motion-reduce:transition-none md:grid-cols-[2.75rem_minmax(0,1fr)_auto] md:p-2.5"
         >
           <span
             class="relative flex size-9 items-center justify-center overflow-hidden rounded-full bg-(--archive-surface-sunken) text-(--archive-text-muted) md:size-11"
@@ -241,7 +241,7 @@
         </div>
       {:else if row.kind === "fullscreen-text"}
         <blockquote
-          class="my-1.5 flex items-start justify-between gap-2 rounded-xl border-s-4 border-primary bg-primary/10 px-4 py-3 md:ms-14"
+          class="my-1.5 flex items-start justify-between gap-2 rounded-lg border-s-4 border-primary bg-primary/10 px-4 py-3 md:ms-14"
         >
           <div class="flex flex-col gap-1">
             <span class="text-xs font-bold tracking-wide text-(--archive-text-muted) uppercase">

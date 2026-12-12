@@ -143,7 +143,7 @@
     return limit?.kind === "none" ? t("mysekai.shop.noLimit", "No purchase limit") : null;
   };
   const cardClass =
-    "content-card-shell grid h-full min-w-0 grid-cols-[3.25rem_minmax(0,1fr)_auto] items-center gap-3 rounded-xl p-3";
+    "content-card-shell grid h-full min-w-0 grid-cols-[3.25rem_minmax(0,1fr)_auto] items-center gap-3 rounded-lg p-3";
 </script>
 
 <svelte:head><title>{createPageTitle(`${title} ${regionLabels[data.region]}`)}</title></svelte:head>
@@ -184,7 +184,7 @@
   {@const iconSrc = resourceIcon(item.resources[0])}
   {@const limit = limitLabel(item)}
   <span
-    class="relative flex size-13 items-center justify-center overflow-hidden rounded-xl bg-(--archive-surface-sunken)"
+    class="relative flex size-13 items-center justify-center overflow-hidden rounded-lg bg-(--archive-surface-sunken)"
   >
     {#if iconSrc}
       <PlaceholderImage
@@ -211,7 +211,7 @@
       {#each item.costs as cost, costIndex (costIndex)}
         {@const src = costIcon(cost)}
         <span
-          class="inline-flex items-center gap-1.5 rounded-full bg-(--archive-surface-sunken) py-0.5 ps-0.5 pe-2.5 text-xs font-bold whitespace-nowrap text-(--archive-text-strong) tabular-nums"
+          class="inline-flex items-center gap-1.5 rounded bg-(--archive-surface-sunken) py-0.5 ps-0.5 pe-2.5 text-xs font-bold whitespace-nowrap text-(--archive-text-strong) tabular-nums"
         >
           <span class="sr-only">{t("mysekai.shop.price")}</span>
           <span class="flex size-5.5 items-center justify-center">
@@ -252,12 +252,12 @@
     <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
       {#each Array.from({ length: 12 }) as _, index (index)}
         <div class={cardClass}>
-          <div class="skeleton size-13 rounded-xl"></div>
+          <div class="skeleton size-13 rounded-lg"></div>
           <div class="min-w-0 space-y-1.5">
             <div class="skeleton h-5 w-3/4 rounded"></div>
             <div class="skeleton h-3 w-1/2 rounded"></div>
           </div>
-          <div class="skeleton h-6.5 w-16 rounded-full"></div>
+          <div class="skeleton h-6.5 w-16 rounded"></div>
         </div>
       {/each}
     </div>

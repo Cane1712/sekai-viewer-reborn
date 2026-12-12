@@ -164,7 +164,7 @@
         <!-- The title names the difficulty, so the level does not rely on its colour alone. -->
         <span
           title={`${getDifficultyLabel(difficultyLevel.difficulty)} ${difficultyLevel.level}`}
-          class={`music-difficulty-badge badge badge-sm h-5 min-w-6 rounded-md border-0 px-1 text-xs font-extrabold tabular-nums ${getMusicDifficultyClass(difficultyLevel.difficulty)}`}
+          class={`music-difficulty-badge badge badge-sm h-5 min-w-6 rounded border-0 px-1 text-xs font-extrabold tabular-nums ${getMusicDifficultyClass(difficultyLevel.difficulty)}`}
         >
           {difficultyLevel.level}
         </span>
@@ -175,7 +175,7 @@
 
 <a
   {href}
-  class="relative isolate block size-full rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-base-100"
+  class="relative isolate block size-full rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-base-100"
   aria-label={linkLabel}
   onclick={handleCardClick}
 >
@@ -188,7 +188,7 @@
     {#if viewMode === "agenda"}
       <div class={MUSIC_LIST_AGENDA_ROW_CLASS}>
         {#if isSpoilerPlaceholderVisible()}
-          <div class="aspect-square rounded-xl bg-base-200/60"></div>
+          <div class="aspect-square rounded-lg bg-base-200/60"></div>
         {:else if item.assetBundleName}
           <AssetImage
             src={getMusicJacketAssetURL(
@@ -197,17 +197,17 @@
             )}
             alt={`${item.title} ${jacketAltSuffix}`}
             imageClass="h-full w-full object-cover"
-            buttonClass="block aspect-square w-full overflow-hidden rounded-xl bg-(--archive-surface-sunken)"
+            buttonClass="block aspect-square w-full overflow-hidden rounded-lg bg-(--archive-surface-sunken)"
             loadMode="visible"
           />
         {:else}
-          <div class="aspect-square rounded-xl bg-(--archive-surface-sunken)"></div>
+          <div class="aspect-square rounded-lg bg-(--archive-surface-sunken)"></div>
         {/if}
         <div class="flex min-w-0 flex-col justify-center gap-1.5">
           {#if isSpoilerPlaceholderVisible()}
             <div class="h-11 rounded-lg bg-base-200/60"></div>
             <div class="h-4 rounded bg-base-200/60"></div>
-            <div class="h-5 w-24 rounded-full bg-base-200/60"></div>
+            <div class="h-5 w-24 rounded bg-base-200/60"></div>
           {:else}
             <h2 class="line-clamp-2 font-bold leading-snug text-(--archive-text-strong)">
               {item.title}

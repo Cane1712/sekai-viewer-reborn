@@ -22,8 +22,8 @@ describe("MysekaiDetailStatus", () => {
     expect(screen.getByTestId("detail-hero-frame").className).toMatch(
       /\bsize-40\b.*\blg:size-44\b/
     );
-    expect(skeleton.querySelectorAll(".content-card-shell.rounded-xl")).toHaveLength(1);
-    expect(skeleton.querySelectorAll(".aspect-square.rounded-xl")).toHaveLength(6);
+    expect(skeleton.querySelectorAll(".content-card-shell.rounded-lg")).toHaveLength(1);
+    expect(skeleton.querySelectorAll(".aspect-square.rounded-lg")).toHaveLength(6);
   });
 
   it("matches the costume and furniture fact rows", () => {

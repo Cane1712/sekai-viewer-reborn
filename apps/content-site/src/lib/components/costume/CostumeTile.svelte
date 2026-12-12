@@ -30,10 +30,10 @@
 
 <a
   {href}
-  class="content-card-shell group flex size-full min-w-0 flex-col gap-2 rounded-xl p-2 outline-none transition-[transform,border-color,background-color] duration-180 hover-lift hover:border-primary/35 hover:bg-(--archive-surface-raised) focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 motion-reduce:transition-none sm:p-2.5"
+  class="content-card-shell group flex size-full min-w-0 flex-col gap-2 rounded-lg p-2 outline-none transition-[transform,border-color,background-color] duration-180 hover-lift hover:border-primary/35 hover:bg-(--archive-surface-raised) focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 motion-reduce:transition-none sm:p-2.5"
 >
   <div
-    class="relative aspect-square w-full overflow-hidden rounded-xl bg-(--archive-surface-sunken)"
+    class="relative aspect-square w-full overflow-hidden rounded-lg bg-(--archive-surface-sunken)"
   >
     {#if imageSrc}
       <AssetImage

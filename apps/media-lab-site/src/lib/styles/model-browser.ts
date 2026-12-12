@@ -11,11 +11,11 @@ export const getCatalogTabClass = (active: boolean): string =>
   `tab min-h-11 shrink-0 px-4 font-semibold ${active ? "tab-active text-(--archive-text-strong)" : "text-(--archive-text-muted)"} ${focusRing}`;
 
 export const getCharacterChipClass = (active: boolean): string =>
-  `btn h-11 min-h-11 gap-2 rounded-full ps-1.5 pe-3 font-semibold whitespace-nowrap ${active ? "btn-primary border-transparent text-primary-content" : "btn-ghost border-(--archive-border-subtle) text-(--archive-text-muted)"} ${focusRing}`;
+  `btn h-11 min-h-11 gap-2 ps-1.5 pe-3 font-semibold whitespace-nowrap ${active ? "btn-primary border-transparent text-primary-content" : "btn-ghost border-(--archive-border-subtle) text-(--archive-text-muted)"} ${focusRing}`;
 
 /** The model row's frame alone, shared by the link and its loading placeholder. */
 export const modelRowFrameClass =
-  "flex min-h-11 items-center gap-3 rounded-xl border border-(--archive-border-subtle) bg-(--archive-surface-default) px-4 py-3";
+  "flex min-h-11 items-center gap-3 rounded-lg border border-(--archive-border-subtle) bg-(--archive-surface-default) px-4 py-3";
 
 export const modelRowLinkClass = `group ${modelRowFrameClass} transition-colors duration-150 hover:border-primary/50 motion-reduce:transition-none ${focusRing}`;
 
@@ -28,14 +28,14 @@ export const studioGridClass =
 
 /** Both runtimes draw on a transparent canvas, so the stage uses the sunken surface. */
 export const studioStageClass =
-  "relative aspect-4/5 min-h-88 w-full overflow-hidden rounded-xl border border-(--archive-border-subtle) bg-(--archive-surface-sunken) sm:aspect-4/3 sm:min-h-0";
+  "relative aspect-4/5 min-h-88 w-full overflow-hidden rounded-lg border border-(--archive-border-subtle) bg-(--archive-surface-sunken) sm:aspect-4/3 sm:min-h-0";
 
 /** Loading, unavailable, and error states drawn over the stage. */
 export const studioStageOverlayClass =
   "absolute inset-0 grid place-items-center overflow-auto bg-(--archive-surface-sunken)/95 p-4";
 
 export const studioPanelClass =
-  "flex min-w-0 flex-col gap-3 rounded-xl border border-(--archive-border-subtle) bg-(--archive-surface-default) p-4 sm:p-5";
+  "flex min-w-0 flex-col gap-3 rounded-lg border border-(--archive-border-subtle) bg-(--archive-surface-default) p-4 sm:p-5";
 
 /** Small caption pinned to the stage; it never takes pointer input from the stage. */
 export const studioStageCaptionClass =

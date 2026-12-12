@@ -200,7 +200,7 @@
       </div>
       <button
         type="button"
-        class="btn btn-circle btn-ghost btn-sm size-11"
+        class="btn btn-square btn-ghost btn-sm size-11"
         aria-label={closeLabel}
         onclick={close}><Icon icon="mdi:close" class="size-5" aria-hidden="true" /></button
       >
@@ -210,11 +210,11 @@
         {@const rowId = getRowId(setlist, index)}
         {@const expanded = expandedId === rowId}
         <li
-          class={`rounded-xl border transition-colors ${expanded ? "border-primary/30 bg-primary/[0.035]" : "border-base-content/10 bg-base-100/40"}`}
+          class={`rounded-lg border transition-colors ${expanded ? "border-primary/30 bg-primary/[0.035]" : "border-base-content/10 bg-base-100/40"}`}
         >
           <button
             type="button"
-            class="flex w-full cursor-pointer items-center gap-3 rounded-xl p-3 text-left"
+            class="flex w-full cursor-pointer items-center gap-3 rounded-lg p-3 text-left"
             aria-label={expanded
               ? t("virtualLiveSetlistCollapseStep")
               : t("virtualLiveSetlistExpandStep")}
@@ -230,7 +230,7 @@
               <p class="truncate text-sm font-semibold">{getTitle(setlist)}</p>
               <p class="text-xs opacity-55">{formatType(setlist.virtualLiveSetlistType)}</p>
             </div>
-            <span class="btn btn-circle btn-ghost btn-sm pointer-events-none" aria-hidden="true">
+            <span class="btn btn-square btn-ghost btn-sm pointer-events-none" aria-hidden="true">
               <Icon icon={expanded ? "mdi:chevron-up" : "mdi:chevron-down"} class="size-5" />
             </span>
           </button>

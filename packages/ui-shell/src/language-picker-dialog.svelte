@@ -59,7 +59,7 @@
       <form method="dialog">
         <button
           type="submit"
-          class="btn btn-circle btn-ghost btn-sm touch-target"
+          class="btn btn-square btn-ghost btn-sm touch-target"
           aria-label={closeLabel}
           title={closeLabel}
         >

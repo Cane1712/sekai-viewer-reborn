@@ -44,7 +44,7 @@
   // override that `--btn-fg` in every state, so the pressed chip names its readable colour,
   // `text-primary-content`, and leaves the background to daisyUI.
   const chipClass = (active: boolean): string =>
-    `btn h-11 min-h-11 gap-2 rounded-full ps-1.5 pe-3 font-semibold whitespace-nowrap ${active ? "btn-primary border-transparent text-primary-content" : "btn-ghost border-(--archive-border-subtle) text-(--archive-text-muted)"}`;
+    `btn h-11 min-h-11 gap-2 ps-1.5 pe-3 font-semibold whitespace-nowrap ${active ? "btn-primary border-transparent text-primary-content" : "btn-ghost border-(--archive-border-subtle) text-(--archive-text-muted)"}`;
 </script>
 
 <!-- One scrolling row of character chips, with an "All" chip first unless allLabel is null. -->
@@ -54,7 +54,7 @@
     <p role="status" class="sr-only">{loadingLabel}</p>
     <div class="flex gap-2 overflow-hidden" aria-hidden="true">
       {#each Array.from({ length: 8 }) as _, index (index)}
-        <div class="h-11 w-28 shrink-0 rounded-full bg-(--archive-surface-sunken)"></div>
+        <div class="h-11 w-28 shrink-0 rounded bg-(--archive-surface-sunken)"></div>
       {/each}
     </div>
   {:else if status === "error"}

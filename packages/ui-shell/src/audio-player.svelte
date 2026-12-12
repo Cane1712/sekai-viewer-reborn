@@ -1033,7 +1033,7 @@
 
       <div class="hidden w-full md:col-start-2 md:block lg:w-auto lg:shrink-0 lg:justify-self-end">
         <div
-          class="flex w-full items-center gap-2 rounded-full border border-base-content/10 bg-base-100/70 px-3 py-2 shadow-sm lg:w-auto"
+          class="flex w-full items-center gap-2 rounded-lg border border-base-content/10 bg-base-100/70 px-3 py-2 shadow-sm lg:w-auto"
         >
           <Icon icon="mdi:volume-high" class="size-4 shrink-0 opacity-75" aria-hidden="true" />
           <input
@@ -1075,7 +1075,7 @@
           >
           <button
             type="button"
-            class="btn btn-ghost btn-circle btn-sm size-11 -mt-1 -mr-1"
+            class="btn btn-ghost btn-square btn-sm size-11 -mt-1 -mr-1"
             aria-label={downloadCloseLabel}
             title={downloadCloseLabel}
             onclick={closeDownloadDialog}

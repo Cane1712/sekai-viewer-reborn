@@ -133,7 +133,7 @@
         type="button"
         class="{tileSurface === 'shell'
           ? 'content-card-shell'
-          : 'content-card-inset'} flex size-full min-h-11 min-w-0 cursor-pointer items-start gap-2 rounded-xl border border-(--archive-border-subtle) p-3 text-left text-sm wrap-anywhere text-(--archive-text-strong) outline-none transition-colors duration-180 hover:border-primary/35 hover:bg-(--archive-surface-raised) focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+          : 'content-card-inset'} flex size-full min-h-11 min-w-0 cursor-pointer items-start gap-2 rounded-lg border border-(--archive-border-subtle) p-3 text-left text-sm wrap-anywhere text-(--archive-text-strong) outline-none transition-colors duration-180 hover:border-primary/35 hover:bg-(--archive-surface-raised) focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
         aria-haspopup="dialog"
         aria-controls={dialogId}
         onclick={(event) => void openDialog(event, mission)}
@@ -182,7 +182,7 @@
         </div>
         <button
           type="button"
-          class="btn btn-circle btn-ghost btn-sm size-11 shrink-0"
+          class="btn btn-square btn-ghost btn-sm size-11 shrink-0"
           aria-label={labels.close}
           title={labels.close}
           onclick={closeDialog}

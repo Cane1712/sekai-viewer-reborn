@@ -33,7 +33,7 @@
   // The hover lift is for fine pointers only and stays off with reduced motion or the
   // site's low-motion setting. The primary border marks fine-pointer hover and keyboard focus.
   const cardClass =
-    "card relative isolate h-full w-full overflow-hidden rounded-xl border border-(--archive-border-subtle) bg-(--archive-surface-default) text-start shadow-sm transition-[translate,box-shadow,border-color] duration-180 ease-out pointer-fine:hover:border-primary focus-visible:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-safe:pointer-fine:hover:-translate-y-1 pointer-fine:hover:shadow-md motion-reduce:transition-none in-data-low-motion:translate-none! in-data-low-motion:transition-none";
+    "card relative isolate h-full w-full overflow-hidden rounded-lg border border-(--archive-border-subtle) bg-(--archive-surface-default) text-start shadow-sm transition-[translate,box-shadow,border-color] duration-180 ease-out pointer-fine:hover:border-primary focus-visible:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-safe:pointer-fine:hover:-translate-y-1 pointer-fine:hover:shadow-md motion-reduce:transition-none in-data-low-motion:translate-none! in-data-low-motion:transition-none";
 </script>
 
 {#snippet content()}

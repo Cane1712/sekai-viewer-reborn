@@ -61,7 +61,7 @@
   const showSource = $derived(Boolean(sourceHref && sourceLabel));
   const modes: StoryReaderMode[] = ["text", "player"];
   const metaPill =
-    "inline-flex min-h-7 items-center rounded-full border border-(--archive-border-subtle) px-3 text-xs font-bold text-(--archive-text-muted)";
+    "inline-flex min-h-7 items-center rounded border border-(--archive-border-subtle) px-3 text-xs font-bold text-(--archive-text-muted)";
   const modeOption = "inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-bold";
 </script>
 
@@ -96,7 +96,7 @@
         <img
           src={bannerUrl}
           alt=""
-          class="h-auto w-24 shrink-0 rounded-xl border border-(--archive-border-subtle) bg-(--archive-surface-sunken) sm:w-32"
+          class="h-auto w-24 shrink-0 rounded-lg border border-(--archive-border-subtle) bg-(--archive-surface-sunken) sm:w-32"
           loading="lazy"
         />
       {/if}
@@ -131,7 +131,7 @@
       <div
         role="group"
         aria-label={modeSwitch.label}
-        class="inline-flex rounded-xl border border-(--archive-border-subtle) bg-(--archive-surface-sunken) p-1"
+        class="inline-flex rounded-lg border border-(--archive-border-subtle) bg-(--archive-surface-sunken) p-1"
       >
         {#each modes as option (option)}
           {@const target = modeSwitch[option]}
@@ -155,7 +155,7 @@
       </div>
       {#if showSource}
         <a
-          class={`btn min-h-11 rounded-xl border-(--archive-border-subtle) bg-transparent btn-outline ${focusRing}`}
+          class={`btn min-h-11 rounded-lg border-(--archive-border-subtle) bg-transparent btn-outline ${focusRing}`}
           href={sourceHref}
           target="_blank"
           rel="noopener noreferrer"

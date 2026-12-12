@@ -20,13 +20,13 @@
   const layouts = {
     cards: {
       nav: "grid gap-3 sm:grid-cols-2",
-      link: "min-h-14 rounded-xl border border-(--archive-border-subtle) bg-(--archive-surface-default) px-4 py-3 hover:border-primary/50",
+      link: "min-h-14 rounded-lg border border-(--archive-border-subtle) bg-(--archive-surface-default) px-4 py-3 hover:border-primary/50",
       previous: "sm:col-start-1",
       next: "sm:col-start-2"
     },
     panel: {
       nav: "grid grid-cols-2 gap-2 lg:grid-cols-1",
-      link: "min-h-11 rounded-xl bg-(--archive-surface-sunken) px-3 py-2.5 hover:text-primary",
+      link: "min-h-11 rounded-lg bg-(--archive-surface-sunken) px-3 py-2.5 hover:text-primary",
       previous: "col-start-1",
       next: "col-start-2 lg:col-start-1"
     }

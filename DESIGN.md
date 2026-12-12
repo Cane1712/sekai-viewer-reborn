@@ -442,6 +442,11 @@ jacket, opens the image preview directly.
   component still follows the same Archive surface hierarchy and must provide
   the equivalent keyboard, focus, responsive, reduced-motion, and feedback
   behavior.
+- **Keep corners small.** Controls, badges, chips, and inset fields use 4px
+  (`rounded`, daisyUI `--radius-field` and `--radius-selector`); cards, panels, and
+  dialogs use 8px (`rounded-lg`, `--radius-box`). Use `rounded-full` only for things that
+  are really round: avatars, status dots, swatches, and thin progress bars. Icon buttons
+  are `btn-square`, not `btn-circle`, and text never sits in a pill.
 - **Keep the visual treatment restrained.** Take radii from the portable
   `radius` tokens or the daisyUI and `@utility` defaults, and reuse existing
   surface classes. A per-instance radius belongs in markup utilities for that

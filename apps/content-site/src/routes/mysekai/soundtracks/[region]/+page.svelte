@@ -186,9 +186,9 @@
     <!-- Same rows as the loaded list: the jacket and title, the play and download buttons. -->
     <div class="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
       {#each Array.from({ length: 12 }) as _, index (index)}
-        <div class="content-card-shell flex items-center gap-2 rounded-xl p-2">
+        <div class="content-card-shell flex items-center gap-2 rounded-lg p-2">
           <div class="flex min-w-0 flex-1 items-center gap-3 p-1">
-            <div class="skeleton size-12 shrink-0 rounded-xl"></div>
+            <div class="skeleton size-12 shrink-0 rounded-lg"></div>
             <div class="min-w-0 flex-1 space-y-1.5">
               <div class="skeleton h-5 w-3/4 rounded"></div>
               <div class="skeleton h-3 w-1/2 rounded"></div>
@@ -214,11 +214,11 @@
         {@const current = player.currentId === record.id}
         {@const playing = current && player.playing}
         {@const src = audioUrl(record)}
-        <li class="content-card-shell min-w-0 rounded-xl p-2 {current ? 'border-primary/50' : ''}">
+        <li class="content-card-shell min-w-0 rounded-lg p-2 {current ? 'border-primary/50' : ''}">
           <div class="flex items-center gap-2">
             <div class="flex min-w-0 flex-1 items-center gap-3 p-1">
               <span
-                class="relative size-12 shrink-0 overflow-hidden rounded-xl bg-(--archive-surface-sunken)"
+                class="relative size-12 shrink-0 overflow-hidden rounded-lg bg-(--archive-surface-sunken)"
               >
                 {#if jacket}
                   <AssetImage
@@ -245,7 +245,7 @@
             </div>
             <button
               type="button"
-              class="btn btn-circle btn-primary size-11 shrink-0"
+              class="btn btn-square btn-primary size-11 shrink-0"
               aria-pressed={playing}
               aria-label={t(
                 playing ? "mysekai.soundtrack.pause" : "mysekai.soundtrack.play"

@@ -1590,7 +1590,7 @@
     {#if isMetadataLoading}
       <span class="tracker-event-banner skeleton" aria-hidden="true"></span>
       <div class="tracker-event-copy" aria-hidden="true">
-        <span class="skeleton h-6 w-24 rounded-full"></span>
+        <span class="skeleton h-6 w-24 rounded"></span>
         <span class="skeleton h-7 w-full max-w-72"></span>
         <span class="skeleton h-4 w-40"></span>
       </div>
@@ -1667,7 +1667,7 @@
         aria-busy="true"
       >
         <div class="tracker-skeleton-controls" aria-hidden="true">
-          <span class="skeleton h-11 w-56 rounded-full"></span><span
+          <span class="skeleton h-11 w-56 rounded"></span><span
             class="skeleton h-11 w-28 rounded-field"
           ></span><span class="skeleton h-11 w-full max-w-80 rounded-field"></span>
         </div>
@@ -1690,7 +1690,7 @@
           <button
             class:btn-primary={ladder === "critical"}
             class:btn-outline={ladder !== "critical"}
-            class="btn btn-sm min-h-11 rounded-full border-0 tracker-ladder-option"
+            class="btn btn-sm min-h-11 border-0 tracker-ladder-option"
             type="button"
             aria-pressed={ladder === "critical"}
             onclick={() => (ladder = "critical")}>{translate("tracker.ranks.critical")}</button
@@ -1698,7 +1698,7 @@
           <button
             class:btn-primary={ladder === "full"}
             class:btn-outline={ladder !== "full"}
-            class="btn btn-sm min-h-11 rounded-full border-0 tracker-ladder-option"
+            class="btn btn-sm min-h-11 border-0 tracker-ladder-option"
             type="button"
             aria-pressed={ladder === "full"}
             onclick={() => (ladder = "full")}>{translate("tracker.ranks.all")}</button
@@ -1747,7 +1747,7 @@
           />
           {#if isEventPickerFocused && eventQuery.length > 0}
             <button
-              class="btn btn-ghost btn-xs btn-circle size-11 tracker-event-clear"
+              class="btn btn-ghost btn-xs btn-square size-11 tracker-event-clear"
               type="button"
               aria-label={translate("tracker.clearEventSearch")}
               title={translate("tracker.clearEventSearch")}
@@ -1810,7 +1810,7 @@
             {/if}
           </span>
           <button
-            class="btn btn-square btn-sm btn-ghost size-11 rounded-full tracker-refresh-action"
+            class="btn btn-square btn-sm btn-ghost size-11 tracker-refresh-action"
             type="button"
             onclick={refresh}
             disabled={isRefreshing || isHistoricalEvent}
@@ -1976,16 +1976,16 @@
             >
               {#if chapters === null}
                 <span class="tracker-ranking-tabs-loading" aria-hidden="true">
-                  <span class="skeleton h-11 w-32 rounded-full"></span>
-                  <span class="skeleton h-11 w-28 rounded-full"></span>
-                  <span class="skeleton h-11 w-28 rounded-full"></span>
+                  <span class="skeleton h-11 w-32 rounded"></span>
+                  <span class="skeleton h-11 w-28 rounded"></span>
+                  <span class="skeleton h-11 w-28 rounded"></span>
                 </span>
               {:else}
                 <button
                   id="tracker-event-ranking-tab"
                   class:btn-primary={selectedRankingTab === "event"}
                   class:btn-outline={selectedRankingTab !== "event"}
-                  class="btn btn-sm min-h-11 shrink-0 rounded-full tracker-ladder-option"
+                  class="btn btn-sm min-h-11 shrink-0 tracker-ladder-option"
                   type="button"
                   role="tab"
                   aria-selected={selectedRankingTab === "event"}
@@ -2002,7 +2002,7 @@
                     class:btn-primary={selectedRankingTab === chapter.chapter.id}
                     class:btn-outline={selectedRankingTab !== chapter.chapter.id}
                     class:tracker-current-tab={isCurrent}
-                    class="btn btn-sm min-h-11 shrink-0 rounded-full tracker-ladder-option"
+                    class="btn btn-sm min-h-11 shrink-0 tracker-ladder-option"
                     type="button"
                     role="tab"
                     aria-selected={selectedRankingTab === chapter.chapter.id}
@@ -2193,7 +2193,7 @@
                       <td class="tracker-col-reward">{@render rewardBadge(row.reward)}</td>
                       <td class="tracker-row-icon"
                         ><button
-                          class="btn btn-ghost btn-sm btn-circle size-11"
+                          class="btn btn-ghost btn-sm btn-square size-11"
                           type="button"
                           aria-label={interpolate("tracker.openRankDetailsAndTrend", {
                             rank: row.ladderRank
@@ -3005,7 +3005,7 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     padding: 0.25rem;
     border: 1px solid var(--archive-border-subtle);
-    border-radius: 9999px;
+    border-radius: var(--radius-lg);
     background: var(--archive-surface-sunken);
     isolation: isolate;
   }
@@ -3014,7 +3014,7 @@
     z-index: -1;
     inset-block: 0.25rem;
     inset-inline: 0.25rem 50%;
-    border-radius: 9999px;
+    border-radius: var(--radius-sm);
     background: color-mix(in srgb, var(--color-primary) 16%, var(--archive-surface-raised));
     box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-primary) 22%, transparent);
     transition:
@@ -3413,7 +3413,7 @@
     min-height: 2rem;
     padding: 0.75rem 0.75rem;
     border: 1px solid color-mix(in srgb, var(--color-primary) 22%, var(--archive-border-subtle));
-    border-radius: 9999px;
+    border-radius: var(--radius-sm);
     background: color-mix(in srgb, var(--archive-surface-sunken) 92%, transparent);
     color: var(--archive-accent-on-surface);
     font-size: 0.85rem;

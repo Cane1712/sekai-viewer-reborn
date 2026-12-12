@@ -35,7 +35,7 @@
 {#snippet linkRow(href: string, icon: string, label: string, description?: string)}
   <li>
     <a
-      class="grid min-h-11 grid-cols-[2.25rem_minmax(0,1fr)_auto] items-center gap-3 rounded-xl px-2 py-3 outline-none transition-[background-color] duration-180 ease-out focus-visible:ring-2 focus-visible:ring-(--archive-focus-ring) focus-visible:ring-inset motion-reduce:transition-none [@media(hover:hover)]:hover:bg-primary/5"
+      class="grid min-h-11 grid-cols-[2.25rem_minmax(0,1fr)_auto] items-center gap-3 rounded-lg px-2 py-3 outline-none transition-[background-color] duration-180 ease-out focus-visible:ring-2 focus-visible:ring-(--archive-focus-ring) focus-visible:ring-inset motion-reduce:transition-none [@media(hover:hover)]:hover:bg-primary/5"
       {href}
       target="_blank"
       rel="noopener noreferrer"
@@ -74,7 +74,7 @@
   <div class="grid items-start gap-4 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
     <section
       aria-labelledby="support-donations-title"
-      class="content-card-shell flex flex-col gap-3 rounded-xl border p-3 sm:p-4"
+      class="content-card-shell flex flex-col gap-3 rounded-lg border p-3 sm:p-4"
     >
       <h2
         id="support-donations-title"
@@ -106,7 +106,7 @@
 
     <section
       aria-labelledby="support-other-ways-title"
-      class="content-card-shell flex flex-col gap-3 rounded-xl border p-3 sm:p-4"
+      class="content-card-shell flex flex-col gap-3 rounded-lg border p-3 sm:p-4"
     >
       <h2
         id="support-other-ways-title"

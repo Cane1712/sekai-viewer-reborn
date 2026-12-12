@@ -250,7 +250,7 @@ describe("tracker page UI contract", () => {
     );
     expect(source).not.toContain('class="tracker-row-detail-button"');
     expect(source).toContain(
-      '<button\n                          class="btn btn-ghost btn-sm btn-circle size-11"'
+      '<button\n                          class="btn btn-ghost btn-sm btn-square size-11"'
     );
     expect(source).not.toContain('tabindex="0" role="button"');
     expect(source).toContain("new AbortController()");
@@ -271,7 +271,7 @@ describe("tracker page UI contract", () => {
     expect(source).toContain('role="tablist"');
     expect(source).toContain('class="tracker-ranking-tabs min-w-max flex-nowrap"');
     expect(source).toContain(
-      'class="btn btn-sm min-h-11 shrink-0 rounded-full tracker-ladder-option"'
+      'class="btn btn-sm min-h-11 shrink-0 tracker-ladder-option"'
     );
     expect(source).not.toContain("tabs-box");
     expect(source).not.toContain("tab-active");
@@ -388,7 +388,7 @@ describe("tracker page UI contract", () => {
       "const visibleMatchingEvents = $derived(matchingEvents.slice(0, 10));"
     );
     expect(source).toContain("isEventPickerFocused && eventQuery.length > 0");
-    expect(source).toContain('class="btn btn-ghost btn-xs btn-circle size-11 tracker-event-clear"');
+    expect(source).toContain('class="btn btn-ghost btn-xs btn-square size-11 tracker-event-clear"');
     expect(source).toContain('translate("tracker.clearEventSearch")');
     expect(source).toContain("onclick={clearEventSearch}");
     expect(source).toContain('eventQuery = "";');
@@ -417,7 +417,7 @@ describe("tracker page UI contract", () => {
     expect(source).toContain('class="tracker-freshness" aria-live="polite"');
     expect(source).toContain('class="tracker-freshness-text"');
     expect(source).toContain(
-      'class="btn btn-square btn-sm btn-ghost size-11 rounded-full tracker-refresh-action"'
+      'class="btn btn-square btn-sm btn-ghost size-11 tracker-refresh-action"'
     );
     expect(source).not.toContain("tracker-status-panel");
     expect(source).not.toContain("tracker-primary-status");
@@ -1073,7 +1073,7 @@ describe("tracker page UI contract", () => {
     expect(source).toContain('translate("tracker.eventRankings")');
     expect(source).toContain('class="tracker-ranking-tabs min-w-max flex-nowrap"');
     expect(source).toContain(
-      'class="btn btn-sm min-h-11 shrink-0 rounded-full tracker-ladder-option"'
+      'class="btn btn-sm min-h-11 shrink-0 tracker-ladder-option"'
     );
     expect(source).toContain("class:btn-primary={selectedRankingTab === chapter.chapter.id}");
     expect(source).toContain("class:btn-outline={selectedRankingTab !== chapter.chapter.id}");

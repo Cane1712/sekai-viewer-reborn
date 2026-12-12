@@ -186,7 +186,7 @@
           {#each Array.from({ length: GAME_NEWS_PAGE_SIZE }, (_, index) => index) as index (index)}
             <li class={GAME_NEWS_ROW_CLASS}>
               <div class={GAME_NEWS_ROW_BODY_CLASS}>
-                <span class="skeleton h-5 w-full rounded-full"></span>
+                <span class="skeleton h-5 w-full rounded"></span>
                 <span class={GAME_NEWS_ROW_TEXT_CLASS}>
                   <span class="skeleton h-5 w-3/4 rounded sm:h-6"></span>
                   <span class="skeleton h-4 w-28 rounded"></span>
@@ -210,7 +210,7 @@
       {@const currentPage = Math.min(page, totalPages)}
       {@const visibleItems = getGameNewsPage(selectedItems, currentPage)}
       {#if news.status === "unavailable"}
-        <div class="content-card-shell rounded-xl border p-8 text-center" role="status">
+        <div class="content-card-shell rounded-lg border p-8 text-center" role="status">
           <Icon
             icon="mdi:information-outline"
             class="mx-auto size-8 text-primary"
@@ -230,7 +230,7 @@
           >
         </div>
       {:else if visibleItems.length === 0}
-        <div class="content-card-shell rounded-xl border p-10 text-center" role="status">
+        <div class="content-card-shell rounded-lg border p-10 text-center" role="status">
           <Icon
             icon="mdi:information-outline"
             class="mx-auto size-8 text-(--archive-text-muted)"
@@ -250,7 +250,7 @@
                 <!-- Internal articles open in the reader dialog; external ones in a new tab. -->
                 <button
                   type="button"
-                  class={`${GAME_NEWS_ROW_BODY_CLASS} cursor-pointer rounded-xl text-start outline-none transition-[background-color] duration-180 ease-out focus-visible:ring-2 focus-visible:ring-(--archive-focus-ring) focus-visible:ring-inset motion-reduce:transition-none [@media(hover:hover)]:hover:bg-primary/5`}
+                  class={`${GAME_NEWS_ROW_BODY_CLASS} cursor-pointer rounded-lg text-start outline-none transition-[background-color] duration-180 ease-out focus-visible:ring-2 focus-visible:ring-(--archive-focus-ring) focus-visible:ring-inset motion-reduce:transition-none [@media(hover:hover)]:hover:bg-primary/5`}
                   title={t(
                     item.target.kind === "internal"
                       ? "gameNews.openInternal"
@@ -316,7 +316,7 @@
       <iframe
         title={t("gameNews.internalFrameTitle")}
         src={iframeUrl}
-        class="h-[75vh] w-full rounded-xl"
+        class="h-[75vh] w-full rounded-lg"
         sandbox="allow-scripts allow-forms allow-same-origin"
         referrerpolicy="no-referrer"
       ></iframe>

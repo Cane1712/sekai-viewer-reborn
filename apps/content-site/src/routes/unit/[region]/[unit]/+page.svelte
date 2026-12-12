@@ -105,7 +105,7 @@
   <div class="grid grid-cols-2 gap-x-3 gap-y-4 sm:grid-cols-3 xl:grid-cols-6" aria-hidden="true">
     {#each Array.from({ length: 6 }) as _, index (index)}
       <div class="min-w-0">
-        <div class="skeleton aspect-square w-full rounded-xl"></div>
+        <div class="skeleton aspect-square w-full rounded-lg"></div>
         <div class="skeleton mt-2 h-4 w-3/4 rounded"></div>
         <div class="skeleton mt-1 h-3 w-1/2 rounded"></div>
       </div>
@@ -169,10 +169,10 @@
               <li class="min-w-0">
                 <a
                   href={songHref(song.id)}
-                  class="group block min-w-0 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                  class="group block min-w-0 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
                 >
                   <div
-                    class="aspect-square w-full overflow-hidden rounded-xl bg-(--archive-surface-sunken)"
+                    class="aspect-square w-full overflow-hidden rounded-lg bg-(--archive-surface-sunken)"
                   >
                     {#if song.assetBundleName}
                       <AssetImage
@@ -219,7 +219,7 @@
       <div class={STAGE_CARD_CLASS} aria-hidden="true">
         <div class="skeleton h-1 rounded-none"></div>
         <div class={`flex flex-col items-center gap-4 ${STAGE_PADDING_CLASS}`}>
-          <div class="skeleton h-34 w-full rounded-xl sm:h-38"></div>
+          <div class="skeleton h-34 w-full rounded-lg sm:h-38"></div>
           <div class="skeleton h-8 w-2/3 rounded md:h-9"></div>
           <div class="w-full space-y-2">
             {#each Array.from({ length: 4 }) as _, index (index)}
@@ -236,7 +236,7 @@
             <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
               {#each Array.from({ length: 4 }) as _, index (index)}
                 <div
-                  class="content-card-inset flex flex-col items-center gap-2 rounded-xl px-2 py-4"
+                  class="content-card-inset flex flex-col items-center gap-2 rounded-lg px-2 py-4"
                 >
                   <div class="skeleton size-20 rounded-full"></div>
                   <div class="skeleton h-5 w-3/4 rounded"></div>
@@ -287,7 +287,7 @@
               <!-- A fixed light ground keeps the logo legible in dark palettes; the heading
                    below names the unit, so the logo is decorative. -->
               <div
-                class="relative flex w-full items-center justify-center rounded-xl bg-(--archive-surface-asset-backdrop) px-4 py-5"
+                class="relative flex w-full items-center justify-center rounded-lg bg-(--archive-surface-asset-backdrop) px-4 py-5"
               >
                 <PlaceholderImage
                   placeholder="parent"
@@ -332,7 +332,7 @@
                       <li class="min-w-0">
                         <a
                           href={memberHref(member)}
-                          class="group content-card-inset flex h-full min-w-0 flex-col items-center gap-2 rounded-xl px-2 py-4 text-center outline-none transition-[background-color,border-color,transform] duration-180 ease-out hover-lift hover:border-primary/35 hover:bg-primary/5 focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 motion-reduce:transition-none"
+                          class="group content-card-inset flex h-full min-w-0 flex-col items-center gap-2 rounded-lg px-2 py-4 text-center outline-none transition-[background-color,border-color,transform] duration-180 ease-out hover-lift hover:border-primary/35 hover:bg-primary/5 focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 motion-reduce:transition-none"
                         >
                           <CharacterAvatar
                             src={getLocalCharacterThumbnailAssetURL(member.gameCharacterId)}
@@ -362,7 +362,7 @@
                         <li>
                           <a
                             href={memberHref(member)}
-                            class="group flex min-h-11 items-center gap-2 rounded-full border border-(--archive-border-subtle) py-1 ps-1 pe-3 outline-none transition-colors duration-150 hover:border-primary/35 hover:bg-primary/5 focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 motion-reduce:transition-none"
+                            class="group flex min-h-11 items-center gap-2 rounded border border-(--archive-border-subtle) py-1 ps-1 pe-3 outline-none transition-colors duration-150 hover:border-primary/35 hover:bg-primary/5 focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 motion-reduce:transition-none"
                           >
                             <CharacterAvatar
                               src={getLocalCharacterThumbnailAssetURL(member.gameCharacterId)}
@@ -382,7 +382,7 @@
                   </div>
                 {/if}
               {:else}
-                <p class="content-card-inset rounded-xl p-6 text-center text-sm opacity-65">
+                <p class="content-card-inset rounded-lg p-6 text-center text-sm opacity-65">
                   {t("unitMembersEmpty", "No members are available for this unit.")}
                 </p>
               {/if}

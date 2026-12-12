@@ -99,7 +99,7 @@
       <div class="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-1">
         {#if hasGroup && group}
           <section
-            class="rounded-xl bg-(--archive-surface-sunken) p-3"
+            class="rounded-lg bg-(--archive-surface-sunken) p-3"
             aria-labelledby="virtual-live-group-title"
           >
             <h3
@@ -128,7 +128,7 @@
               )
             : null}
           <section
-            class="rounded-xl bg-(--archive-surface-sunken) p-3"
+            class="rounded-lg bg-(--archive-surface-sunken) p-3"
             aria-labelledby="virtual-live-screen-mv-title"
           >
             <h3
@@ -195,7 +195,7 @@
 
         {#if hasPamphlet && pamphlet}
           <section
-            class="rounded-xl bg-(--archive-surface-sunken) p-3"
+            class="rounded-lg bg-(--archive-surface-sunken) p-3"
             aria-labelledby="virtual-live-pamphlet-title"
           >
             <h3
@@ -219,7 +219,7 @@
 
         {#if hasTicket && ticket}
           <section
-            class="rounded-xl bg-(--archive-surface-sunken) p-3"
+            class="rounded-lg bg-(--archive-surface-sunken) p-3"
             aria-labelledby="virtual-live-ticket-title"
           >
             <div class="flex flex-wrap items-center justify-between gap-2">

@@ -242,7 +242,7 @@
   onclose={() => (pendingStoryId = null)}
 >
   <div
-    class="modal-box max-w-md rounded-xl border border-(--archive-border-subtle) bg-(--archive-surface-overlay)"
+    class="modal-box max-w-md rounded-lg border border-(--archive-border-subtle) bg-(--archive-surface-overlay)"
   >
     <h3 id="story-mode-dialog-title" class="text-lg font-bold text-(--archive-text-strong)">
       {labels.modeDialogTitle}
@@ -251,7 +251,7 @@
       {#each modeChoices as choice (choice.mode)}
         <button
           type="button"
-          class={`flex min-h-11 flex-col items-start gap-1 rounded-xl border border-(--archive-border-subtle) bg-(--archive-surface-default) p-3.5 text-start transition-colors duration-150 hover:border-primary/50 motion-reduce:transition-none ${focusRing}`}
+          class={`flex min-h-11 flex-col items-start gap-1 rounded-lg border border-(--archive-border-subtle) bg-(--archive-surface-default) p-3.5 text-start transition-colors duration-150 hover:border-primary/50 motion-reduce:transition-none ${focusRing}`}
           onclick={() => chooseMode(choice.mode)}
         >
           <span class="flex items-center gap-2 font-semibold text-(--archive-text-strong)">

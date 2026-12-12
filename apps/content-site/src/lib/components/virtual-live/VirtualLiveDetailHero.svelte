@@ -78,7 +78,7 @@
   <div class={STAGE_CONTENT_MEDIA_CLASS}>
     <!-- Banners are 792×240 bitmaps, so the frame keeps that 33:10 ratio and never enlarges them. -->
     <div
-      class="aspect-33/10 w-full max-w-198 overflow-hidden rounded-xl bg-(--archive-surface-sunken)"
+      class="aspect-33/10 w-full max-w-198 overflow-hidden rounded-lg bg-(--archive-surface-sunken)"
     >
       {#if bannerSrc}
         <AssetImage
@@ -86,7 +86,7 @@
           alt={bannerAlt}
           fallbackLabel={t("imageUnavailable")}
           imageClass="size-full object-contain"
-          buttonClass="block size-full overflow-hidden rounded-xl"
+          buttonClass="block size-full overflow-hidden rounded-lg"
           interactive={true}
           onclick={() => {
             previewOpen = true;
@@ -98,7 +98,7 @@
           alt={bannerAlt}
           closeLabel={t("shared.action.close")}
           formatOptions={previewFormatOptions}
-          dialogImageClass="h-auto max-h-[88vh] w-auto max-w-full object-contain rounded-xl"
+          dialogImageClass="h-auto max-h-[88vh] w-auto max-w-full object-contain rounded-lg"
         />
       {:else}
         <div

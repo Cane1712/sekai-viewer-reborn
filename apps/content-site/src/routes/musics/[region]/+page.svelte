@@ -1219,7 +1219,7 @@
   </PageHeader>
 
   <div
-    class="archive-card-controls archive-list-toolbar flex gap-3 rounded-xl border p-3 sm:flex-row sm:items-center sm:justify-between sm:p-3.5"
+    class="archive-card-controls archive-list-toolbar flex gap-3 rounded-lg border p-3 sm:flex-row sm:items-center sm:justify-between sm:p-3.5"
     data-swipe-region-skip
   >
     <div class="archive-control-group flex items-center gap-2">
@@ -1288,16 +1288,16 @@
       class={`archive-results-field ${resultsGridClass}`}
     >
       {#each Array.from({ length: 12 }, (_, index) => index) as index (index)}
-        <div class="archive-card-skeleton overflow-hidden rounded-xl border" aria-hidden="true">
+        <div class="archive-card-skeleton overflow-hidden rounded-lg border" aria-hidden="true">
           {#if viewMode === "agenda"}
             <!-- Agenda row: the square jacket beside the title, composer, meta, and levels. -->
             <div class={MUSIC_LIST_AGENDA_ROW_CLASS}>
-              <div class="skeleton aspect-square rounded-xl"></div>
+              <div class="skeleton aspect-square rounded-lg"></div>
               <div class="flex min-w-0 flex-col gap-1.5">
                 <div class="skeleton h-5 w-3/4 rounded"></div>
                 <div class="skeleton h-4 w-1/2 rounded"></div>
                 <div class="skeleton h-3 w-2/3 rounded"></div>
-                <div class="skeleton h-5 w-4/5 rounded-md"></div>
+                <div class="skeleton h-5 w-4/5 rounded"></div>
               </div>
             </div>
           {:else}
@@ -1306,14 +1306,14 @@
               <div class={`skeleton h-lh w-10 rounded ${LIST_CARD_ID_CLASS}`}></div>
               <div class="skeleton h-4 w-3/4 rounded"></div>
               <div class="skeleton h-3 w-1/2 rounded"></div>
-              <div class="skeleton h-5 w-4/5 rounded-md"></div>
+              <div class="skeleton h-5 w-4/5 rounded"></div>
             </div>
           {/if}
         </div>
       {/each}
     </div>
   {:else if items.length === 0 && errorMessage}
-    <div class="archive-list-error rounded-xl border p-3">
+    <div class="archive-list-error rounded-lg border p-3">
       <div class={`alert ${errorIsRegionDataNotReady ? "alert-warning" : "alert-error"}`}>
         {errorMessage}
       </div>
@@ -1339,12 +1339,12 @@
       {/each}
     </div>
     {#if visibleItems.length === 0 && !errorMessage}
-      <p class="archive-list-empty rounded-xl border py-12 text-center text-sm">
+      <p class="archive-list-empty rounded-lg border py-12 text-center text-sm">
         {musicListEmpty}
       </p>
     {/if}
     {#if errorMessage}
-      <div class="archive-list-error rounded-xl border p-3">
+      <div class="archive-list-error rounded-lg border p-3">
         <div class={`alert ${errorIsRegionDataNotReady ? "alert-warning" : "alert-error"}`}>
           {errorMessage}
         </div>
@@ -1353,7 +1353,7 @@
     {#if hasNext}
       <div
         bind:this={sentinel}
-        class="archive-list-sentinel flex min-h-24 items-center justify-center rounded-xl py-5"
+        class="archive-list-sentinel flex min-h-24 items-center justify-center rounded-lg py-5"
       >
         {#if isLoading}
           <span class="loading loading-spinner loading-md"></span>
@@ -1387,7 +1387,7 @@
         <form method="dialog">
           <button
             type="submit"
-            class="btn btn-circle btn-ghost btn-sm min-h-12! w-12!"
+            class="btn btn-square btn-ghost btn-sm min-h-12! w-12!"
             aria-label={closeLabel}
             title={closeLabel}
           >
@@ -1408,7 +1408,7 @@
           {#if nameDraft}
             <button
               type="button"
-              class="btn btn-circle btn-ghost btn-xs absolute top-1/2 right-1 size-12! min-h-12! -translate-y-1/2"
+              class="btn btn-square btn-ghost btn-xs absolute top-1/2 right-1 size-12! min-h-12! -translate-y-1/2"
               title={`${clearLabel}: ${musicListFilterNameLabel}`}
               aria-label={`${clearLabel}: ${musicListFilterNameLabel}`}
               onclick={() => (nameDraft = "")}
@@ -1561,7 +1561,7 @@
             {#if filter.value}
               <button
                 type="button"
-                class="btn btn-circle btn-ghost btn-xs absolute top-1/2 right-1 size-12! min-h-12! -translate-y-1/2"
+                class="btn btn-square btn-ghost btn-xs absolute top-1/2 right-1 size-12! min-h-12! -translate-y-1/2"
                 title={`${clearLabel}: ${filter.label}`}
                 aria-label={`${clearLabel}: ${filter.label}`}
                 onclick={() => filter.set("")}

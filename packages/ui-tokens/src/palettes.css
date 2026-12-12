@@ -22,6 +22,9 @@
   --archive-accent-on-surface: oklch(51.5% 0.091 183.7);
   --archive-focus-ring: var(--archive-accent-on-surface);
   --archive-focus-offset: var(--color-base-100);
+  --radius-selector: 0.25rem;
+  --radius-field: 0.25rem;
+  --radius-box: 0.5rem;
   color-scheme: light;
 }
 :root.dark,
@@ -45,6 +48,9 @@
   --archive-accent-on-surface: var(--color-primary);
   --archive-focus-ring: var(--archive-accent-on-surface);
   --archive-focus-offset: var(--color-base-100);
+  --radius-selector: 0.25rem;
+  --radius-field: 0.25rem;
+  --radius-box: 0.5rem;
   color-scheme: dark;
 }
 :root[data-theme="rin"] {
@@ -67,6 +73,9 @@
   --archive-accent-on-surface: oklch(52.5% 0.107 90.1);
   --archive-focus-ring: var(--archive-accent-on-surface);
   --archive-focus-offset: var(--color-base-100);
+  --radius-selector: 0.25rem;
+  --radius-field: 0.25rem;
+  --radius-box: 0.5rem;
   color-scheme: light;
 }
 :root.dark[data-theme="rin"] {
@@ -89,6 +98,9 @@
   --archive-accent-on-surface: var(--color-primary);
   --archive-focus-ring: var(--archive-accent-on-surface);
   --archive-focus-offset: var(--color-base-100);
+  --radius-selector: 0.25rem;
+  --radius-field: 0.25rem;
+  --radius-box: 0.5rem;
   color-scheme: dark;
 }
 :root[data-theme="len"] {
@@ -111,6 +123,9 @@
   --archive-accent-on-surface: oklch(52.3% 0.11 104.2);
   --archive-focus-ring: var(--archive-accent-on-surface);
   --archive-focus-offset: var(--color-base-100);
+  --radius-selector: 0.25rem;
+  --radius-field: 0.25rem;
+  --radius-box: 0.5rem;
   color-scheme: light;
 }
 :root.dark[data-theme="len"] {
@@ -133,6 +148,9 @@
   --archive-accent-on-surface: var(--color-primary);
   --archive-focus-ring: var(--archive-accent-on-surface);
   --archive-focus-offset: var(--color-base-100);
+  --radius-selector: 0.25rem;
+  --radius-field: 0.25rem;
+  --radius-box: 0.5rem;
   color-scheme: dark;
 }
 :root[data-theme="luka"] {
@@ -155,6 +173,9 @@
   --archive-accent-on-surface: oklch(53.4% 0.081 2.4);
   --archive-focus-ring: var(--archive-accent-on-surface);
   --archive-focus-offset: var(--color-base-100);
+  --radius-selector: 0.25rem;
+  --radius-field: 0.25rem;
+  --radius-box: 0.5rem;
   color-scheme: light;
 }
 :root.dark[data-theme="luka"] {
@@ -177,6 +198,9 @@
   --archive-accent-on-surface: var(--color-primary);
   --archive-focus-ring: var(--archive-accent-on-surface);
   --archive-focus-offset: var(--color-base-100);
+  --radius-selector: 0.25rem;
+  --radius-field: 0.25rem;
+  --radius-box: 0.5rem;
   color-scheme: dark;
 }
 :root[data-theme="meiko"] {
@@ -199,6 +223,9 @@
   --archive-accent-on-surface: oklch(54.7% 0.19 24.8);
   --archive-focus-ring: var(--archive-accent-on-surface);
   --archive-focus-offset: var(--color-base-100);
+  --radius-selector: 0.25rem;
+  --radius-field: 0.25rem;
+  --radius-box: 0.5rem;
   color-scheme: light;
 }
 :root.dark[data-theme="meiko"] {
@@ -221,6 +248,9 @@
   --archive-accent-on-surface: oklch(77.2% 0.134 24.8);
   --archive-focus-ring: var(--archive-accent-on-surface);
   --archive-focus-offset: var(--color-base-100);
+  --radius-selector: 0.25rem;
+  --radius-field: 0.25rem;
+  --radius-box: 0.5rem;
   color-scheme: dark;
 }
 :root[data-theme="kaito"] {
@@ -243,6 +273,9 @@
   --archive-accent-on-surface: var(--color-primary);
   --archive-focus-ring: var(--archive-accent-on-surface);
   --archive-focus-offset: var(--color-base-100);
+  --radius-selector: 0.25rem;
+  --radius-field: 0.25rem;
+  --radius-box: 0.5rem;
   color-scheme: light;
 }
 :root.dark[data-theme="kaito"] {
@@ -265,5 +298,8 @@
   --archive-accent-on-surface: oklch(76.2% 0.121 262.3);
   --archive-focus-ring: var(--archive-accent-on-surface);
   --archive-focus-offset: var(--color-base-100);
+  --radius-selector: 0.25rem;
+  --radius-field: 0.25rem;
+  --radius-box: 0.5rem;
   color-scheme: dark;
 }

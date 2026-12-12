@@ -63,7 +63,7 @@ describe("MusicDetailHero", () => {
     const heading = getByRole("heading", { level: 1, name: "Pushi" });
     expect(getByTestId("music-detail-hero").getAttribute("aria-labelledby")).toBe(heading.id);
     expect(container.querySelector("figure.aspect-square")).toBeTruthy();
-    expect(getByTestId("music-detail-hero").className).toContain("rounded-3xl");
+    expect(getByTestId("music-detail-hero").className).toContain("rounded-lg");
     // The song has no gallery: the jacket opens its own preview.
     expect(queryByRole("button", { name: /gallery/i })).toBeNull();
     expect(getByRole("button", { name: "Pushi jacket" })).toBeTruthy();

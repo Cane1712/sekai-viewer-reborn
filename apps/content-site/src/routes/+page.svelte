@@ -452,7 +452,7 @@
   const STATE_MESSAGE_CLASS = "py-6 text-center text-sm";
   // Clear of the stage's corner "View all" link: below it on phones, beside it from `sm` up.
   const STAGE_MESSAGE_CLASS =
-    "content-card-shell rounded-3xl px-6 pt-14 pb-6 text-center text-sm sm:px-28 sm:pt-6";
+    "content-card-shell rounded-lg px-6 pt-14 pb-6 text-center text-sm sm:px-28 sm:pt-6";
   // A news row: date, tag, title, and the link button; shared with its loading placeholder.
   const NEWS_ROW_CLASS =
     "grid grid-cols-[auto_minmax(0,auto)_minmax(0,1fr)] items-center gap-x-2 gap-y-1 py-2 sm:grid-cols-[4.5rem_5rem_minmax(0,1fr)_auto] sm:gap-x-3";
@@ -526,7 +526,7 @@
       href={resolve("/events/[region]", { region: selectedRegion })}
       label={latestDataViewAll}
       ariaLabel={viewAllSectionLabel(latestDataEventsLabel)}
-      class="absolute inset-e-2 top-2 z-10 rounded-full bg-(--archive-surface-default)/80"
+      class="absolute inset-e-2 top-2 z-10 rounded-lg bg-(--archive-surface-default)/80"
     />
     {#await currentEventPromise}
       <div class={CURRENT_EVENT_STAGE_CLASS} aria-busy="true">
@@ -593,7 +593,7 @@
         <li class="min-w-0">
           <a
             href={item.href}
-            class="card-hover-lift content-card-shell flex h-full min-w-0 flex-col items-center gap-2 rounded-xl px-1 py-3 text-center text-sm font-bold text-(--archive-text-strong) sm:flex-row sm:gap-3 sm:p-3 sm:text-start sm:text-sm"
+            class="card-hover-lift content-card-shell flex h-full min-w-0 flex-col items-center gap-2 rounded-lg px-1 py-3 text-center text-sm font-bold text-(--archive-text-strong) sm:flex-row sm:gap-3 sm:p-3 sm:text-start sm:text-sm"
           >
             <span
               class="grid size-9 shrink-0 place-items-center rounded-lg bg-primary/15 text-primary"
@@ -632,7 +632,7 @@
               <div class="flex gap-3 overflow-hidden md:grid md:grid-cols-4 md:gap-4">
                 {#each [1, 2, 3, 4] as skeleton (skeleton)}
                   <div class="w-[68%] shrink-0 md:w-auto">
-                    <div class="skeleton aspect-video rounded-xl"></div>
+                    <div class="skeleton aspect-video rounded-lg"></div>
                     <div class="skeleton mt-2 h-4 w-3/4 rounded"></div>
                     <div class="skeleton mt-1 h-3 w-1/2 rounded"></div>
                   </div>
@@ -653,7 +653,7 @@
                 <div class="skeleton mb-2 h-11 w-20 rounded"></div>
                 <div class="grid grid-cols-2 gap-3 md:gap-4">
                   {#each [1, 2] as skeleton (skeleton)}
-                    <div class="skeleton aspect-488/208 rounded-xl"></div>
+                    <div class="skeleton aspect-488/208 rounded-lg"></div>
                   {/each}
                 </div>
               </div>
@@ -681,7 +681,7 @@
                         data-home-card-thumbnail
                       >
                         <div
-                          class="card-hover-lift relative isolate aspect-video overflow-hidden rounded-xl bg-(--archive-surface-sunken)"
+                          class="card-hover-lift relative isolate aspect-video overflow-hidden rounded-lg bg-(--archive-surface-sunken)"
                           data-home-card-stage
                         >
                           <HomeLatestCardArt {card} {art} fallbackLabel={card.id} />
@@ -778,7 +778,7 @@
                       <li class="min-w-0">
                         <a href="/gacha/{regionData.region}/{gacha.id}" class="group block min-w-0">
                           <div
-                            class="card-hover-lift aspect-488/208 overflow-hidden rounded-xl bg-(--archive-surface-sunken)"
+                            class="card-hover-lift aspect-488/208 overflow-hidden rounded-lg bg-(--archive-surface-sunken)"
                           >
                             <AssetImage
                               src={getGachaBannerAssetURL(gacha.id, regionData.region)}
@@ -910,7 +910,7 @@
 
     <section class="min-w-0" aria-labelledby="version-information-title">
       {@render sectionHeader("version-information-title", versionInfoTitle, null, null)}
-      <div class="content-card-shell overflow-x-auto rounded-xl p-2">
+      <div class="content-card-shell overflow-x-auto rounded-lg p-2">
         <table class="w-full text-sm tabular-nums">
           <thead>
             <tr>
@@ -943,7 +943,7 @@
         </table>
       </div>
       <a
-        class="card-hover-lift mt-3 flex min-h-11 items-center gap-3 rounded-xl border border-(--archive-border-subtle) px-4 py-3 text-sm font-bold text-(--archive-text-strong)"
+        class="card-hover-lift mt-3 flex min-h-11 items-center gap-3 rounded-lg border border-(--archive-border-subtle) px-4 py-3 text-sm font-bold text-(--archive-text-strong)"
         href={supportPageUrl}
       >
         <Icon icon="mdi:hand-heart" class="size-4 shrink-0 text-primary" aria-hidden="true" />
@@ -980,7 +980,7 @@
       <iframe
         title={currentTranslate("gameNews.internalFrameTitle")}
         src={iframeUrl}
-        class="h-[75vh] w-full rounded-xl"
+        class="h-[75vh] w-full rounded-lg"
         sandbox="allow-scripts allow-forms allow-same-origin"
         referrerpolicy="no-referrer"
       ></iframe>

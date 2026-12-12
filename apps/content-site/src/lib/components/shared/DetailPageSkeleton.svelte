@@ -41,25 +41,25 @@
           {#if kind === "card"}
             <!-- The framed thumbnail with the id and type badges. -->
             <div class="flex items-center gap-3 md:gap-4">
-              <div class="skeleton size-20 shrink-0 rounded-xl md:size-24"></div>
-              <div class="skeleton h-5 w-24 rounded-full"></div>
+              <div class="skeleton size-20 shrink-0 rounded-lg md:size-24"></div>
+              <div class="skeleton h-5 w-24 rounded"></div>
             </div>
             <div class="skeleton h-8 w-3/4 rounded"></div>
             <div class="skeleton h-11 w-1/2 rounded"></div>
             <div class="flex gap-2">
-              <div class="skeleton h-8 w-20 rounded-full"></div>
-              <div class="skeleton h-8 w-20 rounded-full"></div>
-              <div class="skeleton h-8 w-28 rounded-full"></div>
+              <div class="skeleton h-8 w-20 rounded"></div>
+              <div class="skeleton h-8 w-20 rounded"></div>
+              <div class="skeleton h-8 w-28 rounded"></div>
             </div>
             <!-- The normal/trained switch. -->
-            <div class="skeleton mt-1 h-13 w-full max-w-80 rounded-xl md:mt-auto"></div>
+            <div class="skeleton mt-1 h-13 w-full max-w-80 rounded-lg md:mt-auto"></div>
           {:else}
             <!-- The logo, status chip, title, period, and countdown. -->
-            <div class="skeleton aspect-2/1 w-52 max-w-[78%] rounded-xl md:w-75"></div>
-            <div class="skeleton h-5 w-24 rounded-full"></div>
+            <div class="skeleton aspect-2/1 w-52 max-w-[78%] rounded-lg md:w-75"></div>
+            <div class="skeleton h-5 w-24 rounded"></div>
             <div class="skeleton h-8 w-3/4 rounded"></div>
             <div class="skeleton h-4 w-1/2 rounded"></div>
-            <div class="skeleton mt-2 h-14 w-64 rounded-xl md:mt-auto"></div>
+            <div class="skeleton mt-2 h-14 w-64 rounded-lg md:mt-auto"></div>
           {/if}
         </div>
       </div>
@@ -74,18 +74,18 @@
               <div class="skeleton h-4 w-28 rounded"></div>
               {#if kind === "card"}
                 <!-- Skill level control, effects, and description. -->
-                <div class="skeleton h-20 rounded-xl"></div>
-                <div class="skeleton h-16 rounded-xl"></div>
-                <div class="skeleton h-16 rounded-xl"></div>
+                <div class="skeleton h-20 rounded-lg"></div>
+                <div class="skeleton h-16 rounded-lg"></div>
+                <div class="skeleton h-16 rounded-lg"></div>
               {:else if kind === "event"}
                 <!-- Bonus character rows, then the rarity bonus table. -->
                 <div class="grid gap-2 sm:grid-cols-2">
                   {#each Array(6) as _, index (index)}
-                    <div class="skeleton h-18 rounded-xl"></div>
+                    <div class="skeleton h-18 rounded-lg"></div>
                   {/each}
                 </div>
                 <div class="skeleton h-4 w-28 rounded"></div>
-                <div class="skeleton h-36 rounded-xl"></div>
+                <div class="skeleton h-36 rounded-lg"></div>
               {:else}
                 <!-- Pick-up cards: square thumbnails with the name and weight below. -->
                 <div class="grid grid-cols-3 gap-x-2.5 gap-y-3 sm:grid-cols-4 md:grid-cols-6">
@@ -107,7 +107,7 @@
                 <div class="skeleton h-4 w-24 rounded"></div>
                 <div class="grid grid-cols-2 gap-2.5">
                   {#each Array(2) as _, index (index)}
-                    <div class="skeleton h-12 rounded-xl"></div>
+                    <div class="skeleton h-12 rounded-lg"></div>
                   {/each}
                 </div>
               </div>
@@ -116,7 +116,7 @@
             <div class="card content-card-shell shadow-sm">
               <div class="card-body gap-3 p-3 sm:p-5">
                 <div class="skeleton h-4 w-24 rounded"></div>
-                <div class="skeleton h-20 rounded-xl"></div>
+                <div class="skeleton h-20 rounded-lg"></div>
               </div>
             </div>
           {/if}
@@ -127,7 +127,7 @@
             <div class="card content-card-shell shadow-sm">
               <div class="card-body gap-4 p-3 sm:p-5">
                 <div class="skeleton h-4 w-28 rounded"></div>
-                <div class="content-card-inset space-y-3 rounded-xl p-3 sm:px-4">
+                <div class="content-card-inset space-y-3 rounded-lg p-3 sm:px-4">
                   {#each Array(3) as _, index (index)}
                     <div
                       class="grid grid-cols-[minmax(0,7rem)_minmax(0,1fr)_auto] items-center gap-3"
@@ -144,7 +144,7 @@
               <div class="card-body gap-4 p-3 sm:p-5">
                 <div class="skeleton h-4 w-24 rounded"></div>
                 {#each Array(2) as _, index (index)}
-                  <div class="skeleton h-12 rounded-xl"></div>
+                  <div class="skeleton h-12 rounded-lg"></div>
                 {/each}
               </div>
             </div>
@@ -155,7 +155,7 @@
               <div class="skeleton h-4 w-24 rounded"></div>
               <div class={kind === "gacha" ? "space-y-2 lg:space-y-1.5" : "space-y-2"}>
                 {#each Array(kind === "card" ? 3 : 4) as _, index (index)}
-                  <div class={`skeleton h-16 rounded-xl ${kind === "gacha" ? "lg:h-9" : ""}`}></div>
+                  <div class={`skeleton h-16 rounded-lg ${kind === "gacha" ? "lg:h-9" : ""}`}></div>
                 {/each}
               </div>
             </div>
@@ -171,7 +171,7 @@
             <div class="card content-card-shell shadow-sm">
               <div class="card-body gap-2 p-3 sm:p-4">
                 <div class="skeleton h-4 w-28 rounded"></div>
-                <div class="skeleton h-24 rounded-xl"></div>
+                <div class="skeleton h-24 rounded-lg"></div>
               </div>
             </div>
           {/if}
@@ -183,11 +183,11 @@
     <div class="flex flex-col gap-4">
       <div aria-hidden="true" class={STAGE_CARD_CLASS} data-testid="detail-skeleton-stage">
         <div class={STAGE_CONTENT_JACKET_CLASS}>
-          <div class={`skeleton rounded-xl ${STAGE_JACKET_CLASS}`}></div>
+          <div class={`skeleton rounded-lg ${STAGE_JACKET_CLASS}`}></div>
           <div class="flex flex-col gap-3">
             <div class="flex gap-1.5">
-              <div class="skeleton h-5 w-20 rounded-full"></div>
-              <div class="skeleton h-5 w-12 rounded-full"></div>
+              <div class="skeleton h-5 w-20 rounded"></div>
+              <div class="skeleton h-5 w-12 rounded"></div>
             </div>
             <div class="skeleton h-8 w-3/4 rounded"></div>
             <div class="skeleton h-4 w-2/3 rounded"></div>
@@ -200,8 +200,8 @@
             <div class="skeleton h-5 w-24 rounded"></div>
             <div class="skeleton h-11 w-52 rounded-lg"></div>
           </div>
-          <div class="skeleton h-14 w-full rounded-xl opacity-70"></div>
-          <div class="skeleton h-24 w-full rounded-xl"></div>
+          <div class="skeleton h-14 w-full rounded-lg opacity-70"></div>
+          <div class="skeleton h-24 w-full rounded-lg"></div>
         </div>
       </div>
       <div
@@ -225,7 +225,7 @@
           <div class="card-body gap-4 p-3 sm:p-5">
             <div class="skeleton h-3 w-24 rounded"></div>
             {#each Array(6) as _, index (index)}
-              <div class="content-card-inset rounded-xl p-3 sm:px-4">
+              <div class="content-card-inset rounded-lg p-3 sm:px-4">
                 <div class="skeleton h-3 w-20 rounded"></div>
                 <div class="skeleton mt-2 h-4 w-2/3 rounded"></div>
               </div>
@@ -240,17 +240,17 @@
     <div class="flex flex-col gap-4">
       <div aria-hidden="true" class={STAGE_CARD_CLASS} data-testid="detail-skeleton-stage">
         <div class={STAGE_CONTENT_MEDIA_CLASS}>
-          <div class="skeleton aspect-33/10 w-full max-w-198 rounded-xl"></div>
+          <div class="skeleton aspect-33/10 w-full max-w-198 rounded-lg"></div>
           <div class="flex flex-col gap-3">
             <div class="flex gap-1.5">
-              <div class="skeleton h-5 w-20 rounded-full"></div>
-              <div class="skeleton h-5 w-16 rounded-full"></div>
-              <div class="skeleton h-5 w-12 rounded-full"></div>
+              <div class="skeleton h-5 w-20 rounded"></div>
+              <div class="skeleton h-5 w-16 rounded"></div>
+              <div class="skeleton h-5 w-12 rounded"></div>
             </div>
             <div class="skeleton h-8 w-3/4 rounded"></div>
             <div class="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
               {#each Array(2) as _, index (index)}
-                <div class="skeleton h-14 rounded-xl"></div>
+                <div class="skeleton h-14 rounded-lg"></div>
               {/each}
             </div>
           </div>
@@ -264,8 +264,8 @@
           <div class="card-body gap-4 p-4 sm:p-5">
             <div class="skeleton h-5 w-40 rounded"></div>
             <div class="grid gap-2.5 sm:grid-cols-2">
-              <div class="skeleton h-16 rounded-xl"></div>
-              <div class="skeleton h-16 rounded-xl"></div>
+              <div class="skeleton h-16 rounded-lg"></div>
+              <div class="skeleton h-16 rounded-lg"></div>
             </div>
             {#each Array(3) as _, index (index)}
               <div class="flex flex-wrap gap-1.5">

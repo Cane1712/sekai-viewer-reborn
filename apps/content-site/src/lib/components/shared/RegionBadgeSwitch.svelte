@@ -21,14 +21,14 @@
 
   const segmented = $derived(variant === "segmented");
   const SEGMENT_CLASS =
-    "btn btn-sm min-h-11 min-w-11 rounded-full border-0 px-3 text-xs font-bold shadow-none";
+    "btn btn-sm min-h-11 min-w-11 border-0 px-3 text-xs font-bold shadow-none";
 </script>
 
 <!-- Phones switch regions from the settings menu; the hidden switch still drives the swipe gesture. -->
 <div
   data-region-switcher
   class={segmented
-    ? "inline-flex max-w-full flex-wrap items-center gap-1 rounded-full border border-(--archive-border-subtle) bg-(--archive-surface-sunken) p-1 max-md:hidden"
+    ? "inline-flex max-w-full flex-wrap items-center gap-1 rounded-lg border border-(--archive-border-subtle) bg-(--archive-surface-sunken) p-1 max-md:hidden"
     : "flex flex-wrap items-center gap-1.5 max-md:hidden"}
 >
   {#each options as option (option.key)}

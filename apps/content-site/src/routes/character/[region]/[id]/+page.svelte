@@ -228,8 +228,8 @@
               <div class="skeleton h-4 w-1/3 rounded"></div>
             </div>
             <div class={HERO_ACTIONS_CLASS}>
-              <div class="skeleton h-11 w-44 rounded-xl"></div>
-              <div class="skeleton h-11 w-28 rounded-xl"></div>
+              <div class="skeleton h-11 w-44 rounded-lg"></div>
+              <div class="skeleton h-11 w-28 rounded-lg"></div>
             </div>
           </div>
           <div
@@ -245,8 +245,8 @@
         </div>
         <TabRowSkeleton count={sectionTabs.length} />
         <div class="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-          <div class="skeleton h-64 rounded-xl"></div>
-          <div class="skeleton h-48 rounded-xl"></div>
+          <div class="skeleton h-64 rounded-lg"></div>
+          <div class="skeleton h-48 rounded-lg"></div>
         </div>
       </div>
     </div>
@@ -339,13 +339,13 @@
                 href={storyHref}
                 target="_blank"
                 rel="noopener noreferrer"
-                class="btn btn-primary min-h-11 rounded-xl"
+                class="btn btn-primary min-h-11 rounded-lg"
               >
                 {t("characterStoryReaderLink", "Read character story")}
                 <Icon icon="mdi:open-in-new" class="size-4" aria-hidden="true" />
               </a>
             {/if}
-            <a href={cardsHref()} class="btn min-h-11 rounded-xl">
+            <a href={cardsHref()} class="btn min-h-11 rounded-lg">
               {t("characterAllCardsAction", "All cards")}
               <Icon icon="mdi:arrow-right" class="size-4 rtl:-scale-x-100" aria-hidden="true" />
             </a>
@@ -460,7 +460,7 @@
                     <li class="min-w-0">
                       <a
                         href={resolve("/card/[region]/[id]", { region: data.region, id: card.id })}
-                        class="group flex h-full flex-col gap-1.5 rounded-xl p-1.5 outline-none transition-[transform,background-color] duration-150 hover-lift hover:bg-base-content/5 focus-visible:ring-2 focus-visible:ring-primary motion-reduce:transition-none"
+                        class="group flex h-full flex-col gap-1.5 rounded-lg p-1.5 outline-none transition-[transform,background-color] duration-150 hover-lift hover:bg-base-content/5 focus-visible:ring-2 focus-visible:ring-primary motion-reduce:transition-none"
                       >
                         <CardThumbnail
                           src={cardSrc(card)}
@@ -489,7 +489,7 @@
                     </li>
                   {/each}
                 </ul>
-              {:else}<div class="content-card-inset rounded-xl p-6 text-center text-sm opacity-65">
+              {:else}<div class="content-card-inset rounded-lg p-6 text-center text-sm opacity-65">
                   {t("characterCardsEmpty", "No related cards were found.")}
                 </div>{/if}
             </div>

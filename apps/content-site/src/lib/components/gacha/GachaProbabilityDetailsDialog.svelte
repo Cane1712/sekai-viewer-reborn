@@ -328,7 +328,7 @@
     >
       <button
         type="button"
-        class="btn btn-circle btn-ghost btn-sm size-11 p-0 text-base-content/65 transition-colors hover:text-primary focus-visible:text-primary"
+        class="btn btn-square btn-ghost btn-sm size-11 p-0 text-base-content/65 transition-colors hover:text-primary focus-visible:text-primary"
         aria-label={infoLabel}
         aria-controls={getProbabilityInfoId()}
         aria-expanded={infoVisible}
@@ -351,7 +351,7 @@
         <div
           id={getProbabilityInfoId()}
           role="tooltip"
-          class="absolute right-0 top-full z-50 mt-2 w-[min(22rem,calc(100vw-2rem))] rounded-xl border border-neutral-content/15 bg-neutral p-3 text-left text-xs/5 text-neutral-content shadow-xl"
+          class="absolute right-0 top-full z-50 mt-2 w-[min(22rem,calc(100vw-2rem))] rounded-lg border border-neutral-content/15 bg-neutral p-3 text-left text-xs/5 text-neutral-content shadow-xl"
         >
           <p>{probabilityNoteText}</p>
         </div>
@@ -368,7 +368,7 @@
       </div>
       <button
         type="button"
-        class="btn btn-circle btn-ghost btn-sm size-11"
+        class="btn btn-square btn-ghost btn-sm size-11"
         aria-label={closeLabel}
         onclick={close}
       >
@@ -378,19 +378,19 @@
 
     {#if loadState === "loading"}
       <div
-        class="content-card-inset flex items-center justify-center gap-2 rounded-xl p-6 text-sm opacity-70"
+        class="content-card-inset flex items-center justify-center gap-2 rounded-lg p-6 text-sm opacity-70"
       >
         <span class="loading loading-spinner loading-sm"></span>{loadingLabel}
       </div>
     {:else if loadState === "failure"}
-      <div class="content-card-inset rounded-xl p-6 text-center text-sm text-error/80">
+      <div class="content-card-inset rounded-lg p-6 text-center text-sm text-error/80">
         <p>{loadFailedLabel}</p>
         <button type="button" class="btn btn-outline btn-sm mt-3 min-h-11" onclick={retry}
           >{retryLabel}</button
         >
       </div>
     {:else if groups.length === 0}
-      <div class="content-card-inset rounded-xl p-6 text-center text-sm opacity-70">
+      <div class="content-card-inset rounded-lg p-6 text-center text-sm opacity-70">
         {unavailableLabel}
       </div>
     {:else}

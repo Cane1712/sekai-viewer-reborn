@@ -170,7 +170,7 @@
       {/if}
 
       <div
-        class={embedded ? "min-h-0 w-full p-3 sm:p-4" : "content-card-inset rounded-xl p-3 sm:p-4"}
+        class={embedded ? "min-h-0 w-full p-3 sm:p-4" : "content-card-inset rounded-lg p-3 sm:p-4"}
         onclickcapture={coordinatePlayback}
       >
         {#key pauseToken}

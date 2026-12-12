@@ -176,7 +176,7 @@ Any menu, dialog, dropdown, or popover that closes on outside click **must rende
     ontouchstart={() => {}}
   />
   <div class="fixed inset-0 z-50 flex items-center justify-center p-4">
-    <div class="relative w-full max-w-lg rounded-xl bg-base-100 shadow-xl">
+    <div class="relative w-full max-w-lg rounded-lg bg-base-100 shadow-xl">
       <!-- dialog content -->
     </div>
   </div>
@@ -203,7 +203,7 @@ Any menu, dialog, dropdown, or popover that closes on outside click **must rende
 
 Event, gacha, and card detail open with a detail stage
 (`src/lib/components/shared/DetailHeroStage.svelte`): the item's large art fills a
-`rounded-3xl` card behind a start-side text column over the token scrim, as on the
+`rounded-lg` card behind a start-side text column over the token scrim, as on the
 home current-event card. Music uses the same card without a backdrop, with its square
 jacket beside the text. If the art finally fails, the hero falls back to its compact
 layout (the banner beside the text for event and gacha; the framed thumbnail alone for
@@ -223,8 +223,8 @@ All primary detail-page media previews use the shared constants from
 `apps/content-site/src/lib/styles/detail-media.ts`:
 
 ```ts
-export const DETAIL_MEDIA_RADIUS_CLASS = "rounded-xl";
-export const DETAIL_MEDIA_BUTTON_CLASS = "block h-full w-full overflow-hidden rounded-xl";
+export const DETAIL_MEDIA_RADIUS_CLASS = "rounded-lg";
+export const DETAIL_MEDIA_BUTTON_CLASS = "block h-full w-full overflow-hidden rounded-lg";
 ```
 
 Apply the canonical radius to every visible layer of the preview:
@@ -237,7 +237,7 @@ Apply the canonical radius to every visible layer of the preview:
 This rule applies to Event, Card, Music, Gacha, and Virtual Live detail media.
 Do not use arbitrary values such as `rounded-[1.75rem]` for primary detail media.
 Dialog images may keep their own modal radius, but currently also use
-`rounded-xl` for visual consistency.
+`rounded-lg` for visual consistency.
 
 ### Preview Image Snippet + ImagePreviewDialog
 
@@ -259,7 +259,7 @@ Dialog images may keep their own modal radius, but currently also use
     {fallbackLabel}
     {closeLabel}
     formatOptions={["webp", "png"]}
-    dialogImageClass="h-auto max-h-[88vh] w-auto max-w-full object-contain rounded-xl"
+    dialogImageClass="h-auto max-h-[88vh] w-auto max-w-full object-contain rounded-lg"
   />
 {/snippet}
 ```
@@ -289,13 +289,13 @@ This card is **the canonical info card** used by **every detail page** (Event, C
 
     <!-- Metadata rows: name first; omit any row whose value is unavailable -->
     <dl class="space-y-2">
-      <div class="content-card-inset rounded-xl p-3 sm:px-4">
+      <div class="content-card-inset rounded-lg p-3 sm:px-4">
         <dt class="text-xs font-semibold uppercase tracking-[0.16em] opacity-60">{nameRowLabel}</dt>
         <dd class="mt-1 wrap-break-word text-sm font-medium">{title ?? id}</dd>
       </div>
 
       {#if status}
-        <div class="content-card-inset rounded-xl p-3 sm:px-4">
+        <div class="content-card-inset rounded-lg p-3 sm:px-4">
           <dt class="text-xs font-semibold uppercase tracking-[0.16em] opacity-60">
             {statusLabel}
           </dt>
@@ -304,14 +304,14 @@ This card is **the canonical info card** used by **every detail page** (Event, C
       {/if}
 
       {#if type}
-        <div class="content-card-inset rounded-xl p-3 sm:px-4">
+        <div class="content-card-inset rounded-lg p-3 sm:px-4">
           <dt class="text-xs font-semibold uppercase tracking-[0.16em] opacity-60">{typeLabel}</dt>
           <dd class="mt-1 wrap-break-word text-sm font-medium">{displayValue(type)}</dd>
         </div>
       {/if}
 
       {#each [[startAtLabel, formatDate(startAt)], [endAtLabel, formatDate(endAt)], [platformLabel, displayValue(platform)], [seqLabel, displayValue(seq)], [resourceCodeLabel, displayValue(assetBundleName)]] as row (row[0])}
-        <div class="content-card-inset rounded-xl p-3 sm:px-4">
+        <div class="content-card-inset rounded-lg p-3 sm:px-4">
           <dt class="text-xs font-semibold uppercase tracking-[0.16em] opacity-60">
             {row[0]}
           </dt>
@@ -331,7 +331,7 @@ This card is **the canonical info card** used by **every detail page** (Event, C
 | Header icon       | ✅ Yes   | `mdi:information-outline`, `size-4 shrink-0`                                             |
 | Header label      | ✅ Yes   | `flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.18em] opacity-60` |
 | ID badge          | ✅ Yes   | `badge badge-outline border-base-content/20 font-semibold` → `#{id}`                     |
-| **Metadata rows** | ✅ Yes   | `dl class="space-y-2"` → each row `content-card-inset rounded-xl p-3 sm:px-4`            |
+| **Metadata rows** | ✅ Yes   | `dl class="space-y-2"` → each row `content-card-inset rounded-lg p-3 sm:px-4`            |
 | Row label (`dt`)  | ✅ Yes   | `text-xs font-semibold uppercase tracking-[0.16em] opacity-60`                           |
 | Row value (`dd`)  | ✅ Yes   | `mt-1 wrap-break-word text-sm font-medium`                                               |
 
@@ -369,7 +369,7 @@ Virtual Live detail has no info card; its hero and panels are described under "V
     <!-- Metadata rows: each in content-card-inset -->
     <dl class="space-y-2">
       {#each [[nameLabel, title ?? id], [statusLabel, statusLabel(status)], [typeLabel, typeLabel(type)], [startAtLabel, formatDate(startAt)], [endAtLabel, formatDate(endAt)], [platformLabel, displayValue(platform)], [seqLabel, displayValue(seq)], [resourceCodeLabel, displayValue(assetBundleName)]] as row (row[0])}
-        <div class="content-card-inset rounded-xl p-3 sm:px-4">
+        <div class="content-card-inset rounded-lg p-3 sm:px-4">
           <dt class="text-xs font-semibold uppercase tracking-[0.16em] opacity-60">
             {row[0]}
           </dt>
@@ -391,7 +391,7 @@ Virtual Live detail has no info card; its hero and panels are described under "V
 | Main title     | `wrap-break-word text-2xl/tight font-bold sm:text-3xl`                                   |
 | Status badge   | `badge badge-primary font-semibold`                                                      |
 | Type badge     | `badge badge-outline font-semibold`                                                      |
-| Metadata row   | `content-card-inset rounded-xl p-3 sm:px-4`                                              |
+| Metadata row   | `content-card-inset rounded-lg p-3 sm:px-4`                                              |
 | Row label (dt) | `text-xs font-semibold uppercase tracking-[0.16em] opacity-60`                           |
 | Row value (dd) | `mt-1 wrap-break-word text-sm font-medium`                                               |
 
@@ -409,7 +409,7 @@ Waiting room, additional data, etc. follow the same card shell but with simpler 
       <span>{waitingRoomTitle}</span>
     </h2>
     <dl class="grid gap-3 text-sm">
-      <div class="content-card-inset rounded-xl p-4">
+      <div class="content-card-inset rounded-lg p-4">
         <dt class="opacity-55">{startLabel}</dt>
         <dd class="mt-1 font-semibold">{formatDate(startAt)}</dd>
       </div>
@@ -419,7 +419,7 @@ Waiting room, additional data, etc. follow the same card shell but with simpler 
 </article>
 ```
 
-- Use `content-card-inset rounded-xl p-4` for inner rows when they need more padding
+- Use `content-card-inset rounded-lg p-4` for inner rows when they need more padding
 - Section title uses same icon+label pattern
 
 ## 7. Detail Data Cards (Right Column)
@@ -522,7 +522,7 @@ Right-column cards use `EventDetailDataCard.svelte` as the canonical style:
 - Section: `space-y-2` with stable `aria-labelledby`
 - Header: `flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.18em] opacity-60`
 - Header icon: `size-4 shrink-0 translate-y-[0.5px]`
-- Inner row/card: `content-card-inset rounded-xl p-3`
+- Inner row/card: `content-card-inset rounded-lg p-3`
 - Two-column collection: `grid gap-2 sm:grid-cols-2`
 - Vertical collection: `space-y-2`
 - Data label: `text-xs font-semibold uppercase tracking-[0.16em] opacity-60`
@@ -547,11 +547,11 @@ Information, Schedules, Characters, Setlists, and Rewards should remain separate
 
 | Section         | Icon                     | Inner Layout                                                                                                                           |
 | --------------- | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
-| Information     | `mdi:text-box-outline`   | one `content-card-inset space-y-2 rounded-xl p-3` containing summary + description                                                     |
+| Information     | `mdi:text-box-outline`   | one `content-card-inset space-y-2 rounded-lg p-3` containing summary + description                                                     |
 | Schedules       | —                        | Virtual Live sessions: see "Virtual Live Detail Page" in `docs/content-site-ui-conventions.md`                                         |
 | Characters      | `mdi:account-group`      | avatar grid via `gameCharacterUnitId`→`gameCharacterId` enrichment (see §7.7); graceful placeholders when unmapped                     |
 | Setlists        | `mdi:playlist-check`     | summary on the page + full ordered list in `VirtualLiveSetlistSummary` accessible scrollable dialog (see §7.8); not a flat inline grid |
-| Rewards         | `mdi:gift-outline`       | `grid gap-2 sm:grid-cols-2`; each row `rounded-xl p-3`                                                                                 |
+| Rewards         | `mdi:gift-outline`       | `grid gap-2 sm:grid-cols-2`; each row `rounded-lg p-3`                                                                                 |
 | Event Bonus     | `mdi:cards-outline`      | grouped character cards                                                                                                                |
 | Event Music     | `mdi:music-note-outline` | list with thumbnails                                                                                                                   |
 | Ranking Rewards | `mdi:gift-outline`       | range cards with reward chips                                                                                                          |
@@ -628,7 +628,7 @@ Following Event detail's approach, Virtual Live detail should surface related en
 
 - **Events grid**: same as Event detail related events — use `EventListCard` (the shared `BannerListCard`), banner shown whole with the status, meta, and unit icon (`variant="sm"`), spoiler overlay if `startAt > now`.
 - **Cards grid**: inventory density (`aspect-square`, `gap-1.5`, `ring-2` rarity border). Each card links to `/card/:region/:id`. Use `loadMode="visible"`.
-- **Musics list**: follow Event detail music pattern exactly — `EventAssetImage` jacket (`size-16 rounded-lg object-cover`), right side: title (semibold), `#id · attr` (text-xs opacity-60), view-detail link. Wrap each in `content-card-inset rounded-xl p-3`.
+- **Musics list**: follow Event detail music pattern exactly — `EventAssetImage` jacket (`size-16 rounded-lg object-cover`), right side: title (semibold), `#id · attr` (text-xs opacity-60), view-detail link. Wrap each in `content-card-inset rounded-lg p-3`.
 - **Setlists already shown**: the main "Setlists" section in right column is intrinsic data. Cross-ref cards/musics are _additional_ discovery paths.
 - **Skeleton**: mirror the final card shells (event skeleton = banner + badges + title; card skeleton = square with ring; music skeleton = jacket + 2 text lines).
 
@@ -745,7 +745,7 @@ Use `t("key")` with keys scoped to the namespace. Common labels (home, close, et
 - [ ] Hero: detail stage when the item has art large enough to fill it (image sets behind a Gallery button, not an Images tab); otherwise a compact hero
 - [ ] Left column: visual (zoom preview) → InfoCard (icon+label, title+badges, metadata rows) → optional secondary cards
 - [ ] Right column: one ContentCard per major section, each with icon+label header
-- [ ] All metadata rows use `content-card-inset rounded-xl p-3 sm:px-4` with `dt`/`dd` typography tokens
+- [ ] All metadata rows use `content-card-inset rounded-lg p-3 sm:px-4` with `dt`/`dd` typography tokens
 - [ ] Section headers use `flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.18em] opacity-60` + `size-4` mdi icon
 - [ ] Icons registered in `mdi.ts`
 - [ ] Date formatting via `formatDisplayDateTime(toTimestampMs(...), displayLocale)`
@@ -807,7 +807,7 @@ When a detail page shows related entities (cards, characters, music, events, vir
 Reference: `EventDetailDataCard.svelte` → event musics section.
 
 ```svelte
-<div class="flex items-center gap-3 p-3 content-card-inset rounded-xl">
+<div class="flex items-center gap-3 p-3 content-card-inset rounded-lg">
   <EventAssetImage
     src={getMusicJacketAssetURL(music.assetBundleName, region)}
     alt={music.title}
@@ -829,7 +829,7 @@ Reference: `EventDetailDataCard.svelte` → event musics section.
 
 - **Left**: jacket image, `size-16` (64px), `rounded-lg`, `object-cover`, `loadMode="visible"`
 - **Right**: title (semibold, truncate), subtitle (id + attribute, `text-xs opacity-60`), view-detail link
-- **Container**: `content-card-inset rounded-xl p-3` for consistent card density
+- **Container**: `content-card-inset rounded-lg p-3` for consistent card density
 - **Grid**: `space-y-2` vertical stack (not grid) — each music gets full width on mobile, natural wrap
 - **Usage**: Event detail musics, Virtual Live setlists (compact), Card detail theme songs, Music detail related events
 

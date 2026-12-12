@@ -135,7 +135,6 @@ describe("ActiveFilterBar", () => {
     ]);
     for (const button of screen.getAllByRole("button", { name: /^Remove filter: / })) {
       expect(button.className).toContain("min-h-11");
-      expect(button.className).toContain("rounded-full");
     }
     expect(container.querySelector('img[src="/cute.png"]')).toBeTruthy();
     expect(screen.getByRole("button", { name: "Clear all" })).toBeTruthy();

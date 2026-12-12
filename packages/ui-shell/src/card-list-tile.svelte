@@ -113,13 +113,13 @@
 <a
   {...linkAttributes}
   {href}
-  class="relative isolate block size-full rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-(--archive-focus-ring) focus-visible:ring-offset-2 focus-visible:ring-offset-(--archive-focus-offset)"
+  class="relative isolate block size-full rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-(--archive-focus-ring) focus-visible:ring-offset-2 focus-visible:ring-offset-(--archive-focus-offset)"
   aria-label={ariaLabel}
   {onclick}
   {onkeydown}
 >
   <article
-    class={`archive-card-item card-hover-lift card relative h-full overflow-hidden rounded-xl border ${className}`}
+    class={`archive-card-item card-hover-lift card relative h-full overflow-hidden rounded-lg border ${className}`}
   >
     {#if body}
       {@render body()}

@@ -22,7 +22,7 @@
      message never joins the name; the title shows the whole text when the line truncates. -->
 <button
   type="button"
-  class="content-card-shell group flex size-full min-w-0 cursor-zoom-in flex-col gap-2 rounded-xl p-2 text-center outline-none transition-[transform,border-color,background-color] duration-180 hover-lift hover:border-primary/35 hover:bg-(--archive-surface-raised) focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 motion-reduce:transition-none"
+  class="content-card-shell group flex size-full min-w-0 cursor-zoom-in flex-col gap-2 rounded-lg p-2 text-center outline-none transition-[transform,border-color,background-color] duration-180 hover-lift hover:border-primary/35 hover:bg-(--archive-surface-raised) focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 motion-reduce:transition-none"
   aria-haspopup="dialog"
   data-stamp-preview-id={stamp.id}
   aria-label={displayName}
@@ -30,7 +30,7 @@
   onclick={(event) => onOpen(event.currentTarget)}
 >
   <span
-    class="relative block aspect-square w-full overflow-hidden rounded-xl bg-(--archive-surface-sunken)"
+    class="relative block aspect-square w-full overflow-hidden rounded-lg bg-(--archive-surface-sunken)"
   >
     {#if imageSrc}
       <AssetImage

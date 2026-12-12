@@ -51,7 +51,7 @@
     <PlaceholderImage
       src={jacketUrl}
       alt={music.title}
-      class="size-20 rounded-xl object-cover shadow-sm"
+      class="size-20 rounded-lg object-cover shadow-sm"
       loading="lazy"
       decoding="async"
     />
@@ -93,7 +93,7 @@
   </div>
 </div>
 
-<div class="mt-3 rounded-xl border border-base-content/10 bg-base-100/55 p-3">
+<div class="mt-3 rounded-lg border border-base-content/10 bg-base-100/55 p-3">
   <AudioPlayer
     src={audioUrl}
     title={music.title}

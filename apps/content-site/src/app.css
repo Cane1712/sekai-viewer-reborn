@@ -28,7 +28,7 @@ body {
 @source "../../../packages/ui-shell/src";
 
 @utility card {
-  @apply rounded-xl;
+  @apply rounded-lg;
 }
 
 /* Shared page-root container for swipeRegion sections. Pages add their own
@@ -83,13 +83,13 @@ body {
   .content-card-inset {
     background-color: var(--archive-surface-sunken);
     border: 1px solid var(--archive-border-subtle);
-    border-radius: var(--radius-xl);
+    border-radius: var(--radius-sm);
   }
 
   .content-card-elevated {
     background-color: var(--archive-surface-raised);
     border: 1px solid var(--archive-border-subtle);
-    border-radius: var(--radius-xl);
+    border-radius: var(--radius-lg);
   }
 
   @media (max-width: 639px) {
@@ -154,7 +154,7 @@ body {
     z-index: -1;
     inset: 0;
     border: 1px solid var(--archive-border-subtle);
-    border-radius: var(--radius-3xl);
+    border-radius: var(--radius-lg);
     background: var(--archive-surface-sunken);
     content: "";
   }
@@ -190,7 +190,7 @@ body {
     display: inline-flex;
     max-width: min(100%, 18rem);
     align-items: center;
-    border-radius: 9999px;
+    border-radius: var(--radius-sm);
     padding: 0.35rem 0.75rem;
     font-size: 0.75rem;
     line-height: 1rem;
@@ -337,7 +337,7 @@ body {
     height: var(--content-site-quick-nav-height);
     padding: 0.25rem;
     border: 1px solid var(--archive-border-subtle);
-    border-radius: 9999px;
+    border-radius: var(--radius-lg);
     background-color: color-mix(in oklab, var(--color-base-100) 92%, transparent);
     box-shadow:
       0 5px 16px color-mix(in oklab, var(--color-base-content) 8%, transparent),
@@ -361,7 +361,7 @@ body {
     justify-content: center;
     gap: 0.125rem;
     padding-inline: 0.125rem;
-    border-radius: 9999px;
+    border-radius: var(--radius-sm);
     color: var(--archive-text-strong);
     font-size: 0.625rem;
     font-weight: 500;

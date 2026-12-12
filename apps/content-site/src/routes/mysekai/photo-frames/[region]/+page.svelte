@@ -74,7 +74,7 @@
   // Grid and tile frame shared by the loaded list and its loading placeholder.
   const FRAME_GRID_CLASS = "grid grid-cols-2 items-stretch gap-3 md:grid-cols-3 lg:grid-cols-4";
   const FRAME_TILE_CLASS =
-    "content-card-shell flex h-full min-w-0 flex-col gap-2 rounded-xl p-2 sm:p-2.5";
+    "content-card-shell flex h-full min-w-0 flex-col gap-2 rounded-lg p-2 sm:p-2.5";
 </script>
 
 <svelte:head><title>{createPageTitle(`${title} ${regionLabels[data.region]}`)}</title></svelte:head>
@@ -106,7 +106,7 @@
     <div class={FRAME_GRID_CLASS}>
       {#each Array.from({ length: 12 }) as _, index (index)}
         <div class={FRAME_TILE_CLASS}>
-          <div class="skeleton aspect-988/950 w-full rounded-xl"></div>
+          <div class="skeleton aspect-988/950 w-full rounded-lg"></div>
           <div class="space-y-1.5 px-0.5">
             <div class="skeleton h-5 w-3/4 rounded"></div>
             <div class="skeleton h-3 w-full rounded"></div>
@@ -121,7 +121,7 @@
       <li class="min-w-0">
         <figure class={FRAME_TILE_CLASS}>
           <span
-            class="relative flex aspect-988/950 w-full items-center justify-center overflow-hidden rounded-xl bg-(--archive-surface-sunken)"
+            class="relative flex aspect-988/950 w-full items-center justify-center overflow-hidden rounded-lg bg-(--archive-surface-sunken)"
           >
             {#if previewSrc}
               <PlaceholderImage

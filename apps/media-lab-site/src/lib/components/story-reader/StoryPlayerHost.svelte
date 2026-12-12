@@ -422,12 +422,12 @@
   // read as a missing one. 44px from `md`; narrower stages keep the compact
   // size with a 44px hit area so the bar still fits across the stage.
   const controlButtonBase =
-    "btn btn-circle btn-sm touch-target border-0 shadow-none md:size-11 md:min-h-11";
+    "btn btn-square btn-sm touch-target border-0 shadow-none md:size-11 md:min-h-11";
   const controlButtonIdle =
     "bg-transparent text-white hover:bg-white/15 disabled:bg-transparent disabled:text-white/50";
   // One rounded bar holding the stage controls at the top end of the stage.
   const controlBar =
-    "absolute inset-e-2 top-2 z-10 flex items-center gap-2 rounded-full bg-black/60 p-1 md:inset-e-3 md:top-3 md:gap-1.5";
+    "absolute inset-e-2 top-2 z-10 flex items-center gap-2 rounded-lg bg-black/60 p-1 md:inset-e-3 md:top-3 md:gap-1.5";
   const controlButtonClass = `${controlButtonBase} ${controlButtonIdle}`;
 
   // Largest 16:9 box that fits the screen's height, so a screen wider than
@@ -546,7 +546,7 @@
   <p class="sr-only" role="status" aria-live="polite">{statusText}</p>
   <div
     bind:this={stageContainer}
-    class={`relative aspect-video w-full overflow-hidden rounded-xl border border-(--archive-border-subtle) bg-black ${
+    class={`relative aspect-video w-full overflow-hidden rounded-lg border border-(--archive-border-subtle) bg-black ${
       isCoarsePointer && !isFullscreen ? "mx-auto" : ""
     }`}
     style:width={isCoarsePointer && !isFullscreen ? fittedStageWidth : undefined}
@@ -731,7 +731,7 @@
           {#each selectableChoices as choice, index (choice)}
             <button
               type="button"
-              class={`btn btn-sm touch-target max-w-xs truncate rounded-full border-0 shadow-none ${
+              class={`btn btn-sm touch-target max-w-xs truncate border-0 shadow-none ${
                 chosenChoice === index ? "btn-primary" : "bg-black/60 text-white hover:bg-black/80"
               }`}
               onclick={() => chooseSelectable(index)}
@@ -754,7 +754,7 @@
           {#if loadFailureKind !== "media-missing"}
             <button
               type="button"
-              class="btn min-h-11 rounded-xl border-white/40 text-white btn-outline hover:border-white hover:bg-white/10 hover:text-white"
+              class="btn min-h-11 rounded-lg border-white/40 text-white btn-outline hover:border-white hover:bg-white/10 hover:text-white"
               onclick={() => startLoading()}
             >
               <Icon icon="mdi:reload" class="size-4" aria-hidden="true" />
@@ -774,7 +774,7 @@
           <p class="text-sm text-white/90">{labels.rotateToPlay}</p>
           <button
             type="button"
-            class="btn btn-circle size-12! min-h-12! border-0 bg-white/15 text-white shadow-none hover:bg-white/25"
+            class="btn btn-square size-12! min-h-12! border-0 bg-white/15 text-white shadow-none hover:bg-white/25"
             aria-label={labels.fullscreen}
             title={labels.fullscreen}
             onclick={() => {
@@ -843,7 +843,7 @@
           {/if}
           <button
             type="button"
-            class="btn min-h-11 rounded-xl border-white/40 text-white btn-outline hover:border-white hover:bg-white/10 hover:text-white"
+            class="btn min-h-11 rounded-lg border-white/40 text-white btn-outline hover:border-white hover:bg-white/10 hover:text-white"
             onclick={cancelLoading}
           >
             {labels.cancel}
@@ -920,7 +920,7 @@
       {#if reloadable}
         <button
           type="button"
-          class={`btn mt-2 min-h-11 w-full rounded-xl border-(--archive-border-subtle) bg-transparent btn-outline ${focusRing}`}
+          class={`btn mt-2 min-h-11 w-full rounded-lg border-(--archive-border-subtle) bg-transparent btn-outline ${focusRing}`}
           onclick={() => onReload?.()}
         >
           <Icon icon="mdi:reload" class="size-4" aria-hidden="true" />

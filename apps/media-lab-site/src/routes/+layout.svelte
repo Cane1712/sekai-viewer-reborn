@@ -440,7 +440,7 @@
         <button
           bind:this={desktopSettingsButton}
           type="button"
-          class="btn btn-circle btn-sm touch-target btn-outline border-base-content/20 bg-base-100/65 hover:bg-base-100"
+          class="btn btn-square btn-sm touch-target btn-outline border-base-content/20 bg-base-100/65 hover:bg-base-100"
           aria-label={translate("shared.settings.title")}
           aria-haspopup="dialog"
           aria-expanded={isDesktopSettingsMenuOpen}
@@ -473,7 +473,7 @@
         <button
           bind:this={desktopThemeButton}
           type="button"
-          class="btn btn-circle btn-sm touch-target btn-outline border-base-content/20 bg-base-100/65 hover:bg-base-100"
+          class="btn btn-square btn-sm touch-target btn-outline border-base-content/20 bg-base-100/65 hover:bg-base-100"
           aria-label={translate("shared.theme.palette")}
           aria-haspopup="dialog"
           aria-expanded={isDesktopThemeMenuOpen}
@@ -506,7 +506,7 @@
         <button
           bind:this={desktopLanguageButton}
           type="button"
-          class="btn btn-circle btn-sm touch-target btn-outline border-base-content/20 bg-base-100/65 hover:bg-base-100"
+          class="btn btn-square btn-sm touch-target btn-outline border-base-content/20 bg-base-100/65 hover:bg-base-100"
           aria-label={`${translate("shared.settings.switchInterfaceLanguage")}: ${uiLocaleNameByCode[data.uiLocale]}`}
           aria-haspopup="dialog"
           aria-expanded={isDesktopLanguageMenuOpen}
@@ -543,7 +543,7 @@
       <button
         bind:this={mobileLanguageButton}
         type="button"
-        class="btn btn-circle btn-sm size-11! min-h-11! btn-outline border-base-content/20 bg-base-100/65 hover:bg-base-100"
+        class="btn btn-square btn-sm size-11! min-h-11! btn-outline border-base-content/20 bg-base-100/65 hover:bg-base-100"
         aria-label={`${translate("shared.settings.switchInterfaceLanguage")}: ${uiLocaleNameByCode[data.uiLocale]}`}
         aria-haspopup="dialog"
         aria-expanded={isLanguageDialogOpen}
@@ -563,7 +563,7 @@
         <button
           bind:this={mobileSettingsButton}
           type="button"
-          class="btn btn-circle btn-sm size-11! min-h-11! btn-outline border-base-content/20 bg-base-100/65 hover:bg-base-100"
+          class="btn btn-square btn-sm size-11! min-h-11! btn-outline border-base-content/20 bg-base-100/65 hover:bg-base-100"
           aria-label={translate("shared.settings.title")}
           aria-haspopup="dialog"
           aria-expanded={isMobileSettingsMenuOpen}

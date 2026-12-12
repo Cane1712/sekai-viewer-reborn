@@ -317,7 +317,7 @@
     </p>
 
     {#if !gachaId}
-      <div class="content-card-inset rounded-xl px-3 sm:px-4 py-6 text-center text-sm opacity-70">
+      <div class="content-card-inset rounded-lg px-3 sm:px-4 py-6 text-center text-sm opacity-70">
         {noPoolLabel}
       </div>
     {:else}
@@ -365,7 +365,7 @@
               aria-selected={group.key === selectedBehaviorGroup?.key}
               aria-controls={behaviorPanelId(index)}
               tabindex={group.key === selectedBehaviorGroup?.key ? 0 : -1}
-              class={`btn btn-sm h-auto min-h-11 shrink-0 rounded-xl px-3 py-2 font-sans text-xs font-medium normal-case transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:text-sm ${
+              class={`btn btn-sm h-auto min-h-11 shrink-0 rounded-lg px-3 py-2 font-sans text-xs font-medium normal-case transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:text-sm ${
                 group.key === selectedBehaviorGroup?.key
                   ? "btn-primary shadow-sm"
                   : "border-base-content/10 bg-base-200/55 hover:border-primary/30 hover:bg-base-200"
@@ -408,7 +408,7 @@
       {/if}
 
       {#if totalPulls > 0}
-        <div class="content-card-inset rounded-xl p-3 sm:px-4">
+        <div class="content-card-inset rounded-lg p-3 sm:px-4">
           <div class="flex items-center justify-between text-sm">
             <span class="opacity-70">{totalPullsLabel}</span>
             <span class="font-semibold tabular-nums">{totalPulls}</span>
@@ -465,7 +465,7 @@
           </div>
         </div>
       {:else if totalPulls === 0 && !pulling}
-        <div class="content-card-inset rounded-xl px-3 sm:px-4 py-6 text-center text-sm opacity-70">
+        <div class="content-card-inset rounded-lg px-3 sm:px-4 py-6 text-center text-sm opacity-70">
           {emptyLabel}
         </div>
       {/if}
@@ -475,7 +475,7 @@
           <p class="text-xs font-semibold uppercase tracking-[0.18em] opacity-60">
             {statsTitle}
           </p>
-          <div data-swipe-region-skip class="content-card-inset overflow-x-auto rounded-xl">
+          <div data-swipe-region-skip class="content-card-inset overflow-x-auto rounded-lg">
             <table class="table table-xs">
               <thead>
                 <tr>

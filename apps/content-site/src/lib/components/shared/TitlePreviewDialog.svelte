@@ -110,7 +110,7 @@
       </div>
       <button
         type="button"
-        class="btn btn-circle btn-ghost btn-sm size-11 shrink-0"
+        class="btn btn-square btn-ghost btn-sm size-11 shrink-0"
         aria-label={labels.close}
         title={labels.close}
         onclick={close}
@@ -147,7 +147,7 @@
         {/if}
         {#if preview.levels.length > 0}
           <div
-            class="content-card-inset overflow-x-auto rounded-xl border-(--archive-border-subtle)"
+            class="content-card-inset overflow-x-auto rounded-lg border-(--archive-border-subtle)"
           >
             <table class="table table-sm" aria-label={labels.levels}>
               <thead>
@@ -194,7 +194,7 @@
       {:else}
         <p role="status" class="sr-only">{labels.loading}</p>
         <div
-          class="mx-auto aspect-19/4 w-full max-w-95 animate-pulse rounded-full bg-(--archive-surface-sunken)"
+          class="mx-auto aspect-19/4 w-full max-w-95 animate-pulse rounded bg-(--archive-surface-sunken)"
           aria-hidden="true"
         ></div>
       {/if}

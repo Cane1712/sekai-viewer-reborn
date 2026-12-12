@@ -43,7 +43,7 @@
   };
 </script>
 
-<section class="content-card-shell min-w-0 rounded-xl p-4" aria-labelledby="story-missions-title">
+<section class="content-card-shell min-w-0 rounded-lg p-4" aria-labelledby="story-missions-title">
   <div class="grid gap-4">
     <h2
       id="story-missions-title"
@@ -72,7 +72,7 @@
         <div class="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-5">
           {#each [0, 1] as index (index)}
             <div
-              class="content-card-inset grid gap-2 rounded-xl border border-(--archive-border-subtle) p-3"
+              class="content-card-inset grid gap-2 rounded-lg border border-(--archive-border-subtle) p-3"
             >
               <div class="h-3 w-3/5 rounded bg-(--archive-surface-default)"></div>
               <div class="h-5 w-2/5 rounded bg-(--archive-surface-default)"></div>

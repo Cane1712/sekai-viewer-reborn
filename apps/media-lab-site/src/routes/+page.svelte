@@ -13,7 +13,7 @@
   const focusRing =
     "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
   const panelClass =
-    "flex min-w-0 flex-col gap-3 rounded-xl border border-(--archive-border-subtle) bg-(--archive-surface-default) p-5 sm:p-6";
+    "flex min-w-0 flex-col gap-3 rounded-lg border border-(--archive-border-subtle) bg-(--archive-surface-default) p-5 sm:p-6";
 </script>
 
 <svelte:head>
@@ -50,7 +50,7 @@
         {#each pickerStoryTypes as type (type)}
           <li class="min-w-0">
             <a
-              class={`group flex min-h-11 items-center gap-2 rounded-xl bg-(--archive-surface-sunken) px-3 py-2 text-sm font-semibold text-(--archive-text-default) transition-colors duration-150 hover:text-primary motion-reduce:transition-none ${focusRing}`}
+              class={`group flex min-h-11 items-center gap-2 rounded-lg bg-(--archive-surface-sunken) px-3 py-2 text-sm font-semibold text-(--archive-text-default) transition-colors duration-150 hover:text-primary motion-reduce:transition-none ${focusRing}`}
               href={`/story-reader/${type}`}
             >
               <span class="min-w-0 flex-1">{translate(`storyReader.storyType.${type}`)}</span>
@@ -83,7 +83,7 @@
 
   <section
     aria-labelledby="home-asset-lab-title"
-    class="flex flex-col gap-2 rounded-xl border border-dashed border-(--archive-border-default) px-5 py-4 text-sm text-(--archive-text-muted) sm:flex-row sm:items-center sm:gap-3"
+    class="flex flex-col gap-2 rounded-lg border border-dashed border-(--archive-border-default) px-5 py-4 text-sm text-(--archive-text-muted) sm:flex-row sm:items-center sm:gap-3"
   >
     <span class="badge badge-ghost shrink-0 self-start sm:self-auto">
       {translate("home.tracks.assetViewer.badge")}

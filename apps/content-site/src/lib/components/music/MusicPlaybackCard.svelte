@@ -350,7 +350,7 @@
       bind:this={outputElement}
       use:observeOutput
       data-testid="music-playback-output"
-      class="w-full min-w-0 overflow-visible rounded-xl bg-(--archive-surface-sunken) {activeMode ===
+      class="w-full min-w-0 overflow-visible rounded-lg bg-(--archive-surface-sunken) {activeMode ===
       'mv'
         ? 'h-44 sm:h-52 lg:h-[640px]'
         : ''}"

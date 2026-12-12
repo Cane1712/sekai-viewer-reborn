@@ -37,7 +37,7 @@
     <!-- The game's hero images are 128–152px, so the frame stays a small square (10rem, 11rem
          from lg) that hugs the artwork drawn at its natural size, on phones too. -->
     <div
-      class={`relative size-40 overflow-hidden rounded-xl bg-(--archive-surface-sunken) lg:size-44 ${media ? "" : "animate-pulse motion-reduce:animate-none"}`}
+      class={`relative size-40 overflow-hidden rounded-lg bg-(--archive-surface-sunken) lg:size-44 ${media ? "" : "animate-pulse motion-reduce:animate-none"}`}
       data-testid="detail-hero-frame"
     >
       {@render media?.()}
@@ -46,7 +46,7 @@
       {#if tags}
         <div class="flex flex-wrap gap-1.5">{@render tags()}</div>
       {:else if !title}
-        <div class="skeleton h-5 w-32 rounded-full"></div>
+        <div class="skeleton h-5 w-32 rounded"></div>
       {/if}
       {#if title}
         <h1 id={titleId} class={STAGE_TITLE_CLASS}>

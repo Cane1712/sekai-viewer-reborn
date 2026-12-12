@@ -230,10 +230,10 @@
   {#snippet loadingPlaceholder()}
     <div class="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 md:grid-cols-4 lg:grid-cols-6">
       {#each Array.from({ length: 12 }) as _, index (index)}
-        <div class="content-card-shell rounded-xl p-2 sm:p-2.5">
-          <div class="skeleton aspect-square w-full rounded-xl"></div>
+        <div class="content-card-shell rounded-lg p-2 sm:p-2.5">
+          <div class="skeleton aspect-square w-full rounded-lg"></div>
           <div class="skeleton mt-2 h-4 w-3/4 rounded"></div>
-          <div class="skeleton mt-2 h-7 w-1/2 rounded-full"></div>
+          <div class="skeleton mt-2 h-7 w-1/2 rounded"></div>
         </div>
       {/each}
     </div>

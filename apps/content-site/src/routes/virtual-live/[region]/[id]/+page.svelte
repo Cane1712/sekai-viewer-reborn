@@ -443,7 +443,7 @@
                 <div class="grid gap-2.5">
                   {#each rewardGroups as group, groupIndex (group.virtualLiveType ?? groupIndex)}
                     <section
-                      class="rounded-xl bg-(--archive-surface-sunken) p-3"
+                      class="rounded-lg bg-(--archive-surface-sunken) p-3"
                       aria-labelledby={`virtual-live-reward-group-${groupIndex}`}
                     >
                       <h3

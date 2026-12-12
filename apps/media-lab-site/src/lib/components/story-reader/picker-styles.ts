@@ -8,18 +8,18 @@ export const focusRing =
 
 /** Primary section surface. */
 export const panelClass =
-  "rounded-xl border border-(--archive-border-subtle) bg-(--archive-surface-default)";
+  "rounded-lg border border-(--archive-border-subtle) bg-(--archive-surface-default)";
 
 /** Clickable panel tile or row with the shared hover border. */
 export const tileClass = `${panelClass} transition-colors duration-150 hover:border-primary/50 motion-reduce:transition-none ${focusRing}`;
 
 /** Dashed empty / no-match notice. */
 export const emptyClass =
-  "rounded-xl border border-dashed border-(--archive-border-default) px-4 py-6 text-sm text-(--archive-text-muted)";
+  "rounded-lg border border-dashed border-(--archive-border-default) px-4 py-6 text-sm text-(--archive-text-muted)";
 
 /** Segmented control frame (sort, event type, unit filter). */
 export const segmentGroupClass =
-  "inline-flex max-w-full shrink-0 gap-0.5 overflow-x-auto rounded-xl border border-(--archive-border-subtle) bg-(--archive-surface-sunken) p-0.5";
+  "inline-flex max-w-full shrink-0 gap-0.5 overflow-x-auto rounded-lg border border-(--archive-border-subtle) bg-(--archive-surface-sunken) p-0.5";
 
 /** One option of a segmented control; `active` marks the chosen one. */
 export const segmentClass = (active: boolean): string =>

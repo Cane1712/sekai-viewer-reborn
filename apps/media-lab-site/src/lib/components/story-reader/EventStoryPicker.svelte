@@ -298,7 +298,7 @@
   <section
     class={`grid items-center gap-4 p-3.5 sm:grid-cols-[16rem_minmax(0,1fr)] sm:gap-5 ${panelClass}`}
   >
-    {@render banner(selectedEventEntry?.bannerUrl ?? null, "aspect-61/26 w-full rounded-xl")}
+    {@render banner(selectedEventEntry?.bannerUrl ?? null, "aspect-61/26 w-full rounded-lg")}
     <div class="min-w-0">
       {#if selectedEventEntry?.eventType}
         <span class="badge badge-soft badge-primary">
@@ -426,7 +426,7 @@
       </ul>
       {#if loading}
         <div
-          class="absolute inset-0 z-10 flex items-center justify-center rounded-xl bg-(--archive-surface-canvas)/70"
+          class="absolute inset-0 z-10 flex items-center justify-center rounded-lg bg-(--archive-surface-canvas)/70"
           role="status"
         >
           <span class="loading loading-spinner loading-md" aria-hidden="true"></span>

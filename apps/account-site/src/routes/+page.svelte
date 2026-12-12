@@ -71,7 +71,7 @@
     </header>
 
     <p
-      class="flex flex-col gap-2 rounded-xl border border-(--archive-border-subtle) bg-(--archive-surface-default) px-5 py-4 text-sm text-(--archive-text-muted) sm:flex-row sm:items-center sm:gap-3"
+      class="flex flex-col gap-2 rounded-lg border border-(--archive-border-subtle) bg-(--archive-surface-default) px-5 py-4 text-sm text-(--archive-text-muted) sm:flex-row sm:items-center sm:gap-3"
     >
       <span class="badge badge-ghost shrink-0 self-start sm:self-auto">
         {homeCopy.noticeBadge}
@@ -84,7 +84,7 @@
         <article
           id={`region-${region}`}
           aria-labelledby={`region-${region}-title`}
-          class="flex min-w-0 scroll-mt-24 flex-col gap-4 rounded-xl border border-(--archive-border-subtle) bg-(--archive-surface-default) p-5"
+          class="flex min-w-0 scroll-mt-24 flex-col gap-4 rounded-lg border border-(--archive-border-subtle) bg-(--archive-surface-default) p-5"
         >
           <div class="flex items-start justify-between gap-3">
             <div class="min-w-0">

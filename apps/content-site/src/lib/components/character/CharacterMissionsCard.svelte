@@ -73,7 +73,7 @@
       <ul class="grid gap-2 lg:grid-cols-2" aria-hidden="true">
         {#each [0, 1, 2, 3, 4, 5] as index (index)}
           <li
-            class="content-card-inset grid gap-2 rounded-xl border border-(--archive-border-subtle) p-3"
+            class="content-card-inset grid gap-2 rounded-lg border border-(--archive-border-subtle) p-3"
           >
             <div class="h-4 w-4/5 rounded bg-(--archive-surface-default)"></div>
             <div class="h-3 w-2/5 rounded bg-(--archive-surface-default)"></div>

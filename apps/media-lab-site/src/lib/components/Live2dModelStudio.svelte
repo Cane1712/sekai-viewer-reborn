@@ -234,9 +234,9 @@
 
   const zoomButtonClass = `btn btn-square size-11 min-h-11 border-(--archive-border-subtle) bg-(--archive-surface-default)/90 text-(--archive-text-strong) ${focusRing}`;
   const controlButtonClass = `btn btn-outline h-11 min-h-11 px-3 text-sm ${focusRing}`;
-  const clearButtonClass = `btn btn-circle absolute inset-e-1.5 top-1/2 size-8 min-h-8 -translate-y-1/2 touch-target border border-current bg-transparent p-0 text-(--archive-text-muted) hover:border-current hover:bg-transparent hover:text-(--archive-text-strong) focus-visible:border-current focus-visible:bg-transparent ${focusRing}`;
+  const clearButtonClass = `btn btn-square absolute inset-e-1.5 top-1/2 size-8 min-h-8 -translate-y-1/2 touch-target border border-current bg-transparent p-0 text-(--archive-text-muted) hover:border-current hover:bg-transparent hover:text-(--archive-text-strong) focus-visible:border-current focus-visible:bg-transparent ${focusRing}`;
   const listboxClass =
-    "absolute z-20 mt-1 max-h-60 w-full overflow-auto rounded-xl border border-(--archive-border-subtle) bg-(--archive-surface-overlay) p-1 shadow-md";
+    "absolute z-20 mt-1 max-h-60 w-full overflow-auto rounded-lg border border-(--archive-border-subtle) bg-(--archive-surface-overlay) p-1 shadow-md";
   const fieldLabelClass = "text-xs font-semibold text-(--archive-text-muted)";
   const comboboxClass =
     "input min-h-11 w-full min-w-0 bg-(--archive-surface-sunken) pe-11 font-mono text-sm";

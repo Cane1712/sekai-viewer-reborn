@@ -381,7 +381,7 @@
     {:else}
       <p
         role="status"
-        class="rounded-xl border border-dashed border-(--archive-border-default) px-4 py-6 text-sm text-(--archive-text-muted)"
+        class="rounded-lg border border-dashed border-(--archive-border-default) px-4 py-6 text-sm text-(--archive-text-muted)"
       >
         {normalizedSearchQuery
           ? translate("live2d.modelSelector.noMatch")
@@ -395,7 +395,7 @@
       <TabRowSkeleton count={2} />
       <div class="flex gap-2 overflow-hidden pb-1">
         {#each Array.from({ length: 8 }) as _, slot (slot)}
-          <div class="skeleton h-11 w-32 shrink-0 rounded-full"></div>
+          <div class="skeleton h-11 w-32 shrink-0 rounded"></div>
         {/each}
       </div>
       <div class="flex flex-col gap-3">
@@ -414,7 +414,7 @@
     </div>
   {:else}
     <div
-      class="flex min-h-48 flex-col items-start justify-center gap-4 rounded-xl border border-(--archive-border-subtle) bg-(--archive-surface-default) p-5 sm:p-6"
+      class="flex min-h-48 flex-col items-start justify-center gap-4 rounded-lg border border-(--archive-border-subtle) bg-(--archive-surface-default) p-5 sm:p-6"
     >
       <div role={catalog?.status === "error" ? "alert" : "status"} class="flex items-start gap-3">
         <Icon

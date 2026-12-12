@@ -447,7 +447,7 @@
   </PageHeader>
 
   <div
-    class="archive-card-controls archive-list-toolbar flex gap-3 rounded-xl border p-3 sm:flex-row sm:items-center sm:justify-between sm:p-3.5"
+    class="archive-card-controls archive-list-toolbar flex gap-3 rounded-lg border p-3 sm:flex-row sm:items-center sm:justify-between sm:p-3.5"
     data-swipe-region-skip
   >
     <div class="archive-control-group flex items-center gap-2">
@@ -503,7 +503,7 @@
     >
       {#each Array.from({ length: 12 }, (_, index) => index) as index (index)}
         <div
-          class="archive-card-skeleton flex flex-col overflow-hidden rounded-xl border"
+          class="archive-card-skeleton flex flex-col overflow-hidden rounded-lg border"
           aria-hidden="true"
         >
           <div class="skeleton aspect-33/10 rounded-none"></div>
@@ -516,7 +516,7 @@
       {/each}
     </div>
   {:else if items.length === 0 && errorMessage}
-    <div class="archive-list-error rounded-xl border p-3">
+    <div class="archive-list-error rounded-lg border p-3">
       <div class="alert alert-error">
         {errorMessage}<button class="btn btn-sm min-h-11" onclick={() => void reload()}
           >{retryLabel}</button
@@ -543,14 +543,14 @@
       {/each}
     </div>
     {#if visibleItems.length === 0 && !errorMessage}<div
-        class="archive-list-empty rounded-xl border py-12 text-center text-sm"
+        class="archive-list-empty rounded-lg border py-12 text-center text-sm"
       >
         {emptyLabel}
       </div>
     {/if}
 
     {#if errorMessage}
-      <div class="archive-list-error mx-auto max-w-xl rounded-xl border p-3">
+      <div class="archive-list-error mx-auto max-w-xl rounded-lg border p-3">
         <div class="alert alert-error">
           {errorMessage}<button class="btn btn-sm min-h-11" onclick={() => void loadNextPage()}
             >{retryLabel}</button
@@ -560,7 +560,7 @@
     {#if hasNext}
       <div
         bind:this={sentinel}
-        class="archive-list-sentinel flex min-h-24 items-center justify-center rounded-xl py-5"
+        class="archive-list-sentinel flex min-h-24 items-center justify-center rounded-lg py-5"
       >
         {#if isLoading}<span class="loading loading-spinner loading-md"></span><span
             class="ml-3 text-sm opacity-70">{loadingMoreLabel}</span
@@ -589,7 +589,7 @@
         <form method="dialog">
           <button
             type="submit"
-            class="btn btn-circle btn-ghost btn-sm min-h-12! w-12!"
+            class="btn btn-square btn-ghost btn-sm min-h-12! w-12!"
             aria-label={closeLabel}
             title={closeLabel}
           >

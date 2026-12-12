@@ -33,13 +33,13 @@
             data-testid="detail-skeleton-facts"
           >
             {#each Array(factCells) as _, index (index)}
-              <div class="skeleton h-14 rounded-xl"></div>
+              <div class="skeleton h-14 rounded-lg"></div>
             {/each}
           </div>
         {:else}
           <!-- The material's description and harvest sites. -->
           <div class="skeleton h-4 w-full max-w-prose rounded"></div>
-          <div class="skeleton h-6 w-1/2 rounded-full"></div>
+          <div class="skeleton h-6 w-1/2 rounded"></div>
         {/if}
       </MysekaiDetailHero>
       <!-- Furniture keeps two columns (material costs beside how to obtain), the craftable
@@ -48,19 +48,19 @@
         class={`grid grid-cols-1 items-start gap-4 ${kind === "material" ? "" : "lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]"}`}
       >
         {#each kind === "material" ? [0] : [0, 1] as index (index)}
-          <div class="content-card-shell rounded-xl p-4 sm:p-5">
+          <div class="content-card-shell rounded-lg p-4 sm:p-5">
             <div class="skeleton h-5 w-32 rounded"></div>
             {#if kind === "material"}
               <!-- The furniture tiles it is used in. -->
               <div class="mt-4 grid grid-cols-3 gap-2 sm:grid-cols-4 sm:gap-3 lg:grid-cols-6">
                 {#each Array(6) as _, tile (tile)}
-                  <div class="skeleton aspect-square rounded-xl"></div>
+                  <div class="skeleton aspect-square rounded-lg"></div>
                 {/each}
               </div>
             {:else}
               <div class="mt-4 grid gap-2">
                 {#each [0, 1, 2] as row (row)}
-                  <div class="skeleton h-14 rounded-xl"></div>
+                  <div class="skeleton h-14 rounded-lg"></div>
                 {/each}
               </div>
             {/if}
@@ -71,7 +71,7 @@
   </div>
 {:else if status !== "ready"}
   <div
-    class="content-card-inset flex min-h-48 flex-col items-center justify-center gap-3 rounded-xl border border-(--archive-border-subtle) p-6 text-center"
+    class="content-card-inset flex min-h-48 flex-col items-center justify-center gap-3 rounded-lg border border-(--archive-border-subtle) p-6 text-center"
     role="status"
   >
     <Icon

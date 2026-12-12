@@ -69,11 +69,11 @@
           {#each sorted as gacha (gacha.id)}
             <a
               href={resolve("/gacha/[region]/[id]", { region, id: gacha.id })}
-              class="content-card-inset group grid gap-3 overflow-hidden rounded-xl p-3 transition-[border-color,background-color,transform] duration-180 ease-out hover-lift hover:border-primary/35 hover:bg-primary/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              class="content-card-inset group grid gap-3 overflow-hidden rounded-lg p-3 transition-[border-color,background-color,transform] duration-180 ease-out hover-lift hover:border-primary/35 hover:bg-primary/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             >
               {#if gacha.assetbundleName}
                 <div
-                  class="relative flex w-full aspect-5/2 max-h-32 items-center justify-center overflow-hidden rounded-xl xl:aspect-3/1"
+                  class="relative flex w-full aspect-5/2 max-h-32 items-center justify-center overflow-hidden rounded-lg xl:aspect-3/1"
                 >
                   <AssetImage
                     src={getGachaLogoAssetURL(gacha.assetbundleName, region)}
@@ -105,11 +105,11 @@
           {#if latest}
             <a
               href={resolve("/gacha/[region]/[id]", { region, id: latest.id })}
-              class="content-card-inset group grid gap-3 overflow-hidden rounded-xl p-3 transition-[border-color,background-color,transform] duration-180 ease-out hover-lift hover:border-primary/35 hover:bg-primary/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              class="content-card-inset group grid gap-3 overflow-hidden rounded-lg p-3 transition-[border-color,background-color,transform] duration-180 ease-out hover-lift hover:border-primary/35 hover:bg-primary/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             >
               {#if latest.assetbundleName}
                 <div
-                  class="relative flex w-full aspect-5/2 max-h-32 items-center justify-center overflow-hidden rounded-xl xl:aspect-3/1"
+                  class="relative flex w-full aspect-5/2 max-h-32 items-center justify-center overflow-hidden rounded-lg xl:aspect-3/1"
                 >
                   <AssetImage
                     src={getGachaLogoAssetURL(latest.assetbundleName, region)}
@@ -141,11 +141,11 @@
           {#if first && first.id !== latest?.id}
             <a
               href={resolve("/gacha/[region]/[id]", { region, id: first.id })}
-              class="content-card-inset group grid gap-3 overflow-hidden rounded-xl p-3 transition-[border-color,background-color,transform] duration-180 ease-out hover-lift hover:border-primary/35 hover:bg-primary/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              class="content-card-inset group grid gap-3 overflow-hidden rounded-lg p-3 transition-[border-color,background-color,transform] duration-180 ease-out hover-lift hover:border-primary/35 hover:bg-primary/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             >
               {#if first.assetbundleName}
                 <div
-                  class="relative flex w-full aspect-5/2 max-h-32 items-center justify-center overflow-hidden rounded-xl xl:aspect-3/1"
+                  class="relative flex w-full aspect-5/2 max-h-32 items-center justify-center overflow-hidden rounded-lg xl:aspect-3/1"
                 >
                   <AssetImage
                     src={getGachaLogoAssetURL(first.assetbundleName, region)}

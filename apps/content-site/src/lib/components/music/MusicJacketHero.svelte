@@ -58,6 +58,6 @@
     alt="{music.title} {jacketAltSuffix}"
     fallbackLabel={imageUnavailableLabel}
     {closeLabel}
-    dialogImageClass="h-auto max-h-[88vh] w-auto max-w-full object-contain rounded-xl"
+    dialogImageClass="h-auto max-h-[88vh] w-auto max-w-full object-contain rounded-lg"
   />
 {/if}
