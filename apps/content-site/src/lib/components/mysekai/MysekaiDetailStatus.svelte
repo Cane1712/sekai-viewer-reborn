@@ -48,7 +48,7 @@
         class={`grid grid-cols-1 items-start gap-4 ${kind === "material" ? "" : "lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]"}`}
       >
         {#each kind === "material" ? [0] : [0, 1] as index (index)}
-          <div class="content-card-shell rounded-2xl p-4 sm:p-5">
+          <div class="content-card-shell rounded-xl p-4 sm:p-5">
             <div class="skeleton h-5 w-32 rounded"></div>
             {#if kind === "material"}
               <!-- The furniture tiles it is used in. -->
@@ -71,7 +71,7 @@
   </div>
 {:else if status !== "ready"}
   <div
-    class="content-card-inset flex min-h-48 flex-col items-center justify-center gap-3 rounded-2xl border border-(--archive-border-subtle) p-6 text-center"
+    class="content-card-inset flex min-h-48 flex-col items-center justify-center gap-3 rounded-xl border border-(--archive-border-subtle) p-6 text-center"
     role="status"
   >
     <Icon

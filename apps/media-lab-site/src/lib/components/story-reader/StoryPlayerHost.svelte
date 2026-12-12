@@ -546,7 +546,7 @@
   <p class="sr-only" role="status" aria-live="polite">{statusText}</p>
   <div
     bind:this={stageContainer}
-    class={`relative aspect-video w-full overflow-hidden rounded-2xl border border-(--archive-border-subtle) bg-black ${
+    class={`relative aspect-video w-full overflow-hidden rounded-xl border border-(--archive-border-subtle) bg-black ${
       isCoarsePointer && !isFullscreen ? "mx-auto" : ""
     }`}
     style:width={isCoarsePointer && !isFullscreen ? fittedStageWidth : undefined}

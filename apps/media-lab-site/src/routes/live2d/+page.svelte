@@ -414,7 +414,7 @@
     </div>
   {:else}
     <div
-      class="flex min-h-48 flex-col items-start justify-center gap-4 rounded-2xl border border-(--archive-border-subtle) bg-(--archive-surface-default) p-5 sm:p-6"
+      class="flex min-h-48 flex-col items-start justify-center gap-4 rounded-xl border border-(--archive-border-subtle) bg-(--archive-surface-default) p-5 sm:p-6"
     >
       <div role={catalog?.status === "error" ? "alert" : "status"} class="flex items-start gap-3">
         <Icon

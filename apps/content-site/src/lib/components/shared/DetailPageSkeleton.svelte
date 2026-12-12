@@ -183,7 +183,7 @@
     <div class="flex flex-col gap-4">
       <div aria-hidden="true" class={STAGE_CARD_CLASS} data-testid="detail-skeleton-stage">
         <div class={STAGE_CONTENT_JACKET_CLASS}>
-          <div class={`skeleton rounded-2xl ${STAGE_JACKET_CLASS}`}></div>
+          <div class={`skeleton rounded-xl ${STAGE_JACKET_CLASS}`}></div>
           <div class="flex flex-col gap-3">
             <div class="flex gap-1.5">
               <div class="skeleton h-5 w-20 rounded-full"></div>

@@ -143,7 +143,7 @@
     return limit?.kind === "none" ? t("mysekai.shop.noLimit", "No purchase limit") : null;
   };
   const cardClass =
-    "content-card-shell grid h-full min-w-0 grid-cols-[3.25rem_minmax(0,1fr)_auto] items-center gap-3 rounded-2xl p-3";
+    "content-card-shell grid h-full min-w-0 grid-cols-[3.25rem_minmax(0,1fr)_auto] items-center gap-3 rounded-xl p-3";
 </script>
 
 <svelte:head><title>{createPageTitle(`${title} ${regionLabels[data.region]}`)}</title></svelte:head>

@@ -39,7 +39,7 @@ body {
 @source "../../../packages/ui-shell/src";
 
 @utility card {
-  @apply rounded-2xl;
+  @apply rounded-xl;
 }
 
 /* Shared page-root container for swipeRegion sections. Pages add their own
@@ -115,7 +115,7 @@ body {
   .content-card-elevated {
     background-color: var(--archive-surface-raised);
     border: 1px solid var(--archive-border-subtle);
-    border-radius: var(--radius-2xl);
+    border-radius: var(--radius-xl);
   }
 
   @media (max-width: 639px) {

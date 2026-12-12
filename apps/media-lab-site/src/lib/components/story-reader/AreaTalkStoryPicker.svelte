@@ -106,7 +106,7 @@
         {@const title = talk.scriptId ?? talk.scenarioId ?? `#${talk.storyId}`}
         <li class="min-w-0">
           <a
-            class={`grid min-h-14 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3.5 rounded-2xl px-3.5 py-2 ${tileClass}`}
+            class={`grid min-h-14 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3.5 rounded-xl px-3.5 py-2 ${tileClass}`}
             href={storyHref(talk.storyId)}
             onclick={(event) => onOpenStory(event, talk.storyId)}
           >

@@ -364,7 +364,7 @@
     downloadLabel={labels.gallery.download}
     openInNewWindowLabel={labels.gallery.openInNewWindow}
     formatOptions={previewFormatOptions}
-    dialogImageClass="h-auto max-h-[88vh] w-auto max-w-full object-contain rounded-2xl"
+    dialogImageClass="h-auto max-h-[88vh] w-auto max-w-full object-contain rounded-xl"
   />
 {/if}
 

@@ -1278,7 +1278,7 @@
   </PageHeader>
 
   <div
-    class="archive-card-controls archive-list-toolbar flex gap-3 rounded-2xl border p-3 sm:flex-row sm:items-center sm:justify-between sm:p-3.5"
+    class="archive-card-controls archive-list-toolbar flex gap-3 rounded-xl border p-3 sm:flex-row sm:items-center sm:justify-between sm:p-3.5"
     data-swipe-region-skip
   >
     <div class="archive-control-group flex items-center gap-2">
@@ -1352,7 +1352,7 @@
 
   {#if isReloadingFirstPage}
     <div
-      class="archive-list-status flex min-h-48 items-center justify-center rounded-2xl border p-8"
+      class="archive-list-status flex min-h-48 items-center justify-center rounded-xl border p-8"
     >
       <span class="loading loading-spinner loading-md"></span>
       <span class="ml-3 text-sm opacity-70">{cardListLoading}</span>
@@ -1368,7 +1368,7 @@
         {#if viewMode === "grid"}
           <!-- Matches the grid card: 16:9 art, the ID line, one title line, and the character
                row. -->
-          <div class="archive-card-skeleton overflow-hidden rounded-2xl border" aria-hidden="true">
+          <div class="archive-card-skeleton overflow-hidden rounded-xl border" aria-hidden="true">
             <div class="skeleton aspect-video w-full rounded-none"></div>
             <div class={CARD_LIST_TILE_COPY_CLASS}>
               <div class={`skeleton h-lh w-12 rounded ${LIST_CARD_ID_CLASS}`}></div>
@@ -1380,7 +1380,7 @@
           <!-- Matches the agenda row: two square thumbnails beside the badges, title, character,
                and release date. -->
           <div
-            class={`archive-card-skeleton rounded-2xl border ${CARD_LIST_AGENDA_CARD_CLASS}`}
+            class={`archive-card-skeleton rounded-xl border ${CARD_LIST_AGENDA_CARD_CLASS}`}
             aria-hidden="true"
           >
             <div class={CARD_LIST_AGENDA_ROW_CLASS}>
@@ -1399,7 +1399,7 @@
         {:else}
           <!-- Matches the comfy tile: two square thumbnails above centred badges, title, and
                character. -->
-          <div class="archive-card-skeleton rounded-2xl border" aria-hidden="true">
+          <div class="archive-card-skeleton rounded-xl border" aria-hidden="true">
             <div class={CARD_LIST_COMFY_BODY_CLASS}>
               <div class={CARD_LIST_COMFY_THUMBS_CLASS}>
                 <div class="skeleton aspect-square rounded-xl"></div>
@@ -1437,7 +1437,7 @@
     </div>
 
     {#if errorMessage}
-      <div class="archive-list-error flex items-center justify-center gap-3 rounded-2xl border p-3">
+      <div class="archive-list-error flex items-center justify-center gap-3 rounded-xl border p-3">
         <div class="alert alert-error max-w-xl flex-1">{errorMessage}</div>
         <button
           type="button"
@@ -1452,7 +1452,7 @@
     {#if hasNext}
       <div
         bind:this={sentinel}
-        class="archive-list-sentinel flex min-h-24 items-center justify-center rounded-2xl py-5"
+        class="archive-list-sentinel flex min-h-24 items-center justify-center rounded-xl py-5"
       >
         {#if isLoading}
           <span class="loading loading-spinner loading-md"></span>
@@ -1468,7 +1468,7 @@
     {/if}
 
     {#if visibleItems.length === 0 && !errorMessage}
-      <div class="archive-list-empty rounded-2xl border py-12 text-center text-sm">
+      <div class="archive-list-empty rounded-xl border py-12 text-center text-sm">
         {cardListEmpty}
       </div>
     {/if}

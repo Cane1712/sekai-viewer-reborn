@@ -1219,7 +1219,7 @@
   </PageHeader>
 
   <div
-    class="archive-card-controls archive-list-toolbar flex gap-3 rounded-2xl border p-3 sm:flex-row sm:items-center sm:justify-between sm:p-3.5"
+    class="archive-card-controls archive-list-toolbar flex gap-3 rounded-xl border p-3 sm:flex-row sm:items-center sm:justify-between sm:p-3.5"
     data-swipe-region-skip
   >
     <div class="archive-control-group flex items-center gap-2">
@@ -1288,7 +1288,7 @@
       class={`archive-results-field ${resultsGridClass}`}
     >
       {#each Array.from({ length: 12 }, (_, index) => index) as index (index)}
-        <div class="archive-card-skeleton overflow-hidden rounded-2xl border" aria-hidden="true">
+        <div class="archive-card-skeleton overflow-hidden rounded-xl border" aria-hidden="true">
           {#if viewMode === "agenda"}
             <!-- Agenda row: the square jacket beside the title, composer, meta, and levels. -->
             <div class={MUSIC_LIST_AGENDA_ROW_CLASS}>
@@ -1313,7 +1313,7 @@
       {/each}
     </div>
   {:else if items.length === 0 && errorMessage}
-    <div class="archive-list-error rounded-2xl border p-3">
+    <div class="archive-list-error rounded-xl border p-3">
       <div class={`alert ${errorIsRegionDataNotReady ? "alert-warning" : "alert-error"}`}>
         {errorMessage}
       </div>
@@ -1339,12 +1339,12 @@
       {/each}
     </div>
     {#if visibleItems.length === 0 && !errorMessage}
-      <p class="archive-list-empty rounded-2xl border py-12 text-center text-sm">
+      <p class="archive-list-empty rounded-xl border py-12 text-center text-sm">
         {musicListEmpty}
       </p>
     {/if}
     {#if errorMessage}
-      <div class="archive-list-error rounded-2xl border p-3">
+      <div class="archive-list-error rounded-xl border p-3">
         <div class={`alert ${errorIsRegionDataNotReady ? "alert-warning" : "alert-error"}`}>
           {errorMessage}
         </div>
@@ -1353,7 +1353,7 @@
     {#if hasNext}
       <div
         bind:this={sentinel}
-        class="archive-list-sentinel flex min-h-24 items-center justify-center rounded-2xl py-5"
+        class="archive-list-sentinel flex min-h-24 items-center justify-center rounded-xl py-5"
       >
         {#if isLoading}
           <span class="loading loading-spinner loading-md"></span>

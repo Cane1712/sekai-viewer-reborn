@@ -3,7 +3,7 @@
 
 /** The list card: rows divided by hairlines inside one rounded shell. */
 export const GAME_NEWS_LIST_CLASS =
-  "content-card-shell divide-y divide-(--archive-border-subtle) overflow-hidden rounded-2xl border";
+  "content-card-shell divide-y divide-(--archive-border-subtle) overflow-hidden rounded-xl border";
 
 /** One row: the text cell, then the 44px open-original column. */
 export const GAME_NEWS_ROW_CLASS =

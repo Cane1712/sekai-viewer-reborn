@@ -37,7 +37,7 @@
     <!-- The game's hero images are 128–152px, so the frame stays a small square (10rem, 11rem
          from lg) that hugs the artwork drawn at its natural size, on phones too. -->
     <div
-      class={`relative size-40 overflow-hidden rounded-2xl bg-(--archive-surface-sunken) lg:size-44 ${media ? "" : "animate-pulse motion-reduce:animate-none"}`}
+      class={`relative size-40 overflow-hidden rounded-xl bg-(--archive-surface-sunken) lg:size-44 ${media ? "" : "animate-pulse motion-reduce:animate-none"}`}
       data-testid="detail-hero-frame"
     >
       {@render media?.()}

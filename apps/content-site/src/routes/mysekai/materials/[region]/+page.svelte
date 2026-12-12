@@ -133,7 +133,7 @@
   // Grid and row frame shared by the loaded list and its loading placeholder.
   const MATERIAL_GRID_CLASS = "grid items-stretch gap-3 sm:grid-cols-2 lg:grid-cols-3";
   const MATERIAL_ROW_CLASS =
-    "content-card-shell grid h-full min-w-0 grid-cols-[3.5rem_minmax(0,1fr)] items-center gap-3 rounded-2xl p-3";
+    "content-card-shell grid h-full min-w-0 grid-cols-[3.5rem_minmax(0,1fr)] items-center gap-3 rounded-xl p-3";
 </script>
 
 <svelte:head><title>{createPageTitle(`${title} ${regionLabels[data.region]}`)}</title></svelte:head>

@@ -43,7 +43,7 @@
   };
 </script>
 
-<section class="content-card-shell min-w-0 rounded-2xl p-4" aria-labelledby="story-missions-title">
+<section class="content-card-shell min-w-0 rounded-xl p-4" aria-labelledby="story-missions-title">
   <div class="grid gap-4">
     <h2
       id="story-missions-title"

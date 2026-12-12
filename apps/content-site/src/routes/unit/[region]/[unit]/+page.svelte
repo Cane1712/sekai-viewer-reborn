@@ -219,7 +219,7 @@
       <div class={STAGE_CARD_CLASS} aria-hidden="true">
         <div class="skeleton h-1 rounded-none"></div>
         <div class={`flex flex-col items-center gap-4 ${STAGE_PADDING_CLASS}`}>
-          <div class="skeleton h-34 w-full rounded-2xl sm:h-38"></div>
+          <div class="skeleton h-34 w-full rounded-xl sm:h-38"></div>
           <div class="skeleton h-8 w-2/3 rounded md:h-9"></div>
           <div class="w-full space-y-2">
             {#each Array.from({ length: 4 }) as _, index (index)}
@@ -236,7 +236,7 @@
             <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
               {#each Array.from({ length: 4 }) as _, index (index)}
                 <div
-                  class="content-card-inset flex flex-col items-center gap-2 rounded-2xl px-2 py-4"
+                  class="content-card-inset flex flex-col items-center gap-2 rounded-xl px-2 py-4"
                 >
                   <div class="skeleton size-20 rounded-full"></div>
                   <div class="skeleton h-5 w-3/4 rounded"></div>
@@ -287,7 +287,7 @@
               <!-- A fixed light ground keeps the logo legible in dark palettes; the heading
                    below names the unit, so the logo is decorative. -->
               <div
-                class="relative flex w-full items-center justify-center rounded-2xl bg-(--archive-surface-asset-backdrop) px-4 py-5"
+                class="relative flex w-full items-center justify-center rounded-xl bg-(--archive-surface-asset-backdrop) px-4 py-5"
               >
                 <PlaceholderImage
                   placeholder="parent"
@@ -332,7 +332,7 @@
                       <li class="min-w-0">
                         <a
                           href={memberHref(member)}
-                          class="group content-card-inset flex h-full min-w-0 flex-col items-center gap-2 rounded-2xl px-2 py-4 text-center outline-none transition-[background-color,border-color,transform] duration-180 ease-out hover-lift hover:border-primary/35 hover:bg-primary/5 focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 motion-reduce:transition-none"
+                          class="group content-card-inset flex h-full min-w-0 flex-col items-center gap-2 rounded-xl px-2 py-4 text-center outline-none transition-[background-color,border-color,transform] duration-180 ease-out hover-lift hover:border-primary/35 hover:bg-primary/5 focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 motion-reduce:transition-none"
                         >
                           <CharacterAvatar
                             src={getLocalCharacterThumbnailAssetURL(member.gameCharacterId)}

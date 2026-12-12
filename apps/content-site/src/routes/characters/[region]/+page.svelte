@@ -142,7 +142,7 @@
           </div>
           <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
             {#each Array(4) as _, tileIndex (tileIndex)}
-              <div class="skeleton h-17 rounded-2xl"></div>
+              <div class="skeleton h-17 rounded-xl"></div>
             {/each}
           </div>
         </div>
@@ -157,7 +157,7 @@
     </div>
   {:else if catalogue.length === 0}
     <div
-      class="content-card-inset flex min-h-48 flex-col items-center justify-center gap-3 rounded-2xl px-6 text-center"
+      class="content-card-inset flex min-h-48 flex-col items-center justify-center gap-3 rounded-xl px-6 text-center"
     >
       <Icon icon="mdi:account-search-outline" class="size-9 opacity-45" aria-hidden="true" />
       <p class="font-semibold">

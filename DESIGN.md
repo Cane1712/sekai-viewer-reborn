@@ -131,6 +131,10 @@ Build mobile first:
   the first render has the final width; the drawer below `xl` always shows full
   labels. Do not use that rail threshold as a general typography or content
   breakpoint.
+- The header is a flush, sticky bar with a bottom hairline. It uses the same surface
+  and border tone as the rail, and at `xl` the rail's title row matches the header's
+  height and hairline, so the header and the rail read as one attached frame. Do not
+  float the header as a separate rounded or shadowed container.
 - Keep the main content fluid and on a shared track. The shell currently uses a
   `max-w-384` track with responsive horizontal padding; page-level borders should
   align to the header and toolbar track rather than extending past it.

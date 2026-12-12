@@ -317,7 +317,7 @@
     <div class="flex flex-col gap-4">
       {#each Array.from({ length: loadingGroupCount }) as _, index (index)}
         <!-- A family card: the heading row, then mission rows like the loaded list. -->
-        <div class="content-card-shell min-w-0 rounded-2xl p-4">
+        <div class="content-card-shell min-w-0 rounded-xl p-4">
           <div class="flex items-center justify-between gap-3 pb-4">
             <div class="skeleton h-5 w-40 max-w-1/2 rounded"></div>
             <div class="skeleton h-4 w-20 max-w-1/3 rounded"></div>
@@ -348,7 +348,7 @@
           <section
             class={!overview && groupBody
               ? "min-w-0"
-              : "content-card-shell min-w-0 rounded-2xl p-4"}
+              : "content-card-shell min-w-0 rounded-xl p-4"}
             aria-busy={group.status === "loading" ? "true" : undefined}
           >
             <div class="pb-4">{@render heading(group)}</div>

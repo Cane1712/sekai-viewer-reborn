@@ -210,7 +210,7 @@
       {@const currentPage = Math.min(page, totalPages)}
       {@const visibleItems = getGameNewsPage(selectedItems, currentPage)}
       {#if news.status === "unavailable"}
-        <div class="content-card-shell rounded-2xl border p-8 text-center" role="status">
+        <div class="content-card-shell rounded-xl border p-8 text-center" role="status">
           <Icon
             icon="mdi:information-outline"
             class="mx-auto size-8 text-primary"
@@ -230,7 +230,7 @@
           >
         </div>
       {:else if visibleItems.length === 0}
-        <div class="content-card-shell rounded-2xl border p-10 text-center" role="status">
+        <div class="content-card-shell rounded-xl border p-10 text-center" role="status">
           <Icon
             icon="mdi:information-outline"
             class="mx-auto size-8 text-(--archive-text-muted)"

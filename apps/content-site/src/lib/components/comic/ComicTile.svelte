@@ -19,7 +19,7 @@
 
 <button
   type="button"
-  class="content-card-shell group flex size-full min-w-0 cursor-zoom-in flex-col gap-2 rounded-2xl p-2 text-start outline-none transition-[transform,border-color,background-color] duration-180 hover-lift hover:border-primary/35 hover:bg-(--archive-surface-raised) focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 motion-reduce:transition-none sm:p-3"
+  class="content-card-shell group flex size-full min-w-0 cursor-zoom-in flex-col gap-2 rounded-xl p-2 text-start outline-none transition-[transform,border-color,background-color] duration-180 hover-lift hover:border-primary/35 hover:bg-(--archive-surface-raised) focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 motion-reduce:transition-none sm:p-3"
   aria-haspopup="dialog"
   data-comic-preview-id={comic.id}
   onclick={(event) => onOpen(event.currentTarget)}

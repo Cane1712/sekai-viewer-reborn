@@ -33,7 +33,7 @@
   <section
     aria-labelledby={titleId}
     class={[
-      "card w-full max-w-160 rounded-2xl border border-(--archive-border-subtle) bg-(--archive-surface-default) text-center",
+      "card w-full max-w-160 rounded-xl border border-(--archive-border-subtle) bg-(--archive-surface-default) text-center",
       panelClass
     ]}
   >

@@ -186,7 +186,7 @@
     <!-- Same rows as the loaded list: the jacket and title, the play and download buttons. -->
     <div class="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
       {#each Array.from({ length: 12 }) as _, index (index)}
-        <div class="content-card-shell flex items-center gap-2 rounded-2xl p-2">
+        <div class="content-card-shell flex items-center gap-2 rounded-xl p-2">
           <div class="flex min-w-0 flex-1 items-center gap-3 p-1">
             <div class="skeleton size-12 shrink-0 rounded-xl"></div>
             <div class="min-w-0 flex-1 space-y-1.5">
@@ -214,7 +214,7 @@
         {@const current = player.currentId === record.id}
         {@const playing = current && player.playing}
         {@const src = audioUrl(record)}
-        <li class="content-card-shell min-w-0 rounded-2xl p-2 {current ? 'border-primary/50' : ''}">
+        <li class="content-card-shell min-w-0 rounded-xl p-2 {current ? 'border-primary/50' : ''}">
           <div class="flex items-center gap-2">
             <div class="flex min-w-0 flex-1 items-center gap-3 p-1">
               <span

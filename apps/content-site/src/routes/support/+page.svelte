@@ -74,7 +74,7 @@
   <div class="grid items-start gap-4 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
     <section
       aria-labelledby="support-donations-title"
-      class="content-card-shell flex flex-col gap-3 rounded-2xl border p-3 sm:p-4"
+      class="content-card-shell flex flex-col gap-3 rounded-xl border p-3 sm:p-4"
     >
       <h2
         id="support-donations-title"
@@ -106,7 +106,7 @@
 
     <section
       aria-labelledby="support-other-ways-title"
-      class="content-card-shell flex flex-col gap-3 rounded-2xl border p-3 sm:p-4"
+      class="content-card-shell flex flex-col gap-3 rounded-xl border p-3 sm:p-4"
     >
       <h2
         id="support-other-ways-title"

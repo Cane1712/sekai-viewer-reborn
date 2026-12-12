@@ -74,7 +74,7 @@
   // Grid and tile frame shared by the loaded list and its loading placeholder.
   const FRAME_GRID_CLASS = "grid grid-cols-2 items-stretch gap-3 md:grid-cols-3 lg:grid-cols-4";
   const FRAME_TILE_CLASS =
-    "content-card-shell flex h-full min-w-0 flex-col gap-2 rounded-2xl p-2 sm:p-2.5";
+    "content-card-shell flex h-full min-w-0 flex-col gap-2 rounded-xl p-2 sm:p-2.5";
 </script>
 
 <svelte:head><title>{createPageTitle(`${title} ${regionLabels[data.region]}`)}</title></svelte:head>

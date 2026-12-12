@@ -23,7 +23,7 @@
 </script>
 
 <a
-  class={`group grid min-h-16 grid-cols-[6rem_minmax(0,1fr)_auto] items-center gap-3.5 rounded-2xl p-2 sm:grid-cols-[7.5rem_minmax(0,1fr)_auto] ${tileClass}`}
+  class={`group grid min-h-16 grid-cols-[6rem_minmax(0,1fr)_auto] items-center gap-3.5 rounded-xl p-2 sm:grid-cols-[7.5rem_minmax(0,1fr)_auto] ${tileClass}`}
   {href}
   {onclick}
 >

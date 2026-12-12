@@ -910,7 +910,7 @@
 
     <section class="min-w-0" aria-labelledby="version-information-title">
       {@render sectionHeader("version-information-title", versionInfoTitle, null, null)}
-      <div class="content-card-shell overflow-x-auto rounded-2xl p-2">
+      <div class="content-card-shell overflow-x-auto rounded-xl p-2">
         <table class="w-full text-sm tabular-nums">
           <thead>
             <tr>

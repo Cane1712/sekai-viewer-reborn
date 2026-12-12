@@ -20,7 +20,7 @@
   const layouts = {
     cards: {
       nav: "grid gap-3 sm:grid-cols-2",
-      link: "min-h-14 rounded-2xl border border-(--archive-border-subtle) bg-(--archive-surface-default) px-4 py-3 hover:border-primary/50",
+      link: "min-h-14 rounded-xl border border-(--archive-border-subtle) bg-(--archive-surface-default) px-4 py-3 hover:border-primary/50",
       previous: "sm:col-start-1",
       next: "sm:col-start-2"
     },

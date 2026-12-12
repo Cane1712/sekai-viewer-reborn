@@ -444,7 +444,7 @@
   {#snippet loadingPlaceholder()}
     <div class="grid items-start gap-4 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
       {#each Array.from({ length: 12 }) as _, index (index)}
-        <div class="content-card-shell min-h-32 rounded-2xl p-4">
+        <div class="content-card-shell min-h-32 rounded-xl p-4">
           <div class="skeleton aspect-19/4 w-full max-w-95 rounded-lg"></div>
           <div class="skeleton mt-3 h-4 w-3/4 rounded"></div>
           <div class="skeleton mt-2 h-3 w-1/2 rounded"></div>
@@ -465,7 +465,7 @@
         {#each items as group (group.key)}
           <button
             type="button"
-            class="content-card-shell block min-w-0 cursor-pointer rounded-2xl p-4 text-start outline-none transition-[transform,border-color,background-color,box-shadow] duration-180 hover-lift hover:border-primary/35 hover:bg-(--archive-surface-raised) hover:shadow-md focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 motion-reduce:transition-none"
+            class="content-card-shell block min-w-0 cursor-pointer rounded-xl p-4 text-start outline-none transition-[transform,border-color,background-color,box-shadow] duration-180 hover-lift hover:border-primary/35 hover:bg-(--archive-surface-raised) hover:shadow-md focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 motion-reduce:transition-none"
             aria-haspopup="dialog"
             aria-controls={dialogId}
             aria-expanded={activeGroupKey === group.key}

@@ -10,7 +10,7 @@ and which pages already use it.
 
 - Media Lab has no `content-card-*` classes. Pages use the shared
   `--archive-*` roles from `@platform/ui-tokens/palettes.css` directly in
-  markup: a panel is `rounded-2xl border border-(--archive-border-subtle)
+  markup: a panel is `rounded-xl border border-(--archive-border-subtle)
 bg-(--archive-surface-default)`, an inset row is
   `bg-(--archive-surface-sunken)`, and text uses `--archive-text-strong`,
   `--archive-text-default`, and `--archive-text-muted`.

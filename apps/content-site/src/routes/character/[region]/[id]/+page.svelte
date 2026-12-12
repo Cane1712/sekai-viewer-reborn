@@ -245,8 +245,8 @@
         </div>
         <TabRowSkeleton count={sectionTabs.length} />
         <div class="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-          <div class="skeleton h-64 rounded-2xl"></div>
-          <div class="skeleton h-48 rounded-2xl"></div>
+          <div class="skeleton h-64 rounded-xl"></div>
+          <div class="skeleton h-48 rounded-xl"></div>
         </div>
       </div>
     </div>

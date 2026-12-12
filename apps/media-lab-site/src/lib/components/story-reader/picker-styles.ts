@@ -8,7 +8,7 @@ export const focusRing =
 
 /** Primary section surface. */
 export const panelClass =
-  "rounded-2xl border border-(--archive-border-subtle) bg-(--archive-surface-default)";
+  "rounded-xl border border-(--archive-border-subtle) bg-(--archive-surface-default)";
 
 /** Clickable panel tile or row with the shared hover border. */
 export const tileClass = `${panelClass} transition-colors duration-150 hover:border-primary/50 motion-reduce:transition-none ${focusRing}`;

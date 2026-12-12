@@ -381,7 +381,7 @@
     </ul>
     {#if loading}
       <div
-        class="absolute inset-0 z-10 flex items-center justify-center rounded-2xl bg-(--archive-surface-canvas)/70"
+        class="absolute inset-0 z-10 flex items-center justify-center rounded-xl bg-(--archive-surface-canvas)/70"
         role="status"
       >
         <span class="loading loading-spinner loading-md" aria-hidden="true"></span>
@@ -431,7 +431,7 @@
 
 <dialog class="modal" bind:this={cardFilterDialog} aria-labelledby="card-filter-dialog-title">
   <div
-    class="modal-box max-w-xl rounded-2xl border border-(--archive-border-subtle) bg-(--archive-surface-overlay)"
+    class="modal-box max-w-xl rounded-xl border border-(--archive-border-subtle) bg-(--archive-surface-overlay)"
   >
     <h3 id="card-filter-dialog-title" class="text-lg font-bold text-(--archive-text-strong)">
       {labels.filterOpen}
@@ -533,7 +533,7 @@
   onclose={() => (episodePickerCard = null)}
 >
   <div
-    class="modal-box max-w-sm rounded-2xl border border-(--archive-border-subtle) bg-(--archive-surface-overlay)"
+    class="modal-box max-w-sm rounded-xl border border-(--archive-border-subtle) bg-(--archive-surface-overlay)"
   >
     <h3 id="card-episode-dialog-title" class="text-lg font-bold text-(--archive-text-strong)">
       {episodePickerCard?.cardName ?? ""}

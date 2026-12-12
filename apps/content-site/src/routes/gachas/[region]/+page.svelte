@@ -727,7 +727,7 @@
   </PageHeader>
 
   <div
-    class="archive-card-controls archive-list-toolbar flex gap-3 rounded-2xl border p-3 sm:flex-row sm:items-center sm:justify-between sm:p-3.5"
+    class="archive-card-controls archive-list-toolbar flex gap-3 rounded-xl border p-3 sm:flex-row sm:items-center sm:justify-between sm:p-3.5"
     data-swipe-region-skip
   >
     <div class="archive-control-group flex items-center gap-2">
@@ -778,7 +778,7 @@
 
   {#if isReloadingFirstPage}
     <div
-      class="archive-list-status flex min-h-48 items-center justify-center rounded-2xl border p-8"
+      class="archive-list-status flex min-h-48 items-center justify-center rounded-xl border p-8"
     >
       <span class="loading loading-spinner loading-md"></span>
       <span class="ml-3 text-sm opacity-70">{gachaListLoading}</span>
@@ -792,7 +792,7 @@
     >
       {#each Array.from({ length: 12 }, (_, index) => index) as index (index)}
         <div
-          class="archive-card-skeleton flex flex-col overflow-hidden rounded-2xl border"
+          class="archive-card-skeleton flex flex-col overflow-hidden rounded-xl border"
           aria-hidden="true"
         >
           <div class="skeleton aspect-488/208 rounded-none"></div>
@@ -805,7 +805,7 @@
       {/each}
     </div>
   {:else if items.length === 0 && errorMessage}
-    <div class="archive-list-error rounded-2xl border p-3">
+    <div class="archive-list-error rounded-xl border p-3">
       <div class="alert alert-error">{errorMessage}</div>
     </div>
   {:else}
@@ -828,7 +828,7 @@
     </div>
 
     {#if errorMessage}
-      <div class="archive-list-error flex items-center justify-center gap-3 rounded-2xl border p-3">
+      <div class="archive-list-error flex items-center justify-center gap-3 rounded-xl border p-3">
         <div class="alert alert-error max-w-xl flex-1">{errorMessage}</div>
         <button
           type="button"
@@ -843,7 +843,7 @@
     {#if hasNext}
       <div
         bind:this={sentinel}
-        class="archive-list-sentinel flex min-h-24 items-center justify-center rounded-2xl py-5"
+        class="archive-list-sentinel flex min-h-24 items-center justify-center rounded-xl py-5"
       >
         {#if isLoading}
           <span class="loading loading-spinner loading-md"></span>
@@ -859,7 +859,7 @@
     {/if}
 
     {#if visibleItems.length === 0 && !errorMessage}
-      <div class="archive-list-empty rounded-2xl border py-12 text-center text-sm">
+      <div class="archive-list-empty rounded-xl border py-12 text-center text-sm">
         {gachaListEmpty}
       </div>
     {/if}

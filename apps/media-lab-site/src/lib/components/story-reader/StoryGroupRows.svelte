@@ -54,7 +54,7 @@
       <li class="min-w-0">
         {#if singleEpisode}
           <a
-            class={`group ${rowGrid} rounded-2xl ${tileClass}`}
+            class={`group ${rowGrid} rounded-xl ${tileClass}`}
             href={storyHref(singleEpisode.storyId)}
             onclick={(event) => onOpenStory(event, singleEpisode.storyId)}
           >
@@ -73,7 +73,7 @@
         {:else}
           <details class={`group ${panelClass}`}>
             <summary
-              class={`${rowGrid} list-none rounded-2xl [&::-webkit-details-marker]:hidden ${focusRing}`}
+              class={`${rowGrid} list-none rounded-xl [&::-webkit-details-marker]:hidden ${focusRing}`}
             >
               {@render thumb()}
               <span class="min-w-0">

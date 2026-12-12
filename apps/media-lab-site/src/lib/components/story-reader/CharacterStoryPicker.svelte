@@ -66,7 +66,7 @@
           {#each group.characters as character (character.characterId)}
             <li class="min-w-0">
               <a
-                class={`group flex min-h-11 flex-col items-center gap-2 rounded-2xl px-3 py-4 ${tileClass}`}
+                class={`group flex min-h-11 flex-col items-center gap-2 rounded-xl px-3 py-4 ${tileClass}`}
                 href={storyHref(character.storyId)}
                 onclick={(event) => onOpenStory(event, character.storyId)}
               >

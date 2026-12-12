@@ -11,7 +11,7 @@
 <a
   {href}
   title={character.name}
-  class="character-card content-card-shell group flex h-full min-h-16 min-w-0 items-center gap-3 rounded-2xl px-3 py-2.5 outline-none transition-[transform,border-color] duration-180 ease-out hover-lift hover:border-primary/35 focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 motion-reduce:transition-none"
+  class="character-card content-card-shell group flex h-full min-h-16 min-w-0 items-center gap-3 rounded-xl px-3 py-2.5 outline-none transition-[transform,border-color] duration-180 ease-out hover-lift hover:border-primary/35 focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 motion-reduce:transition-none"
 >
   <CharacterAvatar
     src={getLocalCharacterThumbnailAssetURL(character.id)}

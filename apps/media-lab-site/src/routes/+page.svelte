@@ -13,7 +13,7 @@
   const focusRing =
     "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
   const panelClass =
-    "flex min-w-0 flex-col gap-3 rounded-2xl border border-(--archive-border-subtle) bg-(--archive-surface-default) p-5 sm:p-6";
+    "flex min-w-0 flex-col gap-3 rounded-xl border border-(--archive-border-subtle) bg-(--archive-surface-default) p-5 sm:p-6";
 </script>
 
 <svelte:head>
@@ -83,7 +83,7 @@
 
   <section
     aria-labelledby="home-asset-lab-title"
-    class="flex flex-col gap-2 rounded-2xl border border-dashed border-(--archive-border-default) px-5 py-4 text-sm text-(--archive-text-muted) sm:flex-row sm:items-center sm:gap-3"
+    class="flex flex-col gap-2 rounded-xl border border-dashed border-(--archive-border-default) px-5 py-4 text-sm text-(--archive-text-muted) sm:flex-row sm:items-center sm:gap-3"
   >
     <span class="badge badge-ghost shrink-0 self-start sm:self-auto">
       {translate("home.tracks.assetViewer.badge")}

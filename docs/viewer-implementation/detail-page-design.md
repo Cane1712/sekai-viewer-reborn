@@ -176,7 +176,7 @@ Any menu, dialog, dropdown, or popover that closes on outside click **must rende
     ontouchstart={() => {}}
   />
   <div class="fixed inset-0 z-50 flex items-center justify-center p-4">
-    <div class="relative w-full max-w-lg rounded-2xl bg-base-100 shadow-xl">
+    <div class="relative w-full max-w-lg rounded-xl bg-base-100 shadow-xl">
       <!-- dialog content -->
     </div>
   </div>
@@ -223,8 +223,8 @@ All primary detail-page media previews use the shared constants from
 `apps/content-site/src/lib/styles/detail-media.ts`:
 
 ```ts
-export const DETAIL_MEDIA_RADIUS_CLASS = "rounded-2xl";
-export const DETAIL_MEDIA_BUTTON_CLASS = "block h-full w-full overflow-hidden rounded-2xl";
+export const DETAIL_MEDIA_RADIUS_CLASS = "rounded-xl";
+export const DETAIL_MEDIA_BUTTON_CLASS = "block h-full w-full overflow-hidden rounded-xl";
 ```
 
 Apply the canonical radius to every visible layer of the preview:
@@ -237,7 +237,7 @@ Apply the canonical radius to every visible layer of the preview:
 This rule applies to Event, Card, Music, Gacha, and Virtual Live detail media.
 Do not use arbitrary values such as `rounded-[1.75rem]` for primary detail media.
 Dialog images may keep their own modal radius, but currently also use
-`rounded-2xl` for visual consistency.
+`rounded-xl` for visual consistency.
 
 ### Preview Image Snippet + ImagePreviewDialog
 
@@ -259,7 +259,7 @@ Dialog images may keep their own modal radius, but currently also use
     {fallbackLabel}
     {closeLabel}
     formatOptions={["webp", "png"]}
-    dialogImageClass="h-auto max-h-[88vh] w-auto max-w-full object-contain rounded-2xl"
+    dialogImageClass="h-auto max-h-[88vh] w-auto max-w-full object-contain rounded-xl"
   />
 {/snippet}
 ```
@@ -409,7 +409,7 @@ Waiting room, additional data, etc. follow the same card shell but with simpler 
       <span>{waitingRoomTitle}</span>
     </h2>
     <dl class="grid gap-3 text-sm">
-      <div class="content-card-inset rounded-2xl p-4">
+      <div class="content-card-inset rounded-xl p-4">
         <dt class="opacity-55">{startLabel}</dt>
         <dd class="mt-1 font-semibold">{formatDate(startAt)}</dd>
       </div>
@@ -419,7 +419,7 @@ Waiting room, additional data, etc. follow the same card shell but with simpler 
 </article>
 ```
 
-- Use `content-card-inset rounded-2xl p-4` for inner rows when they need more padding
+- Use `content-card-inset rounded-xl p-4` for inner rows when they need more padding
 - Section title uses same icon+label pattern
 
 ## 7. Detail Data Cards (Right Column)
