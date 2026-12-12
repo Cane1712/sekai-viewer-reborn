@@ -69,15 +69,28 @@ is drawn for a light background, such as unit icons. It does not change with the
 palette or dark mode. `@platform/ui-tokens/utilities.css` emits it as
 `--archive-surface-asset-backdrop` for every app.
 
-`content-site` additionally implements the Prismatic Archive roles in
-`apps/content-site/src/app.css`, including `--archive-surface-*`,
-`--archive-text-*`, `--archive-border-*`, and `--archive-focus-*`, with
-`default`, `sakura`, and `mint` palettes plus light/dark variants. Use those
-semantic roles and the existing `content-card-shell`, `content-card-inset`, and
-`content-card-elevated` classes for content-site surfaces. `tools-site` takes the
-same `--archive-surface-*`, `--archive-text-*`, `--archive-border-*`, and
-`--archive-focus-*` roles and palettes from `@platform/ui-tokens/palettes.css`,
-but has no `content-card-*` equivalents yet. Adding shared surface classes there
+`--color-primary` is the palette's game colour and is meant for fills, with
+`--color-primary-content` on top. Where the accent is drawn on a surface as text,
+a border, a ring, an outline, a line, or an indicator, use
+`--archive-accent-on-surface` (`color.accent.onSurface` in the JSON, which
+records the default Miku light values): each palette sets it per mode so it
+keeps 4.5:1 against every archive surface and a 10% primary tint over base-100.
+The Tailwind `text-`, `border-`, `ring-`, `outline-`, and `stroke-primary`
+utilities and the daisyUI primary link, outline/ghost button and its border,
+soft/outline badge, checked toggle, progress, and range use it through
+`@platform/ui-tokens/utilities.css`. The palettes are generated from
+`packages/ui-shell/src/theme-palettes.ts` (`pnpm palettes:generate`), whose
+tests check both ratios.
+
+Every app takes the Prismatic Archive roles, including `--archive-surface-*`,
+`--archive-text-*`, `--archive-border-*`, and `--archive-focus-*`, from
+`@platform/ui-tokens/palettes.css`, generated from `theme-palettes.ts`, with six
+Virtual Singer palettes (`miku`, the default, `rin`, `len`, `luka`, `meiko`, and
+`kaito`) plus light/dark variants. `content-site`'s
+`apps/content-site/src/app.css` adds only its site-specific surface treatment and
+the `content-card-shell`, `content-card-inset`, and `content-card-elevated`
+classes; use those semantic roles and classes for content-site surfaces.
+`tools-site` has no `content-card-*` equivalents yet. Adding shared surface classes there
 is a **cross-site target / gradual adoption**, not a claim that all sites are
 already token-aligned.
 
@@ -131,6 +144,10 @@ Build mobile first:
   the current language. On narrow phones the header site name truncates and
   sits between the menu button and the actions, so the version badge and both
   buttons keep their size.
+- Below `sm`, the settings panel shows one setting per row: the label at the
+  start, the control at the end, and 44px touch targets. The row, segmented
+  control, and swatch pieces come from `@platform/ui-shell`, so the panel looks
+  the same on every site.
 
 ## 4. Component ownership and composition
 

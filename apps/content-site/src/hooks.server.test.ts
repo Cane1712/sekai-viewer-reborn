@@ -45,8 +45,8 @@ const htmlDocument =
 
 describe("content-site SSR document locale", () => {
   it.each([
-    ["ar", '<html lang="ar" dir="rtl">'],
-    ["he-IL", '<html lang="he-IL" dir="rtl">']
+    ["ko-KR", '<html lang="ko-KR" dir="ltr">'],
+    ["zh-TW", '<html lang="zh-TW" dir="ltr">']
   ])("renders the root document with locale %s", async (cookie, rootTag) => {
     const html = await renderWithLocaleCookie(cookie, htmlDocument);
 
@@ -62,7 +62,10 @@ describe("content-site SSR document locale", () => {
   it.each([
     ["JA_jp", '<html lang="ja-JP" dir="ltr">'],
     ["zh", '<html lang="zh-CN" dir="ltr">'],
-    ["not_a_locale", '<html lang="zh-CN" dir="ltr">']
+    ["not_a_locale", '<html lang="zh-CN" dir="ltr">'],
+    ["YUE_hk", '<html lang="zh-TW" dir="ltr">'],
+    ["ar", '<html lang="zh-CN" dir="ltr">'],
+    ["pt-BR", '<html lang="zh-CN" dir="ltr">']
   ])("normalizes cookie value %s for SSR", async (cookie, rootTag) => {
     const html = await renderWithLocaleCookie(cookie, htmlDocument);
 
@@ -70,36 +73,36 @@ describe("content-site SSR document locale", () => {
   });
 
   it("changes only the root html attributes and leaves body attributes untouched", async () => {
-    const html = await renderWithLocaleCookie("ar", htmlDocument);
+    const html = await renderWithLocaleCookie("ko-KR", htmlDocument);
 
     expect(html).toBe(
-      '<!doctype html><html lang="ar" dir="rtl"><head></head><body><main lang="zh-CN" dir="ltr">content</main></body></html>'
+      '<!doctype html><html lang="ko-KR" dir="ltr"><head></head><body><main lang="zh-CN" dir="ltr">content</main></body></html>'
     );
   });
 
   it.each([
-    ["single-quoted", "<html lang='en' dir='ltr'>"],
-    ["unquoted", "<html lang=en dir=ltr>"],
-    ["case-insensitive", "<html LANG=en DIR='ltr'>"]
+    ["single-quoted", "<html lang='en' dir='rtl'>"],
+    ["unquoted", "<html lang=en dir=rtl>"],
+    ["case-insensitive", "<html LANG=en DIR='rtl'>"]
   ])("updates existing %s root attributes", async (_caseName, rootTag) => {
-    const html = await renderWithLocaleCookie("ar", rootTag);
+    const html = await renderWithLocaleCookie("ko-KR", rootTag);
 
-    expect(html).toBe('<html lang="ar" dir="rtl">');
+    expect(html).toBe('<html lang="ko-KR" dir="ltr">');
   });
 
   it("inserts missing root attributes without matching longer attribute names", async () => {
-    const html = await renderWithLocaleCookie("ar", '<html lang-code="en" dir-extra="ltr">');
+    const html = await renderWithLocaleCookie("ko-KR", '<html lang-code="en" dir-extra="rtl">');
 
-    expect(html).toBe('<html lang-code="en" dir-extra="ltr" lang="ar" dir="rtl">');
+    expect(html).toBe('<html lang-code="en" dir-extra="rtl" lang="ko-KR" dir="ltr">');
   });
 
   it("buffers an html root tag split across chunks", async () => {
-    const html = await renderWithChunks("ar", [
+    const html = await renderWithChunks("ko-KR", [
       "<!doctype html><ht",
-      "ml lang='en' dir=ltr><body>content</body></html>"
+      "ml lang='en' dir=rtl><body>content</body></html>"
     ]);
 
-    expect(html).toBe('<!doctype html><html lang="ar" dir="rtl"><body>content</body></html>');
+    expect(html).toBe('<!doctype html><html lang="ko-KR" dir="ltr"><body>content</body></html>');
   });
 
   it("returns the original buffered HTML when no root tag arrives by the final chunk", async () => {
@@ -111,9 +114,9 @@ describe("content-site SSR document locale", () => {
 
   it("leaves all later chunks unchanged after handling the root tag", async () => {
     const laterChunk = '<main lang="zh-CN" dir="ltr">content</main><html lang="en" dir="ltr">';
-    const html = await renderWithChunks("ar", ['<html lang="en" dir="ltr"><body>', laterChunk]);
+    const html = await renderWithChunks("ko-KR", ['<html lang="en" dir="ltr"><body>', laterChunk]);
 
-    expect(html).toBe(`<html lang="ar" dir="rtl"><body>${laterChunk}`);
+    expect(html).toBe(`<html lang="ko-KR" dir="ltr"><body>${laterChunk}`);
   });
 });
 
@@ -165,18 +168,33 @@ describe("content-site first-visit locale detection", () => {
   };
 
   it("renders the browser language and varies on Accept-Language without a cookie", async () => {
-    await expect(respond({ acceptLanguage: "he-IL,he;q=0.9,en;q=0.8" })).resolves.toEqual({
-      html: '<html lang="he-IL" dir="rtl">',
+    await expect(respond({ acceptLanguage: "ko-KR,ko;q=0.9,en;q=0.8" })).resolves.toEqual({
+      html: '<html lang="ko-KR" dir="ltr">',
+      vary: "Accept-Language"
+    });
+    await expect(respond({ acceptLanguage: "yue-HK" })).resolves.toEqual({
+      html: '<html lang="zh-TW" dir="ltr">',
       vary: "Accept-Language"
     });
     await expect(
-      respond({ acceptLanguage: "es-AR", contentType: "application/json", isDataRequest: true })
+      respond({ acceptLanguage: "ja", contentType: "application/json", isDataRequest: true })
     ).resolves.toMatchObject({ vary: "Accept-Language" });
   });
 
   it("keeps the default locale when no browser language is supported", async () => {
     await expect(respond({ acceptLanguage: "sw, *;q=0.1" })).resolves.toEqual({
       html: '<html lang="zh-CN" dir="ltr">',
+      vary: "Accept-Language"
+    });
+    await expect(respond({ acceptLanguage: "fr-FR,fr;q=0.9,de;q=0.8" })).resolves.toEqual({
+      html: '<html lang="zh-CN" dir="ltr">',
+      vary: "Accept-Language"
+    });
+  });
+
+  it("treats a saved locale that is no longer offered as no preference", async () => {
+    await expect(respond({ cookie: "es-419", acceptLanguage: "ja-JP" })).resolves.toEqual({
+      html: '<html lang="ja-JP" dir="ltr">',
       vary: "Accept-Language"
     });
   });

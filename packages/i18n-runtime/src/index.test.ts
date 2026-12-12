@@ -12,66 +12,12 @@ import {
 
 describe("UI locale configuration", () => {
   it("exposes the supported locale and repository mappings", () => {
-    expect(supportedUiLocales).toEqual([
-      "ar",
-      "ca-ES",
-      "cs",
-      "de",
-      "en",
-      "es",
-      "es-419",
-      "es-MX",
-      "fr",
-      "he-IL",
-      "id",
-      "it",
-      "ja-JP",
-      "ko-KR",
-      "ms",
-      "nl",
-      "pl",
-      "pt-BR",
-      "pt",
-      "ro",
-      "ru",
-      "sk-SK",
-      "th",
-      "tr",
-      "uk",
-      "vi-VN",
-      "yue",
-      "zh-CN",
-      "zh-TW"
-    ]);
+    expect(supportedUiLocales).toEqual(["en", "ja-JP", "ko-KR", "zh-CN", "zh-TW"]);
     expect(DEFAULT_UI_LOCALE).toBe("en");
     expect(repoLocaleByUiLocale).toEqual({
-      ar: "ar",
-      "ca-ES": "ca-ES",
-      cs: "cs",
-      de: "de",
       en: "en",
-      es: "es",
-      "es-419": "es-419",
-      "es-MX": "es-MX",
-      fr: "fr",
-      "he-IL": "he-IL",
-      id: "id",
-      it: "it",
       "ja-JP": "ja",
       "ko-KR": "ko",
-      ms: "ms",
-      nl: "nl",
-      pl: "pl",
-      "pt-BR": "pt-BR",
-      pt: "pt",
-      ro: "ro",
-      ru: "ru",
-      "sk-SK": "sk-SK",
-      th: "th",
-      tr: "tr",
-      uk: "uk",
-      "vi-VN": "vi-VN",
-      yue: "yue",
       "zh-CN": "zh-CN",
       "zh-TW": "zh-TW"
     });
@@ -86,25 +32,24 @@ describe("UI locale configuration", () => {
     expect(normalizeUiLocale("JA")).toBe("ja-JP");
     expect(normalizeUiLocale("ko")).toBe("ko-KR");
     expect(normalizeUiLocale("ko_kr")).toBe("ko-KR");
-    expect(normalizeUiLocale("CA_es")).toBe("ca-ES");
-    expect(normalizeUiLocale("PT_br")).toBe("pt-BR");
-    expect(normalizeUiLocale("ES_419")).toBe("es-419");
-    expect(normalizeUiLocale("he")).toBe("he-IL");
-    expect(normalizeUiLocale("ca")).toBe("ca-ES");
-    expect(normalizeUiLocale("sk")).toBe("sk-SK");
-    expect(normalizeUiLocale("vi")).toBe("vi-VN");
-    expect(normalizeUiLocale("fr-CA")).toBe("fr");
-    expect(normalizeUiLocale("pt-PT")).toBe("pt");
+    expect(normalizeUiLocale("ZH_tw")).toBe("zh-TW");
+    expect(normalizeUiLocale("yue")).toBe("zh-TW");
+    expect(normalizeUiLocale("YUE_hk")).toBe("zh-TW");
+    expect(normalizeUiLocale("fr-CA")).toBe("en");
+    expect(normalizeUiLocale("PT_br")).toBe("en");
+    expect(normalizeUiLocale("es-419", "zh-TW")).toBe("zh-TW");
     expect(normalizeUiLocale("ja-JP")).toBe("ja-JP");
     expect(normalizeUiLocale("unsupported")).toBe("en");
     expect(normalizeUiLocale(null, "zh-TW")).toBe("zh-TW");
   });
 
-  it("uses right-to-left document direction for Arabic and Hebrew", () => {
-    expect(getUiLocaleDirection("ar")).toBe("rtl");
-    expect(getUiLocaleDirection("HE_il")).toBe("rtl");
-    expect(getUiLocaleDirection("he")).toBe("rtl");
-    expect(getUiLocaleDirection("zh-TW")).toBe("ltr");
+  it("uses left-to-right document direction for every locale", () => {
+    for (const locale of supportedUiLocales) {
+      expect(getUiLocaleDirection(locale)).toBe("ltr");
+    }
+    // No UI locale is right-to-left, so former right-to-left codes read as ltr too.
+    expect(getUiLocaleDirection("ar")).toBe("ltr");
+    expect(getUiLocaleDirection("he-IL")).toBe("ltr");
   });
 });
 

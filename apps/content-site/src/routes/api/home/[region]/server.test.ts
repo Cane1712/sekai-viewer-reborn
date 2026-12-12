@@ -209,10 +209,10 @@ describe("homepage region data endpoint", () => {
       expect.any(Function)
     );
 
-    const saved = await request({ acceptLanguage: "ja-JP", cookie: "de" });
+    const saved = await request({ acceptLanguage: "ja-JP", cookie: "ko-KR" });
     expect(saved.headers.get("vary")).toBeNull();
     expect(getServerI18nText).toHaveBeenLastCalledWith(
-      "de",
+      "ko-KR",
       "homeEventNoneRunning",
       expect.any(Function)
     );

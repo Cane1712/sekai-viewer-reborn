@@ -15,37 +15,7 @@ export type I18nLocaleResolver = (localeValue: string) => string;
 export type I18nTranslator = (key: string, fallback?: string) => string;
 export type I18nRequestToken = { readonly version: number; readonly isCurrent: () => boolean };
 
-export const supportedUiLocales = [
-  "ar",
-  "ca-ES",
-  "cs",
-  "de",
-  "en",
-  "es",
-  "es-419",
-  "es-MX",
-  "fr",
-  "he-IL",
-  "id",
-  "it",
-  "ja-JP",
-  "ko-KR",
-  "ms",
-  "nl",
-  "pl",
-  "pt-BR",
-  "pt",
-  "ro",
-  "ru",
-  "sk-SK",
-  "th",
-  "tr",
-  "uk",
-  "vi-VN",
-  "yue",
-  "zh-CN",
-  "zh-TW"
-] as const;
+export const supportedUiLocales = ["en", "ja-JP", "ko-KR", "zh-CN", "zh-TW"] as const;
 
 export type SupportedUiLocale = (typeof supportedUiLocales)[number];
 
@@ -72,78 +42,14 @@ for (const locale of supportedUiLocales) {
   }
 }
 
-const legacyUiLocaleAliases = new Map<string, SupportedUiLocale>([
-  ["ja", "ja-JP"],
-  ["ko", "ko-KR"],
-  ["zh", "zh-CN"]
-]);
-
-const rtlUiLocales = new Set<SupportedUiLocale>(["ar", "he-IL"]);
-
-/**
- * The stored-preference reading of `normalizeUiLocale`, with `null` for a value
- * it does not recognize.
- */
-export const findStoredUiLocale = (value: string | null | undefined): SupportedUiLocale | null => {
-  const normalizedValue = value?.trim().replaceAll("_", "-").toLowerCase();
-  if (!normalizedValue) return null;
-
-  const exactLocale = supportedUiLocaleByCaseInsensitiveCode.get(normalizedValue);
-  if (exactLocale) return exactLocale;
-
-  const language = normalizedValue.split("-")[0];
-  if (!language) return null;
-
-  return (
-    legacyUiLocaleAliases.get(normalizedValue) ??
-    legacyUiLocaleAliases.get(language) ??
-    supportedUiLocaleByCaseInsensitiveCode.get(language) ??
-    supportedUiLocaleByLanguage.get(language) ??
-    null
-  );
-};
-
-export const normalizeUiLocale = (
-  value: string | null | undefined,
-  fallback: SupportedUiLocale = DEFAULT_UI_LOCALE
-): SupportedUiLocale => findStoredUiLocale(value) ?? fallback;
-
-// Regions whose Spanish speakers get the Latin American translation (es-419).
-const latinAmericanSpanishRegions = new Set([
-  "419",
-  "ar",
-  "bo",
-  "cl",
-  "co",
-  "cr",
-  "cu",
-  "do",
-  "ec",
-  "sv",
-  "gt",
-  "hn",
-  "ni",
-  "pa",
-  "py",
-  "pe",
-  "pr",
-  "uy",
-  "ve",
-  "us"
-]);
 const traditionalChineseRegions = new Set(["tw", "hk", "mo"]);
-// Deprecated ISO 639 codes that browsers and operating systems still send.
-const deprecatedLanguageAliases = new Map([
-  ["iw", "he"],
-  ["in", "id"]
-]);
 
 /**
  * Matches one BCP 47 language tag (for example a `navigator.languages` entry or
  * an `Accept-Language` range) to the closest supported UI locale, or `null`
  * when no supported locale speaks that language. Script and region decide the
- * Chinese, Spanish, and Portuguese variants; other languages match by their
- * primary language subtag.
+ * Chinese variant: Cantonese reads Traditional Chinese unless written in the
+ * Simplified script. Other languages match by their primary language subtag.
  */
 export const matchUiLocale = (tag: string | null | undefined): SupportedUiLocale | null => {
   const normalizedTag = tag?.trim().replaceAll("_", "-").toLowerCase();
@@ -154,11 +60,15 @@ export const matchUiLocale = (tag: string | null | undefined): SupportedUiLocale
 
   const subtags = normalizedTag.split("-");
   const primary = subtags[0] ?? "";
-  // Mandarin (cmn) reads like zh; the extlang form zh-yue is Cantonese.
-  const language = primary === "cmn" ? "zh" : (deprecatedLanguageAliases.get(primary) ?? primary);
+  // Mandarin (cmn) and Cantonese (yue) are read like zh.
+  const language = primary === "cmn" || primary === "yue" ? "zh" : primary;
   if (!/^[a-z]{2,3}$/.test(language)) return null;
-  if (language === "zh" && subtags[1] === "yue") {
-    return supportedUiLocaleByCaseInsensitiveCode.get("yue") ?? null;
+  if (language !== "zh") {
+    return (
+      supportedUiLocaleByCaseInsensitiveCode.get(language) ??
+      supportedUiLocaleByLanguage.get(language) ??
+      null
+    );
   }
 
   // language[-extlang][-script][-region]; later subtags do not affect the match.
@@ -166,26 +76,27 @@ export const matchUiLocale = (tag: string | null | undefined): SupportedUiLocale
   if (/^[a-z]{3}$/.test(subtags[index] ?? "")) index += 1;
   const script = /^[a-z]{4}$/.test(subtags[index] ?? "") ? subtags[index++] : undefined;
   const region = /^(?:[a-z]{2}|\d{3})$/.test(subtags[index] ?? "") ? subtags[index] : undefined;
+  // Cantonese, also as the extlang form zh-yue, is mostly written in Traditional Chinese.
+  const cantonese = primary === "yue" || subtags[1] === "yue";
 
-  switch (language) {
-    case "zh":
-      return script === "hant" ||
-        (script === undefined && region !== undefined && traditionalChineseRegions.has(region))
-        ? "zh-TW"
-        : "zh-CN";
-    case "es":
-      if (region === "mx") return "es-MX";
-      return region !== undefined && latinAmericanSpanishRegions.has(region) ? "es-419" : "es";
-    case "pt":
-      return region === "br" ? "pt-BR" : "pt";
-    default:
-      return (
-        supportedUiLocaleByCaseInsensitiveCode.get(language) ??
-        supportedUiLocaleByLanguage.get(language) ??
-        null
-      );
-  }
+  if (script === "hant" || (cantonese && script !== "hans")) return "zh-TW";
+  return script === undefined && region !== undefined && traditionalChineseRegions.has(region)
+    ? "zh-TW"
+    : "zh-CN";
 };
+
+/**
+ * The stored-preference reading of `normalizeUiLocale`, with `null` for a value
+ * it does not recognize. A saved value is read like a browser language tag, so a
+ * legacy `ja`, `zh-HK`, or `yue` still finds its locale.
+ */
+export const findStoredUiLocale = (value: string | null | undefined): SupportedUiLocale | null =>
+  matchUiLocale(value);
+
+export const normalizeUiLocale = (
+  value: string | null | undefined,
+  fallback: SupportedUiLocale = DEFAULT_UI_LOCALE
+): SupportedUiLocale => findStoredUiLocale(value) ?? fallback;
 
 const ACCEPT_LANGUAGE_QUALITY = /^(?:0(?:\.\d{0,3})?|1(?:\.0{0,3})?)$/;
 
@@ -306,202 +217,18 @@ export const varyOnDetectedUiLocale = (
   return response;
 };
 
-export type SuggestUiLocalesOptions = {
-  exclude?: readonly string[];
-  limit?: number;
-};
-
-/**
- * Supported locales for a list of preferred language tags such as
- * `navigator.languages`, in order and without duplicates.
- */
-export const suggestUiLocales = (
-  preferredTags: readonly string[],
-  { exclude = [], limit = 3 }: SuggestUiLocalesOptions = {}
-): SupportedUiLocale[] => {
-  const suggestions: SupportedUiLocale[] = [];
-  for (const tag of preferredTags) {
-    if (suggestions.length >= limit) break;
-    const locale = matchUiLocale(tag);
-    if (locale && !exclude.includes(locale) && !suggestions.includes(locale)) {
-      suggestions.push(locale);
-    }
-  }
-  return suggestions;
-};
-
 export type UiLocaleDirection = "ltr" | "rtl";
 
-export const getUiLocaleDirection = (localeValue: string): UiLocaleDirection =>
-  rtlUiLocales.has(normalizeUiLocale(localeValue)) ? "rtl" : "ltr";
+// No supported UI locale is written right to left.
+export const getUiLocaleDirection: (localeValue: string) => UiLocaleDirection = () => "ltr";
 
 /** Native display name of every shared UI locale, for language selectors. */
 export const uiLocaleNameByCode: Record<SupportedUiLocale, string> = {
-  ar: "العربية",
-  "ca-ES": "Català",
-  cs: "Čeština",
-  de: "Deutsch",
   en: "English",
-  es: "Español",
-  "es-419": "Español (Latinoamérica)",
-  "es-MX": "Español (México)",
-  fr: "Français",
-  "he-IL": "עברית",
-  id: "Bahasa Indonesia",
-  it: "Italiano",
   "ja-JP": "日本語",
   "ko-KR": "한국어",
-  ms: "Bahasa Melayu",
-  nl: "Nederlands",
-  pl: "Polski",
-  "pt-BR": "Português (Brasil)",
-  pt: "Português",
-  ro: "Română",
-  ru: "Русский",
-  "sk-SK": "Slovenčina",
-  th: "ไทย",
-  tr: "Türkçe",
-  uk: "Українська",
-  "vi-VN": "Tiếng Việt",
-  yue: "粵語",
   "zh-CN": "简体中文",
   "zh-TW": "繁體中文"
-};
-
-// English names in `supportedUiLocales` order.
-const uiLocaleEnglishNames = [
-  "Arabic",
-  "Catalan",
-  "Czech",
-  "German",
-  "English",
-  "Spanish",
-  "Spanish (Latin America)",
-  "Spanish (Mexico)",
-  "French",
-  "Hebrew",
-  "Indonesian",
-  "Italian",
-  "Japanese",
-  "Korean",
-  "Malay",
-  "Dutch",
-  "Polish",
-  "Portuguese (Brazil)",
-  "Portuguese",
-  "Romanian",
-  "Russian",
-  "Slovak",
-  "Thai",
-  "Turkish",
-  "Ukrainian",
-  "Vietnamese",
-  "Cantonese",
-  "Chinese (Simplified)",
-  "Chinese (Traditional)"
-] as const;
-
-/** English display name of every shared UI locale, so a language can be found by its English name. */
-export const uiLocaleEnglishNameByCode = Object.fromEntries(
-  supportedUiLocales.map((code, index) => [code, uiLocaleEnglishNames[index]])
-) as Record<SupportedUiLocale, string>;
-
-// Case- and diacritic-insensitive form for language search ("espanol" finds "Español").
-const foldLanguageSearchText = (value: string): string =>
-  value.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().replaceAll("_", "-");
-
-/**
- * Names of every supported locale in `displayLocale` (for example the current UI
- * language), so a language can also be found by its local name. Empty when the
- * runtime cannot name languages in that locale.
- */
-export const getUiLocaleDisplayNames = (
-  displayLocale: string
-): Partial<Record<SupportedUiLocale, string>> => {
-  try {
-    const displayNames = new Intl.DisplayNames([displayLocale], {
-      type: "language",
-      fallback: "none"
-    });
-    return Object.fromEntries(
-      supportedUiLocales.flatMap((locale) => {
-        const name = displayNames.of(locale);
-        return name ? [[locale, name]] : [];
-      })
-    );
-  } catch {
-    return {};
-  }
-};
-
-// ISO 3166 country or region codes a language can also be found by ("jp" finds 日本語).
-// Matched only as a whole code and ranked right after an exact locale code, so a region
-// subtag that the code already contains ("pt-BR" and "br") is listed to rank that locale
-// first. A code equal to the whole locale code ("es", "de") needs no entry: the exact
-// locale code match already ranks it first. A locale without an entry is still found by
-// name and code.
-const uiLocaleRegionCodes: Partial<Record<SupportedUiLocale, readonly string[]>> = {
-  // A representative pick: Arabic is spoken in many countries.
-  ar: ["sa"],
-  cs: ["cz"],
-  en: ["us", "gb"],
-  "es-MX": ["mx"],
-  "he-IL": ["il"],
-  "ja-JP": ["jp"],
-  "ko-KR": ["kr"],
-  ms: ["my"],
-  "pt-BR": ["br"],
-  "sk-SK": ["sk"],
-  uk: ["ua"],
-  "vi-VN": ["vn"],
-  yue: ["hk"],
-  "zh-CN": ["cn"],
-  "zh-TW": ["tw"]
-};
-
-export type FilterUiLocalesOptions = {
-  /** Extra names per locale, for example the language names in the current UI language. */
-  displayNames?: Partial<Record<SupportedUiLocale, string>>;
-};
-
-/**
- * Supported locales whose native name, English name, code, or extra display
- * name contains `query`, ignoring case and diacritics, or whose country or
- * region code equals it (`"br"` finds Português (Brasil)). An empty query
- * returns every locale in registry order. Otherwise exact matches come first:
- * the locale whose code equals the query, then locales whose country or region
- * code equals it, then the substring matches, each in registry order.
- */
-export const filterUiLocales = (
-  query: string,
-  { displayNames = {} }: FilterUiLocalesOptions = {}
-): SupportedUiLocale[] => {
-  const needle = foldLanguageSearchText(query.trim());
-  if (!needle) return [...supportedUiLocales];
-
-  const rank = (locale: SupportedUiLocale): number | null => {
-    if (foldLanguageSearchText(locale) === needle) return 0;
-    if (uiLocaleRegionCodes[locale]?.includes(needle)) return 1;
-    const names = [
-      uiLocaleNameByCode[locale],
-      uiLocaleEnglishNameByCode[locale],
-      locale,
-      displayNames[locale]
-    ];
-    return names.some(
-      (name) => typeof name === "string" && foldLanguageSearchText(name).includes(needle)
-    )
-      ? 2
-      : null;
-  };
-
-  return supportedUiLocales
-    .flatMap((locale) => {
-      const localeRank = rank(locale);
-      return localeRank === null ? [] : [{ locale, rank: localeRank }];
-    })
-    .sort((a, b) => a.rank - b.rank)
-    .map(({ locale }) => locale);
 };
 
 const ROOT_HTML_OPEN_TAG = /<html\b(?:[^>"']|"[^"]*"|'[^']*')*>/i;

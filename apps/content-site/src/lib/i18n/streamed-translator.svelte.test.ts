@@ -72,7 +72,7 @@ describe("createStreamedTranslator", () => {
     expect(i18n!.tf("comic.count", { count: 1200 })).toBe("1,200件");
 
     // A translation that does not parse falls back to the bundled English source.
-    source.uiLocale = "fr";
+    source.uiLocale = "ko-KR";
     source.i18nMessages = { "comic.count": "{count, plural, one {# BD} other {jusqu'# BD}}" };
     await flush();
     expect(i18n!.tf("comic.count", { count: 2 })).toBe("2 comics");

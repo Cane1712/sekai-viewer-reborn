@@ -12,9 +12,19 @@
   import Icon from "@iconify/svelte";
   import {
     DateTimeFormatSettings,
+    DEFAULT_THEME_NAME,
     GlobalNotificationBanner,
     LanguagePicker,
     LanguagePickerDialog,
+    MOBILE_SETTINGS_PANEL_CLASS,
+    SegmentedControl,
+    SETTINGS_ROWS_CLASS,
+    SettingsRow,
+    ThemeControls,
+    themeModeIcons,
+    themeModes,
+    themeNames,
+    ThemeSwatch,
     trackPageLeave,
     ViewerShell,
     type SidebarItem
@@ -31,10 +41,7 @@
   import { onMount, tick, type Snippet } from "svelte";
   import { createI18nTranslator, getLocalI18nMessages } from "#lib/i18n/runtime.js";
   import {
-    filterUiLocales,
     getUiLocaleDirection,
-    getUiLocaleDisplayNames,
-    suggestUiLocales,
     supportedUiLocales,
     uiLocaleNameByCode
   } from "#lib/i18n/config.js";
@@ -79,7 +86,7 @@
       return dateFormat;
     }
   });
-  let themeName = $state<ThemeName>("default");
+  let themeName = $state<ThemeName>(DEFAULT_THEME_NAME);
   let themeMode = $state<ThemeMode>("auto");
   let isDesktopSettingsMenuOpen = $state(false);
   let isDesktopThemeMenuOpen = $state(false);
@@ -103,8 +110,6 @@
       ? `/tracker/${region}${search}`
       : `/tracker/${region}`;
   };
-  const themeNames: ThemeName[] = ["default", "sakura", "mint"];
-  const themeModes: ThemeMode[] = ["auto", "light", "dark"];
   const DESKTOP_SETTINGS_MENU_ID = "tools-site-desktop-settings-menu";
   const DESKTOP_THEME_MENU_ID = "tools-site-desktop-theme-menu";
   const DESKTOP_LANGUAGE_MENU_ID = "tools-site-desktop-language-menu";
@@ -114,19 +119,18 @@
   let desktopThemeMenu: HTMLDivElement | null = null;
   let desktopLanguageMenu: HTMLDivElement | null = null;
   let mobileSettingsButton: HTMLButtonElement | null = null;
-  let languageRowButton: HTMLButtonElement | null = $state(null);
+  let languageRowButton: HTMLElement | null = $state(null);
   let mobileLanguageButton: HTMLButtonElement | null = null;
   // The control that opened the language dialog; focus returns to it on close.
-  let languageDialogOpener: HTMLButtonElement | null = null;
+  let languageDialogOpener: HTMLElement | null = null;
   let desktopSettingsButton: HTMLButtonElement | null = null;
   let desktopThemeButton: HTMLButtonElement | null = null;
   let desktopLanguageButton: HTMLButtonElement | null = null;
-  const getThemeModeIcon = (mode: ThemeMode): string =>
-    mode === "auto"
-      ? "mdi:brightness-auto"
-      : mode === "light"
-        ? "mdi:white-balance-sunny"
-        : "mdi:weather-night";
+  const themeControlLabels = $derived(
+    Object.fromEntries(
+      [...themeNames, ...themeModes].map((key) => [key, translate(`shared.theme.${key}`)])
+    ) as Record<ThemeName | ThemeMode, string>
+  );
   const closeOpenMenus = (focusTrigger = false): boolean => {
     if (isMobileSettingsMenuOpen) {
       isMobileSettingsMenuOpen = false;
@@ -237,7 +241,7 @@
     }
   };
 
-  const openLanguageDialog = (opener: HTMLButtonElement | null): void => {
+  const openLanguageDialog = (opener: HTMLElement | null): void => {
     languageDialogOpener = opener;
     isLanguageDialogModal = true;
     isLanguageDialogOpen = true;
@@ -266,23 +270,10 @@
     code,
     name: uiLocaleNameByCode[code]
   }));
-  // Language names in the current UI language, so a local name also finds a language.
-  const uiLocaleDisplayNames = $derived(getUiLocaleDisplayNames(data.uiLocale));
   const languagePickerProps = $derived({
     options: languagePickerOptions,
     currentLocale: data.uiLocale,
-    labels: {
-      list: translate("shared.settings.interfaceLanguage"),
-      search: translate("shared.settings.searchLanguages"),
-      searchPlaceholder: translate("shared.settings.searchLanguagesPlaceholder"),
-      suggested: translate("shared.settings.suggestedLanguages"),
-      searchHint: translate("shared.settings.searchLanguagesHint"),
-      noMatch: translate("shared.settings.noMatchingLanguage")
-    },
-    filterLocales: (query: string): string[] =>
-      filterUiLocales(query, { displayNames: uiLocaleDisplayNames }),
-    suggestLocales: (tags: readonly string[]): string[] =>
-      suggestUiLocales(tags, { exclude: [data.uiLocale] }),
+    labels: { list: translate("shared.settings.interfaceLanguage") },
     disabled: isApplyingUiLocale
   });
 
@@ -473,7 +464,7 @@
             id={DESKTOP_LANGUAGE_MENU_ID}
             role="dialog"
             aria-label={translate("shared.settings.interfaceLanguage")}
-            class="dropdown-content z-120 mt-3 w-[min(40rem,calc(100vw-2rem))] max-h-[calc(100dvh-6rem)] overflow-x-hidden overflow-y-auto rounded-box border border-base-content/15 bg-(--archive-surface-overlay) p-2 shadow-md"
+            class="dropdown-content z-120 mt-3 w-56 max-h-[calc(100dvh-6rem)] overflow-x-hidden overflow-y-auto rounded-box border border-base-content/15 bg-(--archive-surface-overlay) p-2 shadow-md"
           >
             <LanguagePicker
               {...languagePickerProps}
@@ -530,42 +521,50 @@
             id={MOBILE_SETTINGS_MENU_ID}
             role="dialog"
             aria-label={translate("shared.settings.title")}
-            class="dropdown-content z-130 mt-3 w-[min(13rem,calc(100vw-1rem))] max-h-[70vh] max-w-[calc(100vw-1rem)] overflow-x-hidden overflow-y-auto rounded-box border border-base-content/15 bg-(--archive-surface-overlay) p-2 shadow-md"
+            class={MOBILE_SETTINGS_PANEL_CLASS}
           >
-            {@render regionSelector()}
-            <div class="my-3 h-px bg-base-content/12"></div>
-            {@render themeSelector(() => {})}
-            <div class="my-3 h-px bg-base-content/12"></div>
-            {@render dateTimeFormatSelector()}
-            <div class="my-3 h-px bg-base-content/12"></div>
-            <div class="flex flex-col gap-1">
-              <button
-                bind:this={languageRowButton}
-                type="button"
-                class="btn btn-ghost h-auto min-h-11 justify-between gap-2 p-1 text-start font-normal"
+            <div class={SETTINGS_ROWS_CLASS}>
+              <SettingsRow label={translate("settings.region")}>
+                {#snippet control(labelId)}
+                  <SegmentedControl
+                    options={trackerSupportedRegions.map((value) => ({
+                      value,
+                      label: regionLabels[value],
+                      href: trackerRegionHref(value)
+                    }))}
+                    value={activeRegion}
+                    labelledby={labelId}
+                  />
+                {/snippet}
+              </SettingsRow>
+              <ThemeControls
+                layout="rows"
+                {themeName}
+                {themeMode}
+                paletteLabel={translate("shared.theme.palette")}
+                modeLabel={translate("shared.theme.mode")}
+                labels={themeControlLabels}
+                onThemeNameChange={(name) => applyTheme(name, themeMode)}
+                onThemeModeChange={(mode) => applyTheme(themeName, mode)}
+              />
+              {@render dateTimeFormatSelector("rows")}
+              <SettingsRow
+                as="button"
+                label={translate("shared.settings.interfaceLanguage")}
+                icon="mdi:translate"
+                bind:element={languageRowButton}
                 aria-haspopup="dialog"
                 aria-expanded={isLanguageDialogOpen}
                 onclick={() => {
                   openLanguageDialog(languageRowButton);
                 }}
               >
-                <span class="flex min-w-0 items-center gap-2">
-                  <Icon icon="mdi:translate" class="size-5 shrink-0" aria-hidden="true" />
-                  <span class="flex min-w-0 flex-col items-start gap-0.5">
-                    <span class="text-xs font-semibold opacity-70"
-                      >{translate("shared.settings.interfaceLanguage")}</span
-                    >
-                    <span class="wrap-break-word text-sm" lang={data.uiLocale} dir="auto"
-                      >{uiLocaleNameByCode[data.uiLocale]}</span
-                    >
-                  </span>
-                </span>
-                <Icon
-                  icon="mdi:chevron-right"
-                  class="size-5 shrink-0 opacity-70 rtl:-scale-x-100"
-                  aria-hidden="true"
-                />
-              </button>
+                {#snippet control()}
+                  <span class="truncate" lang={data.uiLocale} dir="auto"
+                    >{uiLocaleNameByCode[data.uiLocale]}</span
+                  >
+                {/snippet}
+              </SettingsRow>
             </div>
           </div>
         {/if}
@@ -607,8 +606,9 @@
   </div>
 {/snippet}
 
-{#snippet dateTimeFormatSelector()}
+{#snippet dateTimeFormatSelector(layout: "stack" | "rows" = "stack")}
   <DateTimeFormatSettings
+    {layout}
     locale={data.uiLocale}
     {timeFormat}
     {dateFormat}
@@ -633,15 +633,14 @@
           <button
             type="button"
             class={themeName === option ? "menu-active font-semibold" : ""}
+            aria-pressed={themeName === option}
             onclick={() => {
               applyTheme(option, themeMode);
               close();
             }}
-            ><span
-              class="theme-palette-preview size-3 rounded-full border border-base-content/20 bg-primary"
-              data-theme={option}
-              aria-hidden="true"
-            ></span>{translate(`shared.theme.${option}`)}{#if themeName === option}<Icon
+            ><ThemeSwatch name={option} class="size-3" />{translate(
+              `shared.theme.${option}`
+            )}{#if themeName === option}<Icon
                 icon="mdi:check"
                 class="size-4 opacity-80"
                 aria-hidden="true"
@@ -658,12 +657,13 @@
           <button
             type="button"
             class={themeMode === option ? "menu-active font-semibold" : ""}
+            aria-pressed={themeMode === option}
             onclick={() => {
               applyTheme(themeName, option);
               close();
             }}
             ><Icon
-              icon={getThemeModeIcon(option)}
+              icon={themeModeIcons[option]}
               class="size-4 opacity-80"
               aria-hidden="true"
             /><span>{translate(`shared.theme.${option}`)}</span>{#if themeMode === option}<Icon

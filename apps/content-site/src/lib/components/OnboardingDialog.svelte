@@ -763,7 +763,7 @@
   .onboarding-tour-spotlight {
     position: fixed;
     z-index: 1;
-    border: 2px solid var(--color-primary);
+    border: 2px solid var(--archive-accent-on-surface);
     border-radius: 0.75rem;
     padding: 0;
     background: transparent;

@@ -73,20 +73,11 @@ const openLanguageMenu = async (container: HTMLElement): Promise<HTMLElement> =>
   return menu;
 };
 
-const SEARCH_HINT =
-  "Looking for another language? Search by its name or a country or region code, such as JP, BR, or TW.";
-
 const languageOptions = (menu: HTMLElement): HTMLElement[] => [
   ...menu.querySelectorAll<HTMLElement>('[role="option"]')
 ];
 
-// The picker lists only suggestions until a search, so other languages are found by searching.
-const searchLanguages = async (menu: HTMLElement, query: string): Promise<void> => {
-  await fireEvent.input(menu.querySelector('[role="combobox"]')!, { target: { value: query } });
-};
-
 const optionFor = async (menu: HTMLElement, locale: SupportedUiLocale): Promise<HTMLElement> => {
-  await searchLanguages(menu, locale);
   const option = menu.querySelector<HTMLElement>(`[role="option"][data-locale="${locale}"]`);
   if (!option) throw new Error(`no option for ${locale}`);
   return option;
@@ -139,24 +130,23 @@ afterEach(() => {
 });
 
 describe("tools-site language selector", () => {
-  it("suggests languages with a search hint and finds all 29 locales by native name", async () => {
+  it("lists all 5 locales by native name without a search box", async () => {
     const { container } = renderLayout("en");
     const menu = await openLanguageMenu(container);
 
-    expect(menu.querySelector('[role="combobox"]')).toBe(document.activeElement);
-    expect(languageOptions(menu)[0]?.dataset.locale).toBe("en");
-    expect(languageOptions(menu).length).toBeLessThanOrEqual(4);
-    expect(menu.textContent).toContain(SEARCH_HINT);
+    expect(menu.querySelector('[role="combobox"]')).toBeNull();
+    expect(menu.classList).toContain("w-56");
+    const current = menu.querySelector('[role="option"][data-locale="en"]');
+    expect(current).toBe(document.activeElement);
 
     const locales = Object.keys(uiLocaleNameByCode) as SupportedUiLocale[];
-    expect(locales).toHaveLength(29);
+    expect(locales).toHaveLength(5);
+    expect(languageOptions(menu).map((option) => option.dataset.locale)).toEqual(locales);
     for (const locale of locales) {
-      await searchLanguages(menu, uiLocaleNameByCode[locale]);
       const label = menu.querySelector(`[data-locale="${locale}"] bdi[lang]`);
       expect(label?.getAttribute("lang")).toBe(locale);
       expect(label?.textContent).toBe(uiLocaleNameByCode[locale]);
     }
-    expect(menu.textContent).not.toContain(SEARCH_HINT);
   });
 
   it("marks only the current locale as selected", async () => {
@@ -174,9 +164,9 @@ describe("tools-site language selector", () => {
     const { container } = renderLayout("en");
     const menu = await openLanguageMenu(container);
 
-    await fireEvent.click(await optionFor(menu, "he-IL"));
+    await fireEvent.click(await optionFor(menu, "zh-TW"));
 
-    expect(cookieWrites).toEqual(["sekai_ui_locale=he-IL; Path=/; Max-Age=31536000; SameSite=Lax"]);
+    expect(cookieWrites).toEqual(["sekai_ui_locale=zh-TW; Path=/; Max-Age=31536000; SameSite=Lax"]);
     expect(navigation.refreshAll).toHaveBeenCalledTimes(1);
     await waitFor(() => expect(container.querySelector(`#${LANGUAGE_MENU_ID}`)).toBeNull());
   });
@@ -210,11 +200,11 @@ describe("tools-site language selector", () => {
     // Mounted outside the sm:hidden settings subtree.
     expect(dialog.closest(".sm\\:hidden")).toBeNull();
     expect(dialog.open).toBe(true);
-    expect(dialog.textContent).toContain(SEARCH_HINT);
-    await fireEvent.click(await optionFor(dialog, "de"));
+    expect(dialog.querySelector('[role="combobox"]')).toBeNull();
+    await fireEvent.click(await optionFor(dialog, "ko-KR"));
 
     expect(dialog.open).toBe(false);
-    expect(cookieWrites).toEqual(["sekai_ui_locale=de; Path=/; Max-Age=31536000; SameSite=Lax"]);
+    expect(cookieWrites).toEqual(["sekai_ui_locale=ko-KR; Path=/; Max-Age=31536000; SameSite=Lax"]);
     expect(navigation.refreshAll).toHaveBeenCalledTimes(1);
     expect(container.querySelector("#tools-site-mobile-settings-menu")).not.toBeNull();
   });
@@ -231,7 +221,7 @@ describe("tools-site language selector", () => {
     row.click();
     await tick();
     const dialog = container.querySelector("dialog")!;
-    const option = await optionFor(dialog, "de");
+    const option = await optionFor(dialog, "ko-KR");
 
     // A browser runs a microtask checkpoint between listeners, so Svelte has
     // already unmounted the chosen option when its click reaches the document.
@@ -267,7 +257,7 @@ describe("tools-site language selector", () => {
     expect(dialog.open).toBe(true);
     expect(languageButton.getAttribute("aria-expanded")).toBe("true");
     expect(container.querySelector("#tools-site-mobile-settings-menu")).toBeNull();
-    const option = await optionFor(dialog, "de");
+    const option = await optionFor(dialog, "ko-KR");
     document.body.addEventListener("click", () => flushSync(), { once: true });
     option.click();
 
@@ -299,11 +289,12 @@ describe("tools-site sidebar rail", () => {
 
 describe("tools-site document language", () => {
   it.each([
-    ["ar", "rtl"],
-    ["he-IL", "rtl"],
+    ["ko-KR", "ltr"],
+    ["zh-TW", "ltr"],
     ["ja-JP", "ltr"],
     ["en", "ltr"]
   ] as const)("renders %s as <html lang dir=%s>", async (locale, direction) => {
+    document.documentElement.dir = "rtl";
     renderLayout(locale);
 
     await waitFor(() => {
@@ -315,38 +306,76 @@ describe("tools-site document language", () => {
 
 describe("tools-site shared settings", () => {
   it("copies the legacy locale cookie and theme to the shared cookies on first load", async () => {
-    vi.spyOn(document, "cookie", "get").mockReturnValue("tools_site_ui_locale=de");
+    vi.spyOn(document, "cookie", "get").mockReturnValue("tools_site_ui_locale=ko-KR");
     localStorage.setItem("tools_site_theme_name", "mint");
     localStorage.setItem("tools_site_theme_mode", "dark");
 
-    renderLayout("de");
+    renderLayout("ko-KR");
 
     await waitFor(() =>
       expect(cookieWrites).toEqual([
-        "sekai_ui_locale=de; Path=/; Max-Age=31536000; SameSite=Lax",
-        "sekai_theme_name=mint; Path=/; Max-Age=31536000; SameSite=Lax",
+        "sekai_ui_locale=ko-KR; Path=/; Max-Age=31536000; SameSite=Lax",
+        "sekai_theme_name=miku; Path=/; Max-Age=31536000; SameSite=Lax",
         "sekai_theme_mode=dark; Path=/; Max-Age=31536000; SameSite=Lax"
       ])
     );
-    expect(document.documentElement.dataset.theme).toBe("mint");
+    // The retired mint palette reads as Miku.
+    expect(document.documentElement.dataset.theme).toBe("miku");
     expect(localStorage.getItem("tools_site_theme_name")).toBe("mint");
   });
 
   it("applies the shared theme and only renews it", async () => {
     vi.spyOn(document, "cookie", "get").mockReturnValue(
-      "sekai_ui_locale=de; sekai_theme_name=sakura; sekai_theme_mode=light; tools_site_ui_locale=fr"
+      "sekai_ui_locale=ko-KR; sekai_theme_name=meiko; sekai_theme_mode=light; tools_site_ui_locale=ja-JP"
     );
     localStorage.setItem("tools_site_theme_name", "mint");
 
-    renderLayout("de");
+    renderLayout("ko-KR");
 
-    await waitFor(() => expect(document.documentElement.dataset.theme).toBe("sakura"));
+    await waitFor(() => expect(document.documentElement.dataset.theme).toBe("meiko"));
     // Shared values are renewed as they are; the legacy values never replace them.
     expect(cookieWrites.map((write) => write.split(";")[0]).sort()).toEqual([
       "sekai_theme_mode=light",
-      "sekai_theme_name=sakura",
-      "sekai_ui_locale=de"
+      "sekai_theme_name=meiko",
+      "sekai_ui_locale=ko-KR"
     ]);
+  });
+
+  it("renews an earlier release's shared palette as its successor", async () => {
+    vi.spyOn(document, "cookie", "get").mockReturnValue("sekai_theme_name=sakura");
+
+    renderLayout("en");
+
+    await waitFor(() => expect(document.documentElement.dataset.theme).toBe("luka"));
+    expect(cookieWrites).toContain("sekai_theme_name=luka; Path=/; Max-Age=31536000; SameSite=Lax");
+  });
+
+  it("lists the phone settings as rows with region links and six palette swatches", async () => {
+    appState.page.url = new URL("http://localhost/");
+    const { container } = renderLayout("en", false, "tw");
+    await fireEvent.click(
+      container.querySelector<HTMLButtonElement>(
+        'button[aria-controls="tools-site-mobile-settings-menu"]'
+      )!
+    );
+
+    const panel = container.querySelector<HTMLElement>("#tools-site-mobile-settings-menu")!;
+    expect(panel.className).toContain("w-[min(24rem,calc(100vw-1rem))]");
+    const groups = [...panel.querySelectorAll<HTMLElement>('[role="group"]')];
+    // Region, palette, appearance and time format; the date format is a select.
+    expect(groups).toHaveLength(4);
+    expect(groups[0]!.querySelector('a[aria-current="page"]')?.getAttribute("href")).toBe(
+      "/tracker/tw"
+    );
+    const swatches = [...groups[1]!.querySelectorAll("button")];
+    expect(swatches).toHaveLength(6);
+    expect(swatches[0]!.getAttribute("aria-pressed")).toBe("true");
+    await fireEvent.click(swatches[4]!);
+    expect(document.documentElement.dataset.theme).toBe("meiko");
+    expect(cookieWrites).toContain(
+      "sekai_theme_name=meiko; Path=/; Max-Age=31536000; SameSite=Lax"
+    );
+    expect(panel.querySelector("select")).not.toBeNull();
   });
 
   it("highlights the shared region off the tracker", async () => {

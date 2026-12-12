@@ -17,7 +17,12 @@ export { default as AudioPlayer } from "./audio-player.svelte";
 export { default as CirclePlayButton } from "./circle-play-button.svelte";
 export { default as VoicePlayButton } from "./voice-play-button.svelte";
 export { default as ThemeControls } from "./theme-controls.svelte";
+export { default as ThemeSwatch } from "./theme-swatch.svelte";
 export { default as DateTimeFormatSettings } from "./date-time-format-settings.svelte";
+export { default as SettingsRow } from "./settings-row.svelte";
+export { default as SegmentedControl } from "./segmented-control.svelte";
+export type { SegmentedControlOption } from "./segmented-control.types";
+export { MOBILE_SETTINGS_PANEL_CLASS, SETTINGS_ROWS_CLASS } from "./settings-panel";
 export { default as LanguagePicker } from "./language-picker.svelte";
 export { default as LanguagePickerDialog } from "./language-picker-dialog.svelte";
 export type {
@@ -92,11 +97,17 @@ export {
 } from "./unit-icon-data";
 export {
   applyDocumentTheme,
+  DEFAULT_THEME_NAME,
+  getThemeColor,
   isThemeMode,
   isThemeName,
+  legacyThemeNames,
   normalizeThemeMode,
   normalizeThemeName,
+  parseThemeName,
   resolveThemeMode,
+  themeCharacterIds,
+  themeModeIcons,
   themeModes,
   themeNames
 } from "./theme-controls.types";

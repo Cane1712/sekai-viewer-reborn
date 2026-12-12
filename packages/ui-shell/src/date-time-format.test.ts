@@ -259,4 +259,38 @@ describe("DateTimeFormatSettings", () => {
     await fireEvent.click(screen.getByRole("button", { name: "31/12/2026" }));
     expect(onDateFormatChange).toHaveBeenCalledWith("dmy");
   });
+
+  it("lays the formats out as rows with a date format select", async () => {
+    const onTimeFormatChange = vi.fn();
+    const onDateFormatChange = vi.fn();
+    render(DateTimeFormatSettings, {
+      locale: "en",
+      timeFormat: "auto",
+      dateFormat: "mdy",
+      labels,
+      layout: "rows",
+      onTimeFormatChange,
+      onDateFormatChange
+    });
+
+    const time = screen.getByRole("group", { name: "Time format" });
+    expect(time.textContent?.replaceAll(/\s/g, "")).toBe("Auto12-hour24-hour");
+    expect(screen.getByRole("button", { name: "Auto" }).getAttribute("aria-pressed")).toBe("true");
+    await fireEvent.click(screen.getByRole("button", { name: "24-hour" }));
+    expect(onTimeFormatChange).toHaveBeenCalledWith("24");
+
+    const date = screen.getByRole<HTMLSelectElement>("combobox", { name: "Date format" });
+    expect([...date.options].map((option) => option.textContent)).toEqual([
+      "Auto",
+      "2026-12-31",
+      "12/31/2026",
+      "31/12/2026"
+    ]);
+    expect(date.value).toBe("mdy");
+    await fireEvent.change(date, { target: { value: "ymd" } });
+    expect(onDateFormatChange).toHaveBeenCalledWith("ymd");
+    date.value = "unexpected";
+    await fireEvent.change(date);
+    expect(onDateFormatChange).toHaveBeenCalledTimes(1);
+  });
 });
