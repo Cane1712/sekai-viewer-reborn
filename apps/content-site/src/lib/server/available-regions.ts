@@ -66,3 +66,32 @@ export const normalizeAvailableRegions = (
   const dataNode = getObject(root.data);
   return dataNode ? normalizeAvailableRegions(dataNode, { regionMaps }) : [];
 };
+
+/**
+ * Runs a detail page's availability request alongside `lookup` (the page's own item request) and
+ * hands both to `build`: the availability `data`, or `null` when the request answered an error.
+ * A failed request calls `onFailure`, and a rejection of either promise or of `build` returns
+ * `fallback`, so the page still lists a guessed region set but never caches it.
+ */
+export const loadAvailability = async <T, D, R>({
+  lookup,
+  request,
+  onFailure,
+  fallback,
+  build
+}: {
+  lookup: Promise<T>;
+  request: () => Promise<{ data?: D; error?: unknown }>;
+  onFailure: () => void;
+  fallback: R;
+  build: (value: T, data: D | undefined | null) => R | Promise<R>;
+}): Promise<R> => {
+  try {
+    const [value, response] = await Promise.all([lookup, request()]);
+    if (response.error) onFailure();
+    return await build(value, response.error ? null : response.data);
+  } catch {
+    onFailure();
+    return fallback;
+  }
+};

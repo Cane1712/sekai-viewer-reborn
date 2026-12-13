@@ -211,6 +211,16 @@ it to `true` on a publicly reachable non-production host, such as staging, and
 every response the app renders carries `X-Robots-Tag: noindex, nofollow` (static
 files and build assets are served without it); empty or `false` adds nothing. Any other value makes the server refuse to start. Crawlers only see
 the header on pages they fetch, so robots.txt must not block that host.
+
+`content-site` also declares an empty, optional private `PAGE_CACHE`. It
+controls response headers only. Set it to `true` behind Cloudflare and page
+HTML carries `Cloudflare-CDN-Cache-Control` so the edge can cache it, while
+every other response without its own `Cache-Control` gets `private, no-store`
+(`__data.json` keeps SvelteKit's `private, no-store`); empty or `false` changes
+no header. Any other value makes the server refuse to start. See
+`docs/viewer-implementation/helm-deployments.md` for the tiers and the
+Cloudflare rules the switch needs.
+
 `envFrom` and `extraEnv` are available per application for straightforward
 Secret/ConfigMap references and additional environment entries.
 

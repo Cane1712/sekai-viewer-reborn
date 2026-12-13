@@ -7,7 +7,7 @@ const rerouteFor = (path: string) => reroute({ url: new URL(path, "https://examp
 describe("content-site reroute hook", () => {
   it("routes an unknown region nowhere", () => {
     expect(rerouteFor("/cards/xx")).toBe(UNKNOWN_REGION_PATHNAME);
-    expect(rerouteFor("/api/home/xx?limit=1")).toBe(UNKNOWN_REGION_PATHNAME);
+    expect(rerouteFor("/api/gacha/xx/1?limit=1")).toBe(UNKNOWN_REGION_PATHNAME);
   });
 
   it("leaves a supported region and other routes alone", () => {

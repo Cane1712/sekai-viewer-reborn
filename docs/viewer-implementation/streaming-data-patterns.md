@@ -568,10 +568,10 @@ no other `new Date(.*\* 1000)` patterns found.
 
 ### Pitfall #7: Homepage Latest Data — region-indexed Promise arrays
 
-The homepage `+page.server.ts` returns `latestData` as an array of Promises
-(one per supported region), matching the `cards` pattern. The page component
-uses a `$derived` to compute the array index from the user's region selection,
-then `{#await}` on that single Promise.
+The homepage `+page.server.ts` streams `initialCard`, `initialLatestData` and
+`initialNews` for the one region named by the URL (`/?region=<region>`, see
+"Edge-cacheable pages" below). Choosing another region navigates to that
+region's URL; the page does not fetch other regions in place.
 
 Key design decisions:
 
@@ -591,3 +591,84 @@ Key design decisions:
   helpers for safe `unknown`→typed extraction from SDK responses.
 
 **Source**: `apps/content-site/src/routes/+page.server.ts`, `+page.svelte`
+
+## Edge-cacheable pages
+
+Every content-site page renders the same HTML for every visitor of one URL
+(path and query). This visitor-neutral render is always on. `PAGE_CACHE` only
+adds the headers that let Cloudflare cache the HTML (tiers, fail-closed
+headers and the Cloudflare rules: `helm-deployments.md`). `__data.json` is never
+cached (SvelteKit sends it as `private, no-store`), so client-side navigations
+still reach the origin.
+
+### Visitor-neutral render
+
+- The root layout server load returns only `siteVersion`
+  (`src/routes/+layout.server.ts`). It reads no cookie and no notices.
+- Sidebar collapsed: the server renders the expanded rail. The inline script
+  in `src/app.html` sets `data-sidebar-collapsed` on `<html>` from the
+  `content_site_sidebar_collapsed` cookie before first paint; `ViewerShell`
+  CSS keeps the rail at its collapsed width with its contents hidden. On mount
+  the layout reads the cookie (`readDocumentSidebarCollapsed`), sets
+  `sidebarCollapsed` and removes the attribute
+  (`clearSidebarCollapsedRootAttribute`). If the layout never mounts, the
+  script removes the attribute after 10 s so the rail is not left empty.
+- Date and time format: the server renders the defaults; the layout reads the
+  shared cookies on mount (`readDateTimeFormatPreferences`). Later layout data
+  (a navigation or a language switch) does not reset the format.
+- Global notices: the layout fetches `/api/notifications` once per full page
+  load (`src/routes/api/notifications/+server.ts`) and shows them without
+  reserved space.
+
+### Region from the URL
+
+Pages with `[region]` in the path are unchanged. The home page `/` is the only
+page route that shows region data without it, so it reads `?region=`
+(`src/lib/region-query.ts`, modelled on `spoiler-query.ts`):
+
+- An absent, invalid or repeated `region` parameter renders `DEFAULT_REGION`.
+  The default region's canonical URL has no parameter, and `region` comes
+  before `spoiler` (`withRegionQuery`).
+- A visitor with a saved non-default region (shared cookie, legacy cookie,
+  then the localStorage keys, as `resolvePreferredRegion` reads them) who opens
+  `/` without a valid parameter is sent by the inline `app.html` script, before
+  first paint, to the same URL with `region=<saved>` (`location.replace`). The
+  page stays hidden meanwhile; it shows again after 5 s, or when the
+  back/forward cache restores it, if the navigation does not happen.
+  A valid parameter always wins for that view and does not overwrite the
+  saved preference, so the script never loops.
+- After mount the sidebar and the home links carry `?region=<saved>` when it is
+  not the default; the home region switcher saves the preference and navigates
+  to the region's URL.
+- `src/app-html-settings-script.test.ts` runs the inline script and holds it
+  to `resolvePreferredRegion` and `getRegionQueryTarget`.
+
+### Streaming hold and failed loads
+
+`handle` sets `event.locals.pageCacheEligible` once per request
+(`isPageCacheEligible`): `PAGE_CACHE` is on, the request is a `GET` or `HEAD`,
+not a `__data.json` request, and not from a link-preview crawler. On such a
+request each streaming page load awaits its promises through
+`holdForPageCache` (`src/lib/server/page-cache.ts`) for up to 3000 ms
+(`PAGE_CACHE_HOLD_MS`), and the tighter first-screen budgets (card detail,
+home stage extras) wait up to the same hold (`getFirstScreenBudgetMs`), because
+the edge serves the first complete HTML to everyone. The promises are returned
+unchanged, so the response still streams, but they are already settled. Any
+other request, including client navigations and crawler renders, is not held
+and keeps its own budgets. The load marks its page not cacheable
+(`event.locals.pageCache = "skip"`, which sends `private, no-store`) when:
+
+- the budget runs out, a promise rejects, or a value is degraded (`null`,
+  `loadFailed`, an `error`, the `error` or `notFound` status);
+- the page renders an item as not found (`isNotFoundRender`: one rule for every
+  single-item page, checked by a unit test);
+- a request failed and the load rendered a fallback instead (`failedLoadFallback`,
+  `failedWhenEmpty` for unit profiles, which `fetchUnitProfiles` answers with
+  `[]` on an upstream error, and `onFailure`/`onIncomplete` callbacks in helpers
+  such as `fetchMissionCharacterOptions` and the detail pages' region lookups).
+
+Card detail decides from what its HTML carries instead: a document is
+cacheable only when the card and its unit names resolved within the hold. A
+404 from the home page's current-event bonuses (an event without deck bonuses)
+is not a failure. The rendering of a request that is not held is the same with
+the switch on or off, and nothing is marked on it.

@@ -8,8 +8,9 @@ import {
   parseHonorListQueryState
 } from "#lib/server/honor-list.js";
 import type { PageServerLoad } from "./$types";
+import { holdForPageCache, isDegradedLoadValue } from "#lib/server/page-cache.js";
 
-export const load: PageServerLoad = ({ params, url }) => {
+export const load: PageServerLoad = async ({ params, url, locals }) => {
   const region = normalizeRegion(params.region);
   const query = parseHonorListQueryState(url.searchParams);
   const catalogue = fetchHonorListPage(getMasterApiBaseUrl(), region, 1, query)
@@ -23,5 +24,16 @@ export const load: PageServerLoad = ({ params, url }) => {
       ? fetchBondsHonorViewData(getMasterApiBaseUrl(), region).catch(() => null)
       : Promise.resolve(null);
 
+  // The honor-type filter always lists the Bonds type; a failed type request leaves only it.
+  // Without unit names the Bonds outfit option is incomplete.
+  await holdForPageCache(
+    locals,
+    [catalogue, bondsView],
+    ([page, bonds]) =>
+      isDegradedLoadValue(page) ||
+      page.availableHonorTypes.length < 2 ||
+      (query.honorType === BONDS_HONOR_TYPE &&
+        (bonds === null || Object.keys(bonds.unitNames).length === 0))
+  );
   return { region, query, catalogue, bondsView };
 };

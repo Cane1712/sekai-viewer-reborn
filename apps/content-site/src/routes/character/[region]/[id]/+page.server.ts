@@ -9,6 +9,7 @@ import { normalizeRegion } from "#lib/i18n/region.js";
 import type { CharacterRankReference, Mission } from "#lib/domain/mission.js";
 import type { SupportedRegion } from "#lib/domain/regions.js";
 import { supportedRegions } from "#lib/domain/regions.js";
+import { loadAvailability } from "#lib/server/available-regions.js";
 import { getMasterApiBaseUrl } from "#lib/server/config.js";
 import { parseRouteId } from "#lib/route-id.js";
 import {
@@ -23,6 +24,12 @@ import { fetchCharacterMissions, fetchCharacterRankReferences } from "#lib/serve
 import { fetchUnitProfiles, getUnitName, toUnitProfileMap } from "#lib/server/unit-profiles.js";
 import type { PageServerLoad } from "./$types";
 import { readSpoilerQuery } from "#lib/spoiler-query.js";
+import {
+  holdForPageCache,
+  isDegradedLoadValue,
+  isNotFoundRender,
+  skipPageCache
+} from "#lib/server/page-cache.js";
 
 type CharacterPayload = { character: unknown; loadFailed: boolean };
 export type CharacterRanksPayload = { items: CharacterRankReference[]; loadFailed: boolean };
@@ -62,44 +69,43 @@ const resolveAvailableRegions = async ({
   baseUrl,
   characterId,
   region,
-  payloadPromise
+  payloadPromise,
+  onFailure
 }: {
   baseUrl: string;
   characterId: string;
   region: SupportedRegion;
   payloadPromise: Promise<CharacterPayload>;
-}): Promise<SupportedRegion[]> => {
-  try {
-    const [, availabilityResponse] = await Promise.all([
-      payloadPromise,
-      getGameCharactersRegionsByIdAvailability({
-        baseUrl,
-        path: { id: characterId }
-      })
-    ]);
+  /** Called when the availability request fails and the regions are probed or guessed. */
+  onFailure: () => void;
+}): Promise<SupportedRegion[]> =>
+  loadAvailability({
+    lookup: payloadPromise,
+    request: () => getGameCharactersRegionsByIdAvailability({ baseUrl, path: { id: characterId } }),
+    onFailure,
+    fallback: [region],
+    build: async (_payload, data) => {
+      let detectedRegions =
+        data === null
+          ? []
+          : normalizeCharacterAvailability(data).filter((item): item is SupportedRegion =>
+              supportedRegionSet.has(item as SupportedRegion)
+            );
 
-    let detectedRegions = availabilityResponse.error
-      ? []
-      : normalizeCharacterAvailability(availabilityResponse.data).filter(
-          (item): item is SupportedRegion => supportedRegionSet.has(item as SupportedRegion)
+      if (detectedRegions.length === 0) {
+        const probes = await Promise.all(
+          supportedRegions.map(async (candidate) =>
+            (await characterExistsInRegion(baseUrl, candidate, characterId)) ? candidate : null
+          )
         );
+        detectedRegions = probes.filter((item): item is SupportedRegion => item !== null);
+      }
 
-    if (detectedRegions.length === 0) {
-      const probes = await Promise.all(
-        supportedRegions.map(async (candidate) =>
-          (await characterExistsInRegion(baseUrl, candidate, characterId)) ? candidate : null
-        )
-      );
-      detectedRegions = probes.filter((item): item is SupportedRegion => item !== null);
+      return detectedRegions.includes(region) ? detectedRegions : [region, ...detectedRegions];
     }
+  });
 
-    return detectedRegions.includes(region) ? detectedRegions : [region, ...detectedRegions];
-  } catch {
-    return [region];
-  }
-};
-
-export const load: PageServerLoad = async ({ params, url }) => {
+export const load: PageServerLoad = async ({ params, url, locals }) => {
   const numericCharacterId = parseRouteId(params.id);
   if (numericCharacterId === null) error(404, "Not found");
   const region = normalizeRegion(params.region);
@@ -126,6 +132,15 @@ export const load: PageServerLoad = async ({ params, url }) => {
   ])
     .then(([characterResponse, profileResponse, unitsResult, unitProfiles, cardsResponse]) => {
       if (characterResponse.error) return { character: null, loadFailed: false as const };
+      // Each of these failures only leaves a part of the page out.
+      if (
+        unitsResult.loadFailed ||
+        unitProfiles.length === 0 ||
+        profileResponse.error ||
+        cardsResponse.error
+      ) {
+        skipPageCache(locals);
+      }
       const units = unitsResult.loadFailed ? [] : parseCharacterUnits(unitsResult.data);
       const character = parseCharacter(characterResponse.data, units);
       const unitName = character
@@ -169,12 +184,19 @@ export const load: PageServerLoad = async ({ params, url }) => {
     baseUrl,
     characterId,
     region,
-    payloadPromise: payload
+    payloadPromise: payload,
+    onFailure: () => skipPageCache(locals)
   });
 
   payload.catch(() => {});
   characterRanks.catch(() => {});
   characterMissions.catch(() => {});
   availableRegions.catch(() => {});
+  await holdForPageCache(
+    locals,
+    [payload, characterRanks, characterMissions, availableRegions],
+    ([characterPayload, ...rest]) =>
+      isNotFoundRender(characterPayload, "character") || rest.some(isDegradedLoadValue)
+  );
   return { region, characterId, payload, characterRanks, characterMissions, availableRegions };
 };

@@ -1,5 +1,5 @@
 import { isHttpError } from "@sveltejs/kit";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { EventDetail, EventRelatedData } from "#lib/domain/event-detail.js";
 
 const {
@@ -30,6 +30,8 @@ vi.mock("#lib/server/unit-profiles.js", () => ({ fetchUnitProfiles, toUnitProfil
 
 vi.mock("$app/env/public", () => ({ PUBLIC_REMOTE_ASSET_BASE_URL: "https://assets.example.test" }));
 
+vi.mock("$app/env/private", () => import("#lib/test/page-cache-env.js"));
+import { documentLocals, setPageCache } from "#lib/test/page-cache-env.js";
 import { load } from "./+page.server";
 import { DISCORD_SEO_BUDGET_MS } from "#lib/seo/discord-embed.js";
 
@@ -45,6 +47,7 @@ type EventPageLoadResult = {
 
 const runLoad = (region: string, id: string) =>
   load({
+    locals: {},
     params: { region, id },
     cookies: { get: () => undefined },
     fetch: vi.fn()
@@ -323,6 +326,7 @@ describe("event detail page load", () => {
 
     const pageUrl = new URL("https://viewer.example/event/jp/1");
     const result = (await load({
+      locals: {},
       params: { region: "jp", id: "1" },
       url: pageUrl,
       request: new Request(pageUrl, {
@@ -359,6 +363,7 @@ describe("event detail page load", () => {
     const runCrawlerLoad = (id: string, userAgent = DISCORD_UA) => {
       const pageUrl = new URL(`https://viewer.example/event/jp/${id}`);
       return load({
+        locals: {},
         params: { region: "jp", id },
         url: pageUrl,
         request: new Request(pageUrl, { headers: { "user-agent": userAgent } }),
@@ -421,5 +426,55 @@ describe("event detail page load", () => {
       expect(twitter.seo).not.toBe(null);
       expect(twitter.seo?.inlineScriptHtml).toBe("");
     });
+  });
+});
+
+describe("event detail page cache", () => {
+  const eventData = {
+    data: {
+      event: { id: 123, name: "Event" },
+      bonuses: { eventHonorBonuses: [{ honorId: 42, bonusRate: 25 }] }
+    }
+  };
+  const loadLocals = async () => {
+    const locals: App.Locals = documentLocals();
+    await load({ locals, params: { region: "jp", id: "123" } } as unknown as Parameters<
+      typeof load
+    >[0]);
+    return locals;
+  };
+
+  beforeEach(() => {
+    setPageCache("true");
+    getEventsByRegionByIdDetail.mockReset().mockResolvedValue(eventData);
+    getEventsByRegionByIdHonorBonuses.mockReset().mockResolvedValue({ data: { items: [] } });
+    getEventsRegionsByIdAvailability.mockReset().mockResolvedValue({ data: ["jp"] });
+    getMasterApiBaseUrl.mockReturnValue("https://master-api.test");
+    fetchUnitProfiles.mockReset().mockResolvedValue([{ unit: "street", unitName: "VBS" }]);
+    toUnitProfileMap.mockReset().mockReturnValue({ street: "VBS" });
+  });
+  afterEach(() => {
+    setPageCache("");
+  });
+
+  it("leaves a fully loaded event cacheable", async () => {
+    expect((await loadLocals()).pageCache).toBeUndefined();
+  });
+
+  it.each([
+    ["the event is not found", () => getEventsByRegionByIdDetail.mockResolvedValue({ data: {} })],
+    [
+      "the event failed",
+      () => getEventsByRegionByIdDetail.mockResolvedValue({ error: { status: 500 } })
+    ],
+    [
+      "the honor bonuses failed",
+      () => getEventsByRegionByIdHonorBonuses.mockRejectedValue(new Error("down"))
+    ],
+    ["the unit names are empty", () => toUnitProfileMap.mockReturnValue({})],
+    ["the unit names failed", () => fetchUnitProfiles.mockRejectedValue(new Error("down"))]
+  ])("keeps the page out of the cache when %s", async (_name, arrange) => {
+    arrange();
+    expect((await loadLocals()).pageCache).toBe("skip");
   });
 });

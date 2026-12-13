@@ -83,7 +83,7 @@ export type LatestMusicItem = {
   publishedAt: string | number | null;
   /**
    * Regions that hold the song; the jacket loads from JP when JP holds it. Optional because
-   * older cached `/api/home/[region]` responses lack it.
+   * older data lacks it.
    */
   availableRegions?: SupportedRegion[];
 };
@@ -105,6 +105,10 @@ export type HomeRegionData = {
 export type LoadHomeRegionDataOptions = {
   baseUrl: string;
   region: SupportedRegion;
+  /** Called when a part of the card (unit names, stage extras) failed and is left out. */
+  onIncomplete?: () => void;
+  /** The budget of each stage-extra request; `STAGE_EXTRA_TIMEOUT_MS` by default. */
+  stageExtraBudgetMs?: number;
 };
 
 export const parseRegionVersions = (payload: unknown): RegionVersions | null => {
@@ -336,19 +340,32 @@ export const getEventBonusAttr = (payload: unknown): string | null => {
 /** Stage extras are optional, so each request gets a short budget before it is dropped. */
 export const STAGE_EXTRA_TIMEOUT_MS = 800;
 
-/** Runs one stage-extra request; a failure or a request over budget yields null. */
+/**
+ * Runs one stage-extra request; a failure or a request over `budgetMs` yields null and calls
+ * `onFailure`.
+ */
 const loadStageExtra = async <T>(
-  load: (signal: AbortSignal) => Promise<T | null>
+  load: (signal: AbortSignal) => Promise<T | null>,
+  onFailure: () => void,
+  budgetMs: number
 ): Promise<T | null> => {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), STAGE_EXTRA_TIMEOUT_MS);
+  const timer = setTimeout(() => controller.abort(), budgetMs);
   // The SDK forwards the signal to fetch; the race also covers a request that ignores it.
   const timedOut = new Promise<null>((resolve) =>
-    controller.signal.addEventListener("abort", () => resolve(null), { once: true })
+    controller.signal.addEventListener(
+      "abort",
+      () => {
+        onFailure();
+        resolve(null);
+      },
+      { once: true }
+    )
   );
   try {
     return await Promise.race([load(controller.signal), timedOut]);
   } catch {
+    onFailure();
     return null;
   } finally {
     clearTimeout(timer);
@@ -359,18 +376,33 @@ const loadStageExtra = async <T>(
 const fetchEventStageExtras = async (
   baseUrl: string,
   region: SupportedRegion,
-  eventId: string
+  eventId: string,
+  onFailure: () => void,
+  budgetMs: number
 ): Promise<Pick<EventSummary, "bonusAttr" | "bannerGameCharacter">> => {
   const path = { region, id: eventId };
   const [bannerGameCharacter, bonusAttr] = await Promise.all([
-    loadStageExtra(async (signal) => {
-      const response = await getEventsByRegionById({ baseUrl, path, signal });
-      return response.error ? null : (parseEventDetail(response.data)?.bannerGameCharacter ?? null);
-    }),
-    loadStageExtra(async (signal) => {
-      const response = await getEventsByRegionByIdBonuses({ baseUrl, path, signal });
-      return response.error ? null : getEventBonusAttr(response.data);
-    })
+    loadStageExtra(
+      async (signal) => {
+        const response = await getEventsByRegionById({ baseUrl, path, signal });
+        if (response.error) onFailure();
+        return response.error
+          ? null
+          : (parseEventDetail(response.data)?.bannerGameCharacter ?? null);
+      },
+      onFailure,
+      budgetMs
+    ),
+    loadStageExtra(
+      async (signal) => {
+        const response = await getEventsByRegionByIdBonuses({ baseUrl, path, signal });
+        // An event without deck bonuses answers 404: no attribute to show, not a failure.
+        if (response.error && response.response?.status !== 404) onFailure();
+        return response.error ? null : getEventBonusAttr(response.data);
+      },
+      onFailure,
+      budgetMs
+    )
   ]);
 
   return { bonusAttr, bannerGameCharacter };
@@ -385,7 +417,9 @@ const isNoCurrentEventResponse = (response: {
 
 const toRegionEventCard = async (
   baseUrl: string,
-  region: SupportedRegion
+  region: SupportedRegion,
+  onIncomplete: () => void,
+  stageExtraBudgetMs: number
 ): Promise<RegionEventCard> => {
   const [eventResponse, unitProfiles] = await Promise.all([
     getEventsByRegionCurrent({
@@ -394,6 +428,8 @@ const toRegionEventCard = async (
     }),
     fetchUnitProfiles(baseUrl, region).then(toUnitProfileMap)
   ]);
+  // Every region has units: an empty map means the request failed.
+  if (Object.keys(unitProfiles).length === 0) onIncomplete();
 
   if (eventResponse.error) {
     const noEvent = isNoCurrentEventResponse(eventResponse);
@@ -409,7 +445,16 @@ const toRegionEventCard = async (
 
   const summary = parseEventSummary(eventResponse.data);
   const event = summary
-    ? { ...summary, ...(await fetchEventStageExtras(baseUrl, region, summary.id)) }
+    ? {
+        ...summary,
+        ...(await fetchEventStageExtras(
+          baseUrl,
+          region,
+          summary.id,
+          onIncomplete,
+          stageExtraBudgetMs
+        ))
+      }
     : null;
 
   return {
@@ -440,9 +485,20 @@ const createFailedRegionEventCard = (region: SupportedRegion): RegionEventCard =
 
 export const loadHomeRegionEventCard = async ({
   baseUrl,
-  region
+  region,
+  onIncomplete = () => {},
+  stageExtraBudgetMs = STAGE_EXTRA_TIMEOUT_MS
 }: LoadHomeRegionDataOptions): Promise<RegionEventCard> =>
-  toRegionEventCard(baseUrl, region).catch(() => createFailedRegionEventCard(region));
+  toRegionEventCard(baseUrl, region, onIncomplete, stageExtraBudgetMs).catch(() =>
+    createFailedRegionEventCard(region)
+  );
+
+/**
+ * True when a list of the latest data is empty. Every region has cards, songs and gachas, so it
+ * only happens when a request failed (each failure leaves its list empty).
+ */
+export const isHomeLatestDataIncomplete = (latestData: RegionLatestData): boolean =>
+  latestData.cards.length === 0 || latestData.musics.length === 0 || latestData.gachas.length === 0;
 
 /** The newest cards, songs and gachas; unreleased ones are included only with spoiler. */
 export const loadHomeLatestData = async (
@@ -454,17 +510,3 @@ export const loadHomeLatestData = async (
 
 export const loadHomeNews = async (region: SupportedRegion): Promise<GameNewsLoadResult> =>
   loadGameNews(region).catch((): GameNewsLoadResult => ({ status: "error" }));
-
-export const loadHomeRegionData = async ({
-  baseUrl,
-  region,
-  spoiler
-}: LoadHomeRegionDataOptions & { spoiler: boolean }): Promise<HomeRegionData> => {
-  const [card, latestData, news] = await Promise.all([
-    loadHomeRegionEventCard({ baseUrl, region }),
-    loadHomeLatestData(baseUrl, region, spoiler),
-    loadHomeNews(region)
-  ]);
-
-  return { region, card, latestData, news };
-};

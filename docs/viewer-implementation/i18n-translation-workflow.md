@@ -66,9 +66,13 @@ only to mark the default settings region link outside the tracker;
 `media-lab-site` uses it as the primary region when the URL has no `?region=`.
 
 The time format (`auto`, `12`, `24`) and date format (`auto`, `ymd`, `mdy`,
-`dmy`) have no legacy value. Each site's `+layout.server.ts` reads them with
-`readDateTimeFormatPreferences` from `@platform/ui-shell/date-time-format`, so
-the server render already uses them; a missing or unknown value is `auto`. The
+`dmy`) have no legacy value. tools-site and media-lab-site read them in
+`+layout.server.ts` with `readDateTimeFormatPreferences` from
+`@platform/ui-shell/date-time-format`, so the server render already uses them;
+content-site renders the defaults on the server, so every visitor gets the same
+HTML, and reads them in the browser on mount (see
+[Edge-cacheable pages](streaming-data-patterns.md#edge-cacheable-pages)). A
+missing or unknown value is `auto`. The
 root layout shares them with every component through
 `setDateTimeFormatContext`, and a change in the settings panel
 (`DateTimeFormatSettings`) applies at once without a reload. Every displayed
@@ -143,12 +147,12 @@ picker saves one.
    the universal layout load runs again; server loads and page data are not
    reloaded.
 
-The date and time format, which the server layout load reads from cookies, is
-held in `$state` read once, not derived from
-`data`, because the universal load hands the layout a new data object that
-still carries the server's first value.
+The date and time format is held in `$state` read once, not derived from
+`data`, because the universal load hands the layout a new data object on every
+navigation and language switch (in tools-site and media-lab-site it still
+carries the server's first value).
 
-content-site server loads and `/api/home/[region]` return message keys, such as
+content-site server loads return message keys, such as
 `failedToLoadCardData` or `homeEventNoneRunning`, from the `server` namespace;
 the page translates them. Routes that show these keys add `server` to their
 namespaces. Crawler output (SEO tags and the Discord embed) is always English:

@@ -2,32 +2,24 @@
   import { getDateTimeFormatContext } from "@platform/ui-shell/date-time-format";
   import { PUBLIC_SUPPORT_PAGE_URL } from "$app/env/public";
   import { resolve } from "$app/paths";
+  import { goto } from "$app/navigation";
   import { page } from "$app/state";
   import Icon from "@iconify/svelte";
-  import { onMount, tick, untrack } from "svelte";
-  import { SvelteMap } from "svelte/reactivity";
+  import { tick } from "svelte";
   import {
     createI18nTranslator,
     getLocalI18nMessages,
     resolveStreamingMessages
   } from "#lib/i18n/runtime.js";
   import { supportedRegions, type SupportedRegion } from "#lib/domain/regions.js";
-  import {
-    DEFAULT_REGION,
-    normalizeRegion,
-    PREFERRED_REGION_CHANGE_EVENT,
-    PREFERRED_REGION_STORAGE_KEY,
-    persistPreferredRegion,
-    resolvePreferredRegion
-  } from "#lib/i18n/region.js";
+  import { persistPreferredRegion } from "#lib/i18n/region.js";
   import {
     getMusicAssetServer,
     getMusicJacketAssetURL,
     getGachaBannerAssetURL,
     getGachaLogoAssetURL
   } from "#lib/assets/index.js";
-  import { trackPromise } from "#lib/promise-cache.js";
-  import { readSpoilerQuery } from "#lib/spoiler-query.js";
+  import { getRegionQueryHref } from "#lib/region-query.js";
   import {
     formatShortDate,
     formatShortDateRange,
@@ -49,7 +41,6 @@
   import type { GameNewsItem, GameNewsLoadResult } from "#lib/server/game-news.js";
   import { getContentDisplaySettings } from "#lib/settings/content-display.js";
   import { getHomeSiteUpdateNotice } from "#lib/home-site-update-notice.js";
-  import type { HomeRegionData } from "#lib/server/home-page-data.js";
   import {
     CURRENT_EVENT_BACKDROP_CLASS,
     CURRENT_EVENT_BOTTOM_SCRIM_CLASS,
@@ -126,163 +117,14 @@
   // Every section header shares the visible "View all"; the name says which.
   const viewAllSectionLabel = (section: string): string =>
     latestDataViewAllSection.replace("{section}", section);
-  const getInitialSelectedRegion = (): SupportedRegion => data.initialRegion;
-  let selectedRegion = $state<SupportedRegion>(getInitialSelectedRegion());
-  const loadedRegionData = $state<Partial<Record<SupportedRegion, HomeRegionData>>>({});
-  const regionDataPromises = $state<Partial<Record<SupportedRegion, Promise<HomeRegionData>>>>({});
-  const regionDataAbortControllers = new SvelteMap<SupportedRegion, AbortController>();
-  const regionDataErrors = new SvelteMap<SupportedRegion, unknown>();
-  const pendingRegionData = new Promise<HomeRegionData>(() => {});
-  function getInitialRegionData(): Promise<HomeRegionData> {
-    return Promise.all([data.initialCard, data.initialLatestData, data.initialNews]).then(
-      ([card, latestData, news]) =>
-        ({ region: data.initialRegion, card, latestData, news }) satisfies HomeRegionData
-    );
-  }
-
-  const initialRegionData = $derived(getInitialRegionData());
+  // The server renders the region in the URL's `region` parameter (the default without one),
+  // so switching regions navigates to that region's URL and every URL can be cached.
+  const selectedRegion = $derived<SupportedRegion>(data.initialRegion);
 
   const selectRegion = (r: SupportedRegion): void => {
     persistPreferredRegion(r);
+    void goto(getRegionQueryHref(page.url, r), { reset: false });
   };
-
-  const isRecord = (value: unknown): value is Record<string, unknown> =>
-    value !== null && typeof value === "object" && !Array.isArray(value);
-
-  const isHomeRegionData = (value: unknown, region: SupportedRegion): value is HomeRegionData => {
-    if (!isRecord(value) || value.region !== region) {
-      return false;
-    }
-
-    const card = value.card;
-    const latestData = value.latestData;
-
-    return (
-      isRecord(card) &&
-      isRecord(latestData) &&
-      Array.isArray(latestData.cards) &&
-      Array.isArray(latestData.musics) &&
-      Array.isArray(latestData.gachas) &&
-      isRecord(value.news)
-    );
-  };
-
-  async function fetchHomeRegionData(
-    region: SupportedRegion,
-    spoiler: boolean,
-    signal: AbortSignal
-  ): Promise<HomeRegionData> {
-    const path = `/api/home/${encodeURIComponent(region)}`;
-    const response = await globalThis.fetch(spoiler ? `${path}?spoiler=true` : path, { signal });
-    if (!response.ok) {
-      throw new Error(`Failed to load homepage data for ${region}.`);
-    }
-
-    const payload: unknown = await response.json();
-    if (!isHomeRegionData(payload, region)) {
-      throw new Error(`Homepage data for ${region} was malformed.`);
-    }
-
-    return payload;
-  }
-
-  function ensureRegionData(region: SupportedRegion): Promise<HomeRegionData> {
-    if (region === data.initialRegion) {
-      return initialRegionData;
-    }
-
-    const loaded = loadedRegionData[region];
-    if (loaded) {
-      return Promise.resolve(loaded);
-    }
-
-    const pending = regionDataPromises[region];
-    if (pending) {
-      return pending;
-    }
-
-    regionDataErrors.delete(region);
-    const controller = new AbortController();
-    regionDataAbortControllers.set(region, controller);
-    const request = fetchHomeRegionData(region, homeSpoiler, controller.signal)
-      .then((regionData) => {
-        // A spoiler change aborts the request: what it fetched is for the old value.
-        if (controller.signal.aborted) throw new DOMException("Aborted", "AbortError");
-        loadedRegionData[region] = regionData;
-        return regionData;
-      })
-      .catch((error: unknown) => {
-        if (!controller.signal.aborted) regionDataErrors.set(region, error);
-        throw error;
-      })
-      .finally(() => {
-        if (regionDataAbortControllers.get(region) === controller) {
-          regionDataAbortControllers.delete(region);
-        }
-      });
-    return trackPromise(regionDataPromises, region, request);
-  }
-
-  // Other regions' data follows the page's spoiler query, which the layout keeps in step with
-  // the setting: when it changes, the data fetched for the old value is dropped.
-  const homeSpoiler = $derived(readSpoilerQuery(page.url.searchParams));
-  let regionDataSpoiler = readSpoilerQuery(page.url.searchParams);
-  $effect(() => {
-    // Leaving the page changes the URL too; only a change on the home page drops the data.
-    if (page.route.id !== "/") return;
-    const spoiler = homeSpoiler;
-    if (spoiler === regionDataSpoiler) return;
-    regionDataSpoiler = spoiler;
-    untrack(() => {
-      for (const controller of regionDataAbortControllers.values()) {
-        controller.abort();
-      }
-      regionDataAbortControllers.clear();
-      regionDataErrors.clear();
-      for (const region of supportedRegions) {
-        delete loadedRegionData[region];
-        delete regionDataPromises[region];
-      }
-      if (selectedRegion !== data.initialRegion) {
-        void ensureRegionData(selectedRegion).catch(() => {});
-      }
-    });
-  });
-
-  const updateSelectedRegion = (region: SupportedRegion): void => {
-    if (region === selectedRegion) {
-      return;
-    }
-
-    void ensureRegionData(region).catch(() => {});
-    selectedRegion = region;
-  };
-
-  onMount(() => {
-    updateSelectedRegion(resolvePreferredRegion());
-
-    const handlePreferredRegionChange = (event: Event): void => {
-      updateSelectedRegion(
-        normalizeRegion((event as CustomEvent<SupportedRegion>).detail, DEFAULT_REGION)
-      );
-    };
-    const handlePreferredRegionStorageChange = (event: StorageEvent): void => {
-      if (event.key === PREFERRED_REGION_STORAGE_KEY) {
-        updateSelectedRegion(normalizeRegion(event.newValue, DEFAULT_REGION));
-      }
-    };
-    window.addEventListener(PREFERRED_REGION_CHANGE_EVENT, handlePreferredRegionChange);
-    window.addEventListener("storage", handlePreferredRegionStorageChange);
-
-    return () => {
-      window.removeEventListener(PREFERRED_REGION_CHANGE_EVENT, handlePreferredRegionChange);
-      window.removeEventListener("storage", handlePreferredRegionStorageChange);
-      for (const controller of regionDataAbortControllers.values()) {
-        controller.abort();
-      }
-      regionDataAbortControllers.clear();
-    };
-  });
 
   // ── i18n ───────────────────────────────────────────────────────────
   $effect(() => {
@@ -388,37 +230,9 @@
   };
 
   // ── Derived data for selected region ───────────────────────────────
-  const selectedRegionDataPromise = $derived.by(() => {
-    if (selectedRegion === data.initialRegion) {
-      return initialRegionData;
-    }
-
-    const loaded = loadedRegionData[selectedRegion];
-    if (loaded) {
-      return Promise.resolve(loaded);
-    }
-
-    if (regionDataErrors.has(selectedRegion)) {
-      return Promise.reject(regionDataErrors.get(selectedRegion));
-    }
-
-    return regionDataPromises[selectedRegion] ?? pendingRegionData;
-  });
-  const latestDataPromise = $derived.by(() =>
-    selectedRegion === data.initialRegion
-      ? data.initialLatestData
-      : selectedRegionDataPromise.then((regionData) => regionData.latestData)
-  );
-  const newsPromise = $derived.by(() =>
-    selectedRegion === data.initialRegion
-      ? data.initialNews
-      : selectedRegionDataPromise.then((regionData) => regionData.news)
-  );
-  const currentEventPromise = $derived.by(() =>
-    selectedRegion === data.initialRegion
-      ? data.initialCard
-      : selectedRegionDataPromise.then((regionData) => regionData.card)
-  );
+  const latestDataPromise = $derived(data.initialLatestData);
+  const newsPromise = $derived(data.initialNews);
+  const currentEventPromise = $derived(data.initialCard);
   const directoryItems = $derived([
     {
       key: "characters",

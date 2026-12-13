@@ -32,6 +32,7 @@ import {
   type DiscordEmbedSeo
 } from "#lib/seo/discord-embed.js";
 import type { PageServerLoad } from "./$types";
+import { holdForPageCache, isNotFoundRender } from "#lib/server/page-cache.js";
 
 type EventPayload = {
   event: EventDetail | null;
@@ -194,7 +195,7 @@ const fetchEventPayload = async (
   }
 };
 
-export const load: PageServerLoad = async ({ params, url, request }) => {
+export const load: PageServerLoad = async ({ params, url, request, locals }) => {
   if (parseRouteId(params.id) === null) error(404, "Not found");
   const eventId = params.id;
   const region: SupportedRegion = normalizeRegion(params.region);
@@ -242,13 +243,25 @@ export const load: PageServerLoad = async ({ params, url, request }) => {
     });
   }
 
+  const availableRegions = fetchAvailableRegions({ baseUrl, eventId, region, aggregatePromise });
+  const eventPayload = fetchEventPayload(aggregatePromise);
+  const unitProfiles = fetchUnitProfiles(baseUrl, region).then(toUnitProfileMap);
+  await holdForPageCache(
+    locals,
+    [availableRegions, eventPayload, unitProfiles],
+    ([, payload, profiles]) =>
+      isNotFoundRender(payload, "event") ||
+      payload.relatedData?.honorBonusesLoadFailed === true ||
+      Object.keys(profiles).length === 0
+  );
+
   return {
     eventId,
     region,
     regionLabel: regionLabels[region],
     seo,
-    availableRegions: fetchAvailableRegions({ baseUrl, eventId, region, aggregatePromise }),
-    eventPayload: fetchEventPayload(aggregatePromise),
-    unitProfiles: fetchUnitProfiles(baseUrl, region).then(toUnitProfileMap)
+    availableRegions,
+    eventPayload,
+    unitProfiles
   };
 };

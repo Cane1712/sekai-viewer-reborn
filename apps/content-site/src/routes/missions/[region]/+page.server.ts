@@ -11,6 +11,7 @@ import {
 } from "#lib/server/mission-list.js";
 import { missionFamilies, type Mission, type MissionFamily } from "#lib/domain/mission.js";
 import type { PageServerLoad } from "./$types";
+import { holdForPageCache } from "#lib/server/page-cache.js";
 
 type MissionCatalogueQuery = {
   family: MissionFamily | null;
@@ -25,7 +26,7 @@ type MissionFamilyOverview = {
 
 type StoryMissionLadder = Promise<{ items: Mission[]; loadFailed: boolean }>;
 
-export const load: PageServerLoad = ({ params, url }) => {
+export const load: PageServerLoad = async ({ params, url, locals }) => {
   const region = normalizeRegion(params.region);
   const requestedFamily = parseMissionFamily(url.searchParams);
   const query: MissionCatalogueQuery = {
@@ -48,6 +49,10 @@ export const load: PageServerLoad = ({ params, url }) => {
         .catch(() => ({ items: [], total: null, loadFailed: true }))
     }));
 
+    await holdForPageCache(
+      locals,
+      familyOverviews.map((overview) => overview.summary)
+    );
     return {
       region,
       query,
@@ -62,6 +67,7 @@ export const load: PageServerLoad = ({ params, url }) => {
     const storyMissions: StoryMissionLadder = fetchStoryMissions(baseUrl, region)
       .then((items) => ({ items, loadFailed: false }))
       .catch(() => ({ items: [], loadFailed: true }));
+    await holdForPageCache(locals, [storyMissions]);
     return {
       region,
       query,
@@ -93,6 +99,7 @@ export const load: PageServerLoad = ({ params, url }) => {
   const catalogue = firstPage
     .then((page) => ({ ...page, loadFailed: false as const }))
     .catch(() => ({ ...createEmptyMissionListPage(1), loadFailed: true as const }));
+  await holdForPageCache(locals, [catalogue]);
 
   return {
     region,

@@ -2,26 +2,20 @@ import { ROBOTS_NOINDEX } from "$app/env/private";
 import type { Handle } from "@sveltejs/kit/hooks";
 import { createI18nHeadScriptTransform } from "#lib/i18n/head-script.js";
 import { readRequestPreferredRegion } from "#lib/i18n/region.js";
+import {
+  applyPageCache,
+  isPageCacheEligible,
+  withResponseHeaders
+} from "#lib/server/page-cache.js";
 import { getRegionListRedirect } from "#lib/server/region-list-redirect.js";
 
 const ROBOTS_NOINDEX_HEADER = "noindex, nofollow";
 
-/**
- * Keeps a non-production host out of search indexes when `ROBOTS_NOINDEX` is "true". A response
- * with immutable headers (such as `Response.redirect` or a proxied `fetch`) is copied without
- * buffering its body so the header can still be set.
- */
-const applyRobotsNoindex = (response: Response): Response => {
-  if (ROBOTS_NOINDEX !== "true") return response;
-  try {
-    response.headers.set("x-robots-tag", ROBOTS_NOINDEX_HEADER);
-    return response;
-  } catch {
-    const copy = new Response(response.body, response);
-    copy.headers.set("x-robots-tag", ROBOTS_NOINDEX_HEADER);
-    return copy;
-  }
-};
+/** Keeps a non-production host out of search indexes when `ROBOTS_NOINDEX` is "true". */
+const applyRobotsNoindex = (response: Response): Response =>
+  ROBOTS_NOINDEX === "true"
+    ? withResponseHeaders(response, { "x-robots-tag": ROBOTS_NOINDEX_HEADER })
+    : response;
 
 export const handle: Handle = async ({ event, resolve }) => {
   const regionListRedirect = getRegionListRedirect(
@@ -31,9 +25,11 @@ export const handle: Handle = async ({ event, resolve }) => {
   );
   if (regionListRedirect) return applyRobotsNoindex(regionListRedirect);
 
-  // The HTML is the same for every visitor: the browser picks the UI language (see app.html).
+  event.locals.pageCacheEligible = isPageCacheEligible(event);
+  // The HTML is the same for every visitor: the browser picks the UI language (see app.html)
+  // and applies the other saved settings after load, so the page can be cached at the edge.
   const response = await resolve(event, {
     transformPageChunk: createI18nHeadScriptTransform(event.url.pathname)
   });
-  return applyRobotsNoindex(response);
+  return applyRobotsNoindex(applyPageCache(event, response));
 };

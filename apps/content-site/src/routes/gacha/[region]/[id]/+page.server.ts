@@ -6,13 +6,14 @@ import {
 } from "@platform/sekai-master-api-sdk";
 import { normalizeRegion } from "#lib/i18n/region.js";
 import { regionLabels, type SupportedRegion } from "#lib/domain/regions.js";
-import { normalizeAvailableRegions } from "#lib/server/available-regions.js";
+import { loadAvailability, normalizeAvailableRegions } from "#lib/server/available-regions.js";
 import type { GachaDetail, GachaPickup } from "#lib/domain/gacha-detail.js";
 import { parseGachaDetail } from "#lib/server/gacha-detail.js";
 import { getMasterApiBaseUrl } from "#lib/server/config.js";
 import { parseRouteId } from "#lib/route-id.js";
 import { parseCardDetail } from "#lib/server/card-detail.js";
 import type { PageServerLoad } from "./$types";
+import { holdForPageCache, isNotFoundRender, skipPageCache } from "#lib/server/page-cache.js";
 
 type RegionGachaLookup = {
   region: SupportedRegion;
@@ -72,41 +73,41 @@ const fetchAvailableRegions = async ({
   baseUrl,
   gachaId,
   region,
-  currentLookupPromise
+  currentLookupPromise,
+  onFailure
 }: {
   baseUrl: string;
   gachaId: string;
   region: SupportedRegion;
   currentLookupPromise: Promise<RegionGachaLookup>;
-}): Promise<SupportedRegion[]> => {
-  try {
-    const [currentLookup, availabilityResponse] = await Promise.all([
-      currentLookupPromise,
-      getGachasRegionsByIdAvailability({
-        baseUrl,
-        path: { id: gachaId }
-      })
-    ]);
-    const detectedRegions = availabilityResponse.error
-      ? []
-      : normalizeAvailableRegions(availabilityResponse.data);
+  /** Called when the availability request fails and the regions are guessed. */
+  onFailure: () => void;
+}): Promise<SupportedRegion[]> =>
+  loadAvailability({
+    lookup: currentLookupPromise,
+    request: () => getGachasRegionsByIdAvailability({ baseUrl, path: { id: gachaId } }),
+    onFailure,
+    fallback: [region],
+    build: (currentLookup, data) => {
+      const detectedRegions = data === null ? [] : normalizeAvailableRegions(data);
 
-    if (currentLookup.exists && !detectedRegions.includes(region)) {
-      return [region, ...detectedRegions];
+      if (currentLookup.exists && !detectedRegions.includes(region)) {
+        return [region, ...detectedRegions];
+      }
+
+      return detectedRegions.includes(region) ? detectedRegions : [region, ...detectedRegions];
     }
-
-    return detectedRegions.includes(region) ? detectedRegions : [region, ...detectedRegions];
-  } catch {
-    return [region];
-  }
-};
+  });
 
 const fetchGachaPayload = async ({
   baseUrl,
-  currentLookupPromise
+  currentLookupPromise,
+  onFailure
 }: {
   baseUrl: string;
   currentLookupPromise: Promise<RegionGachaLookup>;
+  /** Called when a pickup card request fails and the card is shown without its details. */
+  onFailure: () => void;
 }): Promise<GachaPayload> => {
   try {
     const enrichCard = async (
@@ -133,7 +134,10 @@ const fetchGachaPayload = async ({
           baseUrl,
           path: { region, id: cardId }
         });
-        if (response.error) return { ...empty };
+        if (response.error) {
+          onFailure();
+          return { ...empty };
+        }
 
         const card = parseCardDetail(response.data);
         return {
@@ -144,6 +148,7 @@ const fetchGachaPayload = async ({
           initialSpecialTrainingStatus: card?.initialSpecialTrainingStatus ?? null
         };
       } catch {
+        onFailure();
         return { ...empty };
       }
     };
@@ -171,26 +176,34 @@ const fetchGachaPayload = async ({
   }
 };
 
-export const load: PageServerLoad = ({ params }) => {
+export const load: PageServerLoad = async ({ params, locals }) => {
   if (parseRouteId(params.id) === null) error(404, "Not found");
   const gachaId = params.id;
   const region: SupportedRegion = normalizeRegion(params.region);
   const baseUrl = getMasterApiBaseUrl();
   const currentLookupPromise = fetchRegionGacha(baseUrl, region, gachaId);
+  const availableRegions = fetchAvailableRegions({
+    baseUrl,
+    gachaId,
+    region,
+    currentLookupPromise,
+    onFailure: () => skipPageCache(locals)
+  });
+  const gachaPayload = fetchGachaPayload({
+    baseUrl,
+    currentLookupPromise,
+    onFailure: () => skipPageCache(locals)
+  });
+  // A failed request and a missing gacha both leave `gacha` null: neither is cached.
+  await holdForPageCache(locals, [availableRegions, gachaPayload], ([, payload]) =>
+    isNotFoundRender(payload, "gacha")
+  );
 
   return {
     gachaId,
     region,
     regionLabel: regionLabels[region],
-    availableRegions: fetchAvailableRegions({
-      baseUrl,
-      gachaId,
-      region,
-      currentLookupPromise
-    }),
-    gachaPayload: fetchGachaPayload({
-      baseUrl,
-      currentLookupPromise
-    })
+    availableRegions,
+    gachaPayload
   };
 };

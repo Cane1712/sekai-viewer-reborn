@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { getMasterApiBaseUrl } = vi.hoisted(() => ({
   getMasterApiBaseUrl: vi.fn(() => "https://master-api.test")
@@ -47,6 +47,8 @@ const { fetchUnitProfiles, toUnitProfileMap } = vi.hoisted(() => ({
 }));
 vi.mock("#lib/server/unit-profiles.js", () => ({ fetchUnitProfiles, toUnitProfileMap }));
 
+vi.mock("$app/env/private", () => import("#lib/test/page-cache-env.js"));
+import { documentLocals, setPageCache } from "#lib/test/page-cache-env.js";
 import { load } from "./+page.server";
 import type {
   MusicListFilterMeta,
@@ -102,6 +104,7 @@ const makePage = (id: string): MusicListPage => ({
 });
 
 const makeLoadEvent = (region: string, search = "") => ({
+  locals: {},
   params: { region },
   url: new URL(`http://localhost/musics/${region}${search}`)
 });
@@ -256,5 +259,39 @@ describe("music list page load", () => {
 
     await expect(result.initialPage).resolves.toEqual({ page, loadFailed: false });
     await expect(result.unitProfiles).resolves.toEqual({});
+  });
+});
+
+describe("music list page cache", () => {
+  const loadLocals = async () => {
+    const locals: App.Locals = documentLocals();
+    await load({ ...makeLoadEvent("jp"), locals } as Parameters<typeof load>[0]);
+    return locals;
+  };
+
+  beforeEach(() => {
+    setPageCache("true");
+    getMasterApiBaseUrl.mockReturnValue("https://master-api.test");
+    parseMusicListQueryState.mockReturnValue(makeQueryState());
+    canUsePaginatedMusicList.mockReturnValue(true);
+    fetchMusicListPage.mockReset().mockResolvedValue(makePage("1"));
+    fetchUnitProfiles.mockReset().mockResolvedValue([{ unit: "street", unitName: "Street" }]);
+    toUnitProfileMap.mockReset().mockReturnValue({ street: "Street" });
+  });
+  afterEach(() => {
+    setPageCache("");
+  });
+
+  it("leaves a fully loaded list cacheable", async () => {
+    expect((await loadLocals()).pageCache).toBeUndefined();
+  });
+
+  it.each([
+    ["the unit names failed", () => fetchUnitProfiles.mockRejectedValue(new Error("down"))],
+    ["the unit names are empty", () => fetchUnitProfiles.mockResolvedValue([])],
+    ["the list failed", () => fetchMusicListPage.mockRejectedValue(new Error("down"))]
+  ])("keeps the list out of the cache when %s", async (_name, arrange) => {
+    arrange();
+    expect((await loadLocals()).pageCache).toBe("skip");
   });
 });

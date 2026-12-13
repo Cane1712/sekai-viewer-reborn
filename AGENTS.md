@@ -147,7 +147,7 @@ When changing shared packages:
 - `content-site` currently persists the UI locale preference only.
 - Locale cookie names and defaults are defined in `apps/content-site/src/lib/i18n/region.ts`.
 - The `content-site`, `tools-site`, and `media-lab-site` servers never read the locale preference: the browser resolves it through each app's `src/lib/i18n/client-locale.ts`, mirrored by the inline head script that `@platform/i18n-runtime` (`createUiLocaleHeadScript`) generates and each `hooks.server.ts` writes into `src/app.html`. Server loads return message keys instead of translated text. Do not parse the locale cookie in loaders. See `docs/viewer-implementation/i18n-translation-workflow.md`.
-- The home page loader (`apps/content-site/src/routes/+page.server.ts`) fetches current event cards for all supported regions.
+- The home page loader (`apps/content-site/src/routes/+page.server.ts`) loads the one region named by `?region=` (default region without it) and reads no cookie; page server loads must stay visitor-neutral for edge caching. See `docs/viewer-implementation/streaming-data-patterns.md` ("Edge-cacheable pages").
 - The card list loader lives at `apps/content-site/src/routes/cards/[region]/+page.server.ts`.
 - The music list loader lives at `apps/content-site/src/routes/musics/[region]/+page.server.ts`.
 - The event detail loader lives at `apps/content-site/src/routes/event/[region]/[id]/+page.server.ts`.

@@ -91,6 +91,10 @@ apps:
     # ROBOTS_NOINDEX is optional: set it to "true" on a publicly reachable
     # non-production host (such as staging) to send X-Robots-Tag: noindex,
     # nofollow on every response the app renders; empty or "false" sends nothing.
+    # PAGE_CACHE is optional and controls response headers only: set it to
+    # "true" behind Cloudflare to let the edge cache page HTML
+    # (Cloudflare-CDN-Cache-Control) and mark every other response without its
+    # own Cache-Control "private, no-store"; empty or "false" changes no header.
     env:
       SEKAI_MASTER_API_BASE_URL: ""
       SEKAI_API_BASE_URL: ""
@@ -104,6 +108,7 @@ apps:
       PUBLIC_SHARED_COOKIE_DOMAIN: ""
       PUBLIC_CF_WEB_ANALYTICS_TOKEN: ""
       ROBOTS_NOINDEX: ""
+      PAGE_CACHE: ""
     envFrom: []
     extraEnv: []
     ingress:

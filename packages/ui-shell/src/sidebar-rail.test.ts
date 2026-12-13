@@ -1,7 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import {
   buildSidebarCollapsedCookie,
+  clearSidebarCollapsedRootAttribute,
+  readDocumentSidebarCollapsed,
   readSidebarCollapsedCookie,
+  SIDEBAR_COLLAPSED_ROOT_ATTRIBUTE,
   SIDEBAR_COLLAPSED_COOKIE_MAX_AGE_SECONDS
 } from "./sidebar-rail";
 
@@ -29,5 +32,26 @@ describe("sidebar rail cookie", () => {
     expect(buildSidebarCollapsedCookie("test_site_sidebar_collapsed", false)).toBe(
       "test_site_sidebar_collapsed=0; Path=/; Max-Age=31536000; SameSite=Lax"
     );
+  });
+});
+
+describe("sidebar rail state in the browser", () => {
+  afterEach(() => {
+    document.cookie = "test_site_sidebar_collapsed=; Path=/; Max-Age=0";
+    document.documentElement.removeAttribute(SIDEBAR_COLLAPSED_ROOT_ATTRIBUTE);
+  });
+
+  it("reads the saved collapsed rail from the document cookie", () => {
+    expect(readDocumentSidebarCollapsed("test_site_sidebar_collapsed")).toBe(false);
+    document.cookie = buildSidebarCollapsedCookie("test_site_sidebar_collapsed", true);
+    expect(readDocumentSidebarCollapsed("test_site_sidebar_collapsed")).toBe(true);
+    document.cookie = buildSidebarCollapsedCookie("test_site_sidebar_collapsed", false);
+    expect(readDocumentSidebarCollapsed("test_site_sidebar_collapsed")).toBe(false);
+  });
+
+  it("removes the head script's collapsed mark from the root", () => {
+    document.documentElement.setAttribute(SIDEBAR_COLLAPSED_ROOT_ATTRIBUTE, "");
+    clearSidebarCollapsedRootAttribute();
+    expect(document.documentElement.hasAttribute("data-sidebar-collapsed")).toBe(false);
   });
 });

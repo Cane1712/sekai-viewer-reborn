@@ -22,6 +22,9 @@ const { fetchUnitProfiles, toUnitProfileMap } = vi.hoisted(() => ({
 vi.mock("#lib/server/unit-profiles.js", () => ({ fetchUnitProfiles, toUnitProfileMap }));
 
 vi.mock("$app/env/public", () => ({ PUBLIC_REMOTE_ASSET_BASE_URL: "https://assets.example.test" }));
+vi.mock("$app/env/private", () => import("#lib/test/page-cache-env.js"));
+import { documentLocals, setPageCache } from "#lib/test/page-cache-env.js";
+import { PAGE_CACHE_HOLD_MS } from "#lib/server/page-cache.js";
 
 import { load } from "./+page.server";
 
@@ -39,6 +42,7 @@ type CardPageLoadResult = {
 
 const runLoad = (region: string, id: string, { isDataRequest = false } = {}) =>
   load({
+    locals: {},
     params: { region, id },
     cookies: { get: () => undefined },
     fetch: vi.fn(),
@@ -204,6 +208,7 @@ describe("card detail page load", () => {
 
     const pageUrl = new URL("https://viewer.example/card/jp/1");
     const result = (await load({
+      locals: {},
       params: { region: "jp", id: "1" },
       url: pageUrl,
       request: new Request(pageUrl),
@@ -231,6 +236,7 @@ describe("card detail page load", () => {
 
     const pageUrl = new URL("https://viewer.example/card/jp/1?trained=true");
     const result = (await load({
+      locals: {},
       params: { region: "jp", id: "1" },
       url: pageUrl,
       request: new Request(pageUrl, {
@@ -305,6 +311,7 @@ describe("card detail page load", () => {
     ): Promise<EmbedResult> => {
       const pageUrl = new URL(`https://viewer.example/card/jp/1${search}`);
       return (await load({
+        locals: {},
         params: { region: "jp", id: "1" },
         url: pageUrl,
         request: new Request(pageUrl, {
@@ -398,6 +405,107 @@ describe("card detail page load", () => {
       const result = await runCrawlerLoad("Mozilla/5.0 (Windows NT 10.0) Chrome/130.0");
 
       expect(result.seo).toBe(null);
+    });
+  });
+
+  describe("page cache", () => {
+    const cardData = { data: { card: { id: "1", prefix: "Card title" } } };
+    const loadWithLocals = async (isDataRequest = false) => {
+      // `handle` never marks a data request eligible.
+      const locals: App.Locals = isDataRequest ? { pageCacheEligible: false } : documentLocals();
+      const pageUrl = new URL("https://viewer.example/card/jp/1");
+      await load({
+        locals,
+        params: { region: "jp", id: "1" },
+        url: pageUrl,
+        request: new Request(pageUrl),
+        isDataRequest
+      } as unknown as Parameters<typeof load>[0]);
+      return locals;
+    };
+
+    beforeEach(() => {
+      setPageCache("true");
+      getCardsByRegionByIdDetail.mockResolvedValue(cardData);
+      toUnitProfileMap.mockReturnValue({ street: "Vivid BAD SQUAD" });
+    });
+    afterEach(() => {
+      setPageCache("");
+      vi.useRealTimers();
+    });
+
+    it("leaves a document that carries the card and its unit names cacheable", async () => {
+      expect((await loadWithLocals()).pageCache).toBeUndefined();
+    });
+
+    it.each([
+      ["the card is not found", () => getCardsByRegionByIdDetail.mockResolvedValue({ data: {} })],
+      [
+        "the card failed",
+        () => getCardsByRegionByIdDetail.mockResolvedValue({ error: { status: 500 } })
+      ],
+      ["the unit names are empty", () => toUnitProfileMap.mockReturnValue({})],
+      [
+        "the unit names failed",
+        () => fetchUnitProfiles.mockRejectedValue(new Error("unit profiles failed"))
+      ],
+      [
+        "the region availability failed",
+        () => getCardsRegionsByIdAvailability.mockRejectedValue(new Error("down"))
+      ],
+      [
+        "the region availability answered an error",
+        () => getCardsRegionsByIdAvailability.mockResolvedValue({ error: { status: 503 } })
+      ]
+    ])("keeps the document out of the cache when %s", async (_name, arrange) => {
+      arrange();
+      expect((await loadWithLocals()).pageCache).toBe("skip");
+    });
+
+    it("never caches the skeleton of a card over the hold", async () => {
+      vi.useFakeTimers();
+      getCardsByRegionByIdDetail.mockReturnValue(new Promise(() => undefined));
+      let settled = false;
+      const pending = loadWithLocals().then((locals) => {
+        settled = true;
+        return locals;
+      });
+      await vi.advanceTimersByTimeAsync(PAGE_CACHE_HOLD_MS - 1);
+      expect(settled).toBe(false);
+      await vi.advanceTimersByTimeAsync(1);
+      expect((await pending).pageCache).toBe("skip");
+    });
+
+    it("waits past the 500 ms first-screen budget for a complete, cacheable render", async () => {
+      vi.useFakeTimers();
+      getCardsByRegionByIdDetail.mockReturnValue(
+        new Promise((resolve) => setTimeout(() => resolve(cardData), 1000))
+      );
+      fetchUnitProfiles.mockReturnValue(
+        new Promise((resolve) => setTimeout(() => resolve([{ unit: "street" }]), 1500))
+      );
+      const locals = documentLocals();
+      const pending = load({
+        locals,
+        params: { region: "jp", id: "1" },
+        url: new URL("https://viewer.example/card/jp/1"),
+        request: new Request("https://viewer.example/card/jp/1"),
+        isDataRequest: false
+      } as unknown as Parameters<typeof load>[0]) as Promise<{
+        cardPayload: unknown;
+        unitProfiles: unknown;
+      }>;
+      await vi.advanceTimersByTimeAsync(1500);
+      const result = await pending;
+
+      expect(result.cardPayload).toMatchObject({ card: { id: "1" } });
+      expect(result.unitProfiles).toEqual({ street: "Vivid BAD SQUAD" });
+      expect(locals.pageCache).toBeUndefined();
+    });
+
+    it("decides nothing on a data request, which SvelteKit never lets anyone cache", async () => {
+      getCardsByRegionByIdDetail.mockResolvedValue({ data: {} });
+      expect((await loadWithLocals(true)).pageCache).toBeUndefined();
     });
   });
 });

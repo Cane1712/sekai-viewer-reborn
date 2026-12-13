@@ -4,11 +4,14 @@ import { UI_LOCALE_HEAD_SCRIPT_PLACEHOLDER } from "@platform/i18n-runtime";
 import { createI18nHeadScript } from "#lib/i18n/head-script.js";
 import { handle } from "./hooks.server";
 
-const privateEnv = vi.hoisted(() => ({ ROBOTS_NOINDEX: "" }));
+const privateEnv = vi.hoisted(() => ({ ROBOTS_NOINDEX: "", PAGE_CACHE: "" }));
 vi.mock("$app/env/private", async (importOriginal) => ({
   ...(await importOriginal<Record<string, string>>()),
   get ROBOTS_NOINDEX() {
     return privateEnv.ROBOTS_NOINDEX;
+  },
+  get PAGE_CACHE() {
+    return privateEnv.PAGE_CACHE;
   }
 }));
 
@@ -31,6 +34,7 @@ const renderPage = async ({
       headers: acceptLanguage ? { "accept-language": acceptLanguage } : {}
     }),
     url: new URL(`https://example.test${path}`),
+    locals: {},
     isDataRequest: false
   } as unknown as HandleInput["event"];
 
@@ -111,6 +115,7 @@ describe("content-site ROBOTS_NOINDEX switch", () => {
         headers: acceptLanguage ? { "accept-language": acceptLanguage } : {}
       }),
       url: new URL(`https://example.test${path}`),
+      locals: {},
       isDataRequest: false
     }) as unknown as HandleInput["event"];
   const htmlPage: HandleInput["resolve"] = async () =>
@@ -188,5 +193,176 @@ describe("content-site ROBOTS_NOINDEX switch", () => {
     expect(page).toBe(original);
     expect(page.headers.has("x-robots-tag")).toBe(false);
     expect(redirect.headers.has("x-robots-tag")).toBe(false);
+  });
+});
+
+describe("content-site PAGE_CACHE switch", () => {
+  afterEach(() => {
+    privateEnv.PAGE_CACHE = "";
+    privateEnv.ROBOTS_NOINDEX = "";
+  });
+
+  const pageEvent = ({
+    path = "/",
+    routeId = "/",
+    userAgent,
+    locals = {},
+    isDataRequest = false,
+    method = "GET"
+  }: {
+    path?: string;
+    routeId?: string;
+    userAgent?: string;
+    locals?: App.Locals;
+    isDataRequest?: boolean;
+    method?: string;
+  } = {}) =>
+    ({
+      cookies: { get: () => "kr" },
+      request: new Request(`https://example.test${path}`, {
+        method,
+        headers: userAgent ? { "user-agent": userAgent } : {}
+      }),
+      url: new URL(`https://example.test${path}`),
+      route: { id: routeId },
+      locals,
+      isDataRequest
+    }) as unknown as HandleInput["event"];
+  const htmlPage: HandleInput["resolve"] = async () =>
+    new Response("<html>", { headers: { "content-type": "text/html" } });
+
+  it("lets the edge keep a page for every visitor, without Vary", async () => {
+    privateEnv.PAGE_CACHE = "true";
+
+    const home = await handle({ event: pageEvent(), resolve: htmlPage });
+    const card = await handle({
+      event: pageEvent({ path: "/card/jp/1", routeId: "/card/[region]/[id]" }),
+      resolve: htmlPage
+    });
+
+    expect(home.headers.get("cache-control")).toBe("public, max-age=0");
+    expect(home.headers.get("cloudflare-cdn-cache-control")).toBe(
+      "max-age=60, stale-while-revalidate=3600"
+    );
+    expect(card.headers.get("cache-control")).toBe("public, max-age=0");
+    expect(card.headers.get("cloudflare-cdn-cache-control")).toBe(
+      "max-age=300, stale-while-revalidate=604800"
+    );
+    expect(home.headers.get("vary")).toBeNull();
+  });
+
+  it("fails closed on an error page, a redirect and an endpoint without a header", async () => {
+    privateEnv.PAGE_CACHE = "true";
+
+    const notFound = await handle({
+      event: pageEvent({ path: "/missing", routeId: null as unknown as string }),
+      resolve: async () =>
+        new Response("<html>", { status: 404, headers: { "content-type": "text/html" } })
+    });
+    const redirect = await handle({
+      event: pageEvent({ path: "/events/jp/list", routeId: "/events/[region]/list" }),
+      resolve: async () => Response.redirect("https://example.test/events/jp", 308)
+    });
+    const endpoint = await handle({
+      event: pageEvent({
+        path: "/missions/jp/characters",
+        routeId: "/missions/[region]/characters"
+      }),
+      resolve: async () => Response.json([])
+    });
+    const ownHeader = await handle({
+      event: pageEvent({ path: "/healthz", routeId: "/healthz" }),
+      resolve: async () => new Response("ok", { headers: { "cache-control": "no-store" } })
+    });
+
+    for (const response of [notFound, redirect, endpoint]) {
+      expect(response.headers.get("cache-control")).toBe("private, no-store");
+      expect(response.headers.has("cloudflare-cdn-cache-control")).toBe(false);
+    }
+    expect(redirect.status).toBe(308);
+    expect(ownHeader.headers.get("cache-control")).toBe("no-store");
+  });
+
+  it("keeps a link-preview crawler's page and a degraded page out of the cache", async () => {
+    privateEnv.PAGE_CACHE = "true";
+
+    const crawler = await handle({
+      event: pageEvent({ userAgent: "Mozilla/5.0 (compatible; Discordbot/2.0)" }),
+      resolve: htmlPage
+    });
+    const degraded = await handle({
+      event: pageEvent({ locals: { pageCache: "skip" } }),
+      resolve: htmlPage
+    });
+
+    expect(crawler.headers.get("cache-control")).toBe("private, no-store");
+    expect(degraded.headers.get("cache-control")).toBe("private, no-store");
+  });
+
+  it.each([
+    ["a document request", {}, "true", true],
+    ["a HEAD request", { method: "HEAD" }, "true", true],
+    ["a client navigation (__data.json)", { isDataRequest: true }, "true", false],
+    ["a link-preview crawler", { userAgent: "Discordbot/2.0" }, "true", false],
+    ["a POST", { method: "POST" }, "true", false],
+    ["any request with the switch off", {}, "", false]
+  ] as const)(
+    "tells the loads whether to hold for %s",
+    async (_name, request, pageCache, eligible) => {
+      privateEnv.PAGE_CACHE = pageCache;
+      const event = pageEvent(request);
+      let seen: boolean | undefined;
+
+      await handle({
+        event,
+        resolve: async (resolved) => {
+          seen = resolved.locals.pageCacheEligible;
+          return new Response("<html>", { headers: { "content-type": "text/html" } });
+        }
+      });
+
+      expect(seen).toBe(eligible);
+    }
+  );
+
+  it("keeps the region-list redirect private and uncached", async () => {
+    privateEnv.PAGE_CACHE = "true";
+
+    const response = await handle({
+      event: pageEvent({ path: "/cards", routeId: "/cards/[region]" }),
+      resolve: vi.fn()
+    });
+
+    expect(response.status).toBe(302);
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
+  });
+
+  it("sets both headers when ROBOTS_NOINDEX is on too", async () => {
+    privateEnv.PAGE_CACHE = "true";
+    privateEnv.ROBOTS_NOINDEX = "true";
+
+    const response = await handle({ event: pageEvent(), resolve: htmlPage });
+
+    expect(response.headers.get("x-robots-tag")).toBe("noindex, nofollow");
+    expect(response.headers.get("cloudflare-cdn-cache-control")).toContain("max-age=60");
+  });
+
+  it.each(["", "false"])("adds no cache header when the switch is %j", async (value) => {
+    privateEnv.PAGE_CACHE = value;
+    const original = new Response("<html>", { headers: { "content-type": "text/html" } });
+
+    const response = await handle({
+      event: pageEvent({ userAgent: "Discordbot", locals: { pageCache: "skip" } }),
+      resolve: async () => original
+    });
+
+    expect(response).toBe(original);
+    expect(response.headers.has("cache-control")).toBe(false);
+
+    const notFound = await handle({
+      event: pageEvent({ path: "/missing", routeId: null as unknown as string }),
+      resolve: async () => new Response("<html>", { status: 404 })
+    });
+    expect(notFound.headers.has("cache-control")).toBe(false);
   });
 });

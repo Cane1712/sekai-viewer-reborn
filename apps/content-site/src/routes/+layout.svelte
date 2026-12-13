@@ -22,7 +22,13 @@
   import { getRemoteAssetOrigin } from "#lib/assets/index.js";
   import { hydration } from "#lib/hydration.js";
   import { getCardListViewFromSearchParams, withCardListView } from "#lib/card-list-view.js";
-  import { getSpoilerQueryTarget } from "#lib/spoiler-query.js";
+  import {
+    getPageQueryTarget,
+    getRegionQueryHref,
+    isRegionQueryRoute,
+    parseRegionQuery,
+    readRegionQuery
+  } from "#lib/region-query.js";
   import MobileQuickNavigation from "#lib/components/MobileQuickNavigation.svelte";
   import OnboardingDialog from "#lib/components/OnboardingDialog.svelte";
   import OnboardingInvitation from "#lib/components/OnboardingInvitation.svelte";
@@ -43,6 +49,7 @@
     ThemeSwatch,
     trackPageLeave,
     ViewerShell,
+    type GlobalNotice,
     type ResolvedTheme,
     type ThemeMode,
     type ThemeName
@@ -74,9 +81,21 @@
     persistUiLocale,
     SIDEBAR_COLLAPSED_COOKIE_NAME
   } from "#lib/i18n/region.js";
-  import { loadSharedTheme, saveSharedTheme } from "@platform/ui-shell/shared-settings";
+  import {
+    loadSharedTheme,
+    readCookie,
+    readDocumentCookie,
+    saveSharedTheme
+  } from "@platform/ui-shell/shared-settings";
+  import { fetchGlobalNotices } from "@platform/ui-shell/global-notices";
+  import {
+    clearSidebarCollapsedRootAttribute,
+    readDocumentSidebarCollapsed
+  } from "@platform/ui-shell/sidebar-rail";
   import { loadCloudflareWebAnalytics } from "@platform/ui-shell/web-analytics";
   import {
+    DEFAULT_DATE_TIME_FORMAT_PREFERENCES,
+    readDateTimeFormatPreferences,
     renewDateTimeFormatCookies,
     saveDateFormatPreference,
     saveTimeFormatPreference,
@@ -153,12 +172,10 @@
   // server's English, while the inline head script has already set the visitor's `lang`.
   let uiLocaleActivated = $state(false);
   const layoutTranslate = $derived(createI18nTranslator(uiLocale, currentLayoutMessages));
-  // Read from the shared cookies on the server, so the first render already uses them.
-  // Read once: the server layout load does not run again on navigation, so a later `data`
-  // object still carries the page-load value and must not overwrite the visitor's choice.
-  const getInitialDateTimeFormat = () => data.dateTimeFormat;
-  let timeFormat = $state<TimeFormatPreference>(getInitialDateTimeFormat().timeFormat);
-  let dateFormat = $state<DateFormatPreference>(getInitialDateTimeFormat().dateFormat);
+  // The server renders the default formats for every visitor; the saved ones are read from the
+  // shared cookies once, on mount, and only the settings change them afterwards.
+  let timeFormat = $state<TimeFormatPreference>(DEFAULT_DATE_TIME_FORMAT_PREFERENCES.timeFormat);
+  let dateFormat = $state<DateFormatPreference>(DEFAULT_DATE_TIME_FORMAT_PREFERENCES.dateFormat);
   setDateTimeFormatContext({
     get timeFormat() {
       return timeFormat;
@@ -169,8 +186,13 @@
   });
   let themeName = $state<ThemeName>(DEFAULT_THEME_NAME);
   let themeMode = $state<ThemeMode>("auto");
-  const getInitialPreferredRegion = (): SupportedRegion => data.preferredRegion;
-  let preferredRegion = $state<SupportedRegion>(getInitialPreferredRegion());
+  // The saved region is read on mount; the server never reads it, so it renders the default.
+  let preferredRegion = $state<SupportedRegion>(DEFAULT_REGION);
+  // Expanded on the server; the saved state is read on mount, while the head script's root
+  // mark keeps a collapsed rail at its width until then.
+  let sidebarCollapsed = $state(false);
+  // Loaded once per page load in the browser, so no page waits for the notices feed.
+  let globalNotices = $state<readonly GlobalNotice[]>([]);
   let resolvedTheme = $state<ResolvedTheme>("light");
   let isDesktopSettingsMenuOpen = $state(false);
   let isDesktopThemeMenuOpen = $state(false);
@@ -340,6 +362,11 @@
       return normalizeRegion(second, preferredRegion);
     }
 
+    // A page whose region is in its `region` parameter (the home page) renders for that one.
+    if (isRegionQueryRoute(page.route.id)) {
+      return parseRegionQuery(page.url.searchParams) ?? preferredRegion;
+    }
+
     return preferredRegion;
   });
 
@@ -360,7 +387,7 @@
   const navigationLinks = $derived<ContentSiteNavigationItem[]>([
     {
       label: homeLabel,
-      href: "/",
+      href: getRegionQueryHref(new URL("/", page.url.href), preferredRegion),
       active: page.url.pathname === "/",
       icon: "mdi:home-variant-outline"
     },
@@ -940,8 +967,12 @@
     }
   };
 
-  // On a route with a `[region]` param, the settings region control shows and switches the page's region.
-  const pageRegionParam = $derived(page.params.region);
+  // On a route with a `[region]` param or a `region` query (the home page), the settings region
+  // control shows and switches the page's region.
+  const pageRegionParam = $derived(
+    page.params.region ??
+      (isRegionQueryRoute(page.route.id) ? readRegionQuery(page.url.searchParams) : undefined)
+  );
   // The destination's region while a switch loads, so the pressed button is marked at once.
   const shownRegionParam = $derived(navigating.to?.params?.region ?? pageRegionParam);
   const settingsActiveRegion = $derived(
@@ -982,6 +1013,10 @@
     }
     if (option) {
       option.click();
+      return;
+    }
+    if (isRegionQueryRoute(routeId)) {
+      navigateKeepingFocus(getRegionQueryHref(page.url, region));
       return;
     }
     // A list's page number does not carry over to another region.
@@ -1144,18 +1179,19 @@
 
   // Spoiler-aware pages read ?spoiler on the server, which cannot see the setting in
   // localStorage: a link into one carries spoiler=true while spoiler mode is on, so the
-  // page loads once with the right data. beforeNavigate does not expose a goto's options,
-  // so a goto into such a page that relies on replace, state or reset must add the
-  // parameter itself, or the re-issued navigation runs with the defaults.
+  // page loads once with the right data. Region-query pages (the home page) likewise read
+  // ?region, which a link into one carries while the saved region is not the default.
+  // beforeNavigate does not expose a goto's options, so a goto into such a page that relies
+  // on replace, state or reset must add the parameters itself, or the re-issued navigation
+  // runs with the defaults.
   beforeNavigate((navigation) => {
     const { to, type, shallow, willUnload } = navigation;
     if (!contentDisplaySettingsLoaded || shallow || willUnload) return;
     if ((type !== "link" && type !== "goto") || !to?.url) return;
-    const target = getSpoilerQueryTarget(
-      to.url,
-      to.route.id,
-      contentDisplaySettings.showSpoilerContent
-    );
+    const target = getPageQueryTarget(to.url, to.route.id, {
+      region: preferredRegion,
+      spoiler: contentDisplaySettings.showSpoilerContent
+    });
     if (!target) return;
     navigation.cancel();
     void goto(target);
@@ -1166,11 +1202,10 @@
   // navigation in flight, so it never replaces the page the user is leaving.
   $effect(() => {
     if (!contentDisplaySettingsLoaded || navigating.to !== null) return;
-    const target = getSpoilerQueryTarget(
-      page.url,
-      page.route.id,
-      contentDisplaySettings.showSpoilerContent
-    );
+    const target = getPageQueryTarget(page.url, page.route.id, {
+      region: preferredRegion,
+      spoiler: contentDisplaySettings.showSpoilerContent
+    });
     if (!target) return;
     void goto(target, { replace: true, reset: false });
   });
@@ -1359,6 +1394,14 @@
     migrateUiLocaleCookie();
     void activateVisitorUiLocale();
     loadCloudflareWebAnalytics(PUBLIC_CF_WEB_ANALYTICS_TOKEN);
+    void fetchGlobalNotices("/api", fetch).then((notices) => {
+      globalNotices = notices;
+    });
+    sidebarCollapsed = readDocumentSidebarCollapsed(SIDEBAR_COLLAPSED_COOKIE_NAME);
+    clearSidebarCollapsedRootAttribute();
+    ({ timeFormat, dateFormat } = readDateTimeFormatPreferences((name) =>
+      readCookie(readDocumentCookie(), name)
+    ));
     renewDateTimeFormatCookies(PUBLIC_SHARED_COOKIE_DOMAIN);
     const { name: preferredThemeName, mode: preferredThemeMode } = loadSharedTheme(
       LEGACY_THEME_STORAGE_KEYS,
@@ -1495,7 +1538,7 @@
 </svelte:head>
 
 <GlobalNotificationBanner
-  notices={data.globalNotices}
+  notices={globalNotices}
   externalLinkLabel={layoutTranslate("shared.shell.opensInNewWindow")}
 />
 
@@ -1679,7 +1722,7 @@
   navTitle="Sekai Viewer"
   siteVersion={data.siteVersion}
   desktopRailOpen={true}
-  sidebarCollapsed={data.sidebarCollapsed}
+  bind:sidebarCollapsed
   sidebarCollapsedCookieName={SIDEBAR_COLLAPSED_COOKIE_NAME}
   forceSidebarExpanded={isOnboardingDialogOpen}
   {openSidebarLabel}

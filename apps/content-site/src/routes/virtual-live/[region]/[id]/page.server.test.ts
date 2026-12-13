@@ -1,5 +1,5 @@
 import { isHttpError } from "@sveltejs/kit";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const {
   getMusicsByRegionById,
@@ -62,6 +62,8 @@ vi.mock("#lib/server/virtual-live-detail.js", () => ({
 const { parseMusicDetail } = vi.hoisted(() => ({ parseMusicDetail: vi.fn() }));
 vi.mock("#lib/server/music-detail.js", () => ({ parseMusicDetail }));
 
+vi.mock("$app/env/private", () => import("#lib/test/page-cache-env.js"));
+import { documentLocals, setPageCache } from "#lib/test/page-cache-env.js";
 import { load } from "./+page.server";
 
 type VirtualLivePageLoadResult = {
@@ -77,6 +79,7 @@ type VirtualLivePageLoadResult = {
 const runLoad = (region: string, id: string, search = "") =>
   Promise.resolve().then(() =>
     load({
+      locals: {},
       params: { region, id },
       url: new URL(`https://viewer.example/virtual-live/${region}/${id}${search}`),
       cookies: { get: () => undefined },
@@ -245,5 +248,106 @@ describe("virtual live detail page load", () => {
       debugVirtualLiveJson: null,
       error: null
     });
+  });
+});
+
+describe("virtual live detail page cache", () => {
+  const loadLocals = async () => {
+    const locals: App.Locals = documentLocals();
+    await load({
+      locals,
+      params: { region: "jp", id: "1" },
+      url: new URL("https://viewer.example/virtual-live/jp/1")
+    } as unknown as Parameters<typeof load>[0]);
+    return locals;
+  };
+
+  beforeEach(() => {
+    setPageCache("true");
+    getVirtualLivesByRegionById.mockReset().mockResolvedValue({ data: {} });
+    getVirtualLivesByRegionByIdSchedules.mockReset().mockResolvedValue({ data: { items: [] } });
+    getVirtualLivesByRegionByIdSetlists.mockReset().mockResolvedValue({ data: { items: [] } });
+    getVirtualLivesRegionsByIdAvailability.mockReset().mockResolvedValue({ data: ["jp"] });
+    aggregateGameCharacterUnitsByRegion
+      .mockReset()
+      .mockResolvedValue({ data: { items: [] }, loadFailed: false });
+    parseVirtualLiveDetail.mockReset().mockReturnValue({
+      schedules: [{}],
+      setlists: [{ virtualLiveSetlistType: "music", musicId: 3, musicVocalId: null }],
+      screenMvMusicVocal: { musicId: 5, musicVocalType: null, caption: null, characterIds: [] }
+    });
+    enrichVirtualLiveCharacters.mockReset().mockImplementation((detail) => detail);
+    getMusicsByRegionByIdDetail.mockReset().mockResolvedValue({ data: {} });
+    getMusicsRegionsByIdAvailability.mockReset().mockResolvedValue({ data: ["jp"] });
+    getMusicAssetServer.mockReset().mockReturnValue("jp");
+    parseMusicDetail.mockReset().mockReturnValue({
+      id: "3",
+      title: "Setlist song",
+      assetBundleName: "jacket_s_003",
+      fillerSec: null,
+      creatorArtist: null,
+      vocals: []
+    });
+    getMusicsByRegionById.mockReset().mockResolvedValue({
+      data: { title: "Screen song", assetbundleName: "jacket_s_005" }
+    });
+  });
+  afterEach(() => {
+    setPageCache("");
+  });
+
+  it("leaves a fully loaded show cacheable", async () => {
+    expect((await loadLocals()).pageCache).toBeUndefined();
+  });
+
+  it("leaves a show whose setlist names a song this region lacks (404) cacheable", async () => {
+    getMusicsByRegionByIdDetail.mockResolvedValue({ error: {}, response: { status: 404 } });
+    expect((await loadLocals()).pageCache).toBeUndefined();
+  });
+
+  it.each([
+    ["the show is not found", () => parseVirtualLiveDetail.mockReturnValue(null)],
+    [
+      "the show failed",
+      () => getVirtualLivesByRegionById.mockResolvedValue({ error: { status: 500 } })
+    ],
+    [
+      "the character units failed",
+      () => aggregateGameCharacterUnitsByRegion.mockResolvedValue({ loadFailed: true, data: null })
+    ],
+    [
+      "the schedules failed and the detail has none",
+      () => {
+        parseVirtualLiveDetail.mockReturnValue({ schedules: [], setlists: [] });
+        getVirtualLivesByRegionByIdSchedules.mockResolvedValue({ error: { status: 500 } });
+      }
+    ],
+    [
+      "the setlist failed and the detail has none",
+      () => {
+        parseVirtualLiveDetail.mockReturnValue({ schedules: [{}], setlists: [] });
+        getVirtualLivesByRegionByIdSetlists.mockResolvedValue({ error: { status: 500 } });
+      }
+    ],
+    [
+      "a setlist song failed",
+      () => getMusicsByRegionByIdDetail.mockResolvedValue({ error: {}, response: { status: 500 } })
+    ],
+    [
+      "a setlist song rejected",
+      () => getMusicsByRegionByIdDetail.mockRejectedValue(new Error("x"))
+    ],
+    [
+      "a song's availability failed",
+      () => getMusicsRegionsByIdAvailability.mockResolvedValue({ error: { status: 503 } })
+    ],
+    [
+      "the screen MV song failed",
+      () => getMusicsByRegionById.mockResolvedValue({ error: {}, response: { status: 500 } })
+    ],
+    ["the screen MV song rejected", () => getMusicsByRegionById.mockRejectedValue(new Error("x"))]
+  ])("keeps the page out of the cache when %s", async (_name, arrange) => {
+    arrange();
+    expect((await loadLocals()).pageCache).toBe("skip");
   });
 });

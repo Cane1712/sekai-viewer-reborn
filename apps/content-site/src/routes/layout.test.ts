@@ -1,12 +1,16 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/svelte";
 import { createRawSnippet, flushSync, tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { DEFAULT_DATE_TIME_FORMAT_PREFERENCES } from "@platform/ui-shell/date-time-format";
+import {
+  DEFAULT_DATE_TIME_FORMAT_PREFERENCES,
+  type DateTimeFormatPreferences
+} from "@platform/ui-shell/date-time-format";
 import { goto, invalidate } from "$app/navigation";
 import Layout from "./+layout.svelte";
 import LayoutWithHomeSiteUpdateNotice from "#lib/test/LayoutWithHomeSiteUpdateNotice.svelte";
 import { PREFERRED_REGION_STORAGE_KEY } from "#lib/i18n/region.js";
 import { SHARED_PREFERRED_REGION_COOKIE_NAME as PREFERRED_REGION_COOKIE_NAME } from "@platform/ui-shell/shared-settings";
+import type { GlobalNotice } from "@platform/ui-shell";
 import type { LayoutData } from "./$types";
 
 type TourProps = {
@@ -66,6 +70,14 @@ vi.mock("$app/env/public", async (importOriginal) => {
     }
   };
 });
+
+const { fetchGlobalNotices } = vi.hoisted(() => ({
+  fetchGlobalNotices: vi.fn(async (): Promise<readonly GlobalNotice[]> => [])
+}));
+vi.mock("@platform/ui-shell/global-notices", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@platform/ui-shell/global-notices")>()),
+  fetchGlobalNotices
+}));
 
 vi.mock("#lib/components/OnboardingDialog.svelte", () => ({
   default: (_anchor: unknown, props: TourProps) => {
@@ -182,6 +194,11 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  fetchGlobalNotices.mockClear();
+  for (const name of ["content_site_sidebar_collapsed", "sekai_time_format", "sekai_date_format"]) {
+    document.cookie = `${name}=; Max-Age=0; Path=/`;
+  }
+  document.documentElement.removeAttribute("data-sidebar-collapsed");
   if (originalRootLanguage === null) {
     document.documentElement.removeAttribute("lang");
   } else {
@@ -206,18 +223,18 @@ const setup = async (
   uiLocale: LayoutData["uiLocale"] = "en",
   sidebarCollapsed = false,
   pageHtml = "<div></div>",
-  dateTimeFormat: LayoutData["dateTimeFormat"] = DEFAULT_DATE_TIME_FORMAT_PREFERENCES
+  dateTimeFormat: DateTimeFormatPreferences = DEFAULT_DATE_TIME_FORMAT_PREFERENCES
 ) => {
   viewport = width;
+  // The server renders neither: the layout reads both cookies in the browser on mount.
+  if (sidebarCollapsed) document.cookie = "content_site_sidebar_collapsed=1; Path=/";
+  document.cookie = `sekai_time_format=${dateTimeFormat.timeFormat}; Path=/`;
+  document.cookie = `sekai_date_format=${dateTimeFormat.dateFormat}; Path=/`;
   const result = render(Layout, {
     data: {
       uiLocale,
-      preferredRegion: "jp",
       siteVersion: "0.0.2",
-      sidebarCollapsed,
-      dateTimeFormat,
-      i18nMessages: {},
-      globalNotices: []
+      i18nMessages: {}
     } satisfies LayoutData,
     children: createRawSnippet(() => ({ render: () => pageHtml }))
   });
@@ -605,7 +622,7 @@ describe("settings date and time formats", () => {
     document.cookie = "sekai_date_format=; Max-Age=0; Path=/";
   });
 
-  it("shows the server's formats at 1280px and saves a change to the shared cookies", async () => {
+  it("shows the saved formats at 1280px and saves a change to the shared cookies", async () => {
     const { button, container } = await setup(1280, "en", false, undefined, {
       timeFormat: "24",
       dateFormat: "mdy"
@@ -632,37 +649,43 @@ describe("settings date and time formats", () => {
     expect(document.cookie).toContain("sekai_date_format=dmy");
   });
 
-  it("keeps a changed format when a navigation hands the layout its page-load data again", async () => {
+  it("keeps the saved and the changed format through a navigation and a language switch", async () => {
     const pageLoadData = {
       uiLocale: "en",
-      preferredRegion: "jp",
       siteVersion: "0.0.2",
-      sidebarCollapsed: false,
-      dateTimeFormat: { timeFormat: "24", dateFormat: "mdy" },
-      i18nMessages: {},
-      globalNotices: []
+      i18nMessages: {}
     } satisfies LayoutData;
-    const { button, container, rerender } = await setup(
-      1280,
-      "en",
-      false,
-      undefined,
-      pageLoadData.dateTimeFormat
-    );
+    // The cookies hold a non-default format; the server rendered the defaults.
+    const { button, container, rerender } = await setup(1280, "en", false, undefined, {
+      timeFormat: "24",
+      dateFormat: "mdy"
+    });
     const id = "content-site-desktop-settings-menu";
     button(id).click();
     await tick();
-    const panel = container.querySelector<HTMLElement>(`#${id}`)!;
-    const time = within(panel).getByRole("group", { name: "shared.settings.timeFormat" });
-    const option = (name: string) => within(time).getByRole<HTMLButtonElement>("button", { name });
+    // Read the menu afresh each time: a language switch renders it again, in that language.
+    const endsWith = (key: string) => (name: string) => name.endsWith(key);
+    const option = (key: string) =>
+      within(
+        within(container.querySelector<HTMLElement>(`#${id}`)!).getByRole("group", {
+          name: endsWith("shared.settings.timeFormat")
+        })
+      ).getByRole<HTMLButtonElement>("button", { name: endsWith(key) });
+    const pressed = () =>
+      ["shared.settings.formatAuto", "shared.settings.hour12", "shared.settings.hour24"].filter(
+        (key) => option(key).getAttribute("aria-pressed") === "true"
+      );
+    expect(pressed()).toEqual(["shared.settings.hour24"]);
 
-    option("shared.settings.formatAuto").click();
-    await tick();
-    // The universal layout load returns a new object that still holds the server's value.
+    // A client navigation hands the layout a new data object; the format read on mount stays.
     await rerender({ data: { ...pageLoadData } });
+    expect(pressed()).toEqual(["shared.settings.hour24"]);
 
-    expect(option("shared.settings.formatAuto").getAttribute("aria-pressed")).toBe("true");
-    expect(option("shared.settings.hour24").getAttribute("aria-pressed")).toBe("false");
+    option("shared.settings.hour12").click();
+    await tick();
+    // So does a language switch, which also brings new layout data.
+    await rerender({ data: { ...pageLoadData, uiLocale: "ja-JP" } });
+    expect(pressed()).toEqual(["shared.settings.hour12"]);
   });
 
   it("shows the formats as phone rows at 390px and saves a change to the shared cookies", async () => {
@@ -793,9 +816,23 @@ describe("settings content region", () => {
     expect(goto).not.toHaveBeenCalled();
   });
 
-  it("only saves the preference on a route without a region", async () => {
-    appState.page.url = new URL("http://localhost/");
+  it("moves the home page to the chosen region's URL", async () => {
+    appState.page.url = new URL("http://localhost/?region=en&spoiler=true");
     appState.page.route = { id: "/" };
+    appState.page.params = {};
+    const { region } = await regionButtons(1440);
+    expect(region("EN").getAttribute("aria-pressed")).toBe("true");
+
+    region("JP").click();
+    await tick();
+
+    expect(localStorage.getItem(PREFERRED_REGION_STORAGE_KEY)).toBe("jp");
+    expect(goto).toHaveBeenCalledWith("/?spoiler=true", { reset: false });
+  });
+
+  it("only saves the preference on a route without a region", async () => {
+    appState.page.url = new URL("http://localhost/updates");
+    appState.page.route = { id: "/updates" };
     appState.page.params = {};
     const { panel, region } = await regionButtons(1440);
     expect(region("JP").getAttribute("aria-pressed")).toBe("true");
@@ -1277,12 +1314,8 @@ describe("deployment update prompt", () => {
     return render(Layout, {
       data: {
         uiLocale: "en",
-        preferredRegion: "jp",
         siteVersion: "0.0.2",
-        sidebarCollapsed: false,
-        dateTimeFormat: DEFAULT_DATE_TIME_FORMAT_PREFERENCES,
-        i18nMessages: {},
-        globalNotices: []
+        i18nMessages: {}
       } satisfies LayoutData,
       children: createRawSnippet(() => ({ render: () => "<div></div>" }))
     });
@@ -1345,12 +1378,8 @@ describe("deployment update prompt", () => {
 describe("curated site update notice placement", () => {
   const layoutData = {
     uiLocale: "en",
-    preferredRegion: "jp",
     siteVersion: "0.0.2",
-    sidebarCollapsed: false,
-    dateTimeFormat: DEFAULT_DATE_TIME_FORMAT_PREFERENCES,
-    i18nMessages: {},
-    globalNotices: []
+    i18nMessages: {}
   } satisfies LayoutData;
   const prepareReturningVisitor = () => {
     onboardingState.seen = true;
@@ -1452,5 +1481,82 @@ describe("more sites sidebar group", () => {
 
     expect(screen.queryByText("shared.shell.moreSites")).toBeNull();
     expect(sidebarPanel().querySelector('[data-sidebar-group="moreSites"]')).toBeNull();
+  });
+});
+
+describe("visitor-neutral server render", () => {
+  afterEach(() => {
+    document.cookie = `${PREFERRED_REGION_COOKIE_NAME}=; Max-Age=0; Path=/`;
+  });
+
+  it("loads the global notices once per page load and shows them", async () => {
+    fetchGlobalNotices.mockResolvedValueOnce([
+      { id: "maintenance", version: 1, severity: "info", title: "Maintenance", message: "Soon" }
+    ]);
+    const { rerender } = await setup(1440);
+
+    expect(await screen.findByText("Maintenance")).toBeTruthy();
+    expect(fetchGlobalNotices).toHaveBeenCalledTimes(1);
+    expect(fetchGlobalNotices).toHaveBeenCalledWith("/api", expect.any(Function));
+
+    await rerender({ data: { uiLocale: "en", siteVersion: "0.0.2", i18nMessages: {} } });
+    expect(fetchGlobalNotices).toHaveBeenCalledTimes(1);
+  });
+
+  it("hands the collapsed rail from the head script's mark to the shell", async () => {
+    document.documentElement.setAttribute("data-sidebar-collapsed", "");
+    const { container } = await setup(1440, "en", true);
+
+    const rail = container.querySelector<HTMLElement>("#content-site-drawer-panel")!;
+    expect(rail.hasAttribute("data-collapsed")).toBe(true);
+    expect(document.documentElement.hasAttribute("data-sidebar-collapsed")).toBe(false);
+  });
+
+  it("links the sidebar to the saved region after mount, home included", async () => {
+    document.cookie = `${PREFERRED_REGION_COOKIE_NAME}=kr; Path=/`;
+    appState.page.url = new URL("http://localhost/updates");
+    appState.page.route = { id: "/updates" };
+    appState.page.params = {};
+    const { container } = await setup(1440);
+    const rail = container.querySelector<HTMLElement>("#content-site-drawer-panel")!;
+
+    await waitFor(() =>
+      expect(
+        within(rail).getByRole("link", { name: "navigation.cards" }).getAttribute("href")
+      ).toBe("/cards/kr")
+    );
+    expect(within(rail).getByRole("link", { name: "shared.shell.home" }).getAttribute("href")).toBe(
+      "/?region=kr"
+    );
+  });
+
+  it("links the sidebar to the region in the home page's URL", async () => {
+    document.cookie = `${PREFERRED_REGION_COOKIE_NAME}=kr; Path=/`;
+    appState.page.url = new URL("http://localhost/?region=en");
+    appState.page.route = { id: "/" };
+    appState.page.params = {};
+    const { container } = await setup(1440);
+    const rail = container.querySelector<HTMLElement>("#content-site-drawer-panel")!;
+
+    expect(within(rail).getByRole("link", { name: "navigation.cards" }).getAttribute("href")).toBe(
+      "/cards/en"
+    );
+    // A region named in the URL wins for this view and does not change the saved one.
+    expect(goto).not.toHaveBeenCalled();
+  });
+
+  it("moves a home page without a region parameter to the saved region", async () => {
+    document.cookie = `${PREFERRED_REGION_COOKIE_NAME}=kr; Path=/`;
+    appState.page.url = new URL("http://localhost/");
+    appState.page.route = { id: "/" };
+    appState.page.params = {};
+    await setup(1440);
+
+    await waitFor(() =>
+      expect(goto).toHaveBeenCalledWith(new URL("http://localhost/?region=kr"), {
+        replace: true,
+        reset: false
+      })
+    );
   });
 });

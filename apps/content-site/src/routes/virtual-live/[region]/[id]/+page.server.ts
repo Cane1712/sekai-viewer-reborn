@@ -26,6 +26,7 @@ import {
 import { aggregateGameCharacterUnitsByRegion } from "#lib/server/character-pages.js";
 import { parseMusicDetail } from "#lib/server/music-detail.js";
 import type { PageServerLoad } from "./$types";
+import { holdForPageCache, isNotFoundRender, skipPageCache } from "#lib/server/page-cache.js";
 
 type VirtualLivePayload = {
   virtualLive: VirtualLiveDetail | null;
@@ -99,12 +100,14 @@ const parseVirtualLiveSchedules = (items: unknown): VirtualLiveDetail["schedules
  *
  * Returns `null` on any failure (missing id, non-positive id, SDK error,
  * empty response, or a response carrying no usable title). Failures are
- * always optional and never make the caller's result unavailable.
+ * always optional and never make the caller's result unavailable; a failed
+ * request other than a 404 calls `onFailure`.
  */
 const fetchScreenMvMusicDisplay = async (
   baseUrl: string,
   region: SupportedRegion,
-  musicId: number | null
+  musicId: number | null,
+  onFailure: () => void
 ): Promise<{ title: string; assetBundleName: string | null } | null> => {
   if (typeof musicId !== "number" || !Number.isInteger(musicId) || musicId <= 0) {
     return null;
@@ -116,6 +119,7 @@ const fetchScreenMvMusicDisplay = async (
       path: { region, id: String(musicId) }
     });
     if (response.error || !response.data) {
+      if (response.response?.status !== 404) onFailure();
       return null;
     }
 
@@ -128,6 +132,7 @@ const fetchScreenMvMusicDisplay = async (
         }
       : null;
   } catch {
+    onFailure();
     return null;
   }
 };
@@ -139,13 +144,15 @@ const fetchScreenMvMusicDisplay = async (
 const fetchMusicAssetRegion = async (
   baseUrl: string,
   region: SupportedRegion,
-  musicId: number
+  musicId: number,
+  onFailure: () => void
 ): Promise<SupportedRegion> => {
   try {
     const response = await getMusicsRegionsByIdAvailability({
       baseUrl,
       path: { id: String(musicId) }
     });
+    if (response.error) onFailure();
     const availableRegions = response.error
       ? []
       : normalizeAvailableRegions(response.data, { regionMaps: true });
@@ -154,6 +161,7 @@ const fetchMusicAssetRegion = async (
       availableRegions.length > 0 ? availableRegions : [region]
     ) as SupportedRegion;
   } catch {
+    onFailure();
     return region;
   }
 };
@@ -171,7 +179,8 @@ const fetchMusicAssetRegion = async (
 const enrichScreenMvMusicDisplay = async (
   detail: VirtualLiveDetail,
   baseUrl: string,
-  region: SupportedRegion
+  region: SupportedRegion,
+  onFailure: () => void
 ): Promise<VirtualLiveDetail> => {
   const screenMv = detail.screenMvMusicVocal;
   if (!screenMv || typeof screenMv.musicId !== "number" || screenMv.musicId <= 0) {
@@ -185,8 +194,8 @@ const enrichScreenMvMusicDisplay = async (
     detail.setlists.find((setlist) => setlist.musicId === screenMv.musicId)?.music?.assetRegion ??
     null;
   const [music, musicAssetRegion] = await Promise.all([
-    fetchScreenMvMusicDisplay(baseUrl, region, screenMv.musicId),
-    setlistAssetRegion ?? fetchMusicAssetRegion(baseUrl, region, screenMv.musicId)
+    fetchScreenMvMusicDisplay(baseUrl, region, screenMv.musicId, onFailure),
+    setlistAssetRegion ?? fetchMusicAssetRegion(baseUrl, region, screenMv.musicId, onFailure)
   ]);
   if (music === null) {
     return detail;
@@ -207,7 +216,8 @@ const enrichSetlistMusic = async (
   detail: VirtualLiveDetail,
   baseUrl: string,
   region: SupportedRegion,
-  spoiler: boolean
+  spoiler: boolean,
+  onFailure: () => void
 ): Promise<VirtualLiveDetail> => {
   const musicIds = [
     ...new Set(
@@ -242,9 +252,13 @@ const enrichSetlistMusic = async (
             }),
             getMusicsRegionsByIdAvailability({ baseUrl, path: { id: String(musicId) } })
           ]);
-          if (detailResponse.error) return [musicId, null] as const;
+          if (detailResponse.error) {
+            if (detailResponse.response?.status !== 404) onFailure();
+            return [musicId, null] as const;
+          }
           const music = parseMusicDetail(detailResponse.data);
           if (!music) return [musicId, null] as const;
+          if (availabilityResponse.error) onFailure();
           const availableRegions = availabilityResponse.error
             ? [region]
             : normalizeAvailableRegions(availabilityResponse.data, { regionMaps: true });
@@ -259,6 +273,7 @@ const enrichSetlistMusic = async (
             }
           ] as const;
         } catch {
+          onFailure();
           return [musicId, null] as const;
         }
       })
@@ -300,11 +315,13 @@ const enrichSetlistMusic = async (
   };
 };
 
+/** `onFailure` is called when a part of the page (schedules, setlist, names, songs) failed. */
 const fetchVirtualLiveAggregate = async (
   baseUrl: string,
   region: SupportedRegion,
   virtualLiveId: string,
-  spoiler: boolean
+  spoiler: boolean,
+  onFailure: () => void
 ): Promise<VirtualLiveAggregateLookup> => {
   try {
     const [detailResponse, schedulesResponse, setlistsResponse, unitsAggregate] = await Promise.all(
@@ -342,6 +359,13 @@ const fetchVirtualLiveAggregate = async (
       };
     }
 
+    if (
+      unitsAggregate.loadFailed ||
+      (baseDetail.schedules.length === 0 && schedulesResponse.error) ||
+      (baseDetail.setlists.length === 0 && setlistsResponse.error)
+    ) {
+      onFailure();
+    }
     const schedules = getObject(schedulesResponse.data);
     const setlists = getObject(setlistsResponse.data);
 
@@ -367,12 +391,14 @@ const fetchVirtualLiveAggregate = async (
       enrichedDetail,
       baseUrl,
       region,
-      spoiler
+      spoiler,
+      onFailure
     );
     const detailWithMusicTitle = await enrichScreenMvMusicDisplay(
       detailWithSetlistMusic,
       baseUrl,
-      region
+      region,
+      onFailure
     );
 
     return {
@@ -450,7 +476,7 @@ const fetchVirtualLivePayload = async (
   }
 };
 
-export const load: PageServerLoad = ({ params, url }) => {
+export const load: PageServerLoad = async ({ params, url, locals }) => {
   if (parseRouteId(params.id) === null) error(404, "Not found");
   const virtualLiveId = params.id;
 
@@ -460,19 +486,26 @@ export const load: PageServerLoad = ({ params, url }) => {
     baseUrl,
     region,
     virtualLiveId,
-    readSpoilerQuery(url.searchParams)
+    readSpoilerQuery(url.searchParams),
+    () => skipPageCache(locals)
+  );
+
+  const availableRegions = fetchAvailableRegions({
+    baseUrl,
+    virtualLiveId,
+    region,
+    aggregatePromise
+  });
+  const virtualLivePayload = fetchVirtualLivePayload(aggregatePromise);
+  await holdForPageCache(locals, [availableRegions, virtualLivePayload], ([, payload]) =>
+    isNotFoundRender(payload, "virtualLive")
   );
 
   return {
     virtualLiveId,
     region,
     regionLabel: regionLabels[region],
-    availableRegions: fetchAvailableRegions({
-      baseUrl,
-      virtualLiveId,
-      region,
-      aggregatePromise
-    }),
-    virtualLivePayload: fetchVirtualLivePayload(aggregatePromise)
+    availableRegions,
+    virtualLivePayload
   };
 };

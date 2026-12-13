@@ -64,6 +64,83 @@
         root.classList.toggle("dark", dark);
       })();
     </script>
+    <script>
+      (() => {
+        // Saved settings the server never reads, applied before first paint. The shared
+        // region cookie wins, then this site's legacy cookie, then its localStorage keys, as
+        // in `resolvePreferredRegion` (#lib/i18n/region.ts). Keep in step with
+        // `withRegionQuery` (#lib/region-query.ts) and `SIDEBAR_COLLAPSED_ROOT_ATTRIBUTE`
+        // (@platform/ui-shell/sidebar-rail).
+        const root = document.documentElement;
+        const readCookie = (name) => {
+          try {
+            const match = document.cookie.match(new RegExp("(?:^|; )" + name + "=([^;]*)"));
+            return match ? match[1] : null;
+          } catch {
+            // Cookies are unavailable in sandboxed or opaque-origin documents.
+            return null;
+          }
+        };
+        const readStorage = (key) => {
+          try {
+            return localStorage.getItem(key);
+          } catch {
+            // Storage can be unavailable in privacy-restricted browsing contexts.
+            return null;
+          }
+        };
+
+        // The collapsed desktop rail keeps its width until the layout restores the state. If the
+        // layout never mounts, the mark goes after a while so the rail is not left empty.
+        if (readCookie("content_site_sidebar_collapsed") === "1") {
+          root.setAttribute("data-sidebar-collapsed", "");
+          setTimeout(() => root.removeAttribute("data-sidebar-collapsed"), 10000);
+        }
+
+        // The home page renders the region in its `region` parameter; a visitor with another
+        // saved region is sent to that region's URL before the default region shows.
+        if (location.pathname !== "/") return;
+        const regions = ["jp", "en", "tw", "kr", "cn"];
+        const defaultRegion = "jp";
+        const valid = (value) => (regions.includes(value) ? value : null);
+        const url = new URL(location.href);
+        const current = url.searchParams.getAll("region");
+        if (current.length === 1 && valid(current[0]) !== null) return;
+
+        let saved =
+          valid(readCookie("sekai_preferred_region")) ??
+          valid(readCookie("content_site_preferred_region"));
+        if (saved === null) {
+          const stored = readStorage("content_site_preferred_region");
+          const legacy = stored === null ? readStorage("home-region") : stored;
+          saved = valid(legacy) ?? defaultRegion;
+        }
+        if (saved === defaultRegion) return;
+
+        const spoiler = url.searchParams.getAll("spoiler");
+        url.searchParams.delete("region");
+        url.searchParams.delete("spoiler");
+        url.searchParams.set("region", saved);
+        for (const value of spoiler) url.searchParams.append("spoiler", value);
+        // The default region's page stays hidden while the other region's page loads. If that
+        // navigation does not happen (blocked, slow, or this page is restored from the
+        // back/forward cache), the default region's page shows again.
+        const show = () => {
+          root.style.visibility = "";
+        };
+        root.style.visibility = "hidden";
+        setTimeout(show, 5000);
+        addEventListener("pageshow", (event) => {
+          if (event.persisted) show();
+        });
+        try {
+          location.replace(url.href);
+        } catch {
+          // A sandboxed document cannot navigate itself; show the default region instead.
+          show();
+        }
+      })();
+    </script>
     <!-- %sekai.i18n.head-script% -->
     %sveltekit.head%
   </head>

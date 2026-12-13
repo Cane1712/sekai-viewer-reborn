@@ -6,7 +6,7 @@ import {
 } from "@platform/sekai-master-api-sdk";
 import { normalizeRegion } from "#lib/i18n/region.js";
 import { regionLabels, type SupportedRegion } from "#lib/domain/regions.js";
-import { normalizeAvailableRegions } from "#lib/server/available-regions.js";
+import { loadAvailability, normalizeAvailableRegions } from "#lib/server/available-regions.js";
 import type {
   CardDetail,
   CardDetailEpisode,
@@ -22,6 +22,13 @@ import {
   parseCardRelatedEvents
 } from "#lib/server/card-detail.js";
 import { getMasterApiBaseUrl } from "#lib/server/config.js";
+import {
+  getFirstScreenBudgetMs,
+  holdForPageCache,
+  isNotFoundRender,
+  PAGE_CACHE_HOLD_MS,
+  skipPageCache
+} from "#lib/server/page-cache.js";
 import { parseRouteId } from "#lib/route-id.js";
 import { discordEmbedLabels as labels } from "#lib/server/discord-embed-labels.js";
 import { fetchUnitProfiles, toUnitProfileMap } from "#lib/server/unit-profiles.js";
@@ -113,34 +120,31 @@ const fetchAvailableRegions = async ({
   baseUrl,
   cardId,
   region,
-  detailPromise
+  detailPromise,
+  onFailure
 }: {
   baseUrl: string;
   cardId: string;
   region: SupportedRegion;
   detailPromise: Promise<CardDetailFetchResult>;
-}): Promise<SupportedRegion[]> => {
-  try {
-    const [detailResult, availabilityResponse] = await Promise.all([
-      detailPromise,
-      getCardsRegionsByIdAvailability({
-        baseUrl,
-        path: { id: cardId }
-      })
-    ]);
-    const detectedRegions = availabilityResponse.error
-      ? []
-      : normalizeAvailableRegions(availabilityResponse.data);
+  /** Called when the availability request fails and only the page's region is listed. */
+  onFailure: () => void;
+}): Promise<SupportedRegion[]> =>
+  loadAvailability({
+    lookup: detailPromise,
+    request: () => getCardsRegionsByIdAvailability({ baseUrl, path: { id: cardId } }),
+    onFailure,
+    fallback: [region],
+    build: (detailResult, data) => {
+      const detectedRegions = data === null ? [] : normalizeAvailableRegions(data);
 
-    if (detailResult.cardExists && !detectedRegions.includes(region)) {
-      return [region, ...detectedRegions];
+      if (detailResult.cardExists && !detectedRegions.includes(region)) {
+        return [region, ...detectedRegions];
+      }
+
+      return detectedRegions.includes(region) ? detectedRegions : [region, ...detectedRegions];
     }
-
-    return detectedRegions.includes(region) ? detectedRegions : [region, ...detectedRegions];
-  } catch {
-    return [region];
-  }
-};
+  });
 
 const fetchCardPayload = async (
   detailPromise: Promise<CardDetailFetchResult>
@@ -167,8 +171,10 @@ const FIRST_SCREEN_SSR_BUDGET_MS = 500;
 // Once the card is in, the unit names only label it, so they get a short grace period and
 // are streamed after that rather than holding the document back.
 const UNIT_PROFILES_GRACE_MS = 100;
+// A request the edge may cache waits for both up to the page-cache hold instead, counted from
+// the start of the load (`getFirstScreenBudgetMs`).
 
-export const load: PageServerLoad = async ({ params, url, request, isDataRequest }) => {
+export const load: PageServerLoad = async ({ params, url, request, isDataRequest, locals }) => {
   if (parseRouteId(params.id) === null) error(404, "Not found");
   const cardId = params.id;
   const region = normalizeRegion(params.region);
@@ -185,20 +191,34 @@ export const load: PageServerLoad = async ({ params, url, request, isDataRequest
   // skeleton. Client navigations (`isDataRequest`) keep streaming. A timeout or a
   // rejection resolves to null and leaves the promise streamed, so its pending and
   // error branches behave as before.
+  const startedAt = Date.now();
+  const cacheEligible = locals.pageCacheEligible === true;
+  const holdMsLeft = () => Math.max(0, PAGE_CACHE_HOLD_MS - (Date.now() - startedAt));
   const budgetedCardPayload = resolveSeoWithBudget(
     () => cardPayloadPromise,
-    FIRST_SCREEN_SSR_BUDGET_MS
+    getFirstScreenBudgetMs(locals, FIRST_SCREEN_SSR_BUDGET_MS)
   );
   const firstScreenPromise = isDataRequest
     ? Promise.resolve([null, null] as const)
     : Promise.all([
         budgetedCardPayload,
         budgetedCardPayload.then((payload) =>
-          payload ? resolveSeoWithBudget(() => unitProfilesPromise, UNIT_PROFILES_GRACE_MS) : null
+          payload
+            ? resolveSeoWithBudget(
+                () => unitProfilesPromise,
+                cacheEligible ? holdMsLeft() : UNIT_PROFILES_GRACE_MS
+              )
+            : null
         )
       ]);
   // Started before the wait below so the secondary data keeps loading alongside it.
-  const availableRegions = fetchAvailableRegions({ baseUrl, cardId, region, detailPromise });
+  const availableRegions = fetchAvailableRegions({
+    baseUrl,
+    cardId,
+    region,
+    detailPromise,
+    onFailure: () => skipPageCache(locals)
+  });
 
   // Link-preview crawlers never execute JavaScript, so streaming `{#await}`
   // titles are invisible to them. Resolve the SEO bundle server-side for crawlers only, in
@@ -249,6 +269,22 @@ export const load: PageServerLoad = async ({ params, url, request, isDataRequest
   }
 
   const [resolvedCardPayload, resolvedUnitProfiles] = await firstScreenPromise;
+
+  // A request the edge may cache is cacheable only when its HTML carries the card and the unit
+  // names it was rendered with, never the skeleton of a request over budget.
+  if (cacheEligible) {
+    if (
+      resolvedCardPayload === null ||
+      isNotFoundRender(resolvedCardPayload, "card") ||
+      resolvedUnitProfiles === null ||
+      Object.keys(resolvedUnitProfiles).length === 0
+    ) {
+      skipPageCache(locals);
+    } else {
+      // The region switcher streams; wait for it so a failed availability request is not kept.
+      await holdForPageCache(locals, [availableRegions], undefined, holdMsLeft());
+    }
+  }
 
   return {
     cardId,

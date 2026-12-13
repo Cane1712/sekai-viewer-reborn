@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { getMasterApiBaseUrl } = vi.hoisted(() => ({
   getMasterApiBaseUrl: vi.fn(() => "https://master-api.test")
@@ -19,6 +19,8 @@ vi.mock("@platform/sekai-master-api-sdk", () => ({
   getUnitProfilesByRegionByUnitMembers
 }));
 
+vi.mock("$app/env/private", () => import("#lib/test/page-cache-env.js"));
+import { documentLocals, setPageCache } from "#lib/test/page-cache-env.js";
 import { load } from "./+page.server";
 
 const unitUrl = (search = ""): URL => new URL(`https://viewer.example/unit/jp/idol${search}`);
@@ -47,6 +49,7 @@ describe("unit detail page load", () => {
     });
 
     const result = (await load({
+      locals: {},
       params: { region: "JP", unit: " IDOL " },
       url: unitUrl()
     } as Parameters<typeof load>[0])) as {
@@ -69,6 +72,7 @@ describe("unit detail page load", () => {
 
   it("normalizes route input and returns an unavailable state for an invalid unit", async () => {
     const result = (await load({
+      locals: {},
       params: { region: "invalid", unit: "unknown" },
       url: unitUrl()
     } as Parameters<typeof load>[0])) as {
@@ -90,6 +94,7 @@ describe("unit detail page load", () => {
     getUnitProfilesByRegionByUnit.mockRejectedValueOnce(new Error("master api unavailable"));
 
     const result = (await load({
+      locals: {},
       params: { region: "jp", unit: "idol" },
       url: unitUrl()
     } as Parameters<typeof load>[0])) as {
@@ -114,6 +119,7 @@ describe("unit detail page load", () => {
     });
 
     const result = (await load({
+      locals: {},
       params: { region: "en", unit: "light_sound" },
       url: unitUrl()
     } as Parameters<typeof load>[0])) as { songTag: string | null; songs: Promise<unknown> };
@@ -144,6 +150,7 @@ describe("unit detail page load", () => {
     getMusicsByRegionList.mockResolvedValueOnce({ error: { message: "unavailable" } });
 
     const result = (await load({
+      locals: {},
       params: { region: "jp", unit: "piapro" },
       url: unitUrl()
     } as Parameters<typeof load>[0])) as { songTag: string | null; songs: Promise<unknown> };
@@ -157,6 +164,7 @@ describe("unit detail page load", () => {
     getUnitProfilesByRegionByUnitMembers.mockResolvedValue({ data: { items: [] } });
 
     const result = (await load({
+      locals: {},
       params: { region: "jp", unit: "idol" },
       url: unitUrl("?spoiler=true")
     } as Parameters<typeof load>[0])) as { songs: Promise<unknown> };
@@ -165,5 +173,56 @@ describe("unit detail page load", () => {
     expect(getMusicsByRegionList).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({ query: expect.objectContaining({ spoiler: true }) })
     );
+  });
+});
+
+describe("unit detail page cache", () => {
+  const loadLocals = async (unit = "idol") => {
+    const locals: App.Locals = documentLocals();
+    await load({
+      locals,
+      params: { region: "jp", unit },
+      url: unitUrl()
+    } as unknown as Parameters<typeof load>[0]);
+    return locals;
+  };
+
+  beforeEach(() => {
+    setPageCache("true");
+    getMusicsByRegionList.mockReset().mockResolvedValue({
+      data: { items: [], pagination: { page: 1, page_size: 6, total: 0, total_pages: 0 } }
+    });
+    getUnitProfilesByRegionByUnit.mockReset().mockResolvedValue({
+      data: { unit: "idol", unitName: "MORE MORE JUMP!" }
+    });
+    getUnitProfilesByRegionByUnitMembers.mockReset().mockResolvedValue({
+      data: { items: [{ gameCharacterId: 2, firstName: "Minori", unit: "idol" }] }
+    });
+  });
+  afterEach(() => {
+    setPageCache("");
+  });
+
+  it("leaves a fully loaded unit cacheable", async () => {
+    expect((await loadLocals()).pageCache).toBeUndefined();
+  });
+
+  it.each([
+    [
+      "the profile answers an error, which renders as not found",
+      () => getUnitProfilesByRegionByUnit.mockResolvedValue({ error: { status: 500 } })
+    ],
+    [
+      "the members answer an error, which renders an empty roster",
+      () => getUnitProfilesByRegionByUnitMembers.mockResolvedValue({ error: { status: 500 } })
+    ],
+    ["the songs failed", () => getMusicsByRegionList.mockRejectedValue(new Error("down"))]
+  ])("keeps the page out of the cache when %s", async (_name, arrange) => {
+    arrange();
+    expect((await loadLocals()).pageCache).toBe("skip");
+  });
+
+  it("keeps an unknown unit, a not-found render, out of the cache", async () => {
+    expect((await loadLocals("unknown")).pageCache).toBe("skip");
   });
 });

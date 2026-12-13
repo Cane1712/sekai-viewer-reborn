@@ -39,13 +39,14 @@ import {
   fetchLatestGachas,
   fetchRegionLatestData,
   getEventBonusAttr,
+  isHomeLatestDataIncomplete,
   STAGE_EXTRA_TIMEOUT_MS,
   loadHomeLatestData,
   loadHomeNews,
-  loadHomeRegionData,
   loadHomeRegionEventCard,
   parseRegionVersions,
-  parseVersionsByRegion
+  parseVersionsByRegion,
+  type RegionLatestData
 } from "./home-page-data";
 
 const BASE_URL = "https://master-api.test";
@@ -194,6 +195,17 @@ describe("home page data", () => {
   });
 
   describe("latest data loading", () => {
+    it.each([
+      [{ cards: [1], musics: [1], gachas: [1] }, false],
+      [{ cards: [], musics: [1], gachas: [1] }, true],
+      [{ cards: [1], musics: [], gachas: [1] }, true],
+      [{ cards: [1], musics: [1], gachas: [] }, true]
+    ])("reads %j as incomplete: %s", (lists, incomplete) => {
+      expect(
+        isHomeLatestDataIncomplete({ region: REGION, ...lists } as unknown as RegionLatestData)
+      ).toBe(incomplete);
+    });
+
     it("parses card rarity metadata and music aliases while filtering malformed items", async () => {
       getGachasByRegionList.mockResolvedValueOnce({
         data: {
@@ -494,6 +506,39 @@ describe("home page data", () => {
       });
     });
 
+    it("reports an incomplete card for failed or slow stage extras and missing unit names", async () => {
+      const complete = () => {
+        fetchUnitProfiles.mockResolvedValueOnce([{ unit: "street", unitName: "VBS" }]);
+        toUnitProfileMap.mockReturnValueOnce({ street: "VBS" });
+        getEventsByRegionCurrent.mockResolvedValueOnce({ data: { id: 7, name: "Event" } });
+      };
+      const run = async () => {
+        const onIncomplete = vi.fn();
+        const card = loadHomeRegionEventCard({ ...homeRegionOptions, onIncomplete });
+        await vi.advanceTimersByTimeAsync(STAGE_EXTRA_TIMEOUT_MS);
+        await card;
+        return onIncomplete;
+      };
+
+      complete();
+      expect(await run()).not.toHaveBeenCalled();
+
+      complete();
+      getEventsByRegionById.mockRejectedValueOnce(new Error("event unavailable"));
+      expect(await run()).toHaveBeenCalled();
+
+      complete();
+      getEventsByRegionByIdBonuses.mockResolvedValueOnce({ error: { status: 503 } });
+      expect(await run()).toHaveBeenCalled();
+
+      complete();
+      getEventsByRegionById.mockReturnValueOnce(new Promise(() => {}));
+      expect(await run()).toHaveBeenCalled();
+
+      getEventsByRegionCurrent.mockResolvedValueOnce({ data: { id: 7, name: "Event" } });
+      expect(await run()).toHaveBeenCalled();
+    });
+
     it("drops a stage extra that does not answer within its budget", async () => {
       getEventsByRegionCurrent.mockResolvedValueOnce({ data: { id: 7, name: "Event" } });
       getEventsByRegionById.mockReturnValueOnce(new Promise(() => {}));
@@ -604,23 +649,7 @@ describe("home page data", () => {
     });
   });
 
-  describe("combined loading", () => {
-    it("returns the region card, latest data, and news result together", async () => {
-      loadGameNews.mockResolvedValueOnce({ status: "ready", items: [{ id: 1 }] });
-      getEventsByRegionCurrent.mockResolvedValueOnce({
-        data: { id: "event", name: "Event" }
-      });
-
-      const result = await loadHomeRegionData({ ...homeRegionOptions, spoiler: false });
-
-      expect(result).toMatchObject({
-        region: REGION,
-        card: { event: { id: "event", title: "Event" } },
-        latestData: { region: REGION, cards: [], musics: [], gachas: [] },
-        news: { status: "ready" }
-      });
-    });
-
+  describe("news loading", () => {
     it("converts a rejected news load to an error result", async () => {
       loadGameNews.mockRejectedValueOnce(new Error("news unavailable"));
 

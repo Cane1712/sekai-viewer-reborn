@@ -1,5 +1,5 @@
 import { isHttpError } from "@sveltejs/kit";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { getCardsByRegionById, getGachasByRegionById, getGachasRegionsByIdAvailability } =
   vi.hoisted(() => ({
@@ -19,6 +19,8 @@ const { getMasterApiBaseUrl } = vi.hoisted(() => ({
 }));
 vi.mock("#lib/server/config.js", () => ({ getMasterApiBaseUrl }));
 
+vi.mock("$app/env/private", () => import("#lib/test/page-cache-env.js"));
+import { documentLocals, setPageCache } from "#lib/test/page-cache-env.js";
 import { load } from "./+page.server";
 
 describe("gacha detail page load", () => {
@@ -36,6 +38,7 @@ describe("gacha detail page load", () => {
       await expect(
         Promise.resolve().then(() =>
           load({
+            locals: {},
             params: { region: "jp", id },
             cookies: { get: () => undefined },
             fetch: vi.fn()
@@ -67,6 +70,7 @@ describe("gacha detail page load", () => {
     });
 
     const result = (await load({
+      locals: {},
       params: { region: "jp", id: "1" },
       cookies: { get: () => undefined },
       fetch: vi.fn()
@@ -91,6 +95,7 @@ describe("gacha detail page load", () => {
     const fetch = vi.fn();
 
     const result = await load({
+      locals: {},
       params: { region: "jp", id: "1" },
       cookies: { get: () => "ja-JP" },
       fetch
@@ -104,5 +109,50 @@ describe("gacha detail page load", () => {
       "regionLabel"
     ]);
     expect(fetch).not.toHaveBeenCalled();
+  });
+});
+
+describe("gacha detail page cache", () => {
+  const loadLocals = async () => {
+    const locals: App.Locals = documentLocals();
+    await load({ locals, params: { region: "jp", id: "1" } } as unknown as Parameters<
+      typeof load
+    >[0]);
+    return locals;
+  };
+
+  beforeEach(() => {
+    setPageCache("true");
+    getGachasByRegionById.mockReset().mockResolvedValue({
+      data: { id: "1", gachaPickups: [{ cardId: "card-1", weight: 1 }] }
+    });
+    getGachasRegionsByIdAvailability.mockReset().mockResolvedValue({ data: ["jp"] });
+    getCardsByRegionById.mockReset().mockResolvedValue({ data: { id: "card-1", prefix: "Card" } });
+  });
+  afterEach(() => {
+    setPageCache("");
+  });
+
+  it("leaves a fully loaded gacha cacheable", async () => {
+    expect((await loadLocals()).pageCache).toBeUndefined();
+  });
+
+  it.each([
+    [
+      "the gacha is not found",
+      () => getGachasByRegionById.mockResolvedValue({ error: { status: 404 } })
+    ],
+    [
+      "the region availability failed",
+      () => getGachasRegionsByIdAvailability.mockResolvedValue({ error: { status: 503 } })
+    ],
+    [
+      "a pickup card answered an error",
+      () => getCardsByRegionById.mockResolvedValue({ error: { status: 500 } })
+    ],
+    ["a pickup card failed", () => getCardsByRegionById.mockRejectedValue(new Error("down"))]
+  ])("keeps the page out of the cache when %s", async (_name, arrange) => {
+    arrange();
+    expect((await loadLocals()).pageCache).toBe("skip");
   });
 });

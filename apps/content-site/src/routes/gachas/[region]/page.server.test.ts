@@ -28,6 +28,7 @@ const emptyResponse = {
 
 const runLoad = (region: string, search = "") =>
   load({
+    locals: {},
     params: { region },
     url: new URL(`http://localhost/gachas/${region}${search}`)
   } as Parameters<typeof load>[0]);

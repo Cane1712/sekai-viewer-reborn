@@ -6,6 +6,7 @@ import {
 } from "@platform/sekai-master-api-sdk";
 import { regionLabels, supportedRegions, type SupportedRegion } from "#lib/domain/regions.js";
 import { normalizeRegion } from "#lib/i18n/region.js";
+import { loadAvailability } from "#lib/server/available-regions.js";
 import { getMasterApiBaseUrl } from "#lib/server/config.js";
 import { parseRouteId } from "#lib/route-id.js";
 import { readSpoilerQuery } from "#lib/spoiler-query.js";
@@ -26,6 +27,7 @@ import {
   type DiscordEmbedSeo
 } from "#lib/seo/discord-embed.js";
 import type { PageServerLoad } from "./$types";
+import { holdForPageCache, isNotFoundRender, skipPageCache } from "#lib/server/page-cache.js";
 
 type RegionMusicLookup = {
   region: SupportedRegion;
@@ -167,42 +169,36 @@ const fetchAvailability = async ({
   baseUrl,
   musicId,
   region,
-  currentLookupPromise
+  currentLookupPromise,
+  onFailure
 }: {
   baseUrl: string;
   musicId: string;
   region: SupportedRegion;
   currentLookupPromise: Promise<RegionMusicLookup>;
-}): Promise<MusicAvailability> => {
-  try {
-    const [currentLookup, availabilityResponse] = await Promise.all([
-      currentLookupPromise,
-      getMusicsRegionsByIdAvailability({
-        baseUrl,
-        path: { id: musicId }
-      })
-    ]);
+  /** Called when the availability request fails and the regions are guessed. */
+  onFailure: () => void;
+}): Promise<MusicAvailability> =>
+  loadAvailability({
+    lookup: currentLookupPromise,
+    request: () => getMusicsRegionsByIdAvailability({ baseUrl, path: { id: musicId } }),
+    onFailure,
+    fallback: { regions: [region], regionLimited: null },
+    build: (currentLookup, data) => {
+      const detectedRegions = data === null ? [] : normalizeAvailableRegions(data);
+      const reported: unknown = data?.regionLimited;
+      const regionLimited = typeof reported === "boolean" ? reported : null;
 
-    const detectedRegions = availabilityResponse.error
-      ? []
-      : normalizeAvailableRegions(availabilityResponse.data);
-    const reported: unknown = availabilityResponse.error
-      ? undefined
-      : availabilityResponse.data?.regionLimited;
-    const regionLimited = typeof reported === "boolean" ? reported : null;
+      if (currentLookup.exists && !detectedRegions.includes(region)) {
+        return { regions: [region, ...detectedRegions], regionLimited };
+      }
 
-    if (currentLookup.exists && !detectedRegions.includes(region)) {
-      return { regions: [region, ...detectedRegions], regionLimited };
+      return {
+        regions: detectedRegions.includes(region) ? detectedRegions : [region, ...detectedRegions],
+        regionLimited
+      };
     }
-
-    return {
-      regions: detectedRegions.includes(region) ? detectedRegions : [region, ...detectedRegions],
-      regionLimited
-    };
-  } catch {
-    return { regions: [region], regionLimited: null };
-  }
-};
+  });
 
 const fetchMusicPayload = async ({
   currentLookupPromise
@@ -222,7 +218,7 @@ const fetchMusicPayload = async ({
   }
 };
 
-export const load: PageServerLoad = async ({ params, url, request }) => {
+export const load: PageServerLoad = async ({ params, url, request, locals }) => {
   if (parseRouteId(params.id) === null) error(404, "Not found");
   const musicId = params.id;
 
@@ -241,7 +237,8 @@ export const load: PageServerLoad = async ({ params, url, request }) => {
     baseUrl,
     musicId,
     region,
-    currentLookupPromise
+    currentLookupPromise,
+    onFailure: () => skipPageCache(locals)
   });
 
   // Server-render the link preview, in the bundled English, for link-preview crawlers (no JS execution);
@@ -296,15 +293,22 @@ export const load: PageServerLoad = async ({ params, url, request }) => {
     });
   }
 
+  const musicPayload = fetchMusicPayload({
+    currentLookupPromise
+  });
+  // A failed request and a missing song both leave `music` null: neither is cached.
+  if (Object.keys(unitProfiles).length === 0) skipPageCache(locals);
+  await holdForPageCache(locals, [availabilityPromise, musicPayload], ([, payload]) =>
+    isNotFoundRender(payload, "music")
+  );
+
   return {
     musicId,
     region,
     regionLabel: regionLabels[region],
     seo,
     availability: availabilityPromise,
-    musicPayload: fetchMusicPayload({
-      currentLookupPromise
-    }),
+    musicPayload,
     unitProfiles
   };
 };
