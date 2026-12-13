@@ -188,9 +188,9 @@ export const load: PageServerLoad = async ({ params, url, request, isDataRequest
 
   // A full document load waits (within the budget) for the card and the unit names the
   // stage hero shows, so the HTML carries the title and hero image instead of the
-  // skeleton. Client navigations (`isDataRequest`) keep streaming. A timeout or a
-  // rejection resolves to null and leaves the promise streamed, so its pending and
-  // error branches behave as before.
+  // skeleton. Client navigations (`isDataRequest`) keep streaming, except one the edge may
+  // cache, which waits like a document. A timeout or a rejection resolves to null and leaves
+  // the promise streamed, so its pending and error branches behave as before.
   const startedAt = Date.now();
   const cacheEligible = locals.pageCacheEligible === true;
   const holdMsLeft = () => Math.max(0, PAGE_CACHE_HOLD_MS - (Date.now() - startedAt));
@@ -198,19 +198,20 @@ export const load: PageServerLoad = async ({ params, url, request, isDataRequest
     () => cardPayloadPromise,
     getFirstScreenBudgetMs(locals, FIRST_SCREEN_SSR_BUDGET_MS)
   );
-  const firstScreenPromise = isDataRequest
-    ? Promise.resolve([null, null] as const)
-    : Promise.all([
-        budgetedCardPayload,
-        budgetedCardPayload.then((payload) =>
-          payload
-            ? resolveSeoWithBudget(
-                () => unitProfilesPromise,
-                cacheEligible ? holdMsLeft() : UNIT_PROFILES_GRACE_MS
-              )
-            : null
-        )
-      ]);
+  const firstScreenPromise =
+    isDataRequest && !cacheEligible
+      ? Promise.resolve([null, null] as const)
+      : Promise.all([
+          budgetedCardPayload,
+          budgetedCardPayload.then((payload) =>
+            payload
+              ? resolveSeoWithBudget(
+                  () => unitProfilesPromise,
+                  cacheEligible ? holdMsLeft() : UNIT_PROFILES_GRACE_MS
+                )
+              : null
+          )
+        ]);
   // Started before the wait below so the secondary data keeps loading alongside it.
   const availableRegions = fetchAvailableRegions({
     baseUrl,

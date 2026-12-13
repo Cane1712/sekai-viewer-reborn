@@ -596,10 +596,10 @@ Key design decisions:
 
 Every content-site page renders the same HTML for every visitor of one URL
 (path and query). This visitor-neutral render is always on. `PAGE_CACHE` only
-adds the headers that let Cloudflare cache the HTML (tiers, fail-closed
-headers and the Cloudflare rules: `helm-deployments.md`). `__data.json` is never
-cached (SvelteKit sends it as `private, no-store`), so client-side navigations
-still reach the origin.
+adds the headers that let Cloudflare cache the HTML, the `__data.json` of
+client-side navigations and the site's own GET data endpoints (tiers,
+fail-closed headers, the endpoint table and the Cloudflare rules:
+`helm-deployments.md`).
 
 ### Visitor-neutral render
 
@@ -647,15 +647,16 @@ page route that shows region data without it, so it reads `?region=`
 
 `handle` sets `event.locals.pageCacheEligible` once per request
 (`isPageCacheEligible`): `PAGE_CACHE` is on, the request is a `GET` or `HEAD`,
-not a `__data.json` request, and not from a link-preview crawler. On such a
+a `__data.json` request only of a page route in `pageCacheTiers`, and not from
+a link-preview crawler. On such a
 request each streaming page load awaits its promises through
 `holdForPageCache` (`src/lib/server/page-cache.ts`) for up to 3000 ms
 (`PAGE_CACHE_HOLD_MS`), and the tighter first-screen budgets (card detail,
 home stage extras) wait up to the same hold (`getFirstScreenBudgetMs`), because
 the edge serves the first complete HTML to everyone. The promises are returned
 unchanged, so the response still streams, but they are already settled. Any
-other request, including client navigations and crawler renders, is not held
-and keeps its own budgets. The load marks its page not cacheable
+other request, including crawler renders, is not held and keeps its own
+budgets. The load marks its page not cacheable
 (`event.locals.pageCache = "skip"`, which sends `private, no-store`) when:
 
 - the budget runs out, a promise rejects, or a value is degraded (`null`,
@@ -667,8 +668,83 @@ and keeps its own budgets. The load marks its page not cacheable
   `[]` on an upstream error, and `onFailure`/`onIncomplete` callbacks in helpers
   such as `fetchMissionCharacterOptions` and the detail pages' region lookups).
 
-Card detail decides from what its HTML carries instead: a document is
-cacheable only when the card and its unit names resolved within the hold. A
-404 from the home page's current-event bonuses (an event without deck bonuses)
-is not a failure. The rendering of a request that is not held is the same with
-the switch on or off, and nothing is marked on it.
+Card detail decides from what its HTML carries instead: a document, or an
+eligible data request, is cacheable only when the card and its unit names
+resolved within the hold (an eligible data request no longer takes the
+streaming shortcut of client navigations). A 404 from the home page's
+current-event bonuses (an event without deck bonuses) is not a failure. The
+rendering of a request that is not held is the same with the switch on or off,
+and nothing is marked on it.
+
+### Client-navigation data
+
+SvelteKit answers every `__data.json` with `Cache-Control: private, no-store`
+(`render_data` in `@sveltejs/kit/src/runtime/server/data/index.js`), and a 200
+answer can still carry an error node, a redirect (`{"type":"redirect",…}`), or a
+`text/sveltekit-data` body whose promises arrive later as `chunk` lines (one per
+returned promise, resolved or not). `applyDataCache` in `handle` replaces the
+header with the route tier's edge headers only when:
+
+- the request is eligible (above), a `GET`, and no load marked it, checked
+  again after the body is read, because a load's failure callback can fire
+  while its promise streams;
+- the response is a 200 `application/json` or `text/sveltekit-data` with
+  SvelteKit's own `private, no-store` and no `Set-Cookie`;
+- the whole body arrives within 2 MB (`DATA_CACHE_MAX_BYTES`, a per-request
+  cap) and within what is left of the request's single 3 s budget, counted from
+  `locals.requestStartedAt`, which `handle` sets when the request arrives. The
+  loads' hold and this read share that budget, so a miss waits about 3 s at
+  most in all. When the budget is spent, the bytes read so far and the rest
+  stream on unchanged and uncached;
+- the payload proves complete (`isCompleteDataPayload`): the first line is
+  `{"type":"data","nodes":[…]}` with every node `data` or `null` (a level
+  without a server load), or `skip` for the root layout (index 0) only, and
+  every later line is a `data` chunk, exactly one for each `["Promise",n]`
+  reference (also one nested in a chunk), in any order. An error node, a
+  redirect, an `error` chunk (a rejected promise), a promise without its chunk,
+  or a `skip` at any other index keeps `private, no-store`.
+
+The trade-off: with the switch on, an eligible client navigation that misses
+the edge waits up to 3 s for complete data instead of streaming a skeleton
+first. Data still pending when the budget is spent is sent as before,
+streaming and uncached. The body bytes, status and other headers are never
+changed.
+
+SvelteKit's query parameters are part of the answer: `x-sveltekit-invalidated`
+says which nodes to load (the others are `skip`), and
+`x-sveltekit-trailing-slash` restores a trailing slash. Both must stay in the
+cache key. SvelteKit removes them from the URL before `handle`, so the origin
+cannot check that a cached answer's `skip` nodes match the request: under a
+cache key without `x-sveltekit-invalidated`, a skipped page node could reach a
+navigation that needs it, and the page would render without data for everyone.
+So only the root layout may be skipped in a cached answer; every client
+already holds its data. Loads read no cookie and no request header other than the
+link-preview user agent, which is never eligible, so nothing else changes a
+data response. A data request that invalidates the root layout carries its
+`siteVersion`, so a cached one can name the previous build until the purge
+after a deploy.
+
+### Data endpoints
+
+Every `+server.ts` route is in `endpointCachePolicies` next to `pageCacheTiers`:
+a tier, or `never` with a reason; a unit test fails for a missing endpoint and
+checks that exactly the cacheable ones answer through `jsonForEdge`. That helper
+holds the rule: with the switch off it sends the endpoint's previous headers
+(none, `private, max-age=300`, or the timeline's own); with it on it sends the
+tier's edge headers when the request is eligible, nothing marked the answer
+degraded (`skipPageCache`, `failedLoadFallback`) and `[region]` is a supported
+region as written, `page` (if present) is a canonical number, and a paged
+answer (its `list` fields in the table) is not empty past the first page, or at
+all with `emptyIsMissing` (an unknown parameter group); otherwise it sends
+`private, no-store`, so query values the endpoint would rewrite and pages or
+ids out of range add no cache entries. An empty first page (a filter that
+matches nothing) stays cacheable. A never-cached endpoint may send its own
+`cache-control` only with the reason in the table (`ownHeader`), and a test
+keeps edge helpers and `public` headers out of them. Endpoints call it only for
+a successful answer; every error answer keeps its status and gets
+`private, no-store` from `handle`. Endpoints that swallow an upstream failure
+mark it: the mission character picker without unit names, the honor list
+without its type filter, gacha probabilities whose card metadata batch failed
+or left a segment incomplete (`loadGachaProbabilityPayload` reports it through
+`onIncomplete` and keeps only complete payloads in its 5-minute in-process
+cache), and a Virtual Live timeline whose character names did not all load.

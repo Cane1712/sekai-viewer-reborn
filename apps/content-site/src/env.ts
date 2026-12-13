@@ -23,10 +23,10 @@ export const variables = defineEnvVars({
   // "true" on publicly reachable non-production hosts (such as staging) sends
   // `X-Robots-Tag: noindex, nofollow` on every rendered response; unset or "false" sends nothing
   ROBOTS_NOINDEX: { schema: envFlag },
-  // "true" sends edge-cache headers: cacheable page HTML gets `Cloudflare-CDN-Cache-Control`,
-  // other responses without their own `Cache-Control` get `private, no-store` (see
-  // `src/lib/server/page-cache.ts`); unset or "false" changes no header. Headers only: the
-  // visitor-neutral render is always on.
+  // "true" sends edge-cache headers: cacheable page HTML, complete `__data.json` payloads and
+  // the GET data endpoints in `endpointCachePolicies` get `Cloudflare-CDN-Cache-Control`, other
+  // responses get `private, no-store` (see `src/lib/server/page-cache.ts`); unset or "false"
+  // changes no header. Headers only: the visitor-neutral render is always on.
   PAGE_CACHE: { schema: envFlag },
   PUBLIC_SUPPORT_PAGE_URL: { public: true, schema: optionalUrl },
   // the /support page shows only HTTPS Patreon or Ko-fi URLs and hides anything else

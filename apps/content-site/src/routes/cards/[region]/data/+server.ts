@@ -9,6 +9,7 @@ import {
   parseCardListQueryState
 } from "#lib/server/card-list.js";
 import { getMasterApiBaseUrl } from "#lib/server/config.js";
+import { jsonForEdge } from "#lib/server/page-cache.js";
 import type { RequestHandler } from "./$types";
 
 const parsePageNumber = (value: string | null): number => {
@@ -20,7 +21,8 @@ const parsePageNumber = (value: string | null): number => {
   return Number.isFinite(parsed) && parsed > 0 ? parsed : 1;
 };
 
-export const GET: RequestHandler = async ({ params, url }) => {
+export const GET: RequestHandler = async (event) => {
+  const { params, url } = event;
   const region = normalizeRegion(params.region);
   const page = parsePageNumber(url.searchParams.get("page"));
   const baseUrl = getMasterApiBaseUrl();
@@ -52,7 +54,7 @@ export const GET: RequestHandler = async ({ params, url }) => {
       return Response.json({ error: true }, { status: 500 });
     }
 
-    return Response.json(parseCardListPage(response.data, page, DEFAULT_CARD_LIST_PAGE_SIZE));
+    return jsonForEdge(event, parseCardListPage(response.data, page, DEFAULT_CARD_LIST_PAGE_SIZE));
   } catch (error) {
     logCardListFilterDebug("data exception", {
       region,

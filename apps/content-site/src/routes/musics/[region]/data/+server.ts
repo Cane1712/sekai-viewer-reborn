@@ -10,6 +10,7 @@ import {
   MusicRegionDataNotReadyError,
   parseMusicListQueryState
 } from "#lib/server/music-list.js";
+import { jsonForEdge } from "#lib/server/page-cache.js";
 import type { RequestHandler } from "./$types";
 
 const parsePageNumber = (value: string | null): number => {
@@ -17,7 +18,8 @@ const parsePageNumber = (value: string | null): number => {
   return Number.isFinite(parsed) && parsed > 0 ? parsed : 1;
 };
 
-export const GET: RequestHandler = async ({ params, url }) => {
+export const GET: RequestHandler = async (event) => {
+  const { params, url } = event;
   const region = normalizeRegion(params.region);
   const page = parsePageNumber(url.searchParams.get("page"));
   const queryState = parseMusicListQueryState(url.searchParams, region);
@@ -68,7 +70,7 @@ export const GET: RequestHandler = async ({ params, url }) => {
       pagination: musicListPage.pagination
     });
 
-    return Response.json(musicListPage);
+    return jsonForEdge(event, musicListPage);
   } catch (error) {
     logMusicListFilterDebug("data exception", {
       region,

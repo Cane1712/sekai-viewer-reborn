@@ -242,6 +242,62 @@ describe("gacha probability server data", () => {
     expect(getGachasByRegionById).toHaveBeenCalledOnce();
   });
 
+  describe("failed card metadata", () => {
+    const loadArgs = (gachaId: string, onIncomplete = vi.fn()) => ({
+      baseUrl: "https://master-api.test",
+      region: "jp",
+      gachaId,
+      onIncomplete
+    });
+
+    it("reports a payload whose every metadata batch failed and does not keep it", async () => {
+      const gacha = createGacha({ id: "all-batches-failed" });
+      getGachasByRegionById.mockResolvedValue({ data: createRawGacha(gacha) });
+      getCardsByRegionBatch.mockResolvedValue({ error: { status: 503 } });
+      const onIncomplete = vi.fn();
+
+      const first = await loadGachaProbabilityPayload(loadArgs(gacha.id, onIncomplete));
+      // The card has no rarity, so it reads `missing-card-rarity`, not `incomplete-metadata`.
+      expect(first?.cards[0]).toMatchObject({ diagnostic: "missing-card-rarity" });
+      expect(onIncomplete).toHaveBeenCalledOnce();
+
+      mockCardMetadata([createCard("card-1")]);
+      const healthy = vi.fn();
+      const second = await loadGachaProbabilityPayload(loadArgs(gacha.id, healthy));
+      expect(second?.cards[0]).toMatchObject({ diagnostic: "none" });
+      expect(healthy).not.toHaveBeenCalled();
+      expect(getGachasByRegionById).toHaveBeenCalledTimes(2);
+    });
+
+    it("reports a payload when one batch covering a whole segment fails", async () => {
+      // 100 cards per batch: the first batch holds the rarity_4 cards, the second the rarity_3.
+      const ids = Array.from({ length: 150 }, (_, index) => `card-${index + 1}`);
+      const gacha = createGacha({
+        id: "one-batch-failed",
+        gachaDetails: ids.map((cardId) => ({ cardId, weight: 1, isWish: false })),
+        gachaCardRarityRates: [
+          { cardRarityType: "rarity_4", rate: 50, lotteryType: "normal" },
+          { cardRarityType: "rarity_3", rate: 50, lotteryType: "normal" }
+        ]
+      });
+      getGachasByRegionById.mockResolvedValue({ data: createRawGacha(gacha) });
+      getCardsByRegionBatch
+        .mockResolvedValueOnce({ data: { items: ids.slice(0, 100).map((id) => createCard(id)) } })
+        .mockRejectedValueOnce(new Error("second batch down"));
+      const onIncomplete = vi.fn();
+
+      const payload = await loadGachaProbabilityPayload(loadArgs(gacha.id, onIncomplete));
+
+      expect(getCardsByRegionBatch).toHaveBeenCalledTimes(2);
+      // The rarity_3 cards lost their rarity, so nothing reads as a rarity_3 segment at all.
+      expect(payload?.cards.find((card) => card.cardId === "card-150")).toMatchObject({
+        diagnostic: "missing-card-rarity"
+      });
+      expect(payload?.cards.some((card) => card.rarityType === "rarity_3")).toBe(false);
+      expect(onIncomplete).toHaveBeenCalledOnce();
+    });
+  });
+
   it("handles missing gacha data and rate-choice wish requests", async () => {
     getGachasByRegionById.mockResolvedValueOnce({ error: { status: 404 } });
     await expect(

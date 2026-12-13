@@ -11,6 +11,8 @@ declare global {
        * a complete render; see `isPageCacheEligible` in `#lib/server/page-cache.js`.
        */
       pageCacheEligible?: boolean;
+      /** Set by `handle`: when the request started, so the page-cache hold is one budget. */
+      requestStartedAt?: number;
     }
     interface PageData {}
     interface PageState {

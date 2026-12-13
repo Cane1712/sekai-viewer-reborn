@@ -6,15 +6,18 @@ import {
   parseMissionCharacterId,
   parseMissionFamily
 } from "#lib/server/mission-list.js";
+import { jsonForEdge } from "#lib/server/page-cache.js";
 import type { RequestHandler } from "./$types";
 
-export const GET: RequestHandler = async ({ params, url }) => {
+export const GET: RequestHandler = async (event) => {
+  const { params, url } = event;
   const region = normalizeRegion(params.region);
   const page = parsePositivePage(url.searchParams.get("page"));
   const family = parseMissionFamily(url.searchParams);
 
   try {
-    return Response.json(
+    return jsonForEdge(
+      event,
       await fetchMissionListPage(
         getMasterApiBaseUrl(),
         region,

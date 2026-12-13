@@ -284,6 +284,11 @@
   "updates.release.0.9.0.change.languageSwitch": "Changing the language only swaps the interface text; the page keeps its place and does not load its data again.",
   "updates.release.0.9.0.summary": "The interface language is now applied in your browser, so translations stay up to date and changing the language is instant.",
   "updates.release.0.9.0.title": "Interface language applied in your browser",
+  "updates.release.0.10.0.change.homeRegion": "The home page shows the region in its address, such as ?region=en. Opening the home page takes you to your saved region, and a link that names a region shows that region without changing your saved one.",
+  "updates.release.0.10.0.change.samePage": "Pages, the data loaded when you move between pages, and list results can now be kept close to you. A page may be a few minutes behind right after game data changes.",
+  "updates.release.0.10.0.change.settingsInBrowser": "Your collapsed sidebar, date and time formats, and site notices are now applied by your browser as the page loads.",
+  "updates.release.0.10.0.summary": "Every address now gives every visitor the same page, so pages can be kept on servers close to you and open faster.",
+  "updates.release.0.10.0.title": "Pages served from a location near you",
   "updates.title": "Update log",
   "updates.versionLabel": "Version"
 }

@@ -3,6 +3,7 @@ import type { Handle } from "@sveltejs/kit/hooks";
 import { createI18nHeadScriptTransform } from "#lib/i18n/head-script.js";
 import { readRequestPreferredRegion } from "#lib/i18n/region.js";
 import {
+  applyDataCache,
   applyPageCache,
   isPageCacheEligible,
   withResponseHeaders
@@ -25,11 +26,13 @@ export const handle: Handle = async ({ event, resolve }) => {
   );
   if (regionListRedirect) return applyRobotsNoindex(regionListRedirect);
 
+  event.locals.requestStartedAt = Date.now();
   event.locals.pageCacheEligible = isPageCacheEligible(event);
   // The HTML is the same for every visitor: the browser picks the UI language (see app.html)
   // and applies the other saved settings after load, so the page can be cached at the edge.
   const response = await resolve(event, {
     transformPageChunk: createI18nHeadScriptTransform(event.url.pathname)
   });
-  return applyRobotsNoindex(applyPageCache(event, response));
+  // A client navigation's `__data.json` is cacheable only when its payload proves complete.
+  return applyRobotsNoindex(applyPageCache(event, await applyDataCache(event, response)));
 };

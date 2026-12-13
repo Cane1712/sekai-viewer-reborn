@@ -214,9 +214,9 @@ the header on pages they fetch, so robots.txt must not block that host.
 
 `content-site` also declares an empty, optional private `PAGE_CACHE`. It
 controls response headers only. Set it to `true` behind Cloudflare and page
-HTML carries `Cloudflare-CDN-Cache-Control` so the edge can cache it, while
-every other response without its own `Cache-Control` gets `private, no-store`
-(`__data.json` keeps SvelteKit's `private, no-store`); empty or `false` changes
+HTML, complete client-navigation data (`__data.json`) and the app's GET data
+endpoints carry `Cloudflare-CDN-Cache-Control` so the edge can cache them,
+while every other response gets `private, no-store`; empty or `false` changes
 no header. Any other value makes the server refuse to start. See
 `docs/viewer-implementation/helm-deployments.md` for the tiers and the
 Cloudflare rules the switch needs.

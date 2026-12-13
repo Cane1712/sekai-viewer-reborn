@@ -16,6 +16,16 @@ import { GET } from "./+server";
 
 type GetEvent = Parameters<typeof GET>[0];
 
+// What `handle` passes a browser's GET with the switch on.
+const getEvent = (fetch = vi.fn()) =>
+  ({
+    fetch,
+    route: { id: "/api/notifications" },
+    url: new URL("https://example.test/api/notifications"),
+    params: {},
+    locals: { pageCacheEligible: true }
+  }) as unknown as GetEvent;
+
 afterEach(() => {
   vi.clearAllMocks();
   privateEnv.PAGE_CACHE = "true";
@@ -34,7 +44,7 @@ describe("GET /api/notifications", () => {
     loadGlobalNotices.mockResolvedValueOnce({ notices: [notice], failed: false });
     const fetch = vi.fn();
 
-    const response = await GET({ fetch } as unknown as GetEvent);
+    const response = await GET(getEvent(fetch));
 
     expect(loadGlobalNotices).toHaveBeenCalledWith(fetch);
     expect(response.headers.get("cache-control")).toBe("public, max-age=0");
@@ -48,7 +58,7 @@ describe("GET /api/notifications", () => {
   it("answers an empty list nobody keeps when the upstream feed fails", async () => {
     loadGlobalNotices.mockResolvedValueOnce({ notices: [], failed: true });
 
-    const response = await GET({ fetch: vi.fn() } as unknown as GetEvent);
+    const response = await GET(getEvent());
 
     expect(response.headers.get("cache-control")).toBe("private, no-store");
     expect(response.headers.has("cloudflare-cdn-cache-control")).toBe(false);
@@ -59,7 +69,7 @@ describe("GET /api/notifications", () => {
     privateEnv.PAGE_CACHE = "";
     loadGlobalNotices.mockResolvedValueOnce({ notices: [notice], failed: false });
 
-    const response = await GET({ fetch: vi.fn() } as unknown as GetEvent);
+    const response = await GET(getEvent());
 
     expect(response.headers.get("cache-control")).toBe("private, no-store");
     expect(response.headers.has("cloudflare-cdn-cache-control")).toBe(false);
@@ -67,7 +77,7 @@ describe("GET /api/notifications", () => {
 
   it("is read back by the browser through the shared notices client", async () => {
     loadGlobalNotices.mockResolvedValueOnce({ notices: [notice], failed: false });
-    const response = await GET({ fetch: vi.fn() } as unknown as GetEvent);
+    const response = await GET(getEvent());
     const browserFetch = vi.fn(async () => response);
 
     await expect(fetchSharedNotices("/api", browserFetch)).resolves.toEqual([notice]);

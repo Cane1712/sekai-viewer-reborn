@@ -192,7 +192,19 @@ const RELEASE_0_9_0: SiteUpdate = {
 };
 
 // Keep new releases at the beginning of this array.
+const RELEASE_0_10_0: SiteUpdate = {
+  version: "0.10.0",
+  titleKey: "updates.release.0.10.0.title",
+  summaryKey: "updates.release.0.10.0.summary",
+  changeKeys: [
+    "updates.release.0.10.0.change.samePage",
+    "updates.release.0.10.0.change.homeRegion",
+    "updates.release.0.10.0.change.settingsInBrowser"
+  ]
+};
+
 export const siteUpdates: readonly SiteUpdate[] = [
+  RELEASE_0_10_0,
   RELEASE_0_9_0,
   RELEASE_0_8_1,
   RELEASE_0_8_0,

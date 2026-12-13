@@ -410,18 +410,16 @@ describe("card detail page load", () => {
 
   describe("page cache", () => {
     const cardData = { data: { card: { id: "1", prefix: "Card title" } } };
-    const loadWithLocals = async (isDataRequest = false) => {
-      // `handle` never marks a data request eligible.
-      const locals: App.Locals = isDataRequest ? { pageCacheEligible: false } : documentLocals();
+    const loadWithLocals = async (isDataRequest = false, locals: App.Locals = documentLocals()) => {
       const pageUrl = new URL("https://viewer.example/card/jp/1");
-      await load({
+      const result = (await load({
         locals,
         params: { region: "jp", id: "1" },
         url: pageUrl,
         request: new Request(pageUrl),
         isDataRequest
-      } as unknown as Parameters<typeof load>[0]);
-      return locals;
+      } as unknown as Parameters<typeof load>[0])) as CardPageLoadResult;
+      return Object.assign(locals, { result });
     };
 
     beforeEach(() => {
@@ -503,9 +501,23 @@ describe("card detail page load", () => {
       expect(locals.pageCache).toBeUndefined();
     });
 
-    it("decides nothing on a data request, which SvelteKit never lets anyone cache", async () => {
+    it("resolves an eligible data request like a document", async () => {
+      const locals = await loadWithLocals(true);
+      expect(locals.pageCache).toBeUndefined();
+      expect(locals.result.cardPayload).toMatchObject({ card: { id: "1" } });
+      expect(locals.result.unitProfiles).toEqual({ street: "Vivid BAD SQUAD" });
+    });
+
+    it("keeps a not-found data request out of the cache", async () => {
       getCardsByRegionByIdDetail.mockResolvedValue({ data: {} });
-      expect((await loadWithLocals(true)).pageCache).toBeUndefined();
+      expect((await loadWithLocals(true)).pageCache).toBe("skip");
+    });
+
+    it("streams and decides nothing on a data request the edge does not cache", async () => {
+      getCardsByRegionByIdDetail.mockResolvedValue({ data: {} });
+      const locals = await loadWithLocals(true, { pageCacheEligible: false });
+      expect(locals.pageCache).toBeUndefined();
+      expect(locals.result.cardPayload instanceof Promise).toBe(true);
     });
   });
 });

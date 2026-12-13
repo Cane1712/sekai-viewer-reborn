@@ -302,7 +302,13 @@ describe("content-site PAGE_CACHE switch", () => {
   it.each([
     ["a document request", {}, "true", true],
     ["a HEAD request", { method: "HEAD" }, "true", true],
-    ["a client navigation (__data.json)", { isDataRequest: true }, "true", false],
+    ["a client navigation (__data.json)", { isDataRequest: true }, "true", true],
+    [
+      "a client navigation of an unclassified page",
+      { isDataRequest: true, routeId: "/new-page" },
+      "true",
+      false
+    ],
     ["a link-preview crawler", { userAgent: "Discordbot/2.0" }, "true", false],
     ["a POST", { method: "POST" }, "true", false],
     ["any request with the switch off", {}, "", false]
@@ -324,6 +330,33 @@ describe("content-site PAGE_CACHE switch", () => {
       expect(seen).toBe(eligible);
     }
   );
+
+  it("lets the edge keep a complete client-navigation payload, and no other", async () => {
+    privateEnv.PAGE_CACHE = "true";
+    const payload = (node: string) =>
+      new Response(`{"type":"data","nodes":[{"type":"skip"},${node}]}\n`, {
+        headers: { "content-type": "application/json", "cache-control": "private, no-store" }
+      });
+    const navigate = (node: string, routeId = "/cards/[region]") =>
+      handle({
+        event: pageEvent({ path: "/cards/jp/__data.json", routeId, isDataRequest: true }),
+        resolve: async () => payload(node)
+      });
+
+    const complete = await navigate('{"type":"data","data":[{"items":1},[]],"uses":{}}');
+    const failed = await navigate('{"type":"error","error":{"message":"Internal Error"}}');
+    const unclassified = await navigate('{"type":"data","data":[{}],"uses":{}}', "/new-page");
+
+    expect(complete.headers.get("cache-control")).toBe("public, max-age=0");
+    expect(complete.headers.get("cloudflare-cdn-cache-control")).toBe(
+      "max-age=300, stale-while-revalidate=604800"
+    );
+    await expect(complete.json()).resolves.toMatchObject({ type: "data" });
+    for (const response of [failed, unclassified]) {
+      expect(response.headers.get("cache-control")).toBe("private, no-store");
+      expect(response.headers.has("cloudflare-cdn-cache-control")).toBe(false);
+    }
+  });
 
   it("keeps the region-list redirect private and uncached", async () => {
     privateEnv.PAGE_CACHE = "true";
