@@ -309,6 +309,7 @@
         bind:this={eventHeading}
         tabindex="-1"
         class="mt-1.5 text-2xl font-bold tracking-tight text-(--archive-text-strong)"
+        data-i18n-keep
       >
         {selectedEventEntry?.name ?? `#${selectedEventId}`}
       </h1>

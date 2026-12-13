@@ -1,6 +1,6 @@
 {
   "name": "@platform/ui-shell",
-  "version": "0.11.0",
+  "version": "0.13.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -69,7 +69,8 @@
       "types": "./src/page-title.ts",
       "default": "./src/page-title.ts"
     },
-    "./inputs.css": "./src/inputs.css"
+    "./inputs.css": "./src/inputs.css",
+    "./i18n-pending.css": "./src/i18n-pending.css"
   },
   "dependencies": {
     "@iconify/svelte": "^5.2.1",

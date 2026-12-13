@@ -46,7 +46,13 @@
 
   let { data }: { data: PageData } = $props();
   const getInitialMessages = (): Record<string, string> =>
-    resolveStreamingMessages(data.i18nMessages, ["common", "virtual-live", "music", "error"]);
+    resolveStreamingMessages(data.i18nMessages, [
+      "common",
+      "virtual-live",
+      "music",
+      "error",
+      "server"
+    ]);
   let messages = $state<Record<string, string>>(getInitialMessages());
   const initialText = (key: string, fallback?: string): string =>
     createI18nTranslator(data.uiLocale, messages)(key, fallback);
@@ -95,8 +101,8 @@
   ];
   const unavailableMessage = (available: SupportedRegion[]): string =>
     available.some((region) => region !== data.region)
-      ? data.virtualLiveUnavailableInCurrentRegionMessage
-      : data.failedToLoadVirtualLiveDataMessage;
+      ? t("virtualLiveUnavailableInCurrentRegion")
+      : t("failedToLoadVirtualLiveData");
   const formatDate = (value: string | number | null): string =>
     formatDisplayDateTime(toTimestampMs(value) ?? value, data.uiLocale, dateTimeFormat);
   const typeLabel = (type: string | null): string =>
@@ -297,7 +303,7 @@
       {/snippet}
     </PageHeader>
 
-    {#if payload.error}<div class="alert alert-error">{payload.error}</div>{/if}
+    {#if payload.error}<div class="alert alert-error">{t(payload.error)}</div>{/if}
 
     {#if payload.virtualLive}
       {@const live = payload.virtualLive}

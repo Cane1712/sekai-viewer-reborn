@@ -1,4 +1,4 @@
-import { browser, dev } from "$app/env";
+import { browser } from "$app/env";
 import { PUBLIC_SEKAI_I18N_BASE_URL } from "$app/env/public";
 import {
   createRemoteI18nRuntime,
@@ -32,7 +32,8 @@ const DEFAULT_SEKAI_I18N_BASE_URL = "https://sekai-world.github.io/sekai-i18n-re
 const toRepoLocale = (locale: string): string =>
   repoLocaleByUiLocale[normalizeUiLocale(locale)] ?? "en";
 
-const getI18nBaseUrl = (): string =>
+/** The dictionary host and path, without a trailing slash. */
+export const getI18nBaseUrl = (): string =>
   (PUBLIC_SEKAI_I18N_BASE_URL?.trim() || DEFAULT_SEKAI_I18N_BASE_URL).replace(/\/+$/, "");
 
 const i18nRuntime = createRemoteI18nRuntime({
@@ -44,21 +45,27 @@ const i18nRuntime = createRemoteI18nRuntime({
 });
 
 /**
- * media-lab-site dictionaries live under `<repoLocale>/media-lab-site/` because
- * every site owns a `common` namespace; the cross-site catalogue lives at
- * `<repoLocale>/shared/shared.json`. In dev, English resolves from the local
- * source files so source edits show up without waiting for a dictionary sync.
+ * The dictionary file of a namespace, relative to the locale directory: media-lab-site
+ * dictionaries live under `<repoLocale>/media-lab-site/` because every site owns a `common`
+ * namespace; the cross-site catalogue lives at `<repoLocale>/shared/shared.json`.
+ */
+export const toRemoteNamespace = (namespace: I18nNamespace): string =>
+  namespace === "shared" ? "shared/shared" : `media-lab-site/${namespace}`;
+
+/**
+ * English always resolves from the source files bundled with the app, never from the remote
+ * dictionary: the bundle already holds every key of this build, so a visitor downloads only
+ * their own language.
  */
 const loadRemoteMessages = (
   locale: string,
   namespace: I18nNamespace,
   fetcher?: I18nFetcher
 ): Promise<I18nMessages> => {
-  if (dev && toRepoLocale(locale) === "en") {
+  if (toRepoLocale(locale) === "en") {
     return Promise.resolve(localSourceMessagesByNamespace[namespace]);
   }
-  const remoteNamespace = namespace === "shared" ? "shared/shared" : `media-lab-site/${namespace}`;
-  return i18nRuntime.loadMessages(locale, remoteNamespace, fetcher);
+  return i18nRuntime.loadMessages(locale, toRemoteNamespace(namespace), fetcher);
 };
 
 const scopedI18nLoader = createScopedI18nLoader<I18nNamespace>({

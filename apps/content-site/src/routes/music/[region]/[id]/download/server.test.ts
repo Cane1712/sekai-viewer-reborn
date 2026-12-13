@@ -56,9 +56,13 @@ const getRequestedUrls = (): Array<{ url: string; method: string }> =>
     method: init?.method ?? (input instanceof Request ? input.method : "GET")
   }));
 
-const download = async (availabilityResponse: unknown, mode: "short" | "long" = "long") => {
+const download = async (
+  availabilityResponse: unknown,
+  mode: "short" | "long" = "long",
+  extraQuery = ""
+) => {
   sdk.getMusicsRegionsByIdAvailability.mockResolvedValue(availabilityResponse);
-  const requestUrl = `https://viewer.example/music/en/${MUSIC_ID}/download?mode=${mode}`;
+  const requestUrl = `https://viewer.example/music/en/${MUSIC_ID}/download?mode=${mode}${extraQuery}`;
 
   return GET({
     params: { region: "en", id: MUSIC_ID },
@@ -167,6 +171,21 @@ describe("music download content-disposition", () => {
     expect(response.status).toBe(200);
     expect(response.headers.get("content-disposition")).toBe(
       `attachment; filename="123-en-456-long.mp3"; filename*=UTF-8''${encodeURIComponent("123-セカイver.-en.mp3")}`
+    );
+  });
+});
+
+describe("music download spoiler query", () => {
+  it.each([
+    ["", false],
+    ["&spoiler=true", true],
+    ["&spoiler=1", false]
+  ] as const)("reads the vocals with the page's spoiler query %j", async (extraQuery, spoiler) => {
+    const response = await download({ data: { regions: ["en"] } }, "long", extraQuery);
+
+    expect(response.status).toBe(200);
+    expect(sdk.getMusicsByRegionByIdDetail).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ path: { region: "en", id: MUSIC_ID }, query: { spoiler } })
     );
   });
 });

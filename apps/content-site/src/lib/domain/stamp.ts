@@ -1,4 +1,5 @@
 import type { SharedStampListItemResponse } from "@platform/sekai-master-api-sdk";
+import { readSpoilerQuery } from "#lib/spoiler-query.js";
 
 export type StampItem = SharedStampListItemResponse;
 
@@ -22,6 +23,8 @@ export type StampListQuery = {
   /** A second character the stamp must also show; only meaningful with `characterId`. */
   secondCharacterId: number | null;
   sortOrder: "asc" | "desc";
+  /** Whether unpublished stamps are listed; the layout keeps it in step with the setting. */
+  spoiler: boolean;
 };
 
 const parsePositiveId = (value: string | null): number | null => {
@@ -42,7 +45,8 @@ export const parseStampListQuery = (searchParams: URLSearchParams): StampListQue
     characterId,
     // A stamp cannot show the same character twice.
     secondCharacterId: secondCharacterId === characterId ? null : secondCharacterId,
-    sortOrder: searchParams.get("sort_order") === "desc" ? "desc" : "asc"
+    sortOrder: searchParams.get("sort_order") === "desc" ? "desc" : "asc",
+    spoiler: readSpoilerQuery(searchParams)
   };
 };
 
@@ -58,6 +62,7 @@ export const toStampSearchParams = (query: StampListQuery, page?: number): URLSe
     params.set("second", String(query.secondCharacterId));
   }
   if (query.sortOrder === "desc") params.set("sort_order", "desc");
+  if (query.spoiler) params.set("spoiler", "true");
   return params;
 };
 

@@ -17,7 +17,9 @@
     desktopRailOpen?: boolean;
     /**
      * Shows the desktop rail as icons only (`xl` and up, with `desktopRailOpen`).
-     * Pass the server-read cookie value so the first render has the final width.
+     * Pass the server-read cookie value so the first render has the final width, or, when the
+     * server does not read cookies, let the head script set `SIDEBAR_COLLAPSED_ROOT_ATTRIBUTE`
+     * (`./sidebar-rail`) and pass the browser-read value after mount.
      */
     sidebarCollapsed?: boolean;
     /** Cookie the rail toggle writes; without it the choice lasts for this page only. */
@@ -493,6 +495,21 @@
 
   .viewer-shell-rail {
     background: color-mix(in oklab, var(--color-base-100) 96%, var(--color-base-200));
+  }
+
+  /* A saved collapsed rail, marked on the root before first paint (`SIDEBAR_COLLAPSED_ROOT_ATTRIBUTE`),
+     keeps the collapsed width (`xl:w-16 xl:px-2`) with its contents hidden until the shell
+     renders the saved state, so the page never shifts. Without the mark nothing changes. */
+  @media (min-width: 80rem) {
+    :global(html[data-sidebar-collapsed]) .viewer-shell-rail:not([data-collapsed]) {
+      width: 4rem;
+      padding-inline: 0.5rem;
+      overflow: hidden;
+    }
+
+    :global(html[data-sidebar-collapsed]) .viewer-shell-rail:not([data-collapsed]) > :global(*) {
+      visibility: hidden;
+    }
   }
 
   :global([data-low-motion]) .viewer-shell-nav {

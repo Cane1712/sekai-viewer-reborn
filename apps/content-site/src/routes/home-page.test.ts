@@ -2,15 +2,18 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
 import type { I18nMessages } from "@platform/i18n-runtime";
 import { createRawSnippet, tick, type Snippet } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { DEFAULT_DATE_TIME_FORMAT_PREFERENCES } from "@platform/ui-shell/date-time-format";
 import type { SupportedRegion } from "#lib/domain/regions.js";
 import { PREFERRED_REGION_STORAGE_KEY } from "#lib/i18n/region.js";
 import { SHARED_PREFERRED_REGION_COOKIE_NAME as PREFERRED_REGION_COOKIE_NAME } from "@platform/ui-shell/shared-settings";
 import type { GameNewsItem } from "#lib/server/game-news.js";
 import type { HomeRegionData } from "#lib/server/home-page-data.js";
+import { page } from "#lib/test/reactive-app-state.svelte.js";
+import { goto } from "$app/navigation";
 import HomePage from "./+page.svelte";
 import type { PageData } from "./$types";
 
+vi.mock("$app/state", () => import("#lib/test/reactive-app-state.svelte.js"));
+vi.mock("$app/navigation", () => ({ goto: vi.fn(async () => {}) }));
 vi.mock("$app/env/public", async (importOriginal) => ({
   ...(await importOriginal<Record<string, string>>()),
   PUBLIC_REMOTE_ASSET_BASE_URL: "https://assets.example.test"
@@ -41,6 +44,8 @@ const messages: I18nMessages = {
   "homeNews.loading": "Loading news...",
   "homeNews.title": "News",
   noCurrentEventData: "No current event data.",
+  homeEventDataRequestFailed: "Failed to load current event.",
+  homeEventNoneRunning: "No event is running right now.",
   "settings.gameContentRegion": "Preferred Content Region"
 };
 
@@ -70,14 +75,9 @@ const createPageData = (): PageData =>
     initialLatestData: Promise.resolve(createRegionData("jp").latestData),
     initialNews: Promise.resolve({ status: "empty" }),
     versionsByRegion: {},
-    currentEventLoadFailedMessage: "Failed to load current event.",
     i18nMessages: messages,
     uiLocale: "en",
-    preferredRegion: "jp",
-    globalNotices: [],
-    siteVersion: "test",
-    sidebarCollapsed: false,
-    dateTimeFormat: DEFAULT_DATE_TIME_FORMAT_PREFERENCES
+    siteVersion: "test"
   }) as PageData;
 
 const flushEffects = async (): Promise<void> => {
@@ -205,7 +205,7 @@ describe("homepage no running event", () => {
     const data = createPageData();
     data.initialCard = Promise.resolve({
       ...createRegionData("jp").card,
-      noEventMessage: "No event is running right now."
+      noEventMessage: "homeEventNoneRunning"
     });
     render(HomePage, { data });
 
@@ -322,50 +322,6 @@ describe("homepage site update notice", () => {
   });
 });
 
-describe("homepage region data loading", () => {
-  beforeEach(() => {
-    window.localStorage.clear();
-  });
-
-  it("keeps the selected region in error state after a failed request and allows retrying", async () => {
-    let rejectFailedRequest: ((reason?: unknown) => void) | undefined;
-    const failedRequest = new Promise<Response>((_, reject) => {
-      rejectFailedRequest = reject;
-    });
-    const fetchMock = vi.spyOn(globalThis, "fetch").mockReturnValueOnce(failedRequest);
-    render(HomePage, { data: createPageData() });
-
-    await fireEvent.click(screen.getByRole("button", { name: "EN" }));
-    await waitFor(() => expect(screen.getByText("Loading events...")).toBeTruthy());
-
-    rejectFailedRequest?.(new Error("request failed"));
-    await expect(failedRequest).rejects.toThrow("request failed");
-    await waitFor(() => expect(screen.getByText("Failed to load current event.")).toBeTruthy());
-    await flushEffects();
-
-    expect(screen.getByText("Failed to load current event.")).toBeTruthy();
-    expect(screen.getByText("Failed to load latest data.")).toBeTruthy();
-    expect(screen.getByText("Failed to load news.")).toBeTruthy();
-    expect(screen.queryByText("Loading events...")).toBeNull();
-    expect(screen.queryByText("Loading news...")).toBeNull();
-    expect(fetchMock).toHaveBeenCalledWith("/api/home/en", expect.any(Object));
-
-    fetchMock.mockResolvedValueOnce({
-      ok: true,
-      json: vi.fn().mockResolvedValue(createRegionData("en"))
-    } as unknown as Response);
-
-    await fireEvent.click(screen.getByRole("button", { name: "JP" }));
-    await fireEvent.click(screen.getByRole("button", { name: "EN" }));
-
-    await waitFor(() => expect(screen.getByText("No current event data.")).toBeTruthy());
-    expect(screen.queryByText("Failed to load current event.")).toBeNull();
-    expect(screen.queryByText("Failed to load latest data.")).toBeNull();
-    expect(screen.queryByText("Failed to load news.")).toBeNull();
-    expect(fetchMock).toHaveBeenCalledTimes(2);
-  });
-});
-
 describe("homepage layout", () => {
   const newsItems = Array.from({ length: 6 }, (_, index) => ({
     id: index + 1,
@@ -430,5 +386,48 @@ describe("homepage layout", () => {
     expect(
       screen.getByRole("rowheader", { name: "EN" }).closest("tr")?.hasAttribute("aria-current")
     ).toBe(false);
+  });
+});
+
+describe("homepage region", () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    vi.mocked(goto).mockClear();
+  });
+  afterEach(() => {
+    page.url = new URL("http://localhost/");
+    document.cookie = `${PREFERRED_REGION_COOKIE_NAME}=; path=/; max-age=0`;
+  });
+
+  it("shows the region the server rendered, whatever region the visitor saved", async () => {
+    document.cookie = `${PREFERRED_REGION_COOKIE_NAME}=kr; path=/`;
+    const fetchMock = vi.spyOn(globalThis, "fetch");
+    render(HomePage, { data: { ...createPageData(), initialRegion: "en" } as PageData });
+    await flushEffects();
+
+    const regionSwitch = document.querySelector("[data-region-switcher]");
+    expect(regionSwitch?.querySelector('[aria-current="true"]')?.textContent?.trim()).toBe("EN");
+    expect(fetchMock).not.toHaveBeenCalled();
+    fetchMock.mockRestore();
+  });
+
+  it("saves a chosen region and opens its URL, keeping the spoiler query", async () => {
+    page.url = new URL("http://localhost/?spoiler=true");
+    render(HomePage, { data: createPageData() });
+
+    await fireEvent.click(screen.getByRole("button", { name: "EN" }));
+
+    expect(window.localStorage.getItem(PREFERRED_REGION_STORAGE_KEY)).toBe("en");
+    expect(goto).toHaveBeenCalledWith("/?region=en&spoiler=true", { reset: false });
+  });
+
+  it("opens the default region's URL without the parameter", async () => {
+    page.url = new URL("http://localhost/?region=en");
+    render(HomePage, { data: { ...createPageData(), initialRegion: "en" } as PageData });
+
+    await fireEvent.click(screen.getByRole("button", { name: "JP" }));
+
+    expect(window.localStorage.getItem(PREFERRED_REGION_STORAGE_KEY)).toBe("jp");
+    expect(goto).toHaveBeenCalledWith("/", { reset: false });
   });
 });

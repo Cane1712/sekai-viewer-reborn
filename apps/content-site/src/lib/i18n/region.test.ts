@@ -2,7 +2,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   DEFAULT_REGION,
   DEFAULT_UI_LOCALE,
-  getRequestUiLocale,
   LEGACY_PREFERRED_REGION_COOKIE_NAME,
   LEGACY_UI_LOCALE_COOKIE_NAME,
   migrateUiLocaleCookie,
@@ -130,15 +129,6 @@ describe("region and locale preferences", () => {
       "kr"
     );
     expect(read({})).toBeNull();
-  });
-
-  it("reads the request locale from the shared cookie, then the legacy cookie", () => {
-    const read = (cookies: Record<string, string>) =>
-      getRequestUiLocale({ cookies: { get: (name) => cookies[name] } }).locale;
-
-    expect(read({ sekai_ui_locale: "ko", content_site_ui_locale: "en" })).toBe("ko-KR");
-    expect(read({ content_site_ui_locale: "en" })).toBe("en");
-    expect(read({})).toBe(DEFAULT_UI_LOCALE);
   });
 
   it("saves the locale in the shared cookie and migrates the legacy locale once", () => {

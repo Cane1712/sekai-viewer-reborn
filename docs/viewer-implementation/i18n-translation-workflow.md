@@ -66,9 +66,13 @@ only to mark the default settings region link outside the tracker;
 `media-lab-site` uses it as the primary region when the URL has no `?region=`.
 
 The time format (`auto`, `12`, `24`) and date format (`auto`, `ymd`, `mdy`,
-`dmy`) have no legacy value. Each site's `+layout.server.ts` reads them with
-`readDateTimeFormatPreferences` from `@platform/ui-shell/date-time-format`, so
-the server render already uses them; a missing or unknown value is `auto`. The
+`dmy`) have no legacy value. tools-site and media-lab-site read them in
+`+layout.server.ts` with `readDateTimeFormatPreferences` from
+`@platform/ui-shell/date-time-format`, so the server render already uses them;
+content-site renders the defaults on the server, so every visitor gets the same
+HTML, and reads them in the browser on mount (see
+[Edge-cacheable pages](streaming-data-patterns.md#edge-cacheable-pages)). A
+missing or unknown value is `auto`. The
 root layout shares them with every component through
 `setDateTimeFormatContext`, and a change in the settings panel
 (`DateTimeFormatSettings`) applies at once without a reload. Every displayed
@@ -80,33 +84,81 @@ prints the date as numbers in that order (`2026-12-10`, `12/10/2026`,
 which also replaces a medium or long date style. Time zones stay as each call
 site sets them.
 
-### Request locale detection
+### Language chosen in the browser
 
-Every server-side locale read goes through the site's `getRequestUiLocale`
-(`src/lib/i18n/region.ts`), which wraps `resolveRequestUiLocale` from
-`@platform/i18n-runtime`:
+`content-site`, `tools-site`, and `media-lab-site` never read the locale on the
+server and never fetch a dictionary there. Every visitor gets the same HTML,
+rendered in the bundled English with `<html lang="en">`, and no response varies
+on the language. The browser picks the locale with `resolveBrowserUiLocale`
+from `@platform/i18n-runtime`; each site's `resolveVisitorUiLocale`
+(`src/lib/i18n/client-locale.ts`) passes it the site's cookies and default:
 
 1. A locale cookie that names a supported locale wins: the shared
    `sekai_ui_locale` first, then the site's legacy `<site>_ui_locale` cookie.
 2. Without a recognized cookie (first visit, or an unknown value), the first
-   supported language of the `Accept-Language` header decides, in q-value order.
+   supported entry of `navigator.languages` decides.
    `matchUiLocale` maps tags to the registry: `zh-Hant`, `zh-TW`, `zh-HK`, and
    `zh-MO` → `zh-TW`, other `zh` → `zh-CN`, and `cmn` reads like `zh`
    (`cmn-Hant-TW` → `zh-TW`); Cantonese (`yue`, `yue-*`, and the extlang form
    `zh-yue`) → `zh-TW`, except in the Simplified script (`yue-Hans` → `zh-CN`);
    otherwise a match by language subtag (`en-GB` → `en`).
-   Other languages match nothing, so the next entry of the header decides.
+   Other languages match nothing, so the next entry decides.
 3. Otherwise the site default applies: `zh-CN` for `content-site`, `en` for
    `tools-site` and `media-lab-site`.
 
 Detection never writes the cookie; only an explicit choice in the language
-picker saves one. When the locale came from the header, the `handle` hook adds
-`Vary: Accept-Language` to HTML and `__data.json` responses
-(`varyOnDetectedUiLocale`), so a shared cache does not serve one visitor's
-detected language to another. Endpoints whose JSON is localized opt in with
-`varyOnDetectedUiLocale(response, { fromAcceptLanguage, localized: true })`;
-in `content-site` that is `/api/home/[region]`, whose error texts follow the
-locale.
+picker saves one.
+
+1. An inline script runs before first paint. Its source is
+   `createUiLocaleHeadScript` (`packages/i18n-runtime/src/head-script.ts`), one
+   function shared by all three sites; each site's `handle` hook writes it in
+   place of `<!-- %sekai.i18n.head-script% -->` in `src/app.html`
+   (`createUiLocaleHeadScriptTransform`) with the site's cookies, default,
+   dictionary base URL, and dictionary files. It picks the locale in the order
+   above and sets `lang`. For a locale other than `en` it also sets
+   `data-i18n-pending` on `<html>`, removes it after at most 2.5 s, and adds a
+   `preconnect` to the dictionary host and `preload` links for the dictionary
+   files in that locale, at the URLs the runtime fetches (`shared/shared`,
+   `<site>/<namespace>`; content-site has no site prefix). English is not
+   fetched: it is read from the source files bundled with the app, in every
+   environment, and fills any key the locale's file lacks. content-site
+   preloads the route's namespaces (`getRouteI18nNamespaces`,
+   `src/lib/i18n/route-namespaces.ts`, via `src/lib/i18n/head-script.ts`);
+   tools-site and media-lab-site preload their root layout's namespaces. The
+   package test checks the script against `resolveBrowserUiLocale`, and each
+   site's `src/app-html-i18n-script.test.ts` runs the rendered `app.html`
+   against its `resolveVisitorUiLocale` and runtime URLs to catch drift.
+2. While `data-i18n-pending` is set, `@platform/ui-shell/i18n-pending.css`
+   (imported by each `app.css`) makes text glyphs transparent
+   (`-webkit-text-fill-color`), so layout does not move. Elements marked
+   `data-i18n-keep` stay visible, because game data such as card, song, event,
+   character, and story names is not interface text. Only the script sets the
+   attribute, so with scripts off all text is visible. SVG `<text>` and
+   elements that set their own text fill color are not hidden.
+3. The universal `src/routes/+layout.ts` calls `loadUiText` from
+   `@platform/i18n-runtime`. It returns the bundled English on the server and
+   during hydration, so the first client render matches the server. After
+   mount, `+layout.svelte` activates the visitor's locale (`activateUiLocale`)
+   and calls `invalidate("<site>:ui-locale")`; the load then fetches the
+   dictionary through `resolveI18nMessageBundle`, which falls back to English
+   after 2.5 s or on an error. When the bundle is applied, or the load fails,
+   the layout removes `data-i18n-pending` (`revealPendingUiText`).
+4. The language picker saves the cookie and runs the same activation, so only
+   the universal layout load runs again; server loads and page data are not
+   reloaded.
+
+The date and time format is held in `$state` read once, not derived from
+`data`, because the universal load hands the layout a new data object on every
+navigation and language switch (in tools-site and media-lab-site it still
+carries the server's first value).
+
+content-site server loads return message keys, such as
+`failedToLoadCardData` or `homeEventNoneRunning`, from the `server` namespace;
+the page translates them. Routes that show these keys add `server` to their
+namespaces. Crawler output (SEO tags and the Discord embed) is always English:
+`src/lib/server/discord-embed-labels.ts` reads its labels from the bundled
+English source. tools-site and media-lab-site server loads return no
+interface text.
 
 ### Language picker
 
@@ -212,11 +264,12 @@ every site, so translators translate them once. It syncs to
 
 All three sites load it as the `shared` namespace: each `runtime.ts` maps it to
 the remote path `shared/shared` (never under the site prefix), it is first in
-every namespace list in `+layout.server.ts`, so it joins the existing parallel
+every namespace list (the root layout namespaces in tools-site and media-lab-site,
+`getRouteI18nNamespaces` in content-site), so it joins the existing parallel
 fetch on every route, and its bundled English is always part of the local
 fallback (`getLocalI18nMessages`) and of the formatter fallback. content-site
-also merges it in `setI18nLocale`, `tCommon`, and `getServerI18nText`. In dev,
-English comes from the local source like every other namespace. Use the
+also merges it in `setI18nLocale` and `tCommon`. English always comes from
+the local source like every other namespace. Use the
 `shared.*` keys directly in app code; ui-shell stays prop-driven, so apps pass
 the shared strings in.
 

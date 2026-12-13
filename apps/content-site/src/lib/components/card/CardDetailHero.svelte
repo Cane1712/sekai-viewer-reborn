@@ -240,7 +240,7 @@
     </div>
   </div>
 
-  <h1 id={titleId} class={STAGE_TITLE_CLASS}>
+  <h1 id={titleId} class={STAGE_TITLE_CLASS} data-i18n-keep>
     {card.title}
   </h1>
 

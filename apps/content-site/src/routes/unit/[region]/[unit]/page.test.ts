@@ -1,7 +1,6 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/svelte";
 import type { ComponentProps } from "svelte";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { DEFAULT_DATE_TIME_FORMAT_PREFERENCES } from "@platform/ui-shell/date-time-format";
 import type { MusicListItem } from "#lib/server/music-list.js";
 import type { UnitMember } from "#lib/server/unit-detail.js";
 import "#lib/icons/mdi.js";
@@ -84,11 +83,7 @@ const data = (
   songTag,
   songs: Promise.resolve(songs),
   uiLocale: "en",
-  preferredRegion: "jp",
-  globalNotices: [],
   siteVersion: "test",
-  sidebarCollapsed: false,
-  dateTimeFormat: DEFAULT_DATE_TIME_FORMAT_PREFERENCES,
   i18nMessages: { home: "Home" }
 });
 

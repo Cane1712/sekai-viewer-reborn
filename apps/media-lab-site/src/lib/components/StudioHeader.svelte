@@ -10,6 +10,8 @@
     backHref: string;
     backLabel: string;
     title: string;
+    /** True when `title` is interface text (a fallback), not a model name from game data. */
+    titleIsUiText?: boolean;
     titleId: string;
     /** Internal model name, shown in a monospace pill. */
     modelCode?: string;
@@ -17,8 +19,17 @@
     status: Snippet;
   }
 
-  let { breadcrumbLabel, backHref, backLabel, title, titleId, modelCode, status, ...rest }: Props =
-    $props();
+  let {
+    breadcrumbLabel,
+    backHref,
+    backLabel,
+    title,
+    titleIsUiText = false,
+    titleId,
+    modelCode,
+    status,
+    ...rest
+  }: Props = $props();
 </script>
 
 <header class="flex min-w-0 flex-col gap-2" {...rest}>
@@ -36,6 +47,7 @@
   <h1
     id={titleId}
     class="text-2xl font-bold tracking-tight break-all text-(--archive-text-strong) sm:text-3xl"
+    data-i18n-keep={titleIsUiText ? undefined : ""}
   >
     {title}
   </h1>

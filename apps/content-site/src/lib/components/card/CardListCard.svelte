@@ -375,7 +375,9 @@
       </div>
       <div class={CARD_LIST_AGENDA_COPY_CLASS}>
         {@render metaBadges()}
-        <h2 class="line-clamp-2 text-base/snug font-semibold">{getCardTitle()}</h2>
+        <h2 class="line-clamp-2 text-base/snug font-semibold" data-i18n-keep>
+          {getCardTitle()}
+        </h2>
         <p class="truncate text-sm opacity-70">{getCharacterLabel()}</p>
         {#if getReleaseAt() !== null}
           <p class="text-xs opacity-55">
@@ -399,7 +401,7 @@
         {/if}
       </div>
       {@render metaBadges()}
-      <h2 class="line-clamp-2 text-sm/snug font-semibold">{getCardTitle()}</h2>
+      <h2 class="line-clamp-2 text-sm/snug font-semibold" data-i18n-keep>{getCardTitle()}</h2>
       <p class="line-clamp-1 text-xs opacity-70">{getCharacterLabel()}</p>
     </div>
   {/if}

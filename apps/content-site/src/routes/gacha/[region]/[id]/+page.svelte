@@ -31,9 +31,10 @@
 
   let { data }: { data: PageData } = $props();
   const getInitialMessages = (): Record<string, string> =>
-    resolveStreamingMessages(data.i18nMessages, ["common", "gacha", "error"]);
+    resolveStreamingMessages(data.i18nMessages, ["common", "gacha", "error", "server"]);
   let translationRequestId = 0;
   let currentMessages = $state<Record<string, string>>(getInitialMessages());
+  const currentTranslate = $derived(createI18nTranslator(data.uiLocale, currentMessages));
 
   const getInitialI18nText = (key: string): string =>
     createI18nTranslator(data.uiLocale, getInitialMessages())(key);
@@ -713,11 +714,11 @@
       {:then availableRegions}
         {#if hasAlternativeRegion(availableRegions)}
           <div class="alert alert-warning">
-            <span>{data.gachaUnavailableInCurrentRegionMessage}</span>
+            <span>{currentTranslate("gachaUnavailableInCurrentRegion")}</span>
           </div>
         {:else}
           <div class="alert alert-warning">
-            <span>{data.failedToLoadGachaDataMessage}</span>
+            <span>{currentTranslate("failedToLoadGachaData")}</span>
           </div>
         {/if}
       {/await}

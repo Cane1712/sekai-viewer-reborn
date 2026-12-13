@@ -1,4 +1,4 @@
-import { browser, dev } from "$app/env";
+import { browser } from "$app/env";
 import { PUBLIC_SEKAI_I18N_BASE_URL } from "$app/env/public";
 import {
   createRemoteI18nRuntime,
@@ -24,6 +24,14 @@ export const toolsSiteI18nNamespaces = [
 ] as const;
 
 export type I18nNamespace = (typeof toolsSiteI18nNamespaces)[number];
+
+/** The namespaces every page renders with; the root load fetches them for the visitor. */
+export const layoutI18nNamespaces = [
+  "shared",
+  "common",
+  "tracker",
+  "music-recommender"
+] as const satisfies readonly I18nNamespace[];
 export type ToolsSiteTranslator = I18nTranslator;
 
 const DEFAULT_SEKAI_I18N_BASE_URL = "https://sekai-world.github.io/sekai-i18n-reborn";
@@ -43,8 +51,17 @@ const removeTrailingSlashes = (value: string): string => {
   return normalized;
 };
 
-const getI18nBaseUrl = (): string =>
+/** The dictionary host and path, without a trailing slash. */
+export const getI18nBaseUrl = (): string =>
   removeTrailingSlashes(PUBLIC_SEKAI_I18N_BASE_URL?.trim() || DEFAULT_SEKAI_I18N_BASE_URL);
+
+/**
+ * The dictionary file of a namespace, relative to the locale directory: tools-site
+ * dictionaries live under `<repoLocale>/tools-site/` because every site owns a `common`
+ * namespace; the cross-site catalogue lives at `<repoLocale>/shared/shared.json`.
+ */
+export const toRemoteNamespace = (namespace: I18nNamespace): string =>
+  namespace === "shared" ? "shared/shared" : `tools-site/${namespace}`;
 
 const i18nRuntime = createRemoteI18nRuntime({
   baseUrl: getI18nBaseUrl(),
@@ -55,21 +72,19 @@ const i18nRuntime = createRemoteI18nRuntime({
 });
 
 /**
- * tools-site dictionaries live under `<repoLocale>/tools-site/` because every
- * site owns a `common` namespace; the cross-site catalogue lives at
- * `<repoLocale>/shared/shared.json`. In dev, English resolves from the local
- * source files so source edits show up without waiting for a dictionary sync.
+ * English always resolves from the source files bundled with the app, never from the remote
+ * dictionary: the bundle already holds every key of this build, so a visitor downloads only
+ * their own language.
  */
 const loadRemoteMessages = (
   locale: string,
   namespace: I18nNamespace,
   fetcher?: I18nFetcher
 ): Promise<I18nMessages> => {
-  if (dev && toRepoLocale(normalizeUiLocale(locale)) === "en") {
+  if (toRepoLocale(normalizeUiLocale(locale)) === "en") {
     return Promise.resolve(localSourceMessagesByNamespace[namespace]);
   }
-  const remoteNamespace = namespace === "shared" ? "shared/shared" : `tools-site/${namespace}`;
-  return i18nRuntime.loadMessages(locale, remoteNamespace, fetcher);
+  return i18nRuntime.loadMessages(locale, toRemoteNamespace(namespace), fetcher);
 };
 
 const scopedI18nLoader = createScopedI18nLoader<I18nNamespace>({

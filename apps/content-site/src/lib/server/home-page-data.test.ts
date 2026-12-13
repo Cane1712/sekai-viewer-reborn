@@ -39,13 +39,14 @@ import {
   fetchLatestGachas,
   fetchRegionLatestData,
   getEventBonusAttr,
+  isHomeLatestDataIncomplete,
   STAGE_EXTRA_TIMEOUT_MS,
   loadHomeLatestData,
   loadHomeNews,
-  loadHomeRegionData,
   loadHomeRegionEventCard,
   parseRegionVersions,
-  parseVersionsByRegion
+  parseVersionsByRegion,
+  type RegionLatestData
 } from "./home-page-data";
 
 const BASE_URL = "https://master-api.test";
@@ -54,10 +55,7 @@ const NOW = Date.parse("2026-09-05T12:00:00.000Z");
 
 const homeRegionOptions = {
   baseUrl: BASE_URL,
-  region: REGION,
-  unavailableErrorText: "unavailable",
-  requestFailedErrorText: "request failed",
-  noEventText: "no event"
+  region: REGION
 };
 
 describe("home page data", () => {
@@ -152,7 +150,7 @@ describe("home page data", () => {
         }
       });
 
-      const gachas = await fetchLatestGachas(BASE_URL, REGION);
+      const gachas = await fetchLatestGachas(BASE_URL, REGION, false);
 
       expect(getGachasByRegionList).toHaveBeenCalledTimes(1);
       expect(gachas.map((gacha) => gacha.id)).toEqual(["100", "older"]);
@@ -178,7 +176,7 @@ describe("home page data", () => {
         }
       });
 
-      const gachas = await fetchLatestGachas(BASE_URL, REGION);
+      const gachas = await fetchLatestGachas(BASE_URL, REGION, false);
       const requests = getGachasByRegionList.mock.calls.map(([request]) => request);
 
       expect(requests).toHaveLength(2);
@@ -191,12 +189,23 @@ describe("home page data", () => {
         .mockResolvedValueOnce({ error: { status: 503 } })
         .mockResolvedValueOnce({ data: null });
 
-      await expect(fetchLatestGachas(BASE_URL, REGION)).resolves.toEqual([]);
+      await expect(fetchLatestGachas(BASE_URL, REGION, false)).resolves.toEqual([]);
       expect(getGachasByRegionList).toHaveBeenCalledTimes(2);
     });
   });
 
   describe("latest data loading", () => {
+    it.each([
+      [{ cards: [1], musics: [1], gachas: [1] }, false],
+      [{ cards: [], musics: [1], gachas: [1] }, true],
+      [{ cards: [1], musics: [], gachas: [1] }, true],
+      [{ cards: [1], musics: [1], gachas: [] }, true]
+    ])("reads %j as incomplete: %s", (lists, incomplete) => {
+      expect(
+        isHomeLatestDataIncomplete({ region: REGION, ...lists } as unknown as RegionLatestData)
+      ).toBe(incomplete);
+    });
+
     it("parses card rarity metadata and music aliases while filtering malformed items", async () => {
       getGachasByRegionList.mockResolvedValueOnce({
         data: {
@@ -258,7 +267,7 @@ describe("home page data", () => {
         }
       });
 
-      const result = await fetchRegionLatestData(BASE_URL, REGION);
+      const result = await fetchRegionLatestData(BASE_URL, REGION, false);
 
       expect(result).toEqual({
         region: REGION,
@@ -319,12 +328,27 @@ describe("home page data", () => {
       });
     });
 
+    it.each([false, true])("asks every latest-data list for spoiler=%s", async (spoiler) => {
+      getCardsByRegionList.mockResolvedValueOnce({ data: { items: [] } });
+      getMusicsByRegionList.mockResolvedValueOnce({ data: { items: [] } });
+      getGachasByRegionList.mockResolvedValue({ data: { items: [] } });
+
+      await fetchRegionLatestData(BASE_URL, REGION, spoiler);
+
+      for (const list of [getCardsByRegionList, getMusicsByRegionList, getGachasByRegionList]) {
+        for (const [request] of list.mock.calls) {
+          expect(request.query).toMatchObject({ spoiler });
+        }
+      }
+      expect(getGachasByRegionList).toHaveBeenCalled();
+    });
+
     it("uses empty lists for malformed list payloads and isolates request failures", async () => {
       getCardsByRegionList.mockResolvedValueOnce({ data: null });
       getMusicsByRegionList.mockResolvedValueOnce({ data: { items: "invalid" } });
       getGachasByRegionList.mockResolvedValueOnce({ data: { items: [] } });
 
-      await expect(fetchRegionLatestData(BASE_URL, REGION)).resolves.toEqual({
+      await expect(fetchRegionLatestData(BASE_URL, REGION, false)).resolves.toEqual({
         region: REGION,
         cards: [],
         musics: [],
@@ -333,7 +357,7 @@ describe("home page data", () => {
 
       getCardsByRegionList.mockRejectedValueOnce(new Error("cards unavailable"));
 
-      await expect(loadHomeLatestData(BASE_URL, REGION)).resolves.toEqual({
+      await expect(loadHomeLatestData(BASE_URL, REGION, false)).resolves.toEqual({
         region: REGION,
         cards: [],
         musics: [],
@@ -482,6 +506,39 @@ describe("home page data", () => {
       });
     });
 
+    it("reports an incomplete card for failed or slow stage extras and missing unit names", async () => {
+      const complete = () => {
+        fetchUnitProfiles.mockResolvedValueOnce([{ unit: "street", unitName: "VBS" }]);
+        toUnitProfileMap.mockReturnValueOnce({ street: "VBS" });
+        getEventsByRegionCurrent.mockResolvedValueOnce({ data: { id: 7, name: "Event" } });
+      };
+      const run = async () => {
+        const onIncomplete = vi.fn();
+        const card = loadHomeRegionEventCard({ ...homeRegionOptions, onIncomplete });
+        await vi.advanceTimersByTimeAsync(STAGE_EXTRA_TIMEOUT_MS);
+        await card;
+        return onIncomplete;
+      };
+
+      complete();
+      expect(await run()).not.toHaveBeenCalled();
+
+      complete();
+      getEventsByRegionById.mockRejectedValueOnce(new Error("event unavailable"));
+      expect(await run()).toHaveBeenCalled();
+
+      complete();
+      getEventsByRegionByIdBonuses.mockResolvedValueOnce({ error: { status: 503 } });
+      expect(await run()).toHaveBeenCalled();
+
+      complete();
+      getEventsByRegionById.mockReturnValueOnce(new Promise(() => {}));
+      expect(await run()).toHaveBeenCalled();
+
+      getEventsByRegionCurrent.mockResolvedValueOnce({ data: { id: 7, name: "Event" } });
+      expect(await run()).toHaveBeenCalled();
+    });
+
     it("drops a stage extra that does not answer within its budget", async () => {
       getEventsByRegionCurrent.mockResolvedValueOnce({ data: { id: 7, name: "Event" } });
       getEventsByRegionById.mockReturnValueOnce(new Promise(() => {}));
@@ -525,7 +582,7 @@ describe("home page data", () => {
       await expect(loadHomeRegionEventCard(homeRegionOptions)).resolves.toMatchObject({
         event: null,
         unitProfiles,
-        error: "unavailable",
+        error: "homeEventDataUnavailable",
         noEventMessage: null
       });
 
@@ -536,7 +593,7 @@ describe("home page data", () => {
         label: "JP",
         event: null,
         unitProfiles: {},
-        error: "request failed",
+        error: "homeEventDataRequestFailed",
         noEventMessage: null
       });
     });
@@ -555,7 +612,7 @@ describe("home page data", () => {
         event: null,
         unitProfiles,
         error: null,
-        noEventMessage: "no event"
+        noEventMessage: "homeEventNoneRunning"
       });
       expect(getEventsByRegionById).not.toHaveBeenCalled();
     });
@@ -567,7 +624,7 @@ describe("home page data", () => {
       });
 
       await expect(loadHomeRegionEventCard(homeRegionOptions)).resolves.toMatchObject({
-        error: "unavailable",
+        error: "homeEventDataUnavailable",
         noEventMessage: null
       });
     });
@@ -592,23 +649,7 @@ describe("home page data", () => {
     });
   });
 
-  describe("combined loading", () => {
-    it("returns the region card, latest data, and news result together", async () => {
-      loadGameNews.mockResolvedValueOnce({ status: "ready", items: [{ id: 1 }] });
-      getEventsByRegionCurrent.mockResolvedValueOnce({
-        data: { id: "event", name: "Event" }
-      });
-
-      const result = await loadHomeRegionData(homeRegionOptions);
-
-      expect(result).toMatchObject({
-        region: REGION,
-        card: { event: { id: "event", title: "Event" } },
-        latestData: { region: REGION, cards: [], musics: [], gachas: [] },
-        news: { status: "ready" }
-      });
-    });
-
+  describe("news loading", () => {
     it("converts a rejected news load to an error result", async () => {
       loadGameNews.mockRejectedValueOnce(new Error("news unavailable"));
 

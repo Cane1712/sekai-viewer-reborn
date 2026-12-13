@@ -1,25 +1,41 @@
 import type { Handle } from "@sveltejs/kit/hooks";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { UI_LOCALE_HEAD_SCRIPT_PLACEHOLDER } from "@platform/i18n-runtime";
+import { createI18nHeadScript } from "#lib/i18n/head-script.js";
 import { handle } from "./hooks.server";
 
-const privateEnv = vi.hoisted(() => ({ ROBOTS_NOINDEX: "" }));
+const privateEnv = vi.hoisted(() => ({ ROBOTS_NOINDEX: "", PAGE_CACHE: "" }));
 vi.mock("$app/env/private", async (importOriginal) => ({
   ...(await importOriginal<Record<string, string>>()),
   get ROBOTS_NOINDEX() {
     return privateEnv.ROBOTS_NOINDEX;
+  },
+  get PAGE_CACHE() {
+    return privateEnv.PAGE_CACHE;
   }
 }));
 
 type HandleInput = Parameters<Handle>[0];
 
-const renderWithChunks = async (
-  localeCookie: string | undefined,
-  chunks: string[]
-): Promise<string> => {
+const renderPage = async ({
+  path = "/",
+  localeCookie,
+  acceptLanguage,
+  chunks
+}: {
+  path?: string;
+  localeCookie?: string;
+  acceptLanguage?: string;
+  chunks: string[];
+}) => {
   const event = {
     cookies: { get: vi.fn().mockReturnValue(localeCookie) },
-    request: new Request("https://example.test/"),
-    url: new URL("https://example.test/")
+    request: new Request(`https://example.test${path}`, {
+      headers: acceptLanguage ? { "accept-language": acceptLanguage } : {}
+    }),
+    url: new URL(`https://example.test${path}`),
+    locals: {},
+    isDataRequest: false
   } as unknown as HandleInput["event"];
 
   const resolve: HandleInput["resolve"] = async (_event, options) => {
@@ -31,92 +47,41 @@ const renderWithChunks = async (
       )
       .join("");
 
-    return new Response(transformedHtml);
+    return new Response(transformedHtml, { headers: { "content-type": "text/html" } });
   };
 
   const response = await handle({ event, resolve });
-  return response.text();
+  return { html: await response.text(), vary: response.headers.get("vary") };
 };
 
-const renderWithLocaleCookie = (localeCookie: string | undefined, html: string): Promise<string> =>
-  renderWithChunks(localeCookie, [html]);
 const htmlDocument =
-  '<!doctype html><html lang="zh-CN" dir="ltr"><head></head><body><main lang="zh-CN" dir="ltr">content</main></body></html>';
+  '<!doctype html><html lang="en" dir="ltr"><head></head><body><main>content</main></body></html>';
 
-describe("content-site SSR document locale", () => {
+describe("content-site visitor-neutral HTML", () => {
   it.each([
-    ["ko-KR", '<html lang="ko-KR" dir="ltr">'],
-    ["zh-TW", '<html lang="zh-TW" dir="ltr">']
-  ])("renders the root document with locale %s", async (cookie, rootTag) => {
-    const html = await renderWithLocaleCookie(cookie, htmlDocument);
-
-    expect(html).toContain(rootTag);
+    ["a saved locale", { localeCookie: "ko-KR" }],
+    ["a browser language", { acceptLanguage: "ja-JP,ja;q=0.9" }],
+    ["nothing", {}]
+  ])("renders the same English document for %s, without Vary", async (_name, visitor) => {
+    await expect(renderPage({ ...visitor, chunks: [htmlDocument] })).resolves.toEqual({
+      html: htmlDocument,
+      vary: null
+    });
   });
 
-  it("uses the default locale when the cookie is absent", async () => {
-    const html = await renderWithLocaleCookie(undefined, htmlDocument);
-
-    expect(html).toBe(htmlDocument);
-  });
-
-  it.each([
-    ["JA_jp", '<html lang="ja-JP" dir="ltr">'],
-    ["zh", '<html lang="zh-CN" dir="ltr">'],
-    ["not_a_locale", '<html lang="zh-CN" dir="ltr">'],
-    ["YUE_hk", '<html lang="zh-TW" dir="ltr">'],
-    ["ar", '<html lang="zh-CN" dir="ltr">'],
-    ["pt-BR", '<html lang="zh-CN" dir="ltr">']
-  ])("normalizes cookie value %s for SSR", async (cookie, rootTag) => {
-    const html = await renderWithLocaleCookie(cookie, htmlDocument);
-
-    expect(html).toContain(rootTag);
-  });
-
-  it("changes only the root html attributes and leaves body attributes untouched", async () => {
-    const html = await renderWithLocaleCookie("ko-KR", htmlDocument);
+  it("writes the route's language script into the head once", async () => {
+    const { html } = await renderPage({
+      path: "/card/jp/1",
+      localeCookie: "ja-JP",
+      chunks: [
+        `<head>${UI_LOCALE_HEAD_SCRIPT_PLACEHOLDER}</head>`,
+        UI_LOCALE_HEAD_SCRIPT_PLACEHOLDER
+      ]
+    });
 
     expect(html).toBe(
-      '<!doctype html><html lang="ko-KR" dir="ltr"><head></head><body><main lang="zh-CN" dir="ltr">content</main></body></html>'
+      `<head>${createI18nHeadScript("/card/jp/1")}</head>${UI_LOCALE_HEAD_SCRIPT_PLACEHOLDER}`
     );
-  });
-
-  it.each([
-    ["single-quoted", "<html lang='en' dir='rtl'>"],
-    ["unquoted", "<html lang=en dir=rtl>"],
-    ["case-insensitive", "<html LANG=en DIR='rtl'>"]
-  ])("updates existing %s root attributes", async (_caseName, rootTag) => {
-    const html = await renderWithLocaleCookie("ko-KR", rootTag);
-
-    expect(html).toBe('<html lang="ko-KR" dir="ltr">');
-  });
-
-  it("inserts missing root attributes without matching longer attribute names", async () => {
-    const html = await renderWithLocaleCookie("ko-KR", '<html lang-code="en" dir-extra="rtl">');
-
-    expect(html).toBe('<html lang-code="en" dir-extra="rtl" lang="ko-KR" dir="ltr">');
-  });
-
-  it("buffers an html root tag split across chunks", async () => {
-    const html = await renderWithChunks("ko-KR", [
-      "<!doctype html><ht",
-      "ml lang='en' dir=rtl><body>content</body></html>"
-    ]);
-
-    expect(html).toBe('<!doctype html><html lang="ko-KR" dir="ltr"><body>content</body></html>');
-  });
-
-  it("returns the original buffered HTML when no root tag arrives by the final chunk", async () => {
-    const chunks = ["<!doctype html><body>no ", "root tag</body>"];
-    const html = await renderWithChunks(undefined, chunks);
-
-    expect(html).toBe(chunks.join(""));
-  });
-
-  it("leaves all later chunks unchanged after handling the root tag", async () => {
-    const laterChunk = '<main lang="zh-CN" dir="ltr">content</main><html lang="en" dir="ltr">';
-    const html = await renderWithChunks("ko-KR", ['<html lang="en" dir="ltr"><body>', laterChunk]);
-
-    expect(html).toBe(`<html lang="ko-KR" dir="ltr"><body>${laterChunk}`);
   });
 });
 
@@ -138,81 +103,6 @@ describe("content-site list URLs without a region", () => {
   });
 });
 
-describe("content-site first-visit locale detection", () => {
-  const respond = async ({
-    cookie,
-    acceptLanguage,
-    contentType = "text/html",
-    isDataRequest = false
-  }: {
-    cookie?: string;
-    acceptLanguage?: string;
-    contentType?: string;
-    isDataRequest?: boolean;
-  }) => {
-    const event = {
-      cookies: { get: () => cookie },
-      request: new Request("https://example.test/", {
-        headers: acceptLanguage ? { "accept-language": acceptLanguage } : {}
-      }),
-      url: new URL("https://example.test/"),
-      isDataRequest
-    } as unknown as HandleInput["event"];
-    const resolve: HandleInput["resolve"] = async (_event, options) =>
-      new Response(
-        (await options?.transformPageChunk?.({ html: '<html lang="zh-CN">', done: true })) ?? "",
-        { headers: { "content-type": contentType } }
-      );
-    const response = await handle({ event, resolve });
-    return { html: await response.text(), vary: response.headers.get("vary") };
-  };
-
-  it("renders the browser language and varies on Accept-Language without a cookie", async () => {
-    await expect(respond({ acceptLanguage: "ko-KR,ko;q=0.9,en;q=0.8" })).resolves.toEqual({
-      html: '<html lang="ko-KR" dir="ltr">',
-      vary: "Accept-Language"
-    });
-    await expect(respond({ acceptLanguage: "yue-HK" })).resolves.toEqual({
-      html: '<html lang="zh-TW" dir="ltr">',
-      vary: "Accept-Language"
-    });
-    await expect(
-      respond({ acceptLanguage: "ja", contentType: "application/json", isDataRequest: true })
-    ).resolves.toMatchObject({ vary: "Accept-Language" });
-  });
-
-  it("keeps the default locale when no browser language is supported", async () => {
-    await expect(respond({ acceptLanguage: "sw, *;q=0.1" })).resolves.toEqual({
-      html: '<html lang="zh-CN" dir="ltr">',
-      vary: "Accept-Language"
-    });
-    await expect(respond({ acceptLanguage: "fr-FR,fr;q=0.9,de;q=0.8" })).resolves.toEqual({
-      html: '<html lang="zh-CN" dir="ltr">',
-      vary: "Accept-Language"
-    });
-  });
-
-  it("treats a saved locale that is no longer offered as no preference", async () => {
-    await expect(respond({ cookie: "es-419", acceptLanguage: "ja-JP" })).resolves.toEqual({
-      html: '<html lang="ja-JP" dir="ltr">',
-      vary: "Accept-Language"
-    });
-  });
-
-  it("lets a valid locale cookie win without varying on Accept-Language", async () => {
-    await expect(respond({ cookie: "ja-JP", acceptLanguage: "fr" })).resolves.toEqual({
-      html: '<html lang="ja-JP" dir="ltr">',
-      vary: null
-    });
-  });
-
-  it("does not vary other responses on Accept-Language", async () => {
-    await expect(
-      respond({ acceptLanguage: "fr", contentType: "application/json" })
-    ).resolves.toMatchObject({ vary: null });
-  });
-});
-
 describe("content-site ROBOTS_NOINDEX switch", () => {
   afterEach(() => {
     privateEnv.ROBOTS_NOINDEX = "";
@@ -225,18 +115,19 @@ describe("content-site ROBOTS_NOINDEX switch", () => {
         headers: acceptLanguage ? { "accept-language": acceptLanguage } : {}
       }),
       url: new URL(`https://example.test${path}`),
+      locals: {},
       isDataRequest: false
     }) as unknown as HandleInput["event"];
   const htmlPage: HandleInput["resolve"] = async () =>
     new Response("<html>", { headers: { "content-type": "text/html" } });
 
-  it("marks page responses noindex when on, without touching Vary", async () => {
+  it("marks page responses noindex when on, without adding Vary", async () => {
     privateEnv.ROBOTS_NOINDEX = "true";
 
     const response = await handle({ event: pageEvent("/", "ja"), resolve: htmlPage });
 
     expect(response.headers.get("x-robots-tag")).toBe("noindex, nofollow");
-    expect(response.headers.get("vary")).toBe("Accept-Language");
+    expect(response.headers.get("vary")).toBeNull();
     await expect(response.text()).resolves.toBe("<html>");
   });
 
@@ -302,5 +193,209 @@ describe("content-site ROBOTS_NOINDEX switch", () => {
     expect(page).toBe(original);
     expect(page.headers.has("x-robots-tag")).toBe(false);
     expect(redirect.headers.has("x-robots-tag")).toBe(false);
+  });
+});
+
+describe("content-site PAGE_CACHE switch", () => {
+  afterEach(() => {
+    privateEnv.PAGE_CACHE = "";
+    privateEnv.ROBOTS_NOINDEX = "";
+  });
+
+  const pageEvent = ({
+    path = "/",
+    routeId = "/",
+    userAgent,
+    locals = {},
+    isDataRequest = false,
+    method = "GET"
+  }: {
+    path?: string;
+    routeId?: string;
+    userAgent?: string;
+    locals?: App.Locals;
+    isDataRequest?: boolean;
+    method?: string;
+  } = {}) =>
+    ({
+      cookies: { get: () => "kr" },
+      request: new Request(`https://example.test${path}`, {
+        method,
+        headers: userAgent ? { "user-agent": userAgent } : {}
+      }),
+      url: new URL(`https://example.test${path}`),
+      route: { id: routeId },
+      locals,
+      isDataRequest
+    }) as unknown as HandleInput["event"];
+  const htmlPage: HandleInput["resolve"] = async () =>
+    new Response("<html>", { headers: { "content-type": "text/html" } });
+
+  it("lets the edge keep a page for every visitor, without Vary", async () => {
+    privateEnv.PAGE_CACHE = "true";
+
+    const home = await handle({ event: pageEvent(), resolve: htmlPage });
+    const card = await handle({
+      event: pageEvent({ path: "/card/jp/1", routeId: "/card/[region]/[id]" }),
+      resolve: htmlPage
+    });
+
+    expect(home.headers.get("cache-control")).toBe("public, max-age=0");
+    expect(home.headers.get("cloudflare-cdn-cache-control")).toBe(
+      "max-age=60, stale-while-revalidate=3600"
+    );
+    expect(card.headers.get("cache-control")).toBe("public, max-age=0");
+    expect(card.headers.get("cloudflare-cdn-cache-control")).toBe(
+      "max-age=300, stale-while-revalidate=604800"
+    );
+    expect(home.headers.get("vary")).toBeNull();
+  });
+
+  it("fails closed on an error page, a redirect and an endpoint without a header", async () => {
+    privateEnv.PAGE_CACHE = "true";
+
+    const notFound = await handle({
+      event: pageEvent({ path: "/missing", routeId: null as unknown as string }),
+      resolve: async () =>
+        new Response("<html>", { status: 404, headers: { "content-type": "text/html" } })
+    });
+    const redirect = await handle({
+      event: pageEvent({ path: "/events/jp/list", routeId: "/events/[region]/list" }),
+      resolve: async () => Response.redirect("https://example.test/events/jp", 308)
+    });
+    const endpoint = await handle({
+      event: pageEvent({
+        path: "/missions/jp/characters",
+        routeId: "/missions/[region]/characters"
+      }),
+      resolve: async () => Response.json([])
+    });
+    const ownHeader = await handle({
+      event: pageEvent({ path: "/healthz", routeId: "/healthz" }),
+      resolve: async () => new Response("ok", { headers: { "cache-control": "no-store" } })
+    });
+
+    for (const response of [notFound, redirect, endpoint]) {
+      expect(response.headers.get("cache-control")).toBe("private, no-store");
+      expect(response.headers.has("cloudflare-cdn-cache-control")).toBe(false);
+    }
+    expect(redirect.status).toBe(308);
+    expect(ownHeader.headers.get("cache-control")).toBe("no-store");
+  });
+
+  it("keeps a link-preview crawler's page and a degraded page out of the cache", async () => {
+    privateEnv.PAGE_CACHE = "true";
+
+    const crawler = await handle({
+      event: pageEvent({ userAgent: "Mozilla/5.0 (compatible; Discordbot/2.0)" }),
+      resolve: htmlPage
+    });
+    const degraded = await handle({
+      event: pageEvent({ locals: { pageCache: "skip" } }),
+      resolve: htmlPage
+    });
+
+    expect(crawler.headers.get("cache-control")).toBe("private, no-store");
+    expect(degraded.headers.get("cache-control")).toBe("private, no-store");
+  });
+
+  it.each([
+    ["a document request", {}, "true", true],
+    ["a HEAD request", { method: "HEAD" }, "true", true],
+    ["a client navigation (__data.json)", { isDataRequest: true }, "true", true],
+    [
+      "a client navigation of an unclassified page",
+      { isDataRequest: true, routeId: "/new-page" },
+      "true",
+      false
+    ],
+    ["a link-preview crawler", { userAgent: "Discordbot/2.0" }, "true", false],
+    ["a POST", { method: "POST" }, "true", false],
+    ["any request with the switch off", {}, "", false]
+  ] as const)(
+    "tells the loads whether to hold for %s",
+    async (_name, request, pageCache, eligible) => {
+      privateEnv.PAGE_CACHE = pageCache;
+      const event = pageEvent(request);
+      let seen: boolean | undefined;
+
+      await handle({
+        event,
+        resolve: async (resolved) => {
+          seen = resolved.locals.pageCacheEligible;
+          return new Response("<html>", { headers: { "content-type": "text/html" } });
+        }
+      });
+
+      expect(seen).toBe(eligible);
+    }
+  );
+
+  it("lets the edge keep a complete client-navigation payload, and no other", async () => {
+    privateEnv.PAGE_CACHE = "true";
+    const payload = (node: string) =>
+      new Response(`{"type":"data","nodes":[{"type":"skip"},${node}]}\n`, {
+        headers: { "content-type": "application/json", "cache-control": "private, no-store" }
+      });
+    const navigate = (node: string, routeId = "/cards/[region]") =>
+      handle({
+        event: pageEvent({ path: "/cards/jp/__data.json", routeId, isDataRequest: true }),
+        resolve: async () => payload(node)
+      });
+
+    const complete = await navigate('{"type":"data","data":[{"items":1},[]],"uses":{}}');
+    const failed = await navigate('{"type":"error","error":{"message":"Internal Error"}}');
+    const unclassified = await navigate('{"type":"data","data":[{}],"uses":{}}', "/new-page");
+
+    expect(complete.headers.get("cache-control")).toBe("public, max-age=0");
+    expect(complete.headers.get("cloudflare-cdn-cache-control")).toBe(
+      "max-age=300, stale-while-revalidate=604800"
+    );
+    await expect(complete.json()).resolves.toMatchObject({ type: "data" });
+    for (const response of [failed, unclassified]) {
+      expect(response.headers.get("cache-control")).toBe("private, no-store");
+      expect(response.headers.has("cloudflare-cdn-cache-control")).toBe(false);
+    }
+  });
+
+  it("keeps the region-list redirect private and uncached", async () => {
+    privateEnv.PAGE_CACHE = "true";
+
+    const response = await handle({
+      event: pageEvent({ path: "/cards", routeId: "/cards/[region]" }),
+      resolve: vi.fn()
+    });
+
+    expect(response.status).toBe(302);
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
+  });
+
+  it("sets both headers when ROBOTS_NOINDEX is on too", async () => {
+    privateEnv.PAGE_CACHE = "true";
+    privateEnv.ROBOTS_NOINDEX = "true";
+
+    const response = await handle({ event: pageEvent(), resolve: htmlPage });
+
+    expect(response.headers.get("x-robots-tag")).toBe("noindex, nofollow");
+    expect(response.headers.get("cloudflare-cdn-cache-control")).toContain("max-age=60");
+  });
+
+  it.each(["", "false"])("adds no cache header when the switch is %j", async (value) => {
+    privateEnv.PAGE_CACHE = value;
+    const original = new Response("<html>", { headers: { "content-type": "text/html" } });
+
+    const response = await handle({
+      event: pageEvent({ userAgent: "Discordbot", locals: { pageCache: "skip" } }),
+      resolve: async () => original
+    });
+
+    expect(response).toBe(original);
+    expect(response.headers.has("cache-control")).toBe(false);
+
+    const notFound = await handle({
+      event: pageEvent({ path: "/missing", routeId: null as unknown as string }),
+      resolve: async () => new Response("<html>", { status: 404 })
+    });
+    expect(notFound.headers.has("cache-control")).toBe(false);
   });
 });

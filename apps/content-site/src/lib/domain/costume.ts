@@ -2,6 +2,7 @@ import type {
   SharedCostume3dOutfitDetailResponse,
   SharedCostume3dOutfitResponse
 } from "@platform/sekai-master-api-sdk";
+import { readSpoilerQuery } from "#lib/spoiler-query.js";
 
 export type CostumeOutfit = SharedCostume3dOutfitResponse;
 export type CostumeOutfitDetail = SharedCostume3dOutfitDetailResponse;
@@ -16,6 +17,8 @@ export type CostumeListQuery = {
   /** A character the outfit must have. */
   characterId: number | null;
   sortOrder: "asc" | "desc";
+  /** Whether unpublished costumes are listed; the layout keeps it in step with the setting. */
+  spoiler: boolean;
 };
 
 export const parseCostumeListQuery = (searchParams: URLSearchParams): CostumeListQuery => {
@@ -29,7 +32,8 @@ export const parseCostumeListQuery = (searchParams: URLSearchParams): CostumeLis
       rawCharacter !== null && Number.isSafeInteger(characterId) && characterId > 0
         ? characterId
         : null,
-    sortOrder: searchParams.get("sort_order") === "desc" ? "desc" : "asc"
+    sortOrder: searchParams.get("sort_order") === "desc" ? "desc" : "asc",
+    spoiler: readSpoilerQuery(searchParams)
   };
 };
 
@@ -41,6 +45,7 @@ export const toCostumeSearchParams = (query: CostumeListQuery, page?: number): U
   if (query.rarity !== null) params.set("rarity", query.rarity);
   if (query.characterId !== null) params.set("character", String(query.characterId));
   if (query.sortOrder === "desc") params.set("sort_order", "desc");
+  if (query.spoiler) params.set("spoiler", "true");
   return params;
 };
 

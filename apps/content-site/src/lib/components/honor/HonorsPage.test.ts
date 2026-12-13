@@ -1,7 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/svelte";
 import type { ComponentProps } from "svelte";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { DEFAULT_DATE_TIME_FORMAT_PREFERENCES } from "@platform/ui-shell/date-time-format";
 import type { Honor, HonorGroup } from "#lib/domain/honor.js";
 import "#lib/icons/mdi.js";
 import HonorsPage from "../../../routes/honors/[region]/+page.svelte";
@@ -73,11 +72,7 @@ const data = (
   catalogue: Promise.resolve(catalogue),
   bondsView: Promise.resolve(null),
   uiLocale: "en",
-  preferredRegion: region,
-  globalNotices: [],
   siteVersion: "test",
-  sidebarCollapsed: false,
-  dateTimeFormat: DEFAULT_DATE_TIME_FORMAT_PREFERENCES,
   i18nMessages: {
     "navigation.honors": "Titles",
     "shared.shell.home": "Home",

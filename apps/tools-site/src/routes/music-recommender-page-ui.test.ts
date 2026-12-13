@@ -19,7 +19,6 @@ vi.mock("$app/env/public", async (importOriginal) => ({
 
 const pagePath = resolve(process.cwd(), "src/routes/music-recommender/+page.svelte");
 const layoutPath = resolve(process.cwd(), "src/routes/+layout.svelte");
-const layoutServerPath = resolve(process.cwd(), "src/routes/+layout.server.ts");
 const messagesPath = resolve(
   process.cwd(),
   "../../packages/i18n-source/tools-site/music-recommender.json"
@@ -234,15 +233,14 @@ describe("music recommender UI contract", () => {
   });
 
   it("registers the dedicated namespace and navigation entry", async () => {
-    const [layout, layoutServer, runtime, messages] = await Promise.all([
+    const [layout, runtime, messages] = await Promise.all([
       readFile(layoutPath, "utf8"),
-      readFile(layoutServerPath, "utf8"),
       readFile(runtimePath, "utf8"),
       readFile(messagesPath, "utf8")
     ]);
     expect(layout).toContain('href: "/music-recommender"');
     expect(layout).toContain('page.url.pathname === "/music-recommender"');
-    expect(layoutServer).toContain('"music-recommender"] as const');
+    expect(runtime).toMatch(/layoutI18nNamespaces = \[[^\]]*"music-recommender"/);
     expect(runtime).toContain("musicRecommenderSourceMessages");
     expect(JSON.parse(messages)).toMatchObject({
       "musicRecommender.title": "JP Solo music recommender"

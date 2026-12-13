@@ -1,0 +1,12 @@
+/* Pending UI text: the server renders the bundled English, and the inline head script
+   (`createUiLocaleHeadScript` of @platform/i18n-runtime) marks the root while another
+   language's dictionary loads. Only the glyphs turn transparent, so the English still reserves
+   the layout and icons (currentColor), images, borders and backgrounds stay. Game-data text
+   marked `data-i18n-keep` stays visible. The property is inherited, so the marked subtree gets
+   its own color back. No transition. */
+:root[data-i18n-pending] body {
+  -webkit-text-fill-color: transparent;
+}
+:root[data-i18n-pending] [data-i18n-keep] {
+  -webkit-text-fill-color: currentcolor;
+}

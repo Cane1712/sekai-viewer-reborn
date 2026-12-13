@@ -8,13 +8,13 @@ import { uiLocaleNameByCode, type SupportedUiLocale } from "#lib/i18n/region.js"
 import type { LayoutData } from "./$types";
 
 const navigation = vi.hoisted(() => ({
-  refreshAll: vi.fn<() => Promise<void>>(async () => {})
+  invalidate: vi.fn<(dependency: string) => Promise<void>>(async () => {})
 }));
 
 vi.mock("$app/navigation", () => ({
   beforeNavigate: vi.fn(),
   goto: vi.fn(),
-  refreshAll: navigation.refreshAll
+  invalidate: navigation.invalidate
 }));
 const appState = vi.hoisted(() => ({
   page: { url: new URL("http://localhost/story-reader") }
@@ -31,25 +31,32 @@ const LANGUAGE_MENU_ID = "media-lab-site-desktop-language-menu";
 
 let cookieWrites: string[] = [];
 
-const renderLayout = (
+const createLayoutData = (
   uiLocale: SupportedUiLocale = "en",
   sidebarCollapsed = false,
   preferredRegion: LayoutData["preferredRegion"] = "jp",
   dateTimeFormat: LayoutData["dateTimeFormat"] = DEFAULT_DATE_TIME_FORMAT_PREFERENCES
 ) =>
+  ({
+    uiLocale,
+    siteVersion: "0.0.0",
+    sidebarCollapsed,
+    dateTimeFormat,
+    preferredRegion,
+    i18nMessages: {},
+    globalNotices: [],
+    assetBase: "/assets"
+  }) satisfies LayoutData;
+
+const renderLayout = (...args: Parameters<typeof createLayoutData>) =>
   render(Layout, {
-    data: {
-      uiLocale,
-      siteVersion: "0.0.0",
-      sidebarCollapsed,
-      dateTimeFormat,
-      preferredRegion,
-      i18nMessages: {},
-      globalNotices: [],
-      assetBase: "/assets"
-    } satisfies LayoutData,
+    data: createLayoutData(...args),
     children: createRawSnippet(() => ({ render: () => "<div></div>" }))
   });
+
+// The visitor's saved locale, read when the layout activates it after mount.
+const saveVisitorLocale = (locale: SupportedUiLocale) =>
+  vi.spyOn(document, "cookie", "get").mockReturnValue(`sekai_ui_locale=${locale}`);
 
 const openLanguageMenu = async (container: HTMLElement): Promise<HTMLElement> => {
   const trigger = container.querySelector<HTMLButtonElement>(
@@ -139,6 +146,7 @@ describe("media-lab-site language selector", () => {
   });
 
   it("marks only the current locale as selected", async () => {
+    saveVisitorLocale("ja-JP");
     const { container } = renderLayout("ja-JP");
     const menu = await openLanguageMenu(container);
 
@@ -149,14 +157,14 @@ describe("media-lab-site language selector", () => {
     expect((await optionFor(menu, "en")).getAttribute("aria-selected")).toBe("false");
   });
 
-  it("stores the chosen locale in the site cookie, reloads data, and closes the menu", async () => {
+  it("stores the chosen locale in the shared cookie, reloads the UI text, and closes the menu", async () => {
     const { container } = renderLayout("en");
     const menu = await openLanguageMenu(container);
 
     await fireEvent.click(await optionFor(menu, "zh-TW"));
 
     expect(cookieWrites).toEqual(["sekai_ui_locale=zh-TW; Path=/; Max-Age=31536000; SameSite=Lax"]);
-    expect(navigation.refreshAll).toHaveBeenCalledTimes(1);
+    expect(navigation.invalidate).toHaveBeenCalledExactlyOnceWith("media-lab-site:ui-locale");
     await waitFor(() => expect(container.querySelector(`#${LANGUAGE_MENU_ID}`)).toBeNull());
   });
 
@@ -167,7 +175,7 @@ describe("media-lab-site language selector", () => {
     await fireEvent.click(await optionFor(menu, "en"));
 
     expect(cookieWrites).toEqual([]);
-    expect(navigation.refreshAll).not.toHaveBeenCalled();
+    expect(navigation.invalidate).not.toHaveBeenCalled();
     await waitFor(() => expect(container.querySelector(`#${LANGUAGE_MENU_ID}`)).toBeNull());
   });
 
@@ -194,7 +202,7 @@ describe("media-lab-site language selector", () => {
 
     expect(dialog.open).toBe(false);
     expect(cookieWrites).toEqual(["sekai_ui_locale=ko-KR; Path=/; Max-Age=31536000; SameSite=Lax"]);
-    expect(navigation.refreshAll).toHaveBeenCalledTimes(1);
+    expect(navigation.invalidate).toHaveBeenCalledExactlyOnceWith("media-lab-site:ui-locale");
     expect(container.querySelector("#media-lab-site-mobile-settings-menu")).not.toBeNull();
   });
 
@@ -292,20 +300,53 @@ describe("media-lab-site sidebar rail", () => {
   });
 });
 
-describe("media-lab-site document language", () => {
-  it.each([
-    ["ko-KR", "ltr"],
-    ["zh-TW", "ltr"],
-    ["ja-JP", "ltr"],
-    ["en", "ltr"]
-  ] as const)("renders %s as <html lang dir=%s>", async (locale, direction) => {
+describe("media-lab-site visitor language activation", () => {
+  afterEach(() => {
+    document.documentElement.removeAttribute("data-i18n-pending");
+  });
+
+  it("activates the saved language after the English first render and reloads the text", async () => {
+    saveVisitorLocale("ko-KR");
     document.documentElement.dir = "rtl";
-    renderLayout(locale);
+    document.documentElement.setAttribute("data-i18n-pending", "");
+    renderLayout("en");
 
     await waitFor(() => {
-      expect(document.documentElement.lang).toBe(locale);
-      expect(document.documentElement.dir).toBe(direction);
+      expect(document.documentElement.lang).toBe("ko-KR");
+      expect(document.documentElement.dir).toBe("ltr");
     });
+    expect(navigation.invalidate).toHaveBeenCalledExactlyOnceWith("media-lab-site:ui-locale");
+    await waitFor(() =>
+      expect(document.documentElement.hasAttribute("data-i18n-pending")).toBe(false)
+    );
+  });
+
+  it("keeps English without reloading anything", async () => {
+    vi.spyOn(navigator, "languages", "get").mockReturnValue(["en-GB"]);
+    document.documentElement.setAttribute("data-i18n-pending", "");
+    renderLayout("en");
+
+    await waitFor(() => expect(document.documentElement.lang).toBe("en"));
+    expect(navigation.invalidate).not.toHaveBeenCalled();
+    await waitFor(() =>
+      expect(document.documentElement.hasAttribute("data-i18n-pending")).toBe(false)
+    );
+  });
+
+  it("shows the text and reports it when the language fails to load", async () => {
+    saveVisitorLocale("ja-JP");
+    document.documentElement.setAttribute("data-i18n-pending", "");
+    navigation.invalidate.mockRejectedValueOnce(new Error("offline"));
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+    renderLayout("en");
+
+    await waitFor(() =>
+      expect(document.documentElement.hasAttribute("data-i18n-pending")).toBe(false)
+    );
+    expect(consoleError).toHaveBeenCalledWith(
+      "media-lab-site: failed to load the interface language",
+      expect.any(Error)
+    );
   });
 });
 
@@ -407,6 +448,27 @@ describe("media-lab-site date and time formats", () => {
     expect(pressed(menu, "2026-12-31")).toBe("true");
     expect(cookieWrites).toContain("sekai_time_format=12; Path=/; Max-Age=31536000; SameSite=Lax");
     expect(cookieWrites).toContain("sekai_date_format=ymd; Path=/; Max-Age=31536000; SameSite=Lax");
+  });
+
+  it("keeps a changed format when a navigation hands the layout its page-load data again", async () => {
+    const pageLoadData = createLayoutData("en", false, "jp", {
+      timeFormat: "24",
+      dateFormat: "dmy"
+    });
+    const { container, rerender } = render(Layout, {
+      data: pageLoadData,
+      children: createRawSnippet(() => ({ render: () => "<div></div>" }))
+    });
+    const menu = await openSettings(container);
+    await fireEvent.click(
+      [...menu.querySelectorAll("button")].find((b) => b.textContent?.trim() === "12-hour")!
+    );
+
+    // The universal layout load returns a new object that still holds the server's value.
+    await rerender({ data: { ...pageLoadData } });
+
+    expect(pressed(menu, "12-hour")).toBe("true");
+    expect(pressed(menu, "24-hour")).toBe("false");
   });
 
   it("renews saved formats on load", async () => {

@@ -1,6 +1,6 @@
 import { PUBLIC_SHARED_COOKIE_DOMAIN } from "$app/env/public";
 import type { SupportedUiLocale } from "#lib/i18n/config.js";
-import { createRequestUiLocaleReader, findStoredUiLocale } from "@platform/i18n-runtime";
+import { findStoredUiLocale } from "@platform/i18n-runtime";
 import {
   migrateSharedSettingCookie,
   readCookie,
@@ -28,11 +28,3 @@ export const migrateUiLocaleCookie = (): void => {
     PUBLIC_SHARED_COOKIE_DOMAIN
   );
 };
-
-export type { UiLocaleRequest } from "@platform/i18n-runtime";
-
-/** The UI locale for a server request: the shared cookie, then the legacy one; see `createRequestUiLocaleReader`. */
-export const getRequestUiLocale = createRequestUiLocaleReader([
-  SHARED_UI_LOCALE_COOKIE_NAME,
-  LEGACY_UI_LOCALE_COOKIE_NAME
-]);

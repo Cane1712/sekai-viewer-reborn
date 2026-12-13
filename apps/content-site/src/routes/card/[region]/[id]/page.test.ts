@@ -1,9 +1,9 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/svelte";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { DEFAULT_DATE_TIME_FORMAT_PREFERENCES } from "@platform/ui-shell/date-time-format";
 import type { CardDetail } from "#lib/domain/card-detail.js";
 import cardMessages from "../../../../../../../packages/i18n-source/content-site/card.json";
 import commonMessages from "../../../../../../../packages/i18n-source/content-site/common.json";
+import serverMessages from "../../../../../../../packages/i18n-source/content-site/server.json";
 import CardPage from "./+page.svelte";
 import type { PageData } from "./$types";
 
@@ -19,7 +19,11 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const messages: Record<string, string> = { ...commonMessages, ...cardMessages };
+const messages: Record<string, string> = {
+  ...commonMessages,
+  ...cardMessages,
+  ...serverMessages
+};
 
 const card: CardDetail = {
   id: "1501",
@@ -52,8 +56,6 @@ const createPageData = (
   regionLabel: "JP",
   trained,
   seo: null,
-  cardUnavailableInCurrentRegionMessage: "Card unavailable in this region.",
-  failedToLoadCardDataMessage: "Failed to load card.",
   availableRegions: Promise.resolve(["jp"]),
   cardPayload: Promise.resolve({ card: pageCard, debugCardJson: null, error: null }),
   params: Promise.resolve({
@@ -66,11 +68,7 @@ const createPageData = (
   unitProfiles: Promise.resolve({ street: "Vivid BAD SQUAD" }),
   i18nMessages: messages,
   uiLocale: "en",
-  preferredRegion: "jp",
-  globalNotices: [],
-  siteVersion: "test",
-  sidebarCollapsed: false,
-  dateTimeFormat: DEFAULT_DATE_TIME_FORMAT_PREFERENCES
+  siteVersion: "test"
 });
 
 const tabs = () => screen.getAllByRole("tab").filter((tab) => tab.id.startsWith("card-detail-"));
@@ -136,10 +134,10 @@ describe("card detail hero", () => {
     const failed = render(CardPage, {
       data: {
         ...createPageData(),
-        cardPayload: { card: null, debugCardJson: null, error: "Failed to load" }
+        cardPayload: { card: null, debugCardJson: null, error: "failedToLoadCardData" }
       }
     });
-    expect(screen.getByText("Failed to load")).toBeTruthy();
+    expect(screen.getByText("Failed to load card data.")).toBeTruthy();
     expect(robots()).toBeNull();
     failed.unmount();
 

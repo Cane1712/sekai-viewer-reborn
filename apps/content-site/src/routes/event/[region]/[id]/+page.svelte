@@ -36,7 +36,7 @@
 
   let { data }: PageProps = $props();
   const getInitialMessages = (): Record<string, string> =>
-    resolveStreamingMessages(data.i18nMessages, ["common", "event", "error"]);
+    resolveStreamingMessages(data.i18nMessages, ["common", "event", "error", "server"]);
   let translationRequestId = 0;
   let currentMessages = $state<Record<string, string>>(getInitialMessages());
   let currentTranslate = $derived(createI18nTranslator(data.uiLocale, currentMessages));
@@ -319,8 +319,8 @@
     availableRegions.some((regionOption) => regionOption !== data.region);
   const getUnavailableError = (availableRegions: SupportedRegion[]): string =>
     hasAlternativeRegion(availableRegions)
-      ? data.eventUnavailableInCurrentRegionMessage
-      : data.failedToLoadEventDataMessage;
+      ? currentTranslate("eventUnavailableInCurrentRegion")
+      : currentTranslate("failedToLoadEventData");
   const getEventBgmDownloadHref = (format: "mp3" | "wav"): string =>
     `${resolve("/event/[region]/[id]/bgm", { region: data.region, id: data.eventId })}?format=${encodeURIComponent(format)}`;
   const getEventBgmProgressHref = (): string =>
@@ -427,7 +427,7 @@
     </PageHeader>
 
     {#if payload.error}
-      <div class="alert alert-error">{payload.error}</div>
+      <div class="alert alert-error">{currentTranslate(payload.error)}</div>
     {/if}
 
     {#if payload.event}

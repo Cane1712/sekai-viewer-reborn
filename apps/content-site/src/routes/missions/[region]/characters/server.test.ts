@@ -12,8 +12,12 @@ vi.mock("#lib/server/mission-characters.js", () => ({ fetchMissionCharacterOptio
 
 import { GET } from "./+server";
 
-const runGet = (region: string) =>
-  GET({ params: { region } } as unknown as Parameters<typeof GET>[0]);
+const runGet = (region: string, locals: App.Locals = {}) =>
+  GET({
+    params: { region },
+    route: { id: "/missions/[region]/characters" },
+    locals
+  } as unknown as Parameters<typeof GET>[0]);
 
 describe("mission character list endpoint", () => {
   beforeEach(() => {
@@ -29,7 +33,26 @@ describe("mission character list endpoint", () => {
 
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toEqual({ items });
-    expect(fetchMissionCharacterOptions).toHaveBeenCalledWith("https://master-api.test", "jp");
+    expect(fetchMissionCharacterOptions).toHaveBeenCalledWith(
+      "https://master-api.test",
+      "jp",
+      expect.any(Function)
+    );
+  });
+
+  it("marks the answer degraded when the unit names are missing", async () => {
+    fetchMissionCharacterOptions.mockImplementation(
+      async (_baseUrl: string, _region: string, onIncomplete: () => void) => {
+        onIncomplete();
+        return [];
+      }
+    );
+    const locals: App.Locals = { pageCacheEligible: true };
+
+    const response = await runGet("tw", locals);
+
+    expect(response.status).toBe(200);
+    expect(locals.pageCache).toBe("skip");
   });
 
   it("returns a server error when the characters cannot be loaded", async () => {

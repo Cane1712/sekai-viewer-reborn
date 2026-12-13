@@ -2,7 +2,6 @@ import { PUBLIC_SHARED_COOKIE_DOMAIN } from "$app/env/public";
 import { type SupportedUiLocale } from "#lib/i18n/config.js";
 import {
   normalizeUiLocale as normalizeSharedUiLocale,
-  createRequestUiLocaleReader,
   findStoredUiLocale
 } from "@platform/i18n-runtime";
 import {
@@ -47,17 +46,6 @@ export const normalizeUiLocale = (
   value: string | null | undefined,
   fallback: SupportedUiLocale = DEFAULT_UI_LOCALE
 ): SupportedUiLocale => normalizeSharedUiLocale(value, fallback);
-
-export type { UiLocaleRequest } from "@platform/i18n-runtime";
-
-/**
- * The UI locale for a server request: the shared cookie, then this site's legacy cookie; see
- * `createRequestUiLocaleReader`.
- */
-export const getRequestUiLocale = createRequestUiLocaleReader(
-  [SHARED_UI_LOCALE_COOKIE_NAME, LEGACY_UI_LOCALE_COOKIE_NAME],
-  DEFAULT_UI_LOCALE
-);
 
 /** Saves the selected locale in the cookie shared by every site. */
 export const persistUiLocale = (locale: SupportedUiLocale): void =>

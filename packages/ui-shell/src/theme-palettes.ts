@@ -220,8 +220,8 @@ export const themePalettes: Readonly<Record<ThemeName, ThemePalette>> = Object.f
   themeNames.map((name) => {
     const source = paletteSources[name];
     const primary = getThemeColor(name);
-    const light = lightSurfaces(source.hue);
-    const dark = darkSurfaces(source.hue);
+    const light = lightSurfaces();
+    const dark = darkSurfaces();
     const palette: ThemePalette = {
       light: {
         primary,

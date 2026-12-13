@@ -9,8 +9,11 @@ vi.mock("@platform/sekai-master-api-sdk", () => ({ getMusicsByRegionList }));
 
 import { GET } from "./+server";
 
-const runGet = (region: string, unit: string) =>
-  GET({ params: { region, unit } } as unknown as Parameters<typeof GET>[0]);
+const runGet = (region: string, unit: string, search = "") =>
+  GET({
+    params: { region, unit },
+    url: new URL(`https://viewer.example/unit/${region}/${unit}/songs${search}`)
+  } as unknown as Parameters<typeof GET>[0]);
 
 describe("unit songs endpoint", () => {
   beforeEach(() => {
@@ -61,5 +64,16 @@ describe("unit songs endpoint", () => {
 
     expect(response.status).toBe(500);
     await expect(response.json()).resolves.toEqual({ error: true });
+  });
+
+  it("includes unreleased songs when the request asks for spoilers", async () => {
+    getMusicsByRegionList.mockResolvedValue({ data: { items: [] } });
+
+    const response = await runGet("en", "light_sound", "?spoiler=true");
+
+    expect(response.status).toBe(200);
+    expect(getMusicsByRegionList).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ query: expect.objectContaining({ spoiler: true }) })
+    );
   });
 });

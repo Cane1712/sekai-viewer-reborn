@@ -22,6 +22,7 @@ import {
 import { buildAttachmentContentDisposition } from "#lib/server/content-disposition.js";
 import { getInternalRemoteAssetBaseUrl, getMasterApiBaseUrl } from "#lib/server/config.js";
 import { parseMusicDetail } from "#lib/server/music-detail.js";
+import { readSpoilerQuery } from "#lib/spoiler-query.js";
 import { TagLib, type Picture } from "taglib-wasm";
 
 const SUPPORTED_DOWNLOAD_FORMATS = new Set(["mp3", "flac", "wav"]);
@@ -348,7 +349,8 @@ export const GET: RequestHandler = async ({ params, fetch, request, url }) => {
     const baseUrl = getMasterApiBaseUrl();
     const response = await getMusicsByRegionByIdDetail({
       baseUrl,
-      path: { region, id: musicId }
+      path: { region, id: musicId },
+      query: { spoiler: readSpoilerQuery(url.searchParams) }
     });
 
     if (response.error) {

@@ -1,9 +1,13 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { getHonorGroupsByRegionList } = vi.hoisted(() => ({
+const { getBondsHonorsByRegionList, getHonorGroupsByRegionList } = vi.hoisted(() => ({
+  getBondsHonorsByRegionList: vi.fn(),
   getHonorGroupsByRegionList: vi.fn()
 }));
-vi.mock("@platform/sekai-master-api-sdk", () => ({ getHonorGroupsByRegionList }));
+vi.mock("@platform/sekai-master-api-sdk", () => ({
+  getBondsHonorsByRegionList,
+  getHonorGroupsByRegionList
+}));
 
 const { getMasterApiBaseUrl } = vi.hoisted(() => ({
   getMasterApiBaseUrl: vi.fn(() => "https://master-api.test")
@@ -16,6 +20,8 @@ vi.mock("#lib/server/honor-list.js", async (importOriginal) => ({
   fetchBondsHonorViewData
 }));
 
+vi.mock("$app/env/private", () => import("#lib/test/page-cache-env.js"));
+import { documentLocals, setPageCache } from "#lib/test/page-cache-env.js";
 import { load } from "./+page.server";
 import type { HonorGroup } from "#lib/domain/honor.js";
 
@@ -39,6 +45,7 @@ type HonorPageLoadResult = {
 const PAGE_SIZE = 24;
 const runLoad = (region: string, search = "") =>
   load({
+    locals: {},
     params: { region },
     url: new URL(`http://localhost/honors/${region}${search}`)
   } as Parameters<typeof load>[0]);
@@ -180,6 +187,79 @@ describe("honor catalogue page load", () => {
       items: [],
       loadFailed: true,
       pagination: { page: 1, hasNext: false }
+    });
+  });
+});
+
+describe("honor catalogue page cache", () => {
+  const loadLocals = async (search: string) => {
+    const locals: App.Locals = documentLocals();
+    await load({
+      locals,
+      params: { region: "jp" },
+      url: new URL(`http://localhost/honors/jp${search}`)
+    } as Parameters<typeof load>[0]);
+    return locals;
+  };
+
+  beforeEach(() => {
+    setPageCache("true");
+    getHonorGroupsByRegionList.mockReset().mockResolvedValue(createResponse(1));
+    getMasterApiBaseUrl.mockReturnValue("https://master-api.test");
+    fetchBondsHonorViewData.mockReset();
+  });
+  afterEach(() => {
+    setPageCache("");
+  });
+
+  it("leaves a fully loaded catalogue cacheable", async () => {
+    expect((await loadLocals("?honor_type=event")).pageCache).toBeUndefined();
+  });
+
+  it("keeps a failed catalogue out of the cache", async () => {
+    getHonorGroupsByRegionList.mockResolvedValue({ error: { status: 500 } });
+    expect((await loadLocals("")).pageCache).toBe("skip");
+  });
+
+  it("keeps a catalogue whose type filter failed, listing only Bonds, out of the cache", async () => {
+    const response = createResponse(1);
+    getHonorGroupsByRegionList.mockResolvedValue({
+      data: { ...response.data, availableHonorTypes: [] }
+    });
+    expect((await loadLocals("")).pageCache).toBe("skip");
+  });
+
+  describe("Bonds category", () => {
+    beforeEach(() => {
+      getBondsHonorsByRegionList.mockReset().mockResolvedValue({
+        data: {
+          items: [],
+          pagination: { page: 1, page_size: 72, total: 0, total_pages: 0, has_next: false }
+        }
+      });
+      fetchBondsHonorViewData.mockResolvedValue({
+        characterUnitIds: { "21:light_sound": 27 },
+        unitNames: { light_sound: "Leo/need" }
+      });
+    });
+
+    it("leaves a fully loaded Bonds category cacheable", async () => {
+      expect((await loadLocals("?honor_type=bonds")).pageCache).toBeUndefined();
+    });
+
+    it.each([
+      ["its view data failed", () => fetchBondsHonorViewData.mockResolvedValue(null)],
+      [
+        "its view data has no unit names",
+        () => fetchBondsHonorViewData.mockResolvedValue({ characterUnitIds: {}, unitNames: {} })
+      ],
+      [
+        "its type filter failed",
+        () => getHonorGroupsByRegionList.mockRejectedValue(new Error("down"))
+      ]
+    ])("keeps the Bonds category out of the cache when %s", async (_name, arrange) => {
+      arrange();
+      expect((await loadLocals("?honor_type=bonds")).pageCache).toBe("skip");
     });
   });
 });

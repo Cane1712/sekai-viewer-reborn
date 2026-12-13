@@ -6,10 +6,10 @@ vi.mock("#lib/server/config", () => ({ getMasterApiBaseUrl: () => "https://maste
 
 import { load } from "./[region]/+page.server";
 
-const run = (region: string) =>
-  load({ params: { region } } as never) as Exclude<
-    ReturnType<typeof load>,
-    void | Promise<unknown>
+const run = async (region: string) =>
+  (await load({ params: { region }, locals: {} } as never)) as Exclude<
+    Awaited<ReturnType<typeof load>>,
+    void
   >;
 
 beforeEach(() => {
@@ -20,7 +20,7 @@ describe("comic list loader", () => {
   it("streams the region's comics", async () => {
     server.fetchComics.mockResolvedValueOnce([{ id: 1041 }]);
 
-    const data = run("tw");
+    const data = await run("tw");
 
     expect(data.region).toBe("tw");
     await expect(data.comics).resolves.toEqual([{ id: 1041 }]);
@@ -30,7 +30,7 @@ describe("comic list loader", () => {
   it("resolves a failure to null and normalizes an unknown region", async () => {
     server.fetchComics.mockRejectedValueOnce(new Error("offline"));
 
-    const data = run("xx");
+    const data = await run("xx");
 
     expect(data.region).toBe("jp");
     await expect(data.comics).resolves.toBeNull();
