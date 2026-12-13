@@ -8,6 +8,10 @@ vi.mock("#lib/server/unit-profiles.js", async (importOriginal) => ({
   ...(await importOriginal<typeof import("#lib/server/unit-profiles.js")>()),
   fetchUnitProfiles
 }));
+const { fetchMissionCharacterOptions } = vi.hoisted(() => ({
+  fetchMissionCharacterOptions: vi.fn()
+}));
+vi.mock("#lib/server/mission-characters.js", () => ({ fetchMissionCharacterOptions }));
 vi.mock("$app/env/private", () => import("#lib/test/page-cache-env.js"));
 
 import { documentLocals, setPageCache } from "#lib/test/page-cache-env.js";
@@ -32,6 +36,9 @@ describe("cards list page cache", () => {
     fetchUnitProfiles
       .mockReset()
       .mockResolvedValue([{ unit: "street", unitName: "Vivid BAD SQUAD" }]);
+    fetchMissionCharacterOptions
+      .mockReset()
+      .mockResolvedValue([{ id: 1, name: "Ichika Hoshino", unit: "light_sound", unitName: null }]);
   });
   afterEach(() => {
     setPageCache("");
@@ -44,6 +51,11 @@ describe("cards list page cache", () => {
   it.each([
     ["the unit names failed", () => fetchUnitProfiles.mockRejectedValue(new Error("down"))],
     ["the unit names are empty", () => fetchUnitProfiles.mockResolvedValue([])],
+    [
+      "the character names failed",
+      () => fetchMissionCharacterOptions.mockRejectedValue(new Error("down"))
+    ],
+    ["the character names are empty", () => fetchMissionCharacterOptions.mockResolvedValue([])],
     ["the list failed", () => sdk.list.mockResolvedValue({ error: { status: 500 } })]
   ])("keeps the list out of the cache when %s", async (_name, arrange) => {
     arrange();

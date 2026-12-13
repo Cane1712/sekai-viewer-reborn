@@ -43,10 +43,11 @@ export const load: PageServerLoad = async ({ params, url, locals }) => {
       return failedLoadFallback(locals, {});
     });
   const characterNames = fetchMissionCharacterOptions(baseUrl, region)
+    .then(failedWhenEmpty(locals))
     .then((options) => new Map(options.map((option) => [String(option.id), option.name])))
     .catch((error) => {
       logCardListFilterDebug("character names exception", { region, error });
-      return new Map<string, string>();
+      return failedLoadFallback(locals, new Map<string, string>());
     });
   const filterMeta = Promise.all([unitProfiles, characterNames])
     .then(([profiles, names]) => getDefaultCardListFilterMeta(profiles, names))
