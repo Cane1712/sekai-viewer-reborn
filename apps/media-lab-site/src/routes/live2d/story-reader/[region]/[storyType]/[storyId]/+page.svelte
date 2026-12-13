@@ -83,6 +83,7 @@
   <StoryReaderHeader
     identity={data.identity}
     titleId="story-reader-player-title"
+    titleIsUiText={!(data.story?.chapterTitle || data.story?.episodeTitle)}
     breadcrumb={{
       label: translate("storyReader.breadcrumb.label"),
       rootLabel: translate("shared.shell.storyReader"),

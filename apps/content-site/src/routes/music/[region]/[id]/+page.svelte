@@ -22,8 +22,9 @@
 
   let { data }: { data: PageData } = $props();
   const getInitialMessages = (): Record<string, string> =>
-    resolveStreamingMessages(data.i18nMessages, ["common", "music", "error"]);
+    resolveStreamingMessages(data.i18nMessages, ["common", "music", "error", "server"]);
   let currentMessages = $state<Record<string, string>>(getInitialMessages());
+  const currentTranslate = $derived(createI18nTranslator(data.uiLocale, currentMessages));
   let translationRequestId = 0;
   let localPauseToken = $state(0);
   let videoLinksUnloadToken = $state(0);
@@ -249,8 +250,8 @@
 
   const getUnavailableError = (availableRegions: SupportedRegion[]): string =>
     hasAlternativeRegion(availableRegions)
-      ? (data.musicUnavailableInCurrentRegionMessage ?? noMusicLabel)
-      : (data.failedToLoadMusicDataMessage ?? noMusicLabel);
+      ? currentTranslate("musicUnavailableInCurrentRegion")
+      : currentTranslate("failedToLoadMusicData");
 </script>
 
 <svelte:head>

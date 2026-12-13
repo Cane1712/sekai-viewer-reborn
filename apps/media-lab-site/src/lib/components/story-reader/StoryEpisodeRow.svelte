@@ -45,7 +45,9 @@
     {#if eyebrow}
       <span class="block text-xs font-bold tracking-wide text-primary">{eyebrow}</span>
     {/if}
-    <span class="block truncate text-sm font-semibold text-(--archive-text-strong)">{title}</span>
+    <span class="block truncate text-sm font-semibold text-(--archive-text-strong)" data-i18n-keep
+      >{title}</span
+    >
   </span>
   <Icon
     icon="mdi:arrow-right"

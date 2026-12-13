@@ -1,75 +1,54 @@
 import type { Handle } from "@sveltejs/kit/hooks";
+import { UI_LOCALE_HEAD_SCRIPT_PLACEHOLDER } from "@platform/i18n-runtime";
 import { describe, expect, it, vi } from "vitest";
 import { handle } from "./hooks.server";
 
 type HandleInput = Parameters<Handle>[0];
 
-const renderWithLocaleCookie = async (localeCookie: string | undefined): Promise<string> => {
-  const event = {
-    cookies: { get: vi.fn().mockReturnValue(localeCookie) },
-    request: new Request("https://media-lab.example/"),
-    url: new URL("https://media-lab.example/")
-  } as unknown as HandleInput["event"];
-  const resolve: HandleInput["resolve"] = async (_event, options) =>
-    new Response(
-      await options?.transformPageChunk?.({
-        html: '<!doctype html><html lang="en"><body></body></html>',
-        done: true
-      })
-    );
+const appHtmlHead = `<head>${UI_LOCALE_HEAD_SCRIPT_PLACEHOLDER}</head>`;
 
+const renderPage = async (visitor: { cookie?: string; acceptLanguage?: string }) => {
+  const event = {
+    cookies: { get: vi.fn().mockReturnValue(visitor.cookie) },
+    request: new Request("https://media-lab.example/", {
+      headers: visitor.acceptLanguage ? { "accept-language": visitor.acceptLanguage } : {}
+    }),
+    url: new URL("https://media-lab.example/"),
+    isDataRequest: false
+  } as unknown as HandleInput["event"];
+  const resolve: HandleInput["resolve"] = async (_event, options) => {
+    const transform = options?.transformPageChunk;
+    const html = [];
+    for (const chunk of [appHtmlHead, UI_LOCALE_HEAD_SCRIPT_PLACEHOLDER]) {
+      html.push(await transform?.({ html: chunk, done: false }));
+    }
+    return new Response(html.join(""), { headers: { "content-type": "text/html" } });
+  };
   const response = await handle({ event, resolve });
-  expect(event.cookies.get).toHaveBeenCalledWith("media_lab_site_ui_locale");
-  return response.text();
+  expect(event.cookies.get).not.toHaveBeenCalled();
+  return { html: await response.text(), vary: response.headers.get("vary") };
 };
 
-describe("media-lab-site SSR document locale", () => {
+describe("media-lab-site visitor-neutral HTML", () => {
   it.each([
-    ["ko-KR", "ko-KR", '<html lang="ko-KR" dir="ltr">'],
-    ["a normalized cookie", "zh_tw", '<html lang="zh-TW" dir="ltr">'],
-    ["a Cantonese cookie", "yue", '<html lang="zh-TW" dir="ltr">'],
-    ["a dropped locale cookie", "ar", '<html lang="en" dir="ltr">'],
-    ["an unsupported cookie", "xx", '<html lang="en" dir="ltr">'],
-    ["no cookie", undefined, '<html lang="en" dir="ltr">']
-  ])("renders the root html tag for %s", async (_caseName, cookie, rootTag) => {
-    await expect(renderWithLocaleCookie(cookie)).resolves.toBe(
-      `<!doctype html>${rootTag}<body></body></html>`
+    ["a saved locale", { cookie: "ko-KR" }],
+    ["a browser language", { acceptLanguage: "zh-HK,zh;q=0.9" }],
+    ["nothing", {}]
+  ])("renders the same document for %s, without Vary", async (_name, visitor) => {
+    const page = await renderPage(visitor);
+    expect(page).toEqual(await renderPage({}));
+    expect(page.vary).toBeNull();
+  });
+
+  it("writes the language script into the head once, with the site's cookies and files", async () => {
+    const { html } = await renderPage({});
+    const script = html.slice("<head>".length, html.indexOf("</head>"));
+
+    expect(html.endsWith(`</head>${UI_LOCALE_HEAD_SCRIPT_PLACEHOLDER}`)).toBe(true);
+    expect(script).toContain('"cookies":["sekai_ui_locale","media_lab_site_ui_locale"]');
+    expect(script).toContain('"fallback":"en"');
+    expect(script).toContain(
+      '"files":["shared/shared","media-lab-site/common","media-lab-site/home","media-lab-site/live2d","media-lab-site/chibi","media-lab-site/story-reader"]'
     );
-  });
-});
-
-describe("media-lab-site first-visit locale detection", () => {
-  const respond = async (cookie: string | undefined, acceptLanguage: string) => {
-    const event = {
-      cookies: {
-        get: (name: string) => (name === "media_lab_site_ui_locale" ? cookie : undefined)
-      },
-      request: new Request("https://example.test/", {
-        headers: { "accept-language": acceptLanguage }
-      }),
-      url: new URL("https://example.test/"),
-      isDataRequest: false
-    } as unknown as HandleInput["event"];
-    const resolve: HandleInput["resolve"] = async (_event, options) =>
-      new Response(
-        (await options?.transformPageChunk?.({ html: '<html lang="en">', done: true })) ?? "",
-        { headers: { "content-type": "text/html" } }
-      );
-    const response = await handle({ event, resolve });
-    return { html: await response.text(), vary: response.headers.get("vary") };
-  };
-
-  it("renders the browser language and varies on Accept-Language without a cookie", async () => {
-    await expect(respond(undefined, "zh-HK,zh;q=0.9")).resolves.toEqual({
-      html: '<html lang="zh-TW" dir="ltr">',
-      vary: "Accept-Language"
-    });
-  });
-
-  it("lets a valid locale cookie win", async () => {
-    await expect(respond("ko-KR", "zh-HK")).resolves.toEqual({
-      html: '<html lang="ko-KR" dir="ltr">',
-      vary: null
-    });
   });
 });

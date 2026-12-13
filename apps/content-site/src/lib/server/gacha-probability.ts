@@ -19,10 +19,18 @@ const GACHA_PROBABILITY_CACHE_MAX_ENTRIES = 32;
 type ProbabilityCardMetadataResult = {
   metadata: Map<string, GachaProbabilityCardMetadata>;
   incompleteSegments: Set<string>;
+  /** A card metadata batch answered an error or threw. */
+  failed: boolean;
 };
 
 type GachaProbabilityPayload = {
   cards: ReturnType<typeof buildGachaProbabilityCards>;
+};
+
+/** A payload, and whether every card's metadata loaded (no failed batch, no incomplete segment). */
+type GachaProbabilityResult = {
+  payload: GachaProbabilityPayload;
+  complete: boolean;
 };
 
 type CachedProbabilityPayload = {
@@ -31,7 +39,7 @@ type CachedProbabilityPayload = {
 };
 
 const probabilityCache = new Map<string, CachedProbabilityPayload>();
-const probabilityInFlight = new Map<string, Promise<GachaProbabilityPayload | null>>();
+const probabilityInFlight = new Map<string, Promise<GachaProbabilityResult | null>>();
 
 const normalize = (value: string | null): string | null => value?.trim().toLowerCase() || null;
 
@@ -163,6 +171,7 @@ const fetchCardMetadata = async ({
   ];
   const requestedCardIds = new Set(cardIds);
   const metadata = new Map<string, GachaProbabilityCardMetadata>();
+  let failed = false;
   await Promise.all(
     chunkCardIds(cardIds).map(async (ids) => {
       try {
@@ -172,6 +181,7 @@ const fetchCardMetadata = async ({
           query: { ids: ids.join(",") }
         });
         if (response.error) {
+          failed = true;
           return;
         }
 
@@ -185,6 +195,7 @@ const fetchCardMetadata = async ({
         }
       } catch {
         // Missing metadata is retained below so each affected segment remains incomplete.
+        failed = true;
       }
     })
   );
@@ -208,10 +219,10 @@ const fetchCardMetadata = async ({
     }
   }
 
-  return { metadata, incompleteSegments };
+  return { metadata, incompleteSegments, failed };
 };
 
-export const buildGachaProbabilityPayload = async ({
+const buildGachaProbabilityResult = async ({
   baseUrl,
   region,
   gacha,
@@ -221,24 +232,35 @@ export const buildGachaProbabilityPayload = async ({
   region: string;
   gacha: GachaDetail;
   rateChoiceWishes: unknown;
-}): Promise<GachaProbabilityPayload> => {
-  const { metadata, incompleteSegments } = await fetchCardMetadata({ baseUrl, region, gacha });
+}): Promise<GachaProbabilityResult> => {
+  const { metadata, incompleteSegments, failed } = await fetchCardMetadata({
+    baseUrl,
+    region,
+    gacha
+  });
   const wishCardIds = gacha.gachaDetails
     .filter((detail) => detail.isWish === true && detail.cardId)
     .map((detail) => detail.cardId as string);
   const rateChoiceWishGroups = getRateChoiceWishGroups(rateChoiceWishes, wishCardIds, gacha);
 
   return {
-    cards: buildGachaProbabilityCards({
-      details: gacha.gachaDetails,
-      rates: gacha.gachaCardRarityRates,
-      metadata,
-      incompleteSegments,
-      rateChoiceWishGroups,
-      wishSelectCount: gacha.wishSelectCount
-    })
+    payload: {
+      cards: buildGachaProbabilityCards({
+        details: gacha.gachaDetails,
+        rates: gacha.gachaCardRarityRates,
+        metadata,
+        incompleteSegments,
+        rateChoiceWishGroups,
+        wishSelectCount: gacha.wishSelectCount
+      })
+    },
+    complete: !failed && incompleteSegments.size === 0
   };
 };
+
+export const buildGachaProbabilityPayload = async (
+  args: Parameters<typeof buildGachaProbabilityResult>[0]
+): Promise<GachaProbabilityPayload> => (await buildGachaProbabilityResult(args)).payload;
 
 const fetchRateChoiceWishes = async ({
   baseUrl,
@@ -271,7 +293,7 @@ const loadGachaProbabilityPayloadUncached = async ({
   baseUrl: string;
   region: string;
   gachaId: string;
-}): Promise<GachaProbabilityPayload | null> => {
+}): Promise<GachaProbabilityResult | null> => {
   const gachaResponse = await getGachasByRegionById({
     baseUrl,
     path: { region, id: gachaId }
@@ -291,7 +313,7 @@ const loadGachaProbabilityPayloadUncached = async ({
   const rateChoiceWishes = hasRateChoiceRates
     ? await fetchRateChoiceWishes({ baseUrl, region, gachaId })
     : null;
-  return buildGachaProbabilityPayload({ baseUrl, region, gacha, rateChoiceWishes });
+  return buildGachaProbabilityResult({ baseUrl, region, gacha, rateChoiceWishes });
 };
 
 const getProbabilityCacheKey = ({
@@ -320,10 +342,19 @@ const pruneProbabilityCache = (now: number): void => {
   }
 };
 
-export const loadGachaProbabilityPayload = async (args: {
+/**
+ * The probabilities of one gacha, or null when it does not exist. Only a complete payload is
+ * kept in the in-process cache; for one built while card metadata failed to load,
+ * `onIncomplete` is called, so a caller can keep it out of the edge cache too.
+ */
+export const loadGachaProbabilityPayload = async ({
+  onIncomplete = () => {},
+  ...args
+}: {
   baseUrl: string;
   region: string;
   gachaId: string;
+  onIncomplete?: () => void;
 }): Promise<GachaProbabilityPayload | null> => {
   const key = getProbabilityCacheKey(args);
   const now = Date.now();
@@ -338,30 +369,35 @@ export const loadGachaProbabilityPayload = async (args: {
     return cached.payload;
   }
 
+  const report = (result: GachaProbabilityResult | null): GachaProbabilityPayload | null => {
+    if (result && !result.complete) onIncomplete();
+    return result?.payload ?? null;
+  };
+
   const existingRequest = probabilityInFlight.get(key);
   if (existingRequest) {
-    return existingRequest;
+    return report(await existingRequest);
   }
 
   // Keep in-flight state bounded too. Requests beyond this small cap still
   // complete normally, but are deliberately not retained for coalescing.
   if (probabilityInFlight.size >= GACHA_PROBABILITY_CACHE_MAX_ENTRIES) {
-    return loadGachaProbabilityPayloadUncached(args);
+    return report(await loadGachaProbabilityPayloadUncached(args));
   }
 
   const request = loadGachaProbabilityPayloadUncached(args);
   probabilityInFlight.set(key, request);
 
   try {
-    const payload = await request;
-    if (payload) {
+    const result = await request;
+    if (result?.complete) {
       probabilityCache.set(key, {
         expiresAt: Date.now() + GACHA_PROBABILITY_CACHE_TTL_MS,
-        payload
+        payload: result.payload
       });
       pruneProbabilityCache(Date.now());
     }
-    return payload;
+    return report(result);
   } finally {
     if (probabilityInFlight.get(key) === request) {
       probabilityInFlight.delete(key);

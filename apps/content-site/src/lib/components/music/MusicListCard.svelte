@@ -209,7 +209,10 @@
             <div class="h-4 rounded bg-base-200/60"></div>
             <div class="h-5 w-24 rounded-full bg-base-200/60"></div>
           {:else}
-            <h2 class="line-clamp-2 font-bold leading-snug text-(--archive-text-strong)">
+            <h2
+              class="line-clamp-2 font-bold leading-snug text-(--archive-text-strong)"
+              data-i18n-keep
+            >
               {item.title}
             </h2>
             {#if item.composer}
@@ -277,7 +280,7 @@
         <div class="flex min-w-0 flex-col gap-1 p-2.5 sm:p-3">
           <hgroup class="flex min-w-0 flex-col gap-1">
             <p class={LIST_CARD_ID_CLASS}>{idText}</p>
-            <h2 class="truncate text-sm/snug font-bold text-(--archive-text-strong)">
+            <h2 class="truncate text-sm/snug font-bold text-(--archive-text-strong)" data-i18n-keep>
               {item.title}
             </h2>
           </hgroup>

@@ -1,9 +1,5 @@
 import { PUBLIC_SHARED_COOKIE_DOMAIN } from "$app/env/public";
-import {
-  createRequestUiLocaleReader,
-  findStoredUiLocale,
-  type SupportedUiLocale
-} from "@platform/i18n-runtime";
+import { findStoredUiLocale, type SupportedUiLocale } from "@platform/i18n-runtime";
 import {
   migrateSharedSettingCookie,
   readCookie,
@@ -26,10 +22,7 @@ export type { SupportedUiLocale } from "@platform/i18n-runtime";
 export const LEGACY_UI_LOCALE_COOKIE_NAME = "media_lab_site_ui_locale";
 export const SIDEBAR_COLLAPSED_COOKIE_NAME = "media_lab_site_sidebar_collapsed";
 
-/**
- * Saves the selected locale in the cookie shared by every site. The SSR layout
- * load observes it on the next navigation.
- */
+/** Saves the selected locale in the cookie shared by every site. */
 export const persistUiLocale = (locale: SupportedUiLocale): void =>
   writeSharedSettingCookie(SHARED_UI_LOCALE_COOKIE_NAME, locale, PUBLIC_SHARED_COOKIE_DOMAIN);
 
@@ -42,11 +35,3 @@ export const migrateUiLocaleCookie = (): void => {
     PUBLIC_SHARED_COOKIE_DOMAIN
   );
 };
-
-export type { UiLocaleRequest } from "@platform/i18n-runtime";
-
-/** The UI locale for a server request: the shared cookie, then the legacy one; see `createRequestUiLocaleReader`. */
-export const getRequestUiLocale = createRequestUiLocaleReader([
-  SHARED_UI_LOCALE_COOKIE_NAME,
-  LEGACY_UI_LOCALE_COOKIE_NAME
-]);

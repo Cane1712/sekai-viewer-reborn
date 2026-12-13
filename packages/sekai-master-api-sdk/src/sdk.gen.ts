@@ -438,7 +438,7 @@ export const getMusicsByRegionById = <ThrowOnError extends boolean = false>(opti
 /**
  * Get music detail composite by id
  *
- * Returns music base info, difficulties, vocals, tags, playable music videos, and original video links in a single response
+ * Returns music base info, difficulties, vocals, tags, playable music videos, and original video links in a single response. Vocals whose archivePublishedAt is in the future are hidden unless spoiler=true.
  */
 export const getMusicsByRegionByIdDetail = <ThrowOnError extends boolean = false>(options: Options<GetMusicsByRegionByIdDetailData, ThrowOnError>): RequestResult<GetMusicsByRegionByIdDetailResponses, GetMusicsByRegionByIdDetailErrors, ThrowOnError> => (options.client ?? client).get<GetMusicsByRegionByIdDetailResponses, GetMusicsByRegionByIdDetailErrors, ThrowOnError>({ url: '/musics/{region}/{id}/detail', ...options });
 
@@ -450,7 +450,7 @@ export const getMusicsByRegionByIdDifficulties = <ThrowOnError extends boolean =
 /**
  * Get music vocals by music id
  *
- * Returns all vocal variants for a specific music
+ * Returns the vocal variants for a specific music. Vocals whose archivePublishedAt is in the future are hidden unless spoiler=true.
  */
 export const getMusicsByRegionByIdVocals = <ThrowOnError extends boolean = false>(options: Options<GetMusicsByRegionByIdVocalsData, ThrowOnError>): RequestResult<GetMusicsByRegionByIdVocalsResponses, GetMusicsByRegionByIdVocalsErrors, ThrowOnError> => (options.client ?? client).get<GetMusicsByRegionByIdVocalsResponses, GetMusicsByRegionByIdVocalsErrors, ThrowOnError>({ url: '/musics/{region}/{id}/vocals', ...options });
 

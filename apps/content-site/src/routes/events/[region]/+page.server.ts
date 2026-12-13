@@ -11,6 +11,7 @@ import { getMasterApiBaseUrl } from "#lib/server/config.js";
 import { fetchUnitProfiles, toUnitProfileMap } from "#lib/server/unit-profiles.js";
 import type { PageServerLoad } from "./$types";
 import { parseListPageParam } from "#lib/list-paging.js";
+import { failedLoadFallback, failedWhenEmpty, holdForPageCache } from "#lib/server/page-cache.js";
 
 const createEmptyPage = () => ({
   items: [],
@@ -23,17 +24,18 @@ const createEmptyPage = () => ({
   }
 });
 
-export const load: PageServerLoad = async ({ params, url }) => {
+export const load: PageServerLoad = async ({ params, url, locals }) => {
   const region = normalizeRegion(params.region);
   const baseUrl = getMasterApiBaseUrl();
   const unitProfiles = fetchUnitProfiles(baseUrl, region)
+    .then(failedWhenEmpty(locals))
     .then(toUnitProfileMap)
     .catch((error) => {
       logEventListFilterDebug("unit profile exception", {
         region,
         error
       });
-      return {};
+      return failedLoadFallback(locals, {});
     });
   const queryState = parseEventListQueryState(url.searchParams);
   // In page mode the address names the page to show; otherwise the list starts at page 1.
@@ -96,6 +98,7 @@ export const load: PageServerLoad = async ({ params, url }) => {
   // Attach noop catch to prevent unhandled rejection before SvelteKit renders
   initialPage.catch(() => {});
 
+  await holdForPageCache(locals, [initialPage, unitProfiles]);
   return {
     region,
     initialPage,

@@ -4,7 +4,6 @@ import { supportedRegions } from "#lib/domain/regions.js";
 // `region-routes.test.ts` fails when a route directory is missing here.
 export const REGION_ROUTE_PREFIXES: readonly string[] = [
   "/api/gacha",
-  "/api/home",
   "/card",
   "/cards",
   "/character",

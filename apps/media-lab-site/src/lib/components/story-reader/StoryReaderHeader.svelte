@@ -28,6 +28,8 @@
     };
     eyebrow?: string;
     title: string;
+    /** True when `title` is interface text (a fallback), not a story title from game data. */
+    titleIsUiText?: boolean;
     metaLabels: { region: string; storyType: string; storyId: string };
     regionLabel: string;
     storyTypeLabel: string;
@@ -47,6 +49,7 @@
     breadcrumb,
     eyebrow,
     title,
+    titleIsUiText = false,
     metaLabels,
     regionLabel,
     storyTypeLabel,
@@ -107,6 +110,7 @@
         <h1
           id={titleId}
           class="text-2xl font-bold tracking-tight text-balance text-(--archive-text-strong) [word-break:auto-phrase] sm:text-3xl"
+          data-i18n-keep={titleIsUiText ? undefined : ""}
         >
           {title}
         </h1>

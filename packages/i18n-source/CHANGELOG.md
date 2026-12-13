@@ -1,5 +1,11 @@
 # @platform/i18n-source
 
+## 0.5.6
+
+### Patch Changes
+
+- 6143e67: Add the 0.8.1 entry to the update log.
+
 ## 0.5.5
 
 ### Patch Changes

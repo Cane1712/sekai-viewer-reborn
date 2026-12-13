@@ -1602,7 +1602,7 @@
         <span class:badge-success={isCurrentEvent && phase === "live"} class="badge badge-outline"
           >{activityLabel}</span
         >
-        <h2 class="tracker-event-name">
+        <h2 class="tracker-event-name" data-i18n-keep={selectedEvent?.name ? "" : undefined}>
           {selectedEvent?.name ??
             (eventKey === null ? translate("shared.status.notAvailable") : `#${eventKey}`)}
         </h2>

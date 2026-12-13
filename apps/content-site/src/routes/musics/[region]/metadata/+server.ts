@@ -8,9 +8,11 @@ import {
   logMusicListFilterDebug,
   parseMusicListQueryState
 } from "#lib/server/music-list.js";
+import { jsonForEdge } from "#lib/server/page-cache.js";
 import type { RequestHandler } from "./$types";
 
-export const GET: RequestHandler = async ({ params, url }) => {
+export const GET: RequestHandler = async (event) => {
+  const { params, url } = event;
   const region = normalizeRegion(params.region);
   const queryState = parseMusicListQueryState(url.searchParams, region);
   const hasFilters = hasMusicListFilters(queryState);
@@ -44,7 +46,7 @@ export const GET: RequestHandler = async ({ params, url }) => {
       catalogItemCount: catalog.length
     });
 
-    return Response.json({ filterMeta, loadFailed: false as const });
+    return jsonForEdge(event, { filterMeta, loadFailed: false as const });
   } catch (error) {
     logMusicListFilterDebug("metadata exception", {
       region,

@@ -26,7 +26,7 @@
   <span class="flex min-w-0 flex-col">
     <span
       class="truncate text-sm/5 font-bold text-(--archive-text-strong) group-hover:text-primary group-focus-visible:text-primary"
-      >{character.name}</span
+      data-i18n-keep>{character.name}</span
     >
     <span class="text-xs text-(--archive-text-muted)">#{character.id}</span>
   </span>

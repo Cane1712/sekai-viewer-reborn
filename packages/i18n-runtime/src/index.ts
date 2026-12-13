@@ -1,5 +1,6 @@
 import { _, addMessages, init, isLoading, locale as svelteLocale } from "svelte-i18n";
 import { derived, get, writable } from "svelte/store";
+import { trimTrailingSlash } from "./head-script.js";
 
 export {
   createI18nFormatter,
@@ -15,307 +16,24 @@ export type I18nLocaleResolver = (localeValue: string) => string;
 export type I18nTranslator = (key: string, fallback?: string) => string;
 export type I18nRequestToken = { readonly version: number; readonly isCurrent: () => boolean };
 
-export const supportedUiLocales = ["en", "ja-JP", "ko-KR", "zh-CN", "zh-TW"] as const;
-
-export type SupportedUiLocale = (typeof supportedUiLocales)[number];
-
-export const DEFAULT_UI_LOCALE: SupportedUiLocale = "en";
-
-const repoLocaleOverrides: Partial<Record<SupportedUiLocale, string>> = {
-  "ja-JP": "ja",
-  "ko-KR": "ko"
-};
-
-export const repoLocaleByUiLocale = Object.fromEntries(
-  supportedUiLocales.map((locale) => [locale, repoLocaleOverrides[locale] ?? locale])
-) as Record<SupportedUiLocale, string>;
-
-const supportedUiLocaleByCaseInsensitiveCode = new Map<string, SupportedUiLocale>(
-  supportedUiLocales.map((locale) => [locale.toLowerCase(), locale])
-);
-
-const supportedUiLocaleByLanguage = new Map<string, SupportedUiLocale>();
-for (const locale of supportedUiLocales) {
-  const [language] = locale.toLowerCase().split("-");
-  if (language && !supportedUiLocaleByLanguage.has(language)) {
-    supportedUiLocaleByLanguage.set(language, locale);
-  }
-}
-
-const traditionalChineseRegions = new Set(["tw", "hk", "mo"]);
-
-/**
- * Matches one BCP 47 language tag (for example a `navigator.languages` entry or
- * an `Accept-Language` range) to the closest supported UI locale, or `null`
- * when no supported locale speaks that language. Script and region decide the
- * Chinese variant: Cantonese reads Traditional Chinese unless written in the
- * Simplified script. Other languages match by their primary language subtag.
- */
-export const matchUiLocale = (tag: string | null | undefined): SupportedUiLocale | null => {
-  const normalizedTag = tag?.trim().replaceAll("_", "-").toLowerCase();
-  if (!normalizedTag) return null;
-
-  const exactLocale = supportedUiLocaleByCaseInsensitiveCode.get(normalizedTag);
-  if (exactLocale) return exactLocale;
-
-  const subtags = normalizedTag.split("-");
-  const primary = subtags[0] ?? "";
-  // Mandarin (cmn) and Cantonese (yue) are read like zh.
-  const language = primary === "cmn" || primary === "yue" ? "zh" : primary;
-  if (!/^[a-z]{2,3}$/.test(language)) return null;
-  if (language !== "zh") {
-    return (
-      supportedUiLocaleByCaseInsensitiveCode.get(language) ??
-      supportedUiLocaleByLanguage.get(language) ??
-      null
-    );
-  }
-
-  // language[-extlang][-script][-region]; later subtags do not affect the match.
-  let index = 1;
-  if (/^[a-z]{3}$/.test(subtags[index] ?? "")) index += 1;
-  const script = /^[a-z]{4}$/.test(subtags[index] ?? "") ? subtags[index++] : undefined;
-  const region = /^(?:[a-z]{2}|\d{3})$/.test(subtags[index] ?? "") ? subtags[index] : undefined;
-  // Cantonese, also as the extlang form zh-yue, is mostly written in Traditional Chinese.
-  const cantonese = primary === "yue" || subtags[1] === "yue";
-
-  if (script === "hant" || (cantonese && script !== "hans")) return "zh-TW";
-  return script === undefined && region !== undefined && traditionalChineseRegions.has(region)
-    ? "zh-TW"
-    : "zh-CN";
-};
-
-/**
- * The stored-preference reading of `normalizeUiLocale`, with `null` for a value
- * it does not recognize. A saved value is read like a browser language tag, so a
- * legacy `ja`, `zh-HK`, or `yue` still finds its locale.
- */
-export const findStoredUiLocale = (value: string | null | undefined): SupportedUiLocale | null =>
-  matchUiLocale(value);
-
-export const normalizeUiLocale = (
-  value: string | null | undefined,
-  fallback: SupportedUiLocale = DEFAULT_UI_LOCALE
-): SupportedUiLocale => findStoredUiLocale(value) ?? fallback;
-
-const ACCEPT_LANGUAGE_QUALITY = /^(?:0(?:\.\d{0,3})?|1(?:\.0{0,3})?)$/;
-
-/**
- * Picks the UI locale for an `Accept-Language` header: the first supported
- * match in preference order (by q-value, then header order). Ranges with
- * `q=0`, malformed entries, and the `*` wildcard are ignored; with no match the
- * result is `fallback`.
- */
-export const resolveUiLocaleFromAcceptLanguage = (
-  header: string | null | undefined,
-  fallback: SupportedUiLocale = DEFAULT_UI_LOCALE
-): SupportedUiLocale => {
-  if (!header) return fallback;
-
-  const ranges: { tag: string; quality: number }[] = [];
-  for (const entry of header.split(",")) {
-    const [rawTag = "", ...parameters] = entry.split(";");
-    const tag = rawTag.trim();
-    if (!tag || tag === "*") continue;
-
-    let quality = 1;
-    let malformed = false;
-    for (const parameter of parameters) {
-      const [name = "", value = ""] = parameter.split("=").map((part) => part.trim());
-      if (name.toLowerCase() !== "q") continue;
-      if (!ACCEPT_LANGUAGE_QUALITY.test(value)) malformed = true;
-      else quality = Number(value);
-    }
-    if (!malformed && quality > 0) ranges.push({ tag, quality });
-  }
-
-  // Array#sort is stable, so equal q-values keep their header order.
-  ranges.sort((left, right) => right.quality - left.quality);
-  for (const { tag } of ranges) {
-    const locale = matchUiLocale(tag);
-    if (locale) return locale;
-  }
-  return fallback;
-};
-
-export type RequestUiLocale = {
-  readonly locale: SupportedUiLocale;
-  /** True when no saved preference decided, so the response depends on `Accept-Language`. */
-  readonly fromAcceptLanguage: boolean;
-};
-
-/**
- * Resolves a request's UI locale: a recognized saved preference (the locale
- * cookie, read exactly like `normalizeUiLocale`) always wins; otherwise the
- * `Accept-Language` header decides, then `fallback`.
- */
-export const resolveRequestUiLocale = (
-  savedLocale: string | null | undefined,
-  acceptLanguageHeader: string | null | undefined,
-  fallback: SupportedUiLocale = DEFAULT_UI_LOCALE
-): RequestUiLocale => {
-  const saved = findStoredUiLocale(savedLocale);
-  return saved
-    ? { locale: saved, fromAcceptLanguage: false }
-    : {
-        locale: resolveUiLocaleFromAcceptLanguage(acceptLanguageHeader, fallback),
-        fromAcceptLanguage: true
-      };
-};
-
-/** The parts of a server request the UI locale is read from. */
-export type UiLocaleRequest = {
-  cookies: { get: (name: string) => string | undefined };
-  request?: { headers: Pick<Headers, "get"> };
-};
-
-/**
- * Builds a site's request-locale reader: the saved locale cookie wins; without a
- * recognized cookie, the browser's `Accept-Language` decides (first visit), then
- * the fallback. Detection never writes the cookie. With several cookie names,
- * the first one holding a recognized locale wins, so a shared cookie can take
- * precedence over a site's legacy cookie.
- */
-export const createRequestUiLocaleReader = (
-  cookieNames: string | readonly string[],
-  fallback: SupportedUiLocale = DEFAULT_UI_LOCALE
-) => {
-  const names = typeof cookieNames === "string" ? [cookieNames] : cookieNames;
-  return ({ cookies, request }: UiLocaleRequest): RequestUiLocale =>
-    resolveRequestUiLocale(
-      names.map((name) => cookies.get(name)).find((value) => findStoredUiLocale(value) !== null),
-      request?.headers.get("accept-language"),
-      fallback
-    );
-};
-
-/**
- * Marks a page (HTML), page-data, or other localized response as
- * `Vary: Accept-Language` when its locale was detected from that header, so a
- * cache never serves one visitor's detected language to another. Other
- * responses are returned unchanged.
- */
-export const varyOnDetectedUiLocale = (
-  response: Response,
-  {
-    fromAcceptLanguage,
-    isDataRequest = false,
-    localized = false
-  }: {
-    fromAcceptLanguage: boolean;
-    isDataRequest?: boolean;
-    /** The body depends on the locale whatever its type, such as a localized JSON endpoint. */
-    localized?: boolean;
-  }
-): Response => {
-  if (
-    fromAcceptLanguage &&
-    (localized || isDataRequest || response.headers.get("content-type")?.startsWith("text/html"))
-  ) {
-    response.headers.append("vary", "Accept-Language");
-  }
-  return response;
-};
-
-export type UiLocaleDirection = "ltr" | "rtl";
-
-// No supported UI locale is written right to left.
-export const getUiLocaleDirection: (localeValue: string) => UiLocaleDirection = () => "ltr";
-
-/** Native display name of every shared UI locale, for language selectors. */
-export const uiLocaleNameByCode: Record<SupportedUiLocale, string> = {
-  en: "English",
-  "ja-JP": "日本語",
-  "ko-KR": "한국어",
-  "zh-CN": "简体中文",
-  "zh-TW": "繁體中文"
-};
-
-const ROOT_HTML_OPEN_TAG = /<html\b(?:[^>"']|"[^"]*"|'[^']*')*>/i;
-
-const setRootHtmlAttribute = (tag: string, name: "lang" | "dir", value: string): string => {
-  const attributePattern = new RegExp(
-    String.raw`\s+${name}(?=\s|=|/?>)(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+))?`,
-    "i"
-  );
-  const replacement = ` ${name}="${value}"`;
-
-  return attributePattern.test(tag)
-    ? tag.replace(attributePattern, replacement)
-    : tag.replace(/>$/, `${replacement}>`);
-};
-
-export type RootHtmlChunkTransform = (input: { html: string; done: boolean }) => string;
-
-/**
- * Creates a stateful SvelteKit `transformPageChunk` that sets `lang` and `dir`
- * on the root `<html>` tag for `localeValue`. Chunks are buffered until the root
- * tag is complete; every later chunk passes through unchanged. If no root tag
- * arrives by the final chunk, the buffered HTML is returned untouched.
- */
-export const createRootHtmlLocaleTransform = (localeValue: string): RootHtmlChunkTransform => {
-  const direction = getUiLocaleDirection(localeValue);
-  let bufferedHtml = "";
-  let rootTagHandled = false;
-
-  return ({ html, done }) => {
-    if (rootTagHandled) return html;
-
-    const combinedHtml = bufferedHtml + html;
-    const rootTagMatch = ROOT_HTML_OPEN_TAG.exec(combinedHtml);
-    if (!rootTagMatch) {
-      if (done) {
-        rootTagHandled = true;
-        bufferedHtml = "";
-        return combinedHtml;
-      }
-
-      bufferedHtml = combinedHtml;
-      return "";
-    }
-
-    rootTagHandled = true;
-    bufferedHtml = "";
-    const rootTag = rootTagMatch[0];
-    const start = rootTagMatch.index;
-    const localizedRootTag = setRootHtmlAttribute(
-      setRootHtmlAttribute(rootTag, "lang", localeValue),
-      "dir",
-      direction
-    );
-    return `${combinedHtml.slice(0, start)}${localizedRootTag}${combinedHtml.slice(start + rootTag.length)}`;
-  };
-};
-
-export const resolveI18nMessageBundle = async (
-  loadBundle: () => Promise<I18nMessages>,
-  fallbackMessages: I18nMessages,
-  timeoutMs = 2_500
-): Promise<I18nMessages> => {
-  try {
-    const bundle = loadBundle();
-    let timeout: ReturnType<typeof setTimeout> | undefined;
-    const deadline = new Promise<never>((_, reject) => {
-      timeout = setTimeout(() => reject(new Error("i18n bundle deadline exceeded")), timeoutMs);
-      if (
-        typeof timeout === "object" &&
-        timeout !== null &&
-        "unref" in timeout &&
-        typeof (timeout as { unref?: unknown }).unref === "function"
-      ) {
-        (timeout as { unref: () => void }).unref();
-      }
-    });
-
-    try {
-      return await Promise.race([bundle, deadline]);
-    } finally {
-      if (timeout !== undefined) clearTimeout(timeout);
-    }
-  } catch {
-    return fallbackMessages;
-  }
-};
+export * from "./ui-locale.js";
+export {
+  createUiLocaleHeadScript,
+  createUiLocaleHeadScriptTransform,
+  I18N_PENDING_ATTRIBUTE,
+  I18N_PENDING_TIMEOUT_MS,
+  UI_LOCALE_HEAD_SCRIPT_PLACEHOLDER,
+  type UiLocaleHeadScriptOptions
+} from "./head-script.js";
+export {
+  activateUiLocale,
+  getActivatedUiLocale,
+  loadUiText,
+  resolveI18nMessageBundle,
+  resolveVisitorUiLocale,
+  revealPendingUiText,
+  type UiText
+} from "./ui-text.js";
 
 export interface RemoteI18nRuntimeOptions {
   baseUrl: string;
@@ -359,8 +77,6 @@ const normalizeMessages = (payload: unknown): I18nMessages => {
     )
   );
 };
-
-const trimTrailingSlash = (value: string): string => value.trim().replace(/\/+$/, "");
 
 export const createScopedI18nLoader = <Namespace extends string>(
   options: ScopedI18nLoaderOptions<Namespace>

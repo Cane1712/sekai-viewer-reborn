@@ -123,7 +123,7 @@
         {/if}
         <span class={DETAIL_TAG_CHIP_CLASS}>{`${t("idLabel")}${live.id}`}</span>
       </div>
-      <h1 id={titleId} class={STAGE_TITLE_CLASS}>
+      <h1 id={titleId} class={STAGE_TITLE_CLASS} data-i18n-keep>
         {live.name ?? `${t("pageTitle.virtualLivePrefix")} ${live.id}`}
       </h1>
       <dl class="grid grid-cols-2 gap-2.5 sm:grid-cols-3" data-testid="virtual-live-detail-facts">

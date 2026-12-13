@@ -10,6 +10,7 @@ import {
 import { getMasterApiBaseUrl } from "#lib/server/config.js";
 import type { PageServerLoad } from "./$types";
 import { parseListPageParam } from "#lib/list-paging.js";
+import { holdForPageCache } from "#lib/server/page-cache.js";
 
 const createEmptyPage = () => ({
   items: [],
@@ -22,7 +23,7 @@ const createEmptyPage = () => ({
   }
 });
 
-export const load: PageServerLoad = async ({ params, url }) => {
+export const load: PageServerLoad = async ({ params, url, locals }) => {
   const region = normalizeRegion(params.region);
   const baseUrl = getMasterApiBaseUrl();
   const queryState = parseVirtualLiveListQueryState(url.searchParams);
@@ -90,6 +91,7 @@ export const load: PageServerLoad = async ({ params, url }) => {
   // Attach noop catch to prevent unhandled rejection before SvelteKit renders
   initialPage.catch(() => {});
 
+  await holdForPageCache(locals, [initialPage]);
   return {
     region,
     initialPage,

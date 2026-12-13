@@ -8,6 +8,7 @@ import {
   parseEventListQueryState
 } from "#lib/server/event-list.js";
 import { getMasterApiBaseUrl } from "#lib/server/config.js";
+import { jsonForEdge } from "#lib/server/page-cache.js";
 import type { RequestHandler } from "./$types";
 
 const summarizeResponse = (
@@ -32,7 +33,8 @@ const parsePageNumber = (value: string | null): number => {
   return Number.isFinite(parsed) && parsed > 0 ? parsed : 1;
 };
 
-export const GET: RequestHandler = async ({ params, url }) => {
+export const GET: RequestHandler = async (event) => {
+  const { params, url } = event;
   const region = normalizeRegion(params.region);
   const page = parsePageNumber(url.searchParams.get("page"));
   const baseUrl = getMasterApiBaseUrl();
@@ -84,7 +86,7 @@ export const GET: RequestHandler = async ({ params, url }) => {
       pagination: eventListPage.pagination
     });
 
-    return Response.json(eventListPage);
+    return jsonForEdge(event, eventListPage);
   } catch (error) {
     logEventListFilterDebug("data exception", {
       region,

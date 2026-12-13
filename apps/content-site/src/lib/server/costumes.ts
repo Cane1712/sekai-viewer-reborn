@@ -23,7 +23,8 @@ export const createCostumeListRequestQuery = (
   sort_order: query.sortOrder,
   ...(query.name ? { name: query.name } : {}),
   ...(query.rarity ? { rarity: query.rarity } : {}),
-  ...(query.characterId !== null ? { character_id: String(query.characterId) } : {})
+  ...(query.characterId !== null ? { character_id: String(query.characterId) } : {}),
+  ...(query.spoiler ? { spoiler: true } : {})
 });
 
 export const fetchCostumeListPage = async (
@@ -49,11 +50,13 @@ export const fetchCostumeListPage = async (
 export const fetchCostumeOutfitDetail = async (
   baseUrl: string,
   region: string,
-  id: number
+  id: number,
+  spoiler: boolean
 ): Promise<CostumeOutfitDetail | null> => {
   const response = await getCostume3dOutfitsByRegionById({
     baseUrl: getMasterApiV1BaseUrl(baseUrl),
-    path: { region, id }
+    path: { region, id },
+    ...(spoiler ? { query: { spoiler: true } } : {})
   });
   if (response.response?.status === 404) return null;
   if (response.error || !response.data) {

@@ -1146,6 +1146,10 @@ export type SharedMusicListItemResponse = {
     seq?: unknown;
     tags?: Array<string>;
     title?: unknown;
+    /**
+     * Distinct game character IDs singing any vocal of this music, sorted numerically.
+     */
+    vocalCharacterIds: Array<string>;
 };
 
 export type SharedMusicListResponse = {
@@ -5349,7 +5353,12 @@ export type GetMusicsByRegionByIdDetailData = {
          */
         id: string;
     };
-    query?: never;
+    query?: {
+        /**
+         * Include vocals that are not published yet
+         */
+        spoiler?: boolean;
+    };
     url: '/musics/{region}/{id}/detail';
 };
 
@@ -5441,7 +5450,12 @@ export type GetMusicsByRegionByIdVocalsData = {
          */
         id: string;
     };
-    query?: never;
+    query?: {
+        /**
+         * Include vocals that are not published yet
+         */
+        spoiler?: boolean;
+    };
     url: '/musics/{region}/{id}/vocals';
 };
 

@@ -14,7 +14,13 @@ import {
 } from "./costumes";
 
 const baseUrl = "https://master-api.test";
-const defaults = { name: "", rarity: null, characterId: null, sortOrder: "asc" } as const;
+const defaults = {
+  name: "",
+  rarity: null,
+  characterId: null,
+  sortOrder: "asc",
+  spoiler: false
+} as const;
 
 beforeEach(() => {
   vi.resetAllMocks();
@@ -30,7 +36,7 @@ describe("createCostumeListRequestQuery", () => {
     });
     expect(
       createCostumeListRequestQuery(
-        { name: "star", rarity: "rare", characterId: 21, sortOrder: "desc" },
+        { name: "star", rarity: "rare", characterId: 21, sortOrder: "desc", spoiler: true },
         1
       )
     ).toEqual({
@@ -40,7 +46,8 @@ describe("createCostumeListRequestQuery", () => {
       sort_order: "desc",
       name: "star",
       rarity: "rare",
-      character_id: "21"
+      character_id: "21",
+      spoiler: true
     });
   });
 });
@@ -82,9 +89,20 @@ describe("fetchCostumeOutfitDetail", () => {
   it("returns the outfit", async () => {
     sdk.getCostume3dOutfitsByRegionById.mockResolvedValueOnce({ data: { id: 11 } });
 
-    await expect(fetchCostumeOutfitDetail(baseUrl, "jp", 11)).resolves.toEqual({ id: 11 });
+    await expect(fetchCostumeOutfitDetail(baseUrl, "jp", 11, false)).resolves.toEqual({ id: 11 });
     expect(sdk.getCostume3dOutfitsByRegionById).toHaveBeenCalledWith(
       expect.objectContaining({ path: { region: "jp", id: 11 } })
+    );
+    // Without spoiler the request stays as it was, so its cache entry is shared.
+    expect(sdk.getCostume3dOutfitsByRegionById.mock.calls[0]?.[0]).not.toHaveProperty("query");
+  });
+
+  it("asks for unpublished costumes only with spoiler", async () => {
+    sdk.getCostume3dOutfitsByRegionById.mockResolvedValueOnce({ data: { id: 11 } });
+
+    await fetchCostumeOutfitDetail(baseUrl, "jp", 11, true);
+    expect(sdk.getCostume3dOutfitsByRegionById).toHaveBeenCalledWith(
+      expect.objectContaining({ path: { region: "jp", id: 11 }, query: { spoiler: true } })
     );
   });
 
@@ -94,7 +112,7 @@ describe("fetchCostumeOutfitDetail", () => {
       response: { status: 404 }
     });
 
-    await expect(fetchCostumeOutfitDetail(baseUrl, "jp", 12)).resolves.toBeNull();
+    await expect(fetchCostumeOutfitDetail(baseUrl, "jp", 12, false)).resolves.toBeNull();
   });
 
   it("throws on other failures", async () => {
@@ -103,6 +121,6 @@ describe("fetchCostumeOutfitDetail", () => {
       response: { status: 500 }
     });
 
-    await expect(fetchCostumeOutfitDetail(baseUrl, "jp", 11)).rejects.toThrow();
+    await expect(fetchCostumeOutfitDetail(baseUrl, "jp", 11, false)).rejects.toThrow();
   });
 });

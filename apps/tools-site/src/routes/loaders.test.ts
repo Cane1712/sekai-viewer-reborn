@@ -2,14 +2,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import packageJson from "../../package.json";
 
 const mocks = vi.hoisted(() => ({
-  loadI18nMessageBundle: vi.fn(),
   getEventsByRegionCurrent: vi.fn()
 }));
 
-vi.mock("#lib/i18n/runtime.js", () => ({
-  getLocalI18nMessages: (namespaces: readonly string[]) => ({ namespaces }),
-  loadI18nMessageBundle: mocks.loadI18nMessageBundle
-}));
 vi.mock("@platform/sekai-master-api-sdk", () => ({
   getEventsByRegionCurrent: mocks.getEventsByRegionCurrent
 }));
@@ -39,7 +34,6 @@ const runLayoutLoad = (event: ReturnType<typeof request>) =>
 describe("tools-site server loaders", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mocks.loadI18nMessageBundle.mockResolvedValue({ "shared.shell.home": "Home" });
   });
 
   it("loads every tracker-supported region and parses current events", async () => {
@@ -140,27 +134,18 @@ describe("tools-site server loaders", () => {
     vi.useRealTimers();
   });
 
-  it("uses local messages when the remote i18n bundle fails", async () => {
-    mocks.loadI18nMessageBundle.mockRejectedValueOnce(new Error("offline"));
-
+  it("returns the settings and site data without UI text, whatever the saved locale", async () => {
     const result = await runLayoutLoad(request("https://tools.test/"));
 
-    expect(result.uiLocale).toBe("ja-JP");
-    expect(result.i18nMessages).toEqual({
-      namespaces: ["shared", "common", "tracker", "music-recommender"]
-    });
-    expect(mocks.loadI18nMessageBundle).toHaveBeenCalledWith(
-      "ja-JP",
-      ["shared", "common", "tracker", "music-recommender"],
-      expect.any(Function)
-    );
+    // `request` saves ja-JP in every cookie; the UI text comes from `+layout.ts` in the browser.
+    expect(result).not.toHaveProperty("uiLocale");
+    expect(result).not.toHaveProperty("i18nMessages");
     expect(result.siteVersion).toBe(packageJson.version);
     expect(result.sidebarCollapsed).toBe(false);
     expect(result.dateTimeFormat).toEqual({ timeFormat: "auto", dateFormat: "auto" });
   });
 
   it("reads the saved collapsed sidebar rail from its cookie", async () => {
-    mocks.loadI18nMessageBundle.mockResolvedValueOnce({});
     const event = {
       ...request("https://tools.test/"),
       cookies: {
@@ -174,7 +159,6 @@ describe("tools-site server loaders", () => {
   });
 
   it("reads the shared date and time format cookies", async () => {
-    mocks.loadI18nMessageBundle.mockResolvedValueOnce({});
     const cookies: Record<string, string> = { sekai_time_format: "24", sekai_date_format: "mdy" };
     const event = {
       ...request("https://tools.test/"),

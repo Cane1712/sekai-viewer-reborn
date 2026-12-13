@@ -79,7 +79,8 @@ const defaultQuery: StampListQuery = {
   source: null,
   characterId: null,
   secondCharacterId: null,
-  sortOrder: "asc"
+  sortOrder: "asc",
+  spoiler: false
 };
 
 const defaultItems = [stamp(1, "[スタンプ]一歌：Hello!"), stamp(2, "[テキストスタンプ]Thanks!")];

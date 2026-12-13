@@ -65,7 +65,7 @@
     total: number | null;
   }>({
     root: () => resultsList,
-    spoiler: () => false,
+    spoiler: () => data.query.spoiler,
     capture: () => {
       const snapshot = list.snapshot();
       return snapshot

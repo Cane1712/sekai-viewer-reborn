@@ -130,7 +130,7 @@ Error states:
       answers 404 with the site error page. Only the canonical decimal form of
       a positive integer is an ID (`parseRouteId`,
       `apps/content-site/src/lib/route-id.ts`).
-- [ ] An unsupported region segment (`/cards/xx`, `/card/xx/1`, `/api/home/xx`)
+- [ ] An unsupported region segment (`/cards/xx`, `/card/xx/1`, `/api/gacha/xx/1`)
       answers 404 with the site error page. The `reroute` hook
       (`apps/content-site/src/hooks.ts`, prefixes in
       `apps/content-site/src/lib/region-routes.ts`) routes such a path

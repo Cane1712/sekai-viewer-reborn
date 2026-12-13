@@ -131,7 +131,7 @@
       {/if}
       <span class={NEUTRAL_CHIP_CLASS}>{labels.id}{music.id}</span>
     </div>
-    <h1 id={titleId} class={STAGE_TITLE_CLASS}>
+    <h1 id={titleId} class={STAGE_TITLE_CLASS} data-i18n-keep>
       {music.title}
     </h1>
     {#if credits.length > 0}
