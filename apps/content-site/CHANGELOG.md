@@ -1,5 +1,45 @@
 # @apps/content-site
 
+## 0.10.0
+
+### Minor Changes
+
+- a1cceba: The content site now sends every visitor the same page for the same address, so pages can be cached close to you and open faster. This is always on. Your saved settings are applied in the browser instead: a collapsed sidebar stays collapsed from the first frame, your date and time formats appear as soon as the page loads, and site notices load once per page load. The home page shows the region in its address, such as `/?region=en`. If you saved a region other than JP, opening the home page takes you to that region's address before the page is drawn, and a region named in a shared link is shown without changing your saved region. Choosing a region on the home page opens that region's address. Operators can let Cloudflare cache full page loads with the new `PAGE_CACHE` setting, which is off by default and only changes response headers; pages that failed to load part of their data, or show an item as not found, are never cached, and navigation within the site still loads its data from the server.
+
+  `@platform/ui-shell` adds `SIDEBAR_COLLAPSED_ROOT_ATTRIBUTE`, `readDocumentSidebarCollapsed` and `clearSidebarCollapsedRootAttribute` (from `@platform/ui-shell/sidebar-rail`), and `ViewerShell` keeps a rail marked collapsed by a head script at its collapsed width. `@apps/tools-site`, `@apps/media-lab-site` and `@apps/account-site` are rebuilt against the new `@platform/ui-shell`; their pages do not change.
+
+### Patch Changes
+
+- 14f09b0: Moving between pages of the content site, and loading more of a list, can now be served from the cache close to you too, when operators turn on the `PAGE_CACHE` setting. Only complete answers are cached: page data or list results that failed to load in part, show an item as not found, or redirect elsewhere always come fresh from the server, and with the setting off nothing changes.
+- Updated dependencies [a1cceba]
+  - @platform/ui-shell@0.13.0
+
+## 0.9.0
+
+### Minor Changes
+
+- 6137762: The content site, the tools site and Media Lab now choose the interface language in the browser. Every visitor gets the same page from the server. Your saved language, or else your browser's language, is applied before the page is drawn; without either, the content site starts in Simplified Chinese and the tools site and Media Lab in English. For a language other than English, the interface text stays hidden until the translation loads, for at most 2.5 seconds. Game data such as card, song, event, character and story names stays visible the whole time. Only your language is downloaded: English is built into each site. Changing the language reloads only the interface text and keeps the rest of the page as it is. On the content site, error and "no event running" messages on the home page and on the card, event, song, gacha and virtual live pages now change with the language at once, without a reload. On the content site, site notices are now loaded once per page load instead of on every page change; on every site, changing the language no longer reloads them. Link previews in Discord and search results always use English.
+
+### Patch Changes
+
+- Updated dependencies [6137762]
+  - @platform/i18n-runtime@0.7.0
+  - @platform/ui-shell@0.12.0
+
+## 0.8.1
+
+### Patch Changes
+
+- 235b34c: More pages follow the **Show spoiler content** setting. Song and virtual live pages now show a song's upcoming vocals, such as a new Another Vocal announced before its release, only with the setting on. The same goes for unreleased cards in a character's latest cards, unreleased songs in a unit's songs, unpublished outfits in the 3D costume list and on costume pages, unpublished stamps in the stamp list, and unreleased cards, songs and gachas in the home page's latest data. A character page no longer lists unreleased cards when spoilers are off.
+
+  With the setting on, links into these pages add `?spoiler=true`, so each page loads its content in one go. Opening such a page directly, going back to it, or changing the setting while on it brings the address in line. The 3D costume and stamp lists keep the parameter through their filters, region switch and further pages. With the setting off, the address stays as it was, so these pages still share one cached version. A song download asks for the same vocals as the page that offers it. The master API SDK adds the `spoiler` option to the song detail and vocals requests and each list song's `vocalCharacterIds`.
+
+- 6143e67: Add the 0.8.1 entry to the update log.
+- Updated dependencies [235b34c]
+- Updated dependencies [6143e67]
+  - @platform/sekai-master-api-sdk@1.1.4
+  - @platform/i18n-source@0.5.6
+
 ## 0.8.0
 
 ### Minor Changes

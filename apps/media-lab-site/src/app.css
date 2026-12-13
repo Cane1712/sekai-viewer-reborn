@@ -2,6 +2,7 @@
 @import "@platform/ui-tokens/palettes.css";
 @import "@platform/ui-tokens/utilities.css";
 @import "@platform/ui-shell/inputs.css";
+@import "@platform/ui-shell/i18n-pending.css";
 /* Tailwind v4 in this workspace mis-resolves package-name plugins during build.
    Keep daisyUI behind a local proxy module so CSS does not depend on node_modules layout. */
 @source not "../daisyui.mjs";

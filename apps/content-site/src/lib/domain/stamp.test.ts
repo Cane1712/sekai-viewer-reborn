@@ -16,20 +16,24 @@ describe("stamp list query", () => {
       source: null,
       characterId: null,
       secondCharacterId: null,
-      sortOrder: "asc"
+      sortOrder: "asc",
+      spoiler: false
     });
   });
 
   it("reads the name, category, characters, and order", () => {
     expect(
-      parse("name=%20hello%20&category=bond&source=shop&character=1&second=2&sort_order=desc")
+      parse(
+        "name=%20hello%20&category=bond&source=shop&character=1&second=2&sort_order=desc&spoiler=true"
+      )
     ).toEqual({
       name: "hello",
       category: "bond",
       source: "shop",
       characterId: 1,
       secondCharacterId: 2,
-      sortOrder: "desc"
+      sortOrder: "desc",
+      spoiler: true
     });
   });
 
@@ -45,6 +49,11 @@ describe("stamp list query", () => {
     });
     expect(parse("character=0")).toMatchObject({ characterId: null });
     expect(parse("character=-3")).toMatchObject({ characterId: null });
+  });
+
+  it("reads spoiler only as an explicit true and writes it back", () => {
+    expect(parse("spoiler=1")).toMatchObject({ spoiler: false });
+    expect(toStampSearchParams(parse("spoiler=true")).toString()).toBe("spoiler=true");
   });
 
   it("drops a second character equal to the first", () => {

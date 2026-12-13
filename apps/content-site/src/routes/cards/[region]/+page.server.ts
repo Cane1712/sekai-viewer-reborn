@@ -11,8 +11,10 @@ import {
   type CardListPage
 } from "#lib/server/card-list.js";
 import { getMasterApiBaseUrl } from "#lib/server/config.js";
+import { fetchMissionCharacterOptions } from "#lib/server/mission-characters.js";
 import { fetchUnitProfiles, toUnitProfileMap } from "#lib/server/unit-profiles.js";
 import type { PageServerLoad } from "./$types";
+import { failedLoadFallback, failedWhenEmpty, holdForPageCache } from "#lib/server/page-cache.js";
 
 const createEmptyPage = (): CardListPage => ({
   items: [],
@@ -25,28 +27,36 @@ const createEmptyPage = (): CardListPage => ({
   }
 });
 
-export const load: PageServerLoad = async ({ params, url }) => {
+export const load: PageServerLoad = async ({ params, url, locals }) => {
   const region = normalizeRegion(params.region);
   const baseUrl = getMasterApiBaseUrl();
   const queryState = parseCardListQueryState(url.searchParams);
   const hasFilters = hasCardListFilters(queryState);
   const unitProfiles = fetchUnitProfiles(baseUrl, region)
+    .then(failedWhenEmpty(locals))
     .then(toUnitProfileMap)
     .catch((error) => {
       logCardListFilterDebug("unit profile exception", {
         region,
         error
       });
-      return {};
+      return failedLoadFallback(locals, {});
     });
-  const filterMeta = unitProfiles
-    .then((profiles) => getDefaultCardListFilterMeta(profiles))
+  const characterNames = fetchMissionCharacterOptions(baseUrl, region)
+    .then(failedWhenEmpty(locals))
+    .then((options) => new Map(options.map((option) => [String(option.id), option.name])))
+    .catch((error) => {
+      logCardListFilterDebug("character names exception", { region, error });
+      return failedLoadFallback(locals, new Map<string, string>());
+    });
+  const filterMeta = Promise.all([unitProfiles, characterNames])
+    .then(([profiles, names]) => getDefaultCardListFilterMeta(profiles, names))
     .catch((error) => {
       logCardListFilterDebug("filter metadata exception", {
         region,
         error
       });
-      return getDefaultCardListFilterMeta({});
+      return failedLoadFallback(locals, getDefaultCardListFilterMeta({}));
     });
 
   // Attach noop catch to prevent unhandled rejection before SvelteKit renders
@@ -105,6 +115,7 @@ export const load: PageServerLoad = async ({ params, url }) => {
   // Attach noop catch to prevent unhandled rejection before SvelteKit renders
   initialPage.catch(() => {});
 
+  await holdForPageCache(locals, [initialPage, filterMeta]);
   return {
     region,
     initialPage,

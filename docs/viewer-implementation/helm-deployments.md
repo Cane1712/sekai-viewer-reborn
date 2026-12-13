@@ -65,6 +65,7 @@ instead of draining every pod.
 - `PUBLIC_SHARED_COOKIE_DOMAIN`: empty and optional; see below
 - `PUBLIC_CF_WEB_ANALYTICS_TOKEN`: empty and optional; see below
 - `ROBOTS_NOINDEX`: empty and optional; see below
+- `PAGE_CACHE`: empty and optional; see below
 
 Every app (`content-site`, `tools-site`, `media-lab-site`, `account-site`)
 declares an empty `SEKAI_API_BASE_URL` default for server-side dynamic
@@ -104,6 +105,173 @@ trailing-slash redirects, are served before the hook and do not carry it; no
 HTML page is among them. Empty or `false`, as in production, adds nothing. Crawlers only see the header on pages
 they fetch, so robots.txt must not block that host.
 
+`PAGE_CACHE` lets Cloudflare cache content-site page HTML, the `__data.json`
+of client-side navigations, and the app's own GET data endpoints. The switch
+controls response headers only. The visitor-neutral render is always on,
+whatever its value: the server reads no cookie, every visitor of a URL (path
+and query) gets the same HTML, the home page takes its region from `?region=`
+(an inline head script sends a visitor with another saved region there), and
+the sidebar state, date and time formats, and global notices are applied in
+the browser (see
+[Edge-cacheable pages](streaming-data-patterns.md#edge-cacheable-pages)).
+
+Set to `true`, the `handle` hook applies
+`apps/content-site/src/lib/server/page-cache.ts` to every `GET` and `HEAD`
+response that has no `Cache-Control` of its own. The successful (200) HTML of a
+page route in `pageCacheTiers`, rendered for a browser, without `Set-Cookie`,
+and not marked by its load, gets two headers by its route's tier:
+
+| Tier        | Routes                                                                                     | `Cloudflare-CDN-Cache-Control`               |
+| ----------- | ------------------------------------------------------------------------------------------ | -------------------------------------------- |
+| `live`      | home, events lists, gachas list, virtual-lives list, news, event/gacha/virtual-live detail | `max-age=60, stale-while-revalidate=3600`    |
+| `catalogue` | every other page                                                                           | `max-age=300, stale-while-revalidate=604800` |
+
+plus `Cache-Control: public, max-age=0`, so browsers revalidate every time.
+Cloudflare reads `Cloudflare-CDN-Cache-Control` for its own cache and does not
+pass it on. The headers avoid `s-maxage`, which turns Cloudflare's
+`stale-while-revalidate` off.
+
+Every other response without its own `Cache-Control` gets
+`Cache-Control: private, no-store`, so a host-wide cache rule never keeps it
+with Cloudflare's default TTLs: endpoints without a header, error pages,
+404s, redirects, unclassified page routes, crawler renders, and pages whose
+load marked them (`event.locals.pageCache = "skip"`). A load marks its page
+when a streamed request missed the hold, failed, came back degraded, or was
+answered with a fallback (an empty list, missing unit names, a guessed region
+list), and when the page renders an item as not found. Card detail decides from
+what its HTML carries: the card and its unit names. `/events/[region]/list`
+always redirects, so it is listed in `redirectOnlyPageRoutes` instead of the
+table; a unit test fails when a page route is in neither list.
+
+With the switch on, a request the edge may cache (a browser's `GET` or `HEAD`
+of a page, of a classified page's `__data.json`, or of an endpoint, and not a
+link-preview crawler, `locals.pageCacheEligible`) waits up to 3 s
+(`PAGE_CACHE_HOLD_MS`) for a complete render before it is answered, because
+the edge then serves that answer to everyone and revalidates it in the
+background. The tighter first-screen budgets (card detail 500 ms plus 100 ms
+for unit names, home stage extras 800 ms) wait up to the same 3 s on such
+requests. Only a cache miss or a background revalidation pays the wait.
+Crawler renders are not held and stream exactly as with the switch off.
+
+A client-side navigation's `__data.json` gets its page's tier headers only when
+its payload proves complete: a 200 whose whole body (at most 2 MB per request,
+within what is left of the request's one 3 s budget) is the `{"type":"data"}`
+document with every node `data` or `null`, `skip` only for the root layout,
+and a resolved `chunk` line for every streamed promise. Error nodes, redirects,
+skipped page or nested-layout nodes, rejected or missing promises, larger or
+slower bodies, and pages a load marked keep SvelteKit's
+`Cache-Control: private, no-store`; the body bytes never change. The
+trade-off: with the switch on, a client navigation that misses the edge waits
+up to 3 s for complete data instead of streaming a skeleton first (rules and
+SvelteKit sources:
+[Client-navigation data](streaming-data-patterns.md#client-navigation-data)).
+A data answer that loads the root layout carries `siteVersion`, so until the
+purge after a deploy a cached one can name the previous build.
+
+Every `+server.ts` route is listed in `endpointCachePolicies`
+(`page-cache.ts`). A cacheable endpoint sends its tier's headers for a
+successful, complete answer through `jsonForEdge`, and `private, no-store` for
+a degraded one, one with an unsupported `[region]` or a non-canonical `page`,
+an empty page past the last one (an empty first page stays cacheable), an
+empty answer for an unknown parameter group, or a crawler's; errors and
+redirects get `private, no-store`. With the switch off every endpoint sends what
+it sent before.
+
+| Endpoint                                             | Tier        | Query parameters read                                                                                                                                                                                                                        |
+| ---------------------------------------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/events/<region>/data`                              | `live`      | `page`, `spoiler`, `sort_by`, `sort_order`, `name`, `event_type`, `unit`                                                                                                                                                                     |
+| `/gachas/<region>/data`                              | `live`      | `page`, `spoiler`, `sort_by`, `sort_order`, `ongoing`                                                                                                                                                                                        |
+| `/virtual-lives/<region>/data`                       | `live`      | `page`, `spoiler`, `sort_by`, `sort_order`, `name`, `id`, `virtual_live_type`                                                                                                                                                                |
+| `/event/<region>/<id>/rewards`                       | `live`      | none                                                                                                                                                                                                                                         |
+| `/api/gacha/<region>/<id>/probabilities`             | `live`      | none                                                                                                                                                                                                                                         |
+| `/api/notifications`                                 | `notices`   | none                                                                                                                                                                                                                                         |
+| `/virtual-live/<region>/<id>/timeline/<setlistId>`   | `catalogue` | none                                                                                                                                                                                                                                         |
+| `/cards/<region>/data`                               | `catalogue` | `page`, `spoiler`, `sort_by`, `sort_order`, `name`, `unit`, `character`, `skill`, `type`, `attr`, `rarity`, `support_unit`, `has_3dmv_cut_in`                                                                                                |
+| `/costumes/<region>/data`                            | `catalogue` | `page`, `spoiler`, `sort_order`, `name`, `character`, `rarity`                                                                                                                                                                               |
+| `/honors/<region>/data`                              | `catalogue` | `page`, `sort_order`, `name`, `honor_type`                                                                                                                                                                                                   |
+| `/honors/<region>/preview/<honor\|bonds>/<id>`       | `catalogue` | `level`                                                                                                                                                                                                                                      |
+| `/missions/<region>/data`                            | `catalogue` | `page`, `family`, `character`                                                                                                                                                                                                                |
+| `/missions/<region>/characters`                      | `catalogue` | none                                                                                                                                                                                                                                         |
+| `/missions/<region>/parameter-groups/<id>/levels`    | `catalogue` | `page`                                                                                                                                                                                                                                       |
+| `/musics/<region>/data`, `/musics/<region>/metadata` | `catalogue` | `page` (data only), `spoiler`, `sort_by`, `sort_order`, `name`, `category`, `composer`, `arranger`, `lyricist`, `vocal_character`, `vocal_unit`, `music_tag`, `difficulty`, `hasAppend`, `has_append`, `regionLimited`, `playLevel`, `level` |
+| `/mysekai/fixtures/<region>/data`                    | `catalogue` | `page`, `sort_order`, `name`, `main_genre_id`, `sub_genre_id`, `series`, `unit`, `character`                                                                                                                                                 |
+| `/mysekai/soundtracks/<region>/data`                 | `catalogue` | `page`, `name`, `category`                                                                                                                                                                                                                   |
+| `/stamps/<region>/data`                              | `catalogue` | `page`, `spoiler`, `sort_order`, `name`, `character`, `second`, `category`, `source`                                                                                                                                                         |
+| `/unit/<region>/<unit>/songs`                        | `catalogue` | `spoiler`                                                                                                                                                                                                                                    |
+
+Never cached: the music and event BGM downloads and their `progress`
+endpoints, the MySekai soundtrack download, `POST /api/gacha/<region>/<id>/pull`,
+`/healthz`, and the legacy redirects (`/musics/<region>/<id>…`,
+`/events/<region>/list/data`). With the switch off, the rewards and
+probabilities endpoints keep `Cache-Control: private, max-age=300`, and the
+Virtual Live timeline keeps
+`public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800`; with it
+on they use the two-header form, because `s-maxage` turns Cloudflare's
+`stale-while-revalidate` off. For the timeline that also moves the browser's
+`max-age` from 3600 to 0: browsers revalidate it against the edge every time. `/api/notifications` sends `private, no-store`
+for a failed feed or while the switch is off. No response varies on a request
+header, so nothing sends `Vary`.
+
+Empty or `false`, as by default, changes no header, and loads stream as before.
+A set value must be `true` or `false`, or the server exits.
+
+Before turning it on for a host, Cloudflare needs:
+
+1. A Cache Rule that makes the host's pages, `__data.json` paths and the
+   endpoint paths above eligible for cache and respects the origin's headers
+   ("Eligible for cache", edge TTL "Use cache-control header if present").
+   Cloudflare does not cache HTML or JSON without one; a host-wide rule covers
+   all of them, since every other response is `private, no-store`.
+2. A rule that bypasses the cache for link-preview crawler user agents
+   (Discordbot, Twitterbot, facebookexternalhit, Slackbot and the others
+   `isSEOCrawler` lists). Cloudflare does not key its cache on the user agent,
+   so without it a crawler can get cached browser HTML.
+3. Tiered Cache, recommended, so fewer edge misses reach the origin.
+4. A cache key that ignores query parameters the site does not use. Cloudflare
+   keys HTML on the full URL, so `utm_*`, `fbclid`, `gclid` and other tracking
+   parameters each create a separate cache entry and a separate origin render.
+   Use a Cache Rule's custom cache key with the query string set to include
+   only these parameters (the page loads, pages and the endpoints in the table
+   above read no others):
+   - every `__data.json`: `x-sveltekit-invalidated` and
+     `x-sveltekit-trailing-slash`, which SvelteKit adds and which change the
+     answer. SvelteKit strips them before the app sees the request, so the app
+     cannot check them; it caches a `skip` only for the root layout, but
+     leaving them out of the key would still serve one navigation's answer to
+     another
+   - every paged endpoint: `page`; title previews: `level`
+   - every region page and the home page: `spoiler`; the home page also
+     `region`
+   - card detail: `trained`
+   - cards: `sort_by`, `sort_order`, `name`, `unit`, `character`, `skill`,
+     `type`, `attr`, `rarity`, `support_unit`, `has_3dmv_cut_in`, `view`
+   - events: `sort_by`, `sort_order`, `name`, `event_type`, `unit`
+   - gachas: `sort_by`, `sort_order`, `ongoing`
+   - virtual lives: `sort_by`, `sort_order`, `name`, `id`, `virtual_live_type`
+   - songs: `sort_by`, `sort_order`, `name`, `category`, `composer`,
+     `arranger`, `lyricist`, `vocal_character`, `vocal_unit`, `music_tag`,
+     `difficulty`, `hasAppend`, `has_append`, `regionLimited`, `playLevel`,
+     `level`
+   - honors: `sort_order`, `name`, `honor_type`
+   - missions: `character`, `family`
+   - costumes: `sort_order`, `name`, `character`, `rarity`
+   - stamps: `sort_order`, `name`, `character`, `category`, `source`, `second`
+   - MySekai fixtures and soundtracks: `sort_order`, `name`, `character`,
+     `unit`, `category`, `series`, `main_genre_id`, `sub_genre_id`;
+     materials and shop: `name`, `type`; photo frames: `name`
+   - comics: `sort_order`, `name`
+
+   One include list with all of them is simplest. Add a parameter here and in
+   the endpoint table when a page or an endpoint starts reading a new one (the readers are the `parse*` functions in
+   `apps/content-site/src/lib/server/*-list.ts`, `src/lib/domain/*.ts`,
+   `src/lib/region-query.ts`, `src/lib/spoiler-query.ts` and
+   `src/lib/card-list-view.ts`).
+
+5. A purge of everything on the host after each deploy: cached HTML names that
+   build's `/_app/immutable/` files, cached data can name its `siteVersion`,
+   and both can be served stale for up to 7 days (the `catalogue` tier's
+   `stale-while-revalidate`).
+
 `envFrom` and `extraEnv` can
 be set per app for simple Secret/ConfigMap references and additional
 environment entries. Environment map values are rendered as quoted strings,
@@ -132,7 +300,7 @@ not checked at startup; the support page hides anything but an HTTPS Patreon or
 Ko-fi URL. A set `PUBLIC_SHARED_COOKIE_DOMAIN` must be a bare hostname with at
 least two labels (no scheme, port, or path), or the server exits the same way.
 A set `PUBLIC_CF_WEB_ANALYTICS_TOKEN` must be 32 hex digits, and a set
-`ROBOTS_NOINDEX` must be `true` or `false`, or the server exits the same way.
+`ROBOTS_NOINDEX` or `PAGE_CACHE` must be `true` or `false`, or the server exits the same way.
 
 | Variable                         | Apps                                 | Scope   | When unset or empty                                                                                      |
 | -------------------------------- | ------------------------------------ | ------- | -------------------------------------------------------------------------------------------------------- |
@@ -150,6 +318,7 @@ A set `PUBLIC_CF_WEB_ANALYTICS_TOKEN` must be 32 hex digits, and a set
 | `PUBLIC_SHARED_COOKIE_DOMAIN`    | content, tools, media-lab            | public  | Settings cookies are host-only, so they are not shared between hosts                                     |
 | `PUBLIC_CF_WEB_ANALYTICS_TOKEN`  | content, tools, media-lab            | public  | No analytics script is loaded                                                                            |
 | `ROBOTS_NOINDEX`                 | content                              | private | No `X-Robots-Tag` header is sent, so the host can be indexed                                             |
+| `PAGE_CACHE`                     | content                              | private | No cache headers change, so Cloudflare does not cache pages or data; the render stays visitor-neutral    |
 
 `SEKAI_REMOTE_ASSET_BASE_URL` is an internal asset origin with the public host's
 `{base}/{bucket}/{key}` layout, used only for server-side fetches; URLs sent to

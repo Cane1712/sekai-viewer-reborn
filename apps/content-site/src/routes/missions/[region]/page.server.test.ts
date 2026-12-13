@@ -63,6 +63,7 @@ const FAMILY_PAGE_SIZE = 8;
 
 const runLoad = (region: string, search = "") =>
   load({
+    locals: {},
     params: { region },
     url: new URL(`http://localhost/missions/${region}${search}`)
   } as Parameters<typeof load>[0]);

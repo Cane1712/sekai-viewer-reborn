@@ -1,5 +1,5 @@
 import { isHttpError } from "@sveltejs/kit";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const server = vi.hoisted(() => ({
   fetchMysekaiFixtureDetail: vi.fn(),
@@ -15,6 +15,8 @@ const server = vi.hoisted(() => ({
 vi.mock("#lib/server/mysekai.js", () => server);
 vi.mock("#lib/server/config", () => ({ getMasterApiBaseUrl: () => "https://master-api.test" }));
 
+vi.mock("$app/env/private", () => import("#lib/test/page-cache-env.js"));
+import { documentLocals, setPageCache } from "#lib/test/page-cache-env.js";
 import { load as loadFixtures } from "./fixtures/[region]/+page.server";
 import { GET as getFixturesPage } from "./fixtures/[region]/data/+server";
 import { load as loadFixture } from "./fixture/[region]/[id]/+page.server";
@@ -25,14 +27,17 @@ import { load as loadShop } from "./shop/[region]/+page.server";
 import { load as loadSoundtracks } from "./soundtracks/[region]/+page.server";
 import { GET as getSoundtracksPage } from "./soundtracks/[region]/data/+server";
 
-type LoadEvent = { params: Record<string, string>; url: URL };
+type LoadEvent = { params: Record<string, string>; url: URL; locals: App.Locals };
 const event = (params: Record<string, string>, path = "http://localhost/"): LoadEvent => ({
   params,
-  url: new URL(path)
+  url: new URL(path),
+  locals: {}
 });
-// The route loaders only read params and url, and return their data synchronously.
-const run = <T>(load: (event: never) => T, input: LoadEvent): Exclude<Awaited<T>, void> =>
-  load(input as never) as Exclude<Awaited<T>, void>;
+// The route loaders only read params, url and locals.
+const run = async <T>(
+  load: (event: never) => T,
+  input: LoadEvent
+): Promise<Exclude<Awaited<T>, void>> => (await load(input as never)) as Exclude<Awaited<T>, void>;
 
 const page = {
   items: [{ id: 1 }],
@@ -48,7 +53,7 @@ describe("MySekai list loaders", () => {
     server.fetchMysekaiFixtureListPage.mockResolvedValue(page);
     server.fetchMysekaiFixtureFilters.mockRejectedValue(new Error("offline"));
 
-    const data = run(
+    const data = await run(
       loadFixtures,
       event({ region: "xx" }, "http://localhost/mysekai/fixtures/xx?main_genre_id=2&character=5")
     );
@@ -68,7 +73,7 @@ describe("MySekai list loaders", () => {
   it("streams every material and resolves failures to null", async () => {
     server.fetchMysekaiMaterials.mockRejectedValue(new Error("offline"));
 
-    const data = run(loadMaterials, event({ region: "en" }));
+    const data = await run(loadMaterials, event({ region: "en" }));
 
     expect(data.region).toBe("en");
     await expect(data.materials).resolves.toBeNull();
@@ -77,34 +82,37 @@ describe("MySekai list loaders", () => {
   it("streams every secret shop item and resolves failures to null", async () => {
     server.fetchMysekaiShopItems.mockResolvedValueOnce([{ id: 1 }]);
 
-    const data = run(loadShop, event({ region: "jp" }));
+    const data = await run(loadShop, event({ region: "jp" }));
 
     expect(data.region).toBe("jp");
     await expect(data.items).resolves.toEqual([{ id: 1 }]);
     expect(server.fetchMysekaiShopItems).toHaveBeenCalledWith("https://master-api.test", "jp");
 
     server.fetchMysekaiShopItems.mockRejectedValueOnce(new Error("offline"));
-    await expect(run(loadShop, event({ region: "en" })).items).resolves.toBeNull();
+    await expect((await run(loadShop, event({ region: "en" }))).items).resolves.toBeNull();
   });
 
   it("streams every photo frame and resolves failures to null", async () => {
     server.fetchMysekaiPhotoFrames.mockResolvedValueOnce([{ id: 1 }]);
 
-    const data = run(loadPhotoFrames, event({ region: "kr" }));
+    const data = await run(loadPhotoFrames, event({ region: "kr" }));
 
     expect(data.region).toBe("kr");
     await expect(data.frames).resolves.toEqual([{ id: 1 }]);
     expect(server.fetchMysekaiPhotoFrames).toHaveBeenCalledWith("https://master-api.test", "kr");
 
     server.fetchMysekaiPhotoFrames.mockRejectedValueOnce(new Error("offline"));
-    await expect(run(loadPhotoFrames, event({ region: "xx" })).frames).resolves.toBeNull();
+    await expect((await run(loadPhotoFrames, event({ region: "xx" }))).frames).resolves.toBeNull();
   });
 
   it("streams the soundtracks of the selected category", async () => {
     server.fetchMysekaiSoundtrackListPage.mockRejectedValue(new Error("offline"));
     server.fetchMysekaiSoundtrackFilters.mockResolvedValue({ soundTrackCategories: [] });
 
-    const data = run(loadSoundtracks, event({ region: "tw" }, "http://localhost/?category=3"));
+    const data = await run(
+      loadSoundtracks,
+      event({ region: "tw" }, "http://localhost/?category=3")
+    );
 
     expect(data.query).toEqual({ name: "", categoryId: 3 });
     await expect(data.catalogue).resolves.toBeNull();
@@ -116,11 +124,15 @@ describe("MySekai detail loaders", () => {
   it("resolves a fixture and a missing fixture", async () => {
     server.fetchMysekaiFixtureDetail.mockResolvedValueOnce({ id: 7 }).mockResolvedValueOnce(null);
 
-    await expect(run(loadFixture, event({ region: "jp", id: "7" })).payload).resolves.toEqual({
+    await expect(
+      (await run(loadFixture, event({ region: "jp", id: "7" }))).payload
+    ).resolves.toEqual({
       status: "ready",
       item: { id: 7 }
     });
-    await expect(run(loadFixture, event({ region: "jp", id: "8" })).payload).resolves.toEqual({
+    await expect(
+      (await run(loadFixture, event({ region: "jp", id: "8" }))).payload
+    ).resolves.toEqual({
       status: "notFound",
       item: null
     });
@@ -147,7 +159,7 @@ describe("MySekai detail loaders", () => {
   it("reports a failed material request as an error", async () => {
     server.fetchMysekaiMaterialDetail.mockRejectedValue(new Error("offline"));
 
-    const data = run(loadMaterial, event({ region: "kr", id: "1" }));
+    const data = await run(loadMaterial, event({ region: "kr", id: "1" }));
 
     expect(data).toMatchObject({ region: "kr", id: "1" });
     await expect(data.payload).resolves.toEqual({ status: "error", item: null });
@@ -200,5 +212,34 @@ describe("MySekai data endpoints", () => {
       { name: "bgm", categoryId: null },
       2
     );
+  });
+});
+
+describe("MySekai page cache", () => {
+  const loadLocals = async (load: (event: never) => unknown) => {
+    const locals: App.Locals = documentLocals();
+    await load({ ...event({ region: "jp", id: "7" }), locals } as never);
+    return locals;
+  };
+
+  beforeEach(() => {
+    setPageCache("true");
+  });
+  afterEach(() => {
+    setPageCache("");
+  });
+
+  it.each([
+    ["fixture", loadFixture, server.fetchMysekaiFixtureDetail],
+    ["material", loadMaterial, server.fetchMysekaiMaterialDetail]
+  ])("caches a found %s only", async (_name, load, fetchDetail) => {
+    fetchDetail.mockResolvedValue({ id: 7 });
+    expect((await loadLocals(load)).pageCache).toBeUndefined();
+    // A 404 resolves to null: a not-found render.
+    fetchDetail.mockResolvedValue(null);
+    expect((await loadLocals(load)).pageCache).toBe("skip");
+    // Any other failure throws: an error render.
+    fetchDetail.mockRejectedValue(new Error("offline"));
+    expect((await loadLocals(load)).pageCache).toBe("skip");
   });
 });

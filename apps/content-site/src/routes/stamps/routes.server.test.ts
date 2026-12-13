@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const server = vi.hoisted(() => ({
   fetchMissionCharacterOptions: vi.fn(),
@@ -10,13 +10,16 @@ vi.mock("#lib/server/mission-characters.js", () => ({
 }));
 vi.mock("#lib/server/config", () => ({ getMasterApiBaseUrl: () => "https://master-api.test" }));
 
+vi.mock("$app/env/private", () => import("#lib/test/page-cache-env.js"));
+import { documentLocals, setPageCache } from "#lib/test/page-cache-env.js";
 import { GET as getStampsPage } from "./[region]/data/+server";
 import { load as loadStamps } from "./[region]/+page.server";
 
-type LoadEvent = { params: Record<string, string>; url: URL };
+type LoadEvent = { params: Record<string, string>; url: URL; locals: App.Locals };
 const event = (params: Record<string, string>, path = "http://localhost/"): LoadEvent => ({
   params,
-  url: new URL(path)
+  url: new URL(path),
+  locals: {}
 });
 
 const page = {
@@ -33,12 +36,20 @@ describe("stamp list loader", () => {
     server.fetchStampListPage.mockResolvedValue(page);
     server.fetchMissionCharacterOptions.mockResolvedValue([{ id: 1, name: "Ichika" }]);
 
-    const data = loadStamps(
-      event({ region: "xx" }, "http://localhost/?category=bond&character=1&second=2") as never
-    ) as Exclude<ReturnType<typeof loadStamps>, void | Promise<unknown>>;
+    const data = (await loadStamps(
+      event(
+        { region: "xx" },
+        "http://localhost/?category=bond&character=1&second=2&spoiler=true"
+      ) as never
+    )) as Exclude<Awaited<ReturnType<typeof loadStamps>>, void>;
 
     expect(data.region).toBe("jp");
-    expect(data.query).toMatchObject({ category: "bond", characterId: 1, secondCharacterId: 2 });
+    expect(data.query).toMatchObject({
+      category: "bond",
+      characterId: 1,
+      secondCharacterId: 2,
+      spoiler: true
+    });
     await expect(data.catalogue).resolves.toEqual(page);
     await expect(data.characters).resolves.toEqual([{ id: 1, name: "Ichika" }]);
     expect(server.fetchStampListPage).toHaveBeenCalledWith(
@@ -52,9 +63,9 @@ describe("stamp list loader", () => {
     server.fetchStampListPage.mockRejectedValue(new Error("offline"));
     server.fetchMissionCharacterOptions.mockRejectedValue(new Error("offline"));
 
-    const data = loadStamps(event({ region: "en" }) as never) as Exclude<
-      ReturnType<typeof loadStamps>,
-      void | Promise<unknown>
+    const data = (await loadStamps(event({ region: "en" }) as never)) as Exclude<
+      Awaited<ReturnType<typeof loadStamps>>,
+      void
     >;
 
     await expect(data.catalogue).resolves.toBeNull();
@@ -87,5 +98,43 @@ describe("stamp data endpoint", () => {
 
     expect(response.status).toBe(500);
     await expect(response.json()).resolves.toEqual({ error: true });
+  });
+});
+
+describe("stamp list page cache", () => {
+  const loadLocals = async () => {
+    const locals: App.Locals = documentLocals();
+    await loadStamps({ ...event({ region: "jp" }), locals } as never);
+    return locals;
+  };
+
+  beforeEach(() => {
+    setPageCache("true");
+    server.fetchStampListPage.mockResolvedValue(page);
+    server.fetchMissionCharacterOptions.mockResolvedValue([{ id: 1, name: "Ichika" }]);
+  });
+  afterEach(() => {
+    setPageCache("");
+  });
+
+  it("leaves a fully loaded list cacheable", async () => {
+    expect((await loadLocals()).pageCache).toBeUndefined();
+  });
+
+  it.each([
+    [
+      "the character names lack their units",
+      () =>
+        server.fetchMissionCharacterOptions.mockImplementation(
+          async (_baseUrl: string, _region: string, onIncomplete: () => void) => {
+            onIncomplete();
+            return [];
+          }
+        )
+    ],
+    ["the stamps failed", () => server.fetchStampListPage.mockRejectedValue(new Error("down"))]
+  ])("keeps the list out of the cache when %s", async (_name, arrange) => {
+    arrange();
+    expect((await loadLocals()).pageCache).toBe("skip");
   });
 });

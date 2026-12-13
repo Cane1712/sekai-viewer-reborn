@@ -13,6 +13,7 @@ testAppEnvironment(
   variables,
   {
     private: [
+      "PAGE_CACHE",
       "ROBOTS_NOINDEX",
       "SEKAI_API_BASE_URL",
       "SEKAI_MASTER_API_BASE_URL",
@@ -31,7 +32,7 @@ testAppEnvironment(
     ],
     hostnames: ["PUBLIC_SHARED_COOKIE_DOMAIN"],
     tokens: ["PUBLIC_CF_WEB_ANALYTICS_TOKEN"],
-    flags: ["ROBOTS_NOINDEX"],
+    flags: ["PAGE_CACHE", "ROBOTS_NOINDEX"],
     paths: ["PUBLIC_REMOTE_ASSET_BASE_URL"],
     unvalidated: ["PUBLIC_KOFI_URL", "PUBLIC_PATREON_URL"],
     requiredAtRuntime: ["PUBLIC_REMOTE_ASSET_BASE_URL"]
@@ -41,12 +42,15 @@ testAppEnvironment(
   }
 );
 
-it("accepts only true or false as the ROBOTS_NOINDEX switch", () => {
-  const validate = (input: string) => variables.ROBOTS_NOINDEX.schema["~standard"].validate(input);
+it.each(["ROBOTS_NOINDEX", "PAGE_CACHE"] as const)(
+  "accepts only true or false as the %s switch",
+  (name) => {
+    const validate = (input: string) => variables[name].schema["~standard"].validate(input);
 
-  expect(validate("false")).toEqual({ value: "false" });
-  expect(validate(" true ")).toEqual({ value: "true" });
-  for (const input of ["TRUE", "1", "yes", "noindex"]) {
-    expect(validate(input), input).toHaveProperty("issues");
+    expect(validate("false")).toEqual({ value: "false" });
+    expect(validate(" true ")).toEqual({ value: "true" });
+    for (const input of ["TRUE", "1", "yes", "noindex"]) {
+      expect(validate(input), input).toHaveProperty("issues");
+    }
   }
-});
+);

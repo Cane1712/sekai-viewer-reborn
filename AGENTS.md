@@ -145,9 +145,9 @@ When changing shared packages:
 ## `content-site` Region / Locale Conventions
 
 - `content-site` currently persists the UI locale preference only.
-- Locale cookie names and defaults are defined in `apps/content-site/src/lib/region.ts`.
-- Normalize and read locale preference through `apps/content-site/src/routes/+layout.server.ts`; do not duplicate locale cookie parsing in page-level loaders.
-- The home page loader (`apps/content-site/src/routes/+page.server.ts`) fetches current event cards for all supported regions.
+- Locale cookie names and defaults are defined in `apps/content-site/src/lib/i18n/region.ts`.
+- The `content-site`, `tools-site`, and `media-lab-site` servers never read the locale preference: the browser resolves it through each app's `src/lib/i18n/client-locale.ts`, mirrored by the inline head script that `@platform/i18n-runtime` (`createUiLocaleHeadScript`) generates and each `hooks.server.ts` writes into `src/app.html`. Server loads return message keys instead of translated text. Do not parse the locale cookie in loaders. See `docs/viewer-implementation/i18n-translation-workflow.md`.
+- The home page loader (`apps/content-site/src/routes/+page.server.ts`) loads the one region named by `?region=` (default region without it) and reads no cookie; page server loads must stay visitor-neutral for edge caching. See `docs/viewer-implementation/streaming-data-patterns.md` ("Edge-cacheable pages").
 - The card list loader lives at `apps/content-site/src/routes/cards/[region]/+page.server.ts`.
 - The music list loader lives at `apps/content-site/src/routes/musics/[region]/+page.server.ts`.
 - The event detail loader lives at `apps/content-site/src/routes/event/[region]/[id]/+page.server.ts`.
@@ -181,10 +181,10 @@ When changing shared packages:
 
 - Keep `content-site` user-facing strings in the external `sekai-i18n-reborn` dictionaries.
 - `apps/content-site/src/lib/i18n.ts` configures `@platform/i18n-runtime` to load scoped namespace files from `PUBLIC_SEKAI_I18N_BASE_URL`.
-- New `content-site` source strings must be added to the matching `packages/i18n-source/content-site/*.json` namespace; use `common.json` only for labels shared across multiple scopes and `server.json` for server-only messages.
+- New `content-site` source strings must be added to the matching `packages/i18n-source/content-site/*.json` namespace; use `common.json` only for labels shared across multiple scopes and `server.json` for message keys returned by server loads.
 - `pnpm i18n:check` verifies referenced keys are present in the source files.
 - `.github/workflows/i18n-sync.yml` syncs the English source files of every site to `Sekai-World/sekai-i18n-reborn` and opens a PR for Weblate ingestion. `content-site` syncs to `en/`; `tools-site` and `media-lab-site` sync to `en/<site>/`.
-- Reuse `createI18nTranslator`, `setI18nLocale`, `tCommon`, and `getServerI18nText` instead of adding local dictionary files.
+- Reuse `createI18nTranslator`, `setI18nLocale`, and `tCommon` instead of adding local dictionary files.
 - Avoid introducing new hardcoded user-facing strings directly in `apps/content-site` when they should be localized.
 - Locale and region metadata live in `apps/content-site/src/lib/i18n-config.ts` and `apps/content-site/src/lib/regions.ts`.
 
@@ -206,7 +206,7 @@ When changing shared packages:
 - Server-side sekai-api requests require `SEKAI_API_BASE_URL`.
 - Public asset URL helpers require `PUBLIC_REMOTE_ASSET_BASE_URL`; the server refuses to start without it.
 - `apps/*/src/env.ts` validates URL variables at startup through `@platform/ui-shell/env-url`; see `docs/viewer-implementation/helm-deployments.md`.
-- Client/server i18n loading uses `PUBLIC_SEKAI_I18N_BASE_URL`; the default is `https://sekai-world.github.io/sekai-i18n-reborn`.
+- Browser i18n loading (and the head script's preload links) uses `PUBLIC_SEKAI_I18N_BASE_URL`; the default is `https://sekai-world.github.io/sekai-i18n-reborn`.
 - Cross-site Event Tracker and Music Recommender links use the optional `PUBLIC_TOOLS_SITE_BASE_URL`; when unset, those entry points stay hidden. Tracker links are only rendered for jp/tw/en/kr (tools-site tracker has no cn support).
 - Cross-site Story Reader, Live2D, and Chibi links (sidebar "More sites" plus event, card-episode, and character story deep links) use the optional `PUBLIC_MEDIA_LAB_SITE_BASE_URL`; when unset, they stay hidden. Helpers live in `apps/content-site/src/lib/tools-site.ts` and `apps/content-site/src/lib/media-lab-site.ts`.
 - Links back to the content site from `tools-site` (sidebar, tracker event link) and `media-lab-site` (sidebar, Story Reader event/card/character links) use the optional `PUBLIC_CONTENT_SITE_BASE_URL`; when unset, they stay hidden. Helpers live in each app's `src/lib/content-site.ts`.

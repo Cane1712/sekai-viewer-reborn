@@ -39,14 +39,14 @@ describe("rerouteUnknownRegion", () => {
     expect(rerouteUnknownRegion(`/cards/${region}`)).toBeUndefined();
     expect(rerouteUnknownRegion(`/card/${region}/1`)).toBeUndefined();
     expect(rerouteUnknownRegion(`/mysekai/fixture/${region}/12`)).toBeUndefined();
-    expect(rerouteUnknownRegion(`/api/home/${region}`)).toBeUndefined();
+    expect(rerouteUnknownRegion(`/api/gacha/${region}/1`)).toBeUndefined();
   });
 
   it.each([
     ["an unknown region on a list page", "/cards/xx"],
     ["an unknown region on a detail page", "/card/xx/1"],
     ["an unknown region on a data endpoint", "/cards/xx/data"],
-    ["an unknown region on an API endpoint", "/api/home/xx"],
+    ["an unknown region on an API endpoint", "/api/gacha/xx/1"],
     ["an unknown region under a two-segment prefix", "/mysekai/fixture/xx/12"],
     ["an unknown region on a redirect route", "/events/xx/list"],
     ["an unknown region on a unit page", "/unit/xx/leo_need"],

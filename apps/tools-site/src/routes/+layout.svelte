@@ -6,7 +6,7 @@
     PUBLIC_SHARED_COOKIE_DOMAIN,
     PUBLIC_SUPPORT_PAGE_URL
   } from "$app/env/public";
-  import { beforeNavigate, refreshAll } from "$app/navigation";
+  import { beforeNavigate, invalidate } from "$app/navigation";
   import { asset } from "$app/paths";
   import { navigating, page } from "$app/state";
   import Icon from "@iconify/svelte";
@@ -40,6 +40,8 @@
   } from "@platform/ui-shell/date-time-format";
   import { onMount, tick, type Snippet } from "svelte";
   import { createI18nTranslator, getLocalI18nMessages } from "#lib/i18n/runtime.js";
+  import { activateUiLocale, revealPendingUiText } from "@platform/i18n-runtime";
+  import { resolveVisitorUiLocale, UI_LOCALE_DEPENDENCY } from "#lib/i18n/client-locale.js";
   import {
     getUiLocaleDirection,
     supportedUiLocales,
@@ -75,9 +77,12 @@
   const pageLeave = trackPageLeave(beforeNavigate);
   const fallbackMessages = getLocalI18nMessages(["common", "tracker", "music-recommender"]);
   let messages = $state(fallbackMessages);
-  // Read from the shared cookies on the server, so the first render already uses them.
-  let timeFormat = $derived<TimeFormatPreference>(data.dateTimeFormat.timeFormat);
-  let dateFormat = $derived<DateFormatPreference>(data.dateTimeFormat.dateFormat);
+  // Read from the shared cookies on the server, so the first render already uses them. Read
+  // once: the server layout load does not run again on navigation, so a later `data` object
+  // still carries the page-load value and must not overwrite the visitor's choice.
+  const getInitialDateTimeFormat = () => data.dateTimeFormat;
+  let timeFormat = $state<TimeFormatPreference>(getInitialDateTimeFormat().timeFormat);
+  let dateFormat = $state<DateFormatPreference>(getInitialDateTimeFormat().dateFormat);
   setDateTimeFormatContext({
     get timeFormat() {
       return timeFormat;
@@ -97,7 +102,11 @@
   let isLanguageDialogModal = false;
   let isApplyingUiLocale = $state(false);
   let isMobileSettingsMenuOpen = $state(false);
-  const translate = $derived(createI18nTranslator(data.uiLocale, messages));
+  let uiLocale = $derived<SupportedUiLocale>(data.uiLocale);
+  // False until the visitor's locale is activated after mount: until then `uiLocale` is the
+  // server's English, while the inline head script has already set the visitor's `lang`.
+  let uiLocaleActivated = $state(false);
+  const translate = $derived(createI18nTranslator(uiLocale, messages));
   const activeRegion = $derived.by<TrackerSupportedRegion>(() => {
     const [, route, region] = page.url.pathname.split("/");
     const defaultRegion = data.preferredTrackerRegion ?? "jp";
@@ -220,13 +229,34 @@
     saveDateFormatPreference(value, PUBLIC_SHARED_COOKIE_DOMAIN);
   };
 
-  // Persists the selected locale in the shared cookie, then re-runs every load
-  // function so the SSR layout returns the selected locale and its messages.
+  // Re-runs the root load (`+layout.ts`) for `locale`; it fetches that locale's dictionary.
+  const showUiLocale = async (locale: SupportedUiLocale): Promise<void> => {
+    activateUiLocale(locale);
+    uiLocale = locale;
+    uiLocaleActivated = true;
+    if (data.uiLocale !== locale) await invalidate(UI_LOCALE_DEPENDENCY);
+  };
+
+  // The server and the hydrating render use English; this switches to the visitor's
+  // language and then shows the UI text the head script hid, also when loading failed.
+  const activateVisitorUiLocale = async (): Promise<void> => {
+    try {
+      await showUiLocale(resolveVisitorUiLocale());
+      await tick();
+    } catch (error: unknown) {
+      console.error("tools-site: failed to load the interface language", error);
+    } finally {
+      // Page translations settle in microtasks after the update; reveal before the next paint.
+      requestAnimationFrame(revealPendingUiText);
+    }
+  };
+
+  // Saves the selected locale in the shared cookie and reloads only the UI text.
   const applyUiLocale = async (localeValue: SupportedUiLocale): Promise<void> => {
     const nextLocale = normalizeUiLocale(localeValue);
-    if (nextLocale === data.uiLocale) return;
+    if (nextLocale === uiLocale) return;
     persistUiLocale(nextLocale);
-    await refreshAll();
+    await showUiLocale(nextLocale);
   };
 
   // Reports a failed switch instead of rejecting into the event handler.
@@ -272,13 +302,14 @@
   }));
   const languagePickerProps = $derived({
     options: languagePickerOptions,
-    currentLocale: data.uiLocale,
+    currentLocale: uiLocale,
     labels: { list: translate("shared.settings.interfaceLanguage") },
     disabled: isApplyingUiLocale
   });
 
   onMount(() => {
     migrateUiLocaleCookie();
+    void activateVisitorUiLocale();
     loadCloudflareWebAnalytics(PUBLIC_CF_WEB_ANALYTICS_TOKEN);
     renewDateTimeFormatCookies(PUBLIC_SHARED_COOKIE_DOMAIN);
     ({ name: themeName, mode: themeMode } = loadTheme());
@@ -328,7 +359,8 @@
   });
 
   $effect(() => {
-    const locale = data.uiLocale;
+    const locale = uiLocale;
+    if (!uiLocaleActivated) return;
     document.documentElement.lang = locale;
     document.documentElement.dir = getUiLocaleDirection(locale);
   });
@@ -448,11 +480,11 @@
           bind:this={desktopLanguageButton}
           type="button"
           class="btn btn-circle btn-sm touch-target btn-outline border-base-content/20 bg-base-100/65 hover:bg-base-100"
-          aria-label={`${translate("shared.settings.switchInterfaceLanguage")}: ${uiLocaleNameByCode[data.uiLocale]}`}
+          aria-label={`${translate("shared.settings.switchInterfaceLanguage")}: ${uiLocaleNameByCode[uiLocale]}`}
           aria-haspopup="dialog"
           aria-expanded={isDesktopLanguageMenuOpen}
           aria-controls={DESKTOP_LANGUAGE_MENU_ID}
-          title={`${translate("shared.settings.switchInterfaceLanguage")}: ${uiLocaleNameByCode[data.uiLocale]}`}
+          title={`${translate("shared.settings.switchInterfaceLanguage")}: ${uiLocaleNameByCode[uiLocale]}`}
           onclick={() => {
             isDesktopLanguageMenuOpen = !isDesktopLanguageMenuOpen;
           }}
@@ -485,10 +517,10 @@
         bind:this={mobileLanguageButton}
         type="button"
         class="btn btn-circle btn-sm size-11! min-h-11! btn-outline border-base-content/20 bg-base-100/65 hover:bg-base-100"
-        aria-label={`${translate("shared.settings.switchInterfaceLanguage")}: ${uiLocaleNameByCode[data.uiLocale]}`}
+        aria-label={`${translate("shared.settings.switchInterfaceLanguage")}: ${uiLocaleNameByCode[uiLocale]}`}
         aria-haspopup="dialog"
         aria-expanded={isLanguageDialogOpen}
-        title={`${translate("shared.settings.switchInterfaceLanguage")}: ${uiLocaleNameByCode[data.uiLocale]}`}
+        title={`${translate("shared.settings.switchInterfaceLanguage")}: ${uiLocaleNameByCode[uiLocale]}`}
         onclick={() => {
           isMobileSettingsMenuOpen = false;
           openLanguageDialog(mobileLanguageButton);
@@ -560,8 +592,8 @@
                 }}
               >
                 {#snippet control()}
-                  <span class="truncate" lang={data.uiLocale} dir="auto"
-                    >{uiLocaleNameByCode[data.uiLocale]}</span
+                  <span class="truncate" lang={uiLocale} dir="auto"
+                    >{uiLocaleNameByCode[uiLocale]}</span
                   >
                 {/snippet}
               </SettingsRow>
@@ -609,7 +641,7 @@
 {#snippet dateTimeFormatSelector(layout: "stack" | "rows" = "stack")}
   <DateTimeFormatSettings
     {layout}
-    locale={data.uiLocale}
+    locale={uiLocale}
     {timeFormat}
     {dateFormat}
     labels={{

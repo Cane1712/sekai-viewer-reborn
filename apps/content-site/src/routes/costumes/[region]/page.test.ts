@@ -77,7 +77,8 @@ const defaultQuery: CostumeListQuery = {
   name: "",
   rarity: null,
   characterId: null,
-  sortOrder: "asc"
+  sortOrder: "asc",
+  spoiler: false
 };
 
 const renderPage = (

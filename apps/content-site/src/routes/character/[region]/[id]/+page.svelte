@@ -324,7 +324,7 @@
               {/if}
               <span>#{character.id}</span>
             </div>
-            <h1 id="character-name" class={STAGE_TITLE_CLASS}>
+            <h1 id="character-name" class={STAGE_TITLE_CLASS} data-i18n-keep>
               {character.name}
             </h1>
             {#if romanizedName}

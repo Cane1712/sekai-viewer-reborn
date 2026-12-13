@@ -7,14 +7,17 @@ import {
   aggregateGameCharacterUnitsByRegion
 } from "#lib/server/character-pages.js";
 import type { PageServerLoad } from "./$types";
+import { failedLoadFallback, failedWhenEmpty, holdForPageCache } from "#lib/server/page-cache.js";
 
-export const load: PageServerLoad = async ({ params }) => {
+export const load: PageServerLoad = async ({ params, locals }) => {
   const region = normalizeRegion(params.region);
   const baseUrl = getMasterApiBaseUrl();
   const catalogue = Promise.all([
     aggregateGameCharactersByRegion(baseUrl, region, "seq", "asc"),
     aggregateGameCharacterUnitsByRegion(baseUrl, region, "id", "asc"),
-    fetchUnitProfiles(baseUrl, region).catch(() => [])
+    fetchUnitProfiles(baseUrl, region)
+      .then(failedWhenEmpty(locals))
+      .catch(() => failedLoadFallback(locals, []))
   ])
     .then(([charactersResult, unitsResult, profiles]) => {
       if (charactersResult.loadFailed || unitsResult.loadFailed) {
@@ -31,5 +34,6 @@ export const load: PageServerLoad = async ({ params }) => {
     })
     .catch(() => ({ items: [], unitProfiles: {}, loadFailed: true as const }));
   catalogue.catch(() => {});
+  await holdForPageCache(locals, [catalogue]);
   return { region, catalogue };
 };

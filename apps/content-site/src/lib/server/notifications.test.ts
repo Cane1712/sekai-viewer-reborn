@@ -6,7 +6,7 @@ const config = vi.hoisted(() => ({
 
 vi.mock("#lib/server/config.js", () => config);
 
-import { fetchGlobalNotices } from "./notifications";
+import { loadGlobalNotices } from "./notifications";
 
 const createResponse = (body: unknown, ok = true): Response =>
   ({
@@ -14,18 +14,18 @@ const createResponse = (body: unknown, ok = true): Response =>
     json: vi.fn().mockResolvedValue(body)
   }) as unknown as Response;
 
-describe("fetchGlobalNotices", () => {
+describe("loadGlobalNotices", () => {
   afterEach(() => {
     vi.clearAllMocks();
   });
 
-  it("returns an empty list without fetching when the base URL is not configured", async () => {
+  it("fails without fetching when the base URL is not configured", async () => {
     config.getSekaiApiBaseUrl.mockImplementation(() => {
       throw new Error("Missing required environment variable: SEKAI_API_BASE_URL");
     });
 
     const fetcher = vi.fn();
-    await expect(fetchGlobalNotices(fetcher)).resolves.toEqual([]);
+    await expect(loadGlobalNotices(fetcher)).resolves.toEqual({ notices: [], failed: true });
     expect(fetcher).not.toHaveBeenCalled();
   });
 
@@ -41,9 +41,10 @@ describe("fetchGlobalNotices", () => {
       })
     );
 
-    await expect(fetchGlobalNotices(fetcher)).resolves.toEqual([
-      { id: "n1", version: 1, severity: "info", title: "Hello", message: "World" }
-    ]);
+    await expect(loadGlobalNotices(fetcher)).resolves.toEqual({
+      notices: [{ id: "n1", version: 1, severity: "info", title: "Hello", message: "World" }],
+      failed: false
+    });
     expect(fetcher).toHaveBeenCalledWith(
       "https://api.example.test/notifications",
       expect.objectContaining({
@@ -52,24 +53,31 @@ describe("fetchGlobalNotices", () => {
     );
   });
 
-  it("returns an empty list on a non-OK response", async () => {
+  it("fails on a non-OK response", async () => {
     config.getSekaiApiBaseUrl.mockReturnValue("https://api.example.test");
     const fetcher = vi.fn().mockResolvedValue(createResponse(null, false));
 
-    await expect(fetchGlobalNotices(fetcher)).resolves.toEqual([]);
+    await expect(loadGlobalNotices(fetcher)).resolves.toEqual({ notices: [], failed: true });
   });
 
-  it("returns an empty list when the request rejects", async () => {
+  it("fails when the request rejects", async () => {
     config.getSekaiApiBaseUrl.mockReturnValue("https://api.example.test");
     const fetcher = vi.fn().mockRejectedValue(new Error("network down"));
 
-    await expect(fetchGlobalNotices(fetcher)).resolves.toEqual([]);
+    await expect(loadGlobalNotices(fetcher)).resolves.toEqual({ notices: [], failed: true });
   });
 
-  it("returns an empty list for an invalid envelope", async () => {
+  it("fails for an invalid envelope", async () => {
     config.getSekaiApiBaseUrl.mockReturnValue("https://api.example.test");
     const fetcher = vi.fn().mockResolvedValue(createResponse({ status: "fail", data: [] }));
 
-    await expect(fetchGlobalNotices(fetcher)).resolves.toEqual([]);
+    await expect(loadGlobalNotices(fetcher)).resolves.toEqual({ notices: [], failed: true });
+  });
+
+  it("reads an empty feed as a success", async () => {
+    config.getSekaiApiBaseUrl.mockReturnValue("https://api.example.test");
+    const fetcher = vi.fn().mockResolvedValue(createResponse({ status: "success", data: [] }));
+
+    await expect(loadGlobalNotices(fetcher)).resolves.toEqual({ notices: [], failed: false });
   });
 });

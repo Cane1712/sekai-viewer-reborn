@@ -13,17 +13,25 @@ describe("parseCostumeListQuery", () => {
   it("reads every filter", () => {
     expect(
       parseCostumeListQuery(
-        new URLSearchParams("name=+star+&rarity=rare&character=21&sort_order=desc")
+        new URLSearchParams("name=+star+&rarity=rare&character=21&sort_order=desc&spoiler=true")
       )
-    ).toEqual({ name: "star", rarity: "rare", characterId: 21, sortOrder: "desc" });
+    ).toEqual({ name: "star", rarity: "rare", characterId: 21, sortOrder: "desc", spoiler: true });
   });
 
   it("falls back to defaults for missing or invalid values", () => {
-    const defaults = { name: "", rarity: null, characterId: null, sortOrder: "asc" };
+    const defaults = {
+      name: "",
+      rarity: null,
+      characterId: null,
+      sortOrder: "asc",
+      spoiler: false
+    };
 
     expect(parseCostumeListQuery(new URLSearchParams())).toEqual(defaults);
     expect(
-      parseCostumeListQuery(new URLSearchParams("rarity=mythic&character=0&sort_order=up"))
+      parseCostumeListQuery(
+        new URLSearchParams("rarity=mythic&character=0&sort_order=up&spoiler=1")
+      )
     ).toEqual(defaults);
     expect(parseCostumeListQuery(new URLSearchParams("character=abc")).characterId).toBeNull();
   });
@@ -31,13 +39,25 @@ describe("parseCostumeListQuery", () => {
 
 describe("toCostumeSearchParams", () => {
   it("leaves defaults out", () => {
-    const query = { name: "", rarity: null, characterId: null, sortOrder: "asc" } as const;
+    const query = {
+      name: "",
+      rarity: null,
+      characterId: null,
+      sortOrder: "asc",
+      spoiler: false
+    } as const;
 
     expect(toCostumeSearchParams(query).toString()).toBe("");
   });
 
   it("round-trips a query and adds the page", () => {
-    const query = { name: "star", rarity: "rare", characterId: 21, sortOrder: "desc" } as const;
+    const query = {
+      name: "star",
+      rarity: "rare",
+      characterId: 21,
+      sortOrder: "desc",
+      spoiler: true
+    } as const;
 
     const params = toCostumeSearchParams(query, 2);
 

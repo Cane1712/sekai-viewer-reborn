@@ -1,5 +1,5 @@
 import { isHttpError } from "@sveltejs/kit";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const {
   getGameCharactersByRegionList,
@@ -16,9 +16,6 @@ vi.mock("@platform/sekai-master-api-sdk", () => ({
   getMusicsRegionsByIdAvailability
 }));
 
-const { getServerI18nText } = vi.hoisted(() => ({ getServerI18nText: vi.fn() }));
-vi.mock("#lib/i18n/runtime.js", () => ({ getServerI18nText }));
-
 const { getMasterApiBaseUrl } = vi.hoisted(() => ({
   getMasterApiBaseUrl: vi.fn(() => "https://master-api.test")
 }));
@@ -32,12 +29,9 @@ vi.mock("#lib/server/unit-profiles.js", () => ({ fetchUnitProfiles, toUnitProfil
 
 vi.mock("$app/env/public", () => ({ PUBLIC_REMOTE_ASSET_BASE_URL: "https://assets.example.test" }));
 
+vi.mock("$app/env/private", () => import("#lib/test/page-cache-env.js"));
+import { documentLocals, setPageCache } from "#lib/test/page-cache-env.js";
 import { load } from "./+page.server";
-
-const messages = {
-  musicUnavailableInCurrentRegion: "Music unavailable",
-  failedToLoadMusicData: "Failed to load music data"
-} as const;
 
 describe("music detail page load", () => {
   beforeEach(() => {
@@ -45,10 +39,6 @@ describe("music detail page load", () => {
     getMusicsByRegionByIdDetail.mockReset();
     getMusicsRegionsByIdAvailability.mockReset();
     getMusicsRegionsByIdAvailability.mockResolvedValue({ data: ["jp"] });
-    getServerI18nText.mockReset();
-    getServerI18nText.mockImplementation((_locale, key) =>
-      Promise.resolve(messages[key as keyof typeof messages] ?? `t:${key}`)
-    );
     getMasterApiBaseUrl.mockReset();
     getMasterApiBaseUrl.mockReturnValue("https://master-api.test");
     fetchUnitProfiles.mockReset();
@@ -62,6 +52,7 @@ describe("music detail page load", () => {
     async (id) => {
       await expect(
         load({
+          locals: {},
           params: { region: "jp", id },
           cookies: { get: () => undefined },
           fetch: vi.fn()
@@ -78,6 +69,7 @@ describe("music detail page load", () => {
 
     const pageUrl = new URL("https://viewer.example/music/jp/1");
     const result = (await load({
+      locals: {},
       params: { region: "jp", id: "1" },
       url: pageUrl,
       request: new Request(pageUrl),
@@ -102,6 +94,7 @@ describe("music detail page load", () => {
 
       const pageUrl = new URL("https://viewer.example/music/en/371");
       const result = (await load({
+        locals: {},
         params: { region: "en", id: "371" },
         url: pageUrl,
         request: new Request(pageUrl),
@@ -125,6 +118,7 @@ describe("music detail page load", () => {
 
     const pageUrl = new URL("https://viewer.example/music/jp/1");
     const result = (await load({
+      locals: {},
       params: { region: "jp", id: "1" },
       url: pageUrl,
       request: new Request(pageUrl),
@@ -155,6 +149,7 @@ describe("music detail page load", () => {
 
     const pageUrl = new URL("https://viewer.example/music/jp/1");
     const result = (await load({
+      locals: {},
       params: { region: "jp", id: "1" },
       url: pageUrl,
       request: new Request(pageUrl, {
@@ -198,6 +193,7 @@ describe("music detail page load", () => {
 
       const pageUrl = new URL("https://viewer.example/music/en/1");
       const result = (await load({
+        locals: {},
         params: { region: "en", id: "1" },
         url: pageUrl,
         request: new Request(pageUrl, {
@@ -226,6 +222,7 @@ describe("music detail page load", () => {
 
       const pageUrl = new URL("https://viewer.example/music/en/1");
       const resultPromise = load({
+        locals: {},
         params: { region: "en", id: "1" },
         url: pageUrl,
         request: new Request(pageUrl, {
@@ -287,6 +284,7 @@ describe("music detail page load", () => {
 
     const pageUrl = new URL("https://viewer.example/music/jp/812");
     const loadArgs = {
+      locals: {},
       params: { region: "jp", id: "812" },
       url: pageUrl,
       request: new Request(pageUrl),
@@ -326,8 +324,82 @@ describe("music detail page load", () => {
     expect(getMusicsByRegionByIdDetail).toHaveBeenCalledTimes(1);
     expect(getMusicsByRegionByIdDetail).toHaveBeenCalledWith({
       baseUrl: "https://master-api.test",
-      path: { region: "jp", id: "812" }
+      path: { region: "jp", id: "812" },
+      query: { spoiler: false }
     });
     expect(getGameCharactersByRegionList).not.toHaveBeenCalled();
+  });
+
+  it("passes the page's spoiler query on to the detail API", async () => {
+    getMusicsByRegionByIdDetail.mockResolvedValue({ data: {} });
+
+    const pageUrl = new URL("https://viewer.example/music/jp/812?spoiler=true");
+    const result = (await load({
+      locals: {},
+      params: { region: "jp", id: "812" },
+      url: pageUrl,
+      request: new Request(pageUrl),
+      cookies: { get: () => undefined },
+      fetch: vi.fn()
+    } as unknown as Parameters<typeof load>[0])) as { musicPayload: Promise<unknown> };
+    await result.musicPayload;
+
+    expect(getMusicsByRegionByIdDetail).toHaveBeenCalledWith({
+      baseUrl: "https://master-api.test",
+      path: { region: "jp", id: "812" },
+      query: { spoiler: true }
+    });
+  });
+});
+
+describe("music detail page cache", () => {
+  const loadLocals = async () => {
+    const locals: App.Locals = documentLocals();
+    const pageUrl = new URL("https://viewer.example/music/jp/371");
+    await load({
+      locals,
+      params: { region: "jp", id: "371" },
+      url: pageUrl,
+      request: new Request(pageUrl)
+    } as unknown as Parameters<typeof load>[0]);
+    return locals;
+  };
+
+  beforeEach(() => {
+    setPageCache("true");
+    getMusicsByRegionByIdDetail
+      .mockReset()
+      .mockResolvedValue({ data: { music: { id: "371", title: "S" } } });
+    getMusicsRegionsByIdAvailability.mockReset().mockResolvedValue({ data: ["jp"] });
+    getMasterApiBaseUrl.mockReturnValue("https://master-api.test");
+    fetchUnitProfiles.mockReset().mockResolvedValue([{ unit: "street", unitName: "VBS" }]);
+    toUnitProfileMap.mockReset().mockReturnValue({ street: "VBS" });
+  });
+  afterEach(() => {
+    setPageCache("");
+  });
+
+  it("leaves a fully loaded song cacheable", async () => {
+    expect((await loadLocals()).pageCache).toBeUndefined();
+  });
+
+  it.each([
+    ["the song is not found", () => getMusicsByRegionByIdDetail.mockResolvedValue({ data: {} })],
+    [
+      "the song failed",
+      () => getMusicsByRegionByIdDetail.mockResolvedValue({ error: { status: 500 } })
+    ],
+    [
+      "the region availability answered an error",
+      () => getMusicsRegionsByIdAvailability.mockResolvedValue({ error: { status: 503 } })
+    ],
+    [
+      "the region availability failed",
+      () => getMusicsRegionsByIdAvailability.mockRejectedValue(new Error("down"))
+    ],
+    ["the unit names are empty", () => toUnitProfileMap.mockReturnValue({})]
+  ])("keeps the page out of the cache when %s", async (_name, arrange) => {
+    arrange();
+    expect((await loadLocals()).pageCache).toBe("skip");
   });
 });

@@ -9,17 +9,11 @@ vi.mock("#lib/story/story-resolver.server.js", () => ({
   getStoryAssetBase: () => "https://storage.example.test"
 }));
 
-import { getLocalI18nMessages, mediaLabI18nNamespaces } from "#lib/i18n/runtime.js";
-import {
-  DEFAULT_UI_LOCALE,
-  SIDEBAR_COLLAPSED_COOKIE_NAME,
-  LEGACY_UI_LOCALE_COOKIE_NAME,
-  supportedUiLocales
-} from "#lib/i18n/region.js";
+import { SIDEBAR_COLLAPSED_COOKIE_NAME } from "#lib/i18n/region.js";
 import { load } from "../routes/+layout.server";
 
 describe("media-lab-site layout server load", () => {
-  it("passes localized messages, locale, notices, the package version, and the asset base to the site layout", async () => {
+  it("passes notices, the package version, and the asset base to the site layout, without UI text", async () => {
     const loadEvent = {
       cookies: { get: vi.fn().mockReturnValue(undefined) },
       fetch: vi.fn()
@@ -27,19 +21,18 @@ describe("media-lab-site layout server load", () => {
 
     await expect(load(loadEvent)).resolves.toEqual({
       globalNotices: [],
-      i18nMessages: getLocalI18nMessages(mediaLabI18nNamespaces),
-      uiLocale: DEFAULT_UI_LOCALE,
       preferredRegion: "jp",
       sidebarCollapsed: false,
       dateTimeFormat: { timeFormat: "auto", dateFormat: "auto" },
       siteVersion: packageJson.version,
       assetBase: "https://storage.example.test"
     });
-    expect(loadEvent.cookies.get).toHaveBeenCalledWith("sekai_ui_locale");
-    expect(loadEvent.cookies.get).toHaveBeenCalledWith(LEGACY_UI_LOCALE_COOKIE_NAME);
+    // The UI language is picked in the browser; the server never reads the locale cookies.
+    expect(loadEvent.cookies.get).not.toHaveBeenCalledWith("sekai_ui_locale");
+    expect(loadEvent.cookies.get).not.toHaveBeenCalledWith("media_lab_site_ui_locale");
   });
 
-  it("reads the shared locale and region cookies before the legacy locale cookie", async () => {
+  it("reads the shared region cookie", async () => {
     const cookies: Record<string, string> = {
       sekai_ui_locale: "ko",
       sekai_preferred_region: "tw",
@@ -50,10 +43,7 @@ describe("media-lab-site layout server load", () => {
       fetch: vi.fn()
     } as unknown as Parameters<typeof load>[0];
 
-    await expect(load(loadEvent)).resolves.toMatchObject({
-      uiLocale: "ko-KR",
-      preferredRegion: "tw"
-    });
+    await expect(load(loadEvent)).resolves.toMatchObject({ preferredRegion: "tw" });
   });
 
   it("reads the shared date and time format cookies", async () => {
@@ -78,52 +68,5 @@ describe("media-lab-site layout server load", () => {
 
     await expect(load(loadEvent)).resolves.toMatchObject({ sidebarCollapsed: true });
     expect(SIDEBAR_COLLAPSED_COOKIE_NAME).toBe("media_lab_site_sidebar_collapsed");
-  });
-
-  it("normalizes the persisted UI locale cookie", async () => {
-    const loadEvent = {
-      cookies: { get: vi.fn().mockReturnValue("zh") },
-      fetch: vi.fn()
-    } as unknown as Parameters<typeof load>[0];
-
-    await expect(load(loadEvent)).resolves.toMatchObject({ uiLocale: "zh-CN" });
-  });
-
-  it("passes every supported locale cookie through to the layout unchanged", async () => {
-    for (const locale of supportedUiLocales) {
-      const loadEvent = {
-        cookies: { get: vi.fn().mockReturnValue(locale) },
-        fetch: vi.fn()
-      } as unknown as Parameters<typeof load>[0];
-
-      await expect(load(loadEvent)).resolves.toMatchObject({ uiLocale: locale });
-    }
-  });
-
-  it("treats a dropped locale cookie such as ar as no saved preference", async () => {
-    const loadEvent = {
-      cookies: { get: vi.fn().mockReturnValue("ar") },
-      fetch: vi.fn()
-    } as unknown as Parameters<typeof load>[0];
-
-    await expect(load(loadEvent)).resolves.toMatchObject({ uiLocale: "en" });
-  });
-
-  it("reads a saved Cantonese locale cookie as Traditional Chinese", async () => {
-    const loadEvent = {
-      cookies: { get: vi.fn().mockReturnValue("yue") },
-      fetch: vi.fn()
-    } as unknown as Parameters<typeof load>[0];
-
-    await expect(load(loadEvent)).resolves.toMatchObject({ uiLocale: "zh-TW" });
-  });
-
-  it("falls back to the default locale for unknown locale cookies", async () => {
-    const loadEvent = {
-      cookies: { get: vi.fn().mockReturnValue("xx") },
-      fetch: vi.fn()
-    } as unknown as Parameters<typeof load>[0];
-
-    await expect(load(loadEvent)).resolves.toMatchObject({ uiLocale: DEFAULT_UI_LOCALE });
   });
 });

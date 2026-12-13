@@ -7,6 +7,8 @@
     getMusicShortPreviewAssetURL
   } from "#lib/assets/index.js";
   import { AudioPlayer } from "@platform/ui-shell";
+  import { page } from "$app/state";
+  import { readSpoilerQuery } from "#lib/spoiler-query.js";
 
   type DownloadProgressMessages = {
     preparing: string;
@@ -109,7 +111,9 @@
     const params = new URLSearchParams({
       format,
       vocalId: selectedVocal?.id ?? "",
-      mode: previewMode === "short" ? "short" : "long"
+      mode: previewMode === "short" ? "short" : "long",
+      // The download resolves the vocal the page shows, so it reads the same vocals.
+      ...(readSpoilerQuery(page.url.searchParams) ? { spoiler: "true" } : {})
     });
     return `/music/${region}/${musicId}/download?${params}`;
   };

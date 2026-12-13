@@ -28,7 +28,8 @@ export const createStampListRequestQuery = (
     ...(query.name ? { name: query.name } : {}),
     ...(query.category ? { category: query.category } : {}),
     ...(query.source ? { source: query.source } : {}),
-    ...(characterIds.length > 0 ? { character_id: characterIds.join(",") } : {})
+    ...(characterIds.length > 0 ? { character_id: characterIds.join(",") } : {}),
+    ...(query.spoiler ? { spoiler: true } : {})
   };
 };
 

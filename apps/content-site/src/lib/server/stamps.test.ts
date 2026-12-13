@@ -35,6 +35,7 @@ describe("stamp list requests", () => {
       source: "shop",
       character_id: "1,2"
     });
+    expect(createStampListRequestQuery(query("spoiler=true"), 1)).toMatchObject({ spoiler: true });
   });
 
   it("maps the API pagination and targets the v1 base URL", async () => {

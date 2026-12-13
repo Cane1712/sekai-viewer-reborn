@@ -61,7 +61,7 @@
         <svelte:element
           this={href === undefined ? "span" : "h2"}
           class="min-w-0 flex-1 truncate text-base/snug font-semibold text-(--archive-text-strong)"
-          >{title}</svelte:element
+          data-i18n-keep>{title}</svelte:element
         >
         {#if trailing}
           <span class="flex shrink-0">{@render trailing()}</span>

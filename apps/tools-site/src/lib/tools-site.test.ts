@@ -13,7 +13,7 @@ vi.mock("$app/env/public", () => ({
 vi.mock("$app/env", () => ({ browser: false, dev: false }));
 
 import { repoLocaleByUiLocale, supportedUiLocales } from "#lib/i18n/config.js";
-import { DEFAULT_UI_LOCALE, getRequestUiLocale, normalizeUiLocale } from "#lib/i18n/region.js";
+import { DEFAULT_UI_LOCALE, normalizeUiLocale } from "#lib/i18n/region.js";
 import { normalizeRegion, supportedRegions, trackerSupportedRegions } from "#lib/regions.js";
 import { getMasterApiBaseUrl, getSekaiApiBaseUrl } from "#lib/server/config.js";
 
@@ -50,18 +50,6 @@ describe("tools-site region and locale helpers", () => {
       "zh-CN": "zh-CN",
       "zh-TW": "zh-TW"
     });
-  });
-
-  it("reads the shared locale cookie before the legacy tools-site cookie", () => {
-    const read = (cookies: Record<string, string>) =>
-      getRequestUiLocale({ cookies: { get: (name: string) => cookies[name] } }).locale;
-
-    expect(read({ sekai_ui_locale: "ko-KR", tools_site_ui_locale: "ja-JP" })).toBe("ko-KR");
-    expect(read({ tools_site_ui_locale: "ja-JP" })).toBe("ja-JP");
-    // A saved locale that is no longer offered does not count; Cantonese reads as zh-TW.
-    expect(read({ sekai_ui_locale: "de", tools_site_ui_locale: "ja-JP" })).toBe("ja-JP");
-    expect(read({ sekai_ui_locale: "yue" })).toBe("zh-TW");
-    expect(read({})).toBe(DEFAULT_UI_LOCALE);
   });
 });
 
@@ -124,23 +112,19 @@ describe("tools-site i18n runtime", () => {
       "https://i18n.example.test/ja/tools-site/common.json",
       expect.anything()
     );
-    expect(fetcher).toHaveBeenCalledWith(
-      "https://i18n.example.test/en/tools-site/common.json",
-      expect.anything()
-    );
-    expect(fetcher.mock.calls.some(([url]) => url.endsWith("/ja/common.json"))).toBe(false);
+    // English comes from the bundled source; only the visitor's language is fetched.
+    expect(fetcher.mock.calls.map(([url]) => url)).toEqual([
+      "https://i18n.example.test/ja/tools-site/common.json"
+    ]);
     expect(messages["home.title"]).toBe("ツール");
     expect(messages["shell.title"]).toBe(getLocalI18nMessages(["common"])["shell.title"]);
   });
 
-  it("requests the shared catalogue without the site prefix, locale over remote and bundled English", async () => {
+  it("requests the shared catalogue without the site prefix, over the bundled English", async () => {
     const { getLocalI18nMessages, loadI18nMessageBundle } = await importRuntime();
     const fetcher = vi.fn(async (input: string) => {
       if (input.endsWith("/ja/shared/shared.json")) {
         return Response.json({ "shared.shell.home": "ホーム" });
-      }
-      if (input.endsWith("/en/shared/shared.json")) {
-        return Response.json({ "shared.shell.home": "Start", "shared.action.close": "Done" });
       }
       return new Response("Not found", { status: 404 });
     });
@@ -153,7 +137,7 @@ describe("tools-site i18n runtime", () => {
     );
     expect(fetcher.mock.calls.some(([url]) => url.includes("tools-site/shared"))).toBe(false);
     expect(messages["shared.shell.home"]).toBe("ホーム");
-    expect(messages["shared.action.close"]).toBe("Done");
+    expect(messages["shared.action.close"]).toBe(getLocalI18nMessages([])["shared.action.close"]);
     expect(messages["shared.settings.title"]).toBe(
       getLocalI18nMessages([])["shared.settings.title"]
     );
@@ -172,7 +156,7 @@ describe("tools-site i18n runtime", () => {
     );
   });
 
-  it("never requests a dictionary for a locale that is no longer offered", async () => {
+  it("never requests a dictionary for English or a locale that is no longer offered", async () => {
     const { loadI18nMessageBundle } = await importRuntime();
     const requested: string[] = [];
     const fetcher = vi.fn(async (input: string) => {
@@ -181,8 +165,8 @@ describe("tools-site i18n runtime", () => {
     });
 
     await loadI18nMessageBundle("fr", ["shared", "tracker"], fetcher);
-    expect(requested.length).toBeGreaterThan(0);
-    expect(requested.every((url) => url.startsWith("https://i18n.example.test/en/"))).toBe(true);
+    await loadI18nMessageBundle("en", ["shared", "tracker"], fetcher);
+    expect(requested).toEqual([]);
   });
 });
 

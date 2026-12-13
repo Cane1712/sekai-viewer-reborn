@@ -170,8 +170,43 @@ const RELEASE_0_8_0: SiteUpdate = {
   ]
 };
 
+const RELEASE_0_8_1: SiteUpdate = {
+  version: "0.8.1",
+  titleKey: "updates.release.0.8.1.title",
+  summaryKey: "updates.release.0.8.1.summary",
+  changeKeys: [
+    "updates.release.0.8.1.change.spoilerPages",
+    "updates.release.0.8.1.change.characterCards"
+  ]
+};
+
+const RELEASE_0_9_0: SiteUpdate = {
+  version: "0.9.0",
+  titleKey: "updates.release.0.9.0.title",
+  summaryKey: "updates.release.0.9.0.summary",
+  changeKeys: [
+    "updates.release.0.9.0.change.languageInBrowser",
+    "updates.release.0.9.0.change.languageSwitch",
+    "updates.release.0.9.0.change.fresherTranslations"
+  ]
+};
+
 // Keep new releases at the beginning of this array.
+const RELEASE_0_10_0: SiteUpdate = {
+  version: "0.10.0",
+  titleKey: "updates.release.0.10.0.title",
+  summaryKey: "updates.release.0.10.0.summary",
+  changeKeys: [
+    "updates.release.0.10.0.change.samePage",
+    "updates.release.0.10.0.change.homeRegion",
+    "updates.release.0.10.0.change.settingsInBrowser"
+  ]
+};
+
 export const siteUpdates: readonly SiteUpdate[] = [
+  RELEASE_0_10_0,
+  RELEASE_0_9_0,
+  RELEASE_0_8_1,
   RELEASE_0_8_0,
   RELEASE_0_7_0,
   RELEASE_0_6_1,

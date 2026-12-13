@@ -4,12 +4,13 @@ import {
   getMusicsByRegionByIdDetail,
   getMusicsRegionsByIdAvailability
 } from "@platform/sekai-master-api-sdk";
-import { getServerI18nText } from "#lib/i18n/runtime.js";
 import { regionLabels, supportedRegions, type SupportedRegion } from "#lib/domain/regions.js";
-import { getRequestUiLocale, normalizeRegion } from "#lib/i18n/region.js";
+import { normalizeRegion } from "#lib/i18n/region.js";
+import { loadAvailability } from "#lib/server/available-regions.js";
 import { getMasterApiBaseUrl } from "#lib/server/config.js";
 import { parseRouteId } from "#lib/route-id.js";
-import { loadDiscordEmbedLabels } from "#lib/server/discord-embed-labels.js";
+import { readSpoilerQuery } from "#lib/spoiler-query.js";
+import { discordEmbedLabels as labels } from "#lib/server/discord-embed-labels.js";
 import { parseMusicDetail, type MusicDetail } from "#lib/server/music-detail.js";
 import { fetchUnitProfiles, toUnitProfileMap } from "#lib/server/unit-profiles.js";
 import { getMusicAssetServer, getMusicJacketAssetURL } from "#lib/assets/index.js";
@@ -26,6 +27,7 @@ import {
   type DiscordEmbedSeo
 } from "#lib/seo/discord-embed.js";
 import type { PageServerLoad } from "./$types";
+import { holdForPageCache, isNotFoundRender, skipPageCache } from "#lib/server/page-cache.js";
 
 type RegionMusicLookup = {
   region: SupportedRegion;
@@ -121,12 +123,14 @@ const normalizeAvailableRegions = (payload: unknown): SupportedRegion[] => {
 const fetchMusicDetail = async (
   baseUrl: string,
   region: SupportedRegion,
-  musicId: string
+  musicId: string,
+  spoiler: boolean
 ): Promise<RegionMusicLookup> => {
   try {
     const response = await getMusicsByRegionByIdDetail({
       baseUrl,
-      path: { region, id: musicId }
+      path: { region, id: musicId },
+      query: { spoiler }
     });
 
     if (response.error) {
@@ -165,42 +169,36 @@ const fetchAvailability = async ({
   baseUrl,
   musicId,
   region,
-  currentLookupPromise
+  currentLookupPromise,
+  onFailure
 }: {
   baseUrl: string;
   musicId: string;
   region: SupportedRegion;
   currentLookupPromise: Promise<RegionMusicLookup>;
-}): Promise<MusicAvailability> => {
-  try {
-    const [currentLookup, availabilityResponse] = await Promise.all([
-      currentLookupPromise,
-      getMusicsRegionsByIdAvailability({
-        baseUrl,
-        path: { id: musicId }
-      })
-    ]);
+  /** Called when the availability request fails and the regions are guessed. */
+  onFailure: () => void;
+}): Promise<MusicAvailability> =>
+  loadAvailability({
+    lookup: currentLookupPromise,
+    request: () => getMusicsRegionsByIdAvailability({ baseUrl, path: { id: musicId } }),
+    onFailure,
+    fallback: { regions: [region], regionLimited: null },
+    build: (currentLookup, data) => {
+      const detectedRegions = data === null ? [] : normalizeAvailableRegions(data);
+      const reported: unknown = data?.regionLimited;
+      const regionLimited = typeof reported === "boolean" ? reported : null;
 
-    const detectedRegions = availabilityResponse.error
-      ? []
-      : normalizeAvailableRegions(availabilityResponse.data);
-    const reported: unknown = availabilityResponse.error
-      ? undefined
-      : availabilityResponse.data?.regionLimited;
-    const regionLimited = typeof reported === "boolean" ? reported : null;
+      if (currentLookup.exists && !detectedRegions.includes(region)) {
+        return { regions: [region, ...detectedRegions], regionLimited };
+      }
 
-    if (currentLookup.exists && !detectedRegions.includes(region)) {
-      return { regions: [region, ...detectedRegions], regionLimited };
+      return {
+        regions: detectedRegions.includes(region) ? detectedRegions : [region, ...detectedRegions],
+        regionLimited
+      };
     }
-
-    return {
-      regions: detectedRegions.includes(region) ? detectedRegions : [region, ...detectedRegions],
-      regionLimited
-    };
-  } catch {
-    return { regions: [region], regionLimited: null };
-  }
-};
+  });
 
 const fetchMusicPayload = async ({
   currentLookupPromise
@@ -220,34 +218,34 @@ const fetchMusicPayload = async ({
   }
 };
 
-export const load: PageServerLoad = async ({ params, url, request, cookies, fetch }) => {
+export const load: PageServerLoad = async ({ params, url, request, locals }) => {
   if (parseRouteId(params.id) === null) error(404, "Not found");
   const musicId = params.id;
-  const uiLocale = getRequestUiLocale({ cookies, request }).locale;
-  const [musicUnavailableInCurrentRegionMessage, failedToLoadMusicDataMessage] = await Promise.all([
-    getServerI18nText(uiLocale, "musicUnavailableInCurrentRegion", fetch),
-    getServerI18nText(uiLocale, "failedToLoadMusicData", fetch)
-  ]);
 
   const region: SupportedRegion = normalizeRegion(params.region);
   const baseUrl = getMasterApiBaseUrl();
 
   const unitProfiles = await fetchUnitProfiles(baseUrl, region).then(toUnitProfileMap);
 
-  const currentLookupPromise = fetchMusicDetail(baseUrl, region, musicId);
+  const currentLookupPromise = fetchMusicDetail(
+    baseUrl,
+    region,
+    musicId,
+    readSpoilerQuery(url.searchParams)
+  );
   const availabilityPromise = fetchAvailability({
     baseUrl,
     musicId,
     region,
-    currentLookupPromise
+    currentLookupPromise,
+    onFailure: () => skipPageCache(locals)
   });
 
-  // Server-render the link preview for link-preview crawlers (no JS execution);
+  // Server-render the link preview, in the bundled English, for link-preview crawlers (no JS execution);
   // browsers keep the streaming path. The budget guard keeps slow upstream
   // responses from blowing Discord's 10s unfurl window.
   let seo: DiscordEmbedSeo | null = null;
   if (isSEOCrawler(request?.headers.get("user-agent"))) {
-    const labelsPromise = loadDiscordEmbedLabels(uiLocale, fetch);
     // Availability only picks the jacket's bucket: a slow answer falls back to the current
     // region instead of dropping the whole preview.
     let availabilityTimer: ReturnType<typeof setTimeout> | undefined;
@@ -258,11 +256,7 @@ export const load: PageServerLoad = async ({ params, url, request, cookies, fetc
       })
     ]).finally(() => clearTimeout(availabilityTimer));
     seo = await resolveSeoWithBudget(async () => {
-      const [lookup, labels, imageRegions] = await Promise.all([
-        currentLookupPromise,
-        labelsPromise,
-        imageRegionsPromise
-      ]);
+      const [lookup, imageRegions] = await Promise.all([currentLookupPromise, imageRegionsPromise]);
       if (!lookup.music) {
         return null;
       }
@@ -299,17 +293,22 @@ export const load: PageServerLoad = async ({ params, url, request, cookies, fetc
     });
   }
 
+  const musicPayload = fetchMusicPayload({
+    currentLookupPromise
+  });
+  // A failed request and a missing song both leave `music` null: neither is cached.
+  if (Object.keys(unitProfiles).length === 0) skipPageCache(locals);
+  await holdForPageCache(locals, [availabilityPromise, musicPayload], ([, payload]) =>
+    isNotFoundRender(payload, "music")
+  );
+
   return {
     musicId,
     region,
     regionLabel: regionLabels[region],
     seo,
-    musicUnavailableInCurrentRegionMessage,
-    failedToLoadMusicDataMessage,
     availability: availabilityPromise,
-    musicPayload: fetchMusicPayload({
-      currentLookupPromise
-    }),
+    musicPayload,
     unitProfiles
   };
 };

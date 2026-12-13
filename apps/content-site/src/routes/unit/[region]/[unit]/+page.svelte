@@ -7,6 +7,7 @@
   import { browser } from "$app/env";
   import { tick } from "svelte";
   import { resolve } from "$app/paths";
+  import { page } from "$app/state";
   import { swipeRegion } from "#lib/actions/swipe-region.js";
   import { getMusicAssetServer, getMusicJacketAssetURL } from "#lib/assets/index.js";
   import { getLocalCharacterThumbnailAssetURL } from "#lib/assets/characters.js";
@@ -25,6 +26,7 @@
   import type { MusicListItem } from "#lib/server/music-list.js";
   import { createI18nTranslator, resolveStreamingMessages } from "#lib/i18n/runtime.js";
   import { createPageTitle } from "#lib/page-title.js";
+  import { readSpoilerQuery } from "#lib/spoiler-query.js";
   import type { PageData } from "./$types";
 
   let { data }: { data: PageData } = $props();
@@ -63,8 +65,13 @@
   });
   const retrySongs = async (): Promise<void> => {
     if (!data.unit) return;
+    // The retry asks for the same songs as the page, so it carries the page's spoiler query.
+    const songsPath = resolve("/unit/[region]/[unit]/songs", {
+      region: data.region,
+      unit: data.unit
+    });
     songsOverride = fetch(
-      resolve("/unit/[region]/[unit]/songs", { region: data.region, unit: data.unit })
+      readSpoilerQuery(page.url.searchParams) ? `${songsPath}?spoiler=true` : songsPath
     )
       .then(async (response) => {
         if (!response.ok) throw new Error("Unit song request failed.");

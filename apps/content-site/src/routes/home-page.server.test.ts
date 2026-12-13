@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_REGION } from "#lib/i18n/region.js";
 import { SHARED_PREFERRED_REGION_COOKIE_NAME as PREFERRED_REGION_COOKIE_NAME } from "@platform/ui-shell/shared-settings";
 
@@ -33,9 +33,6 @@ vi.mock("@platform/sekai-master-api-sdk", () => ({
 }));
 
 vi.mock("#lib/server/game-news.js", () => ({ loadGameNews }));
-
-const { getServerI18nText } = vi.hoisted(() => ({ getServerI18nText: vi.fn() }));
-vi.mock("#lib/i18n/runtime.js", () => ({ getServerI18nText }));
 
 const { getMasterApiBaseUrl } = vi.hoisted(() => ({
   getMasterApiBaseUrl: vi.fn(() => "https://master-api.test")
@@ -73,11 +70,25 @@ const emptyListResponse = {
   }
 };
 
-const loadHomepageRegionData = async (preferredRegion?: string): Promise<HomepageRegionData> => {
+const privateEnv = vi.hoisted(() => ({ PAGE_CACHE: "" }));
+vi.mock("$app/env/private", async (importOriginal) => ({
+  ...(await importOriginal<Record<string, string>>()),
+  get PAGE_CACHE() {
+    return privateEnv.PAGE_CACHE;
+  }
+}));
+
+const loadHomepageRegionData = async (
+  search = "",
+  savedRegionCookie?: string,
+  locals: App.Locals = {}
+): Promise<HomepageRegionData> => {
   const result = (await load({
+    url: new URL(`https://viewer.example/${search}`),
     cookies: {
-      get: (name: string) => (name === PREFERRED_REGION_COOKIE_NAME ? preferredRegion : undefined)
+      get: (name: string) => (name === PREFERRED_REGION_COOKIE_NAME ? savedRegionCookie : undefined)
     },
+    locals,
     fetch: vi.fn()
   } as unknown as Parameters<typeof load>[0])) as {
     initialRegion: string;
@@ -96,8 +107,10 @@ const loadHomepageRegionData = async (preferredRegion?: string): Promise<Homepag
 
 const loadHomepagePage = async () => {
   const result = (await load({
+    url: new URL("https://viewer.example/"),
     cookies: { get: () => undefined },
-    fetch: vi.fn()
+    fetch: vi.fn(),
+    locals: {}
   } as unknown as Parameters<typeof load>[0])) as {
     versionsByRegion: unknown;
     initialCard: Promise<unknown>;
@@ -117,7 +130,6 @@ describe("homepage latest gacha loading", () => {
     getEventsByRegionByIdBonuses.mockReset();
     getMusicsByRegionList.mockReset();
     getVersions.mockReset();
-    getServerI18nText.mockReset();
     getMasterApiBaseUrl.mockReset();
     fetchUnitProfiles.mockReset();
     toUnitProfileMap.mockReset();
@@ -127,7 +139,6 @@ describe("homepage latest gacha loading", () => {
     getEventsByRegionByIdBonuses.mockResolvedValue({ data: {} });
     getMusicsByRegionList.mockResolvedValue({ data: { items: [] } });
     getVersions.mockResolvedValue({ data: {} });
-    getServerI18nText.mockResolvedValue("translated");
     getMasterApiBaseUrl.mockReturnValue("https://master-api.test");
     fetchUnitProfiles.mockResolvedValue([]);
     toUnitProfileMap.mockReturnValue({});
@@ -395,21 +406,39 @@ describe("homepage latest gacha loading", () => {
     expect(loadGameNews.mock.calls.map(([region]) => region)).toEqual([DEFAULT_REGION]);
   });
 
-  it("uses the persisted cookie region for the initial SSR data load", async () => {
-    const regionData = await loadHomepageRegionData("kr");
+  it.each([
+    ["", false],
+    ["?spoiler=true", true]
+  ] as const)("loads the latest data with the page's spoiler query %j", async (search, spoiler) => {
+    await loadHomepageRegionData(search);
 
-    expect(regionData.region).toBe("kr");
-    expect(getCardsByRegionList.mock.calls.map(([request]) => request.path.region)).toEqual(["kr"]);
+    expect(getCardsByRegionList).toHaveBeenCalledWith(
+      expect.objectContaining({ query: expect.objectContaining({ spoiler }) })
+    );
+  });
+
+  it.each([
+    ["?region=kr", "kr"],
+    ["?region=kr&spoiler=true", "kr"],
+    ["?region=xx", DEFAULT_REGION],
+    ["", DEFAULT_REGION]
+  ])("loads the region of the URL %j and never the saved cookie", async (search, region) => {
+    const regionData = await loadHomepageRegionData(search, "tw");
+
+    expect(regionData.region).toBe(region);
+    expect(getCardsByRegionList.mock.calls.map(([request]) => request.path.region)).toEqual([
+      region
+    ]);
     expect(getEventsByRegionCurrent.mock.calls.map(([request]) => request.path.region)).toEqual([
-      "kr"
+      region
     ]);
     expect(getMusicsByRegionList.mock.calls.map(([request]) => request.path.region)).toEqual([
-      "kr"
+      region
     ]);
     expect(getGachasByRegionList.mock.calls.map(([request]) => request.path.region)).toEqual([
-      "kr"
+      region
     ]);
-    expect(loadGameNews.mock.calls.map(([region]) => region)).toEqual(["kr"]);
+    expect(loadGameNews.mock.calls.map(([newsRegion]) => newsRegion)).toEqual([region]);
   });
 
   it("isolates a rejected initial-region game news load", async () => {
@@ -421,8 +450,7 @@ describe("homepage latest gacha loading", () => {
     expect(loadGameNews.mock.calls.map(([region]) => region)).toEqual([DEFAULT_REGION]);
   });
 
-  it("streams a muted no-event state for 404 EVENT_NOT_FOUND and the error state otherwise", async () => {
-    getServerI18nText.mockImplementation(async (_locale: string, key: string) => key);
+  it("streams the message keys of the no-event state for 404 EVENT_NOT_FOUND and the error state otherwise", async () => {
     getEventsByRegionCurrent.mockResolvedValueOnce({
       error: { error: { code: "EVENT_NOT_FOUND", message: "current event not found" } },
       response: { status: 404 }
@@ -450,6 +478,25 @@ describe("homepage latest gacha loading", () => {
     });
   });
 
+  it("streams the request-failed key when the current event request rejects", async () => {
+    getEventsByRegionCurrent.mockRejectedValueOnce(new Error("network failure"));
+
+    const regionData = await loadHomepageRegionData("?region=en");
+
+    expect(regionData.card).toMatchObject({ error: "homeEventDataRequestFailed" });
+  });
+
+  it("returns no translated text for the page to show", async () => {
+    const result = await load({
+      cookies: { get: () => "ja-JP" },
+      fetch: vi.fn(),
+      url: new URL("https://viewer.example/"),
+      locals: {}
+    } as unknown as Parameters<typeof load>[0]);
+
+    expect(result).not.toHaveProperty("currentEventLoadFailedMessage");
+  });
+
   it("adds the bonus attribute and cover character to the streamed initial event card", async () => {
     getEventsByRegionCurrent.mockResolvedValueOnce({ data: { id: 9, name: "Event" } });
     getEventsByRegionById.mockResolvedValueOnce({
@@ -463,7 +510,7 @@ describe("homepage latest gacha loading", () => {
       data: { eventDeckBonuses: [{ cardAttr: "cool" }, { cardAttr: "cool" }] }
     });
 
-    const regionData = await loadHomepageRegionData("en");
+    const regionData = await loadHomepageRegionData("?region=en");
 
     expect(regionData.card).toMatchObject({
       region: "en",
@@ -486,5 +533,132 @@ describe("homepage latest gacha loading", () => {
 
     getVersions.mockRejectedValueOnce(new Error("versions unavailable"));
     expect((await loadHomepagePage()).versionsByRegion).toEqual({});
+  });
+});
+
+describe("homepage page cache", () => {
+  const filledList = { data: { items: [{ id: 1, title: "Item", name: "Item" }] } };
+
+  beforeEach(() => {
+    privateEnv.PAGE_CACHE = "true";
+    getCardsByRegionList.mockReset().mockResolvedValue(filledList);
+    getMusicsByRegionList.mockReset().mockResolvedValue(filledList);
+    getGachasByRegionList.mockReset().mockResolvedValue({
+      data: { items: [{ id: 1, name: "Gacha", startAt: 0, endAt: 0 }] }
+    });
+    getEventsByRegionCurrent.mockReset().mockResolvedValue({ data: null });
+    getVersions.mockReset().mockResolvedValue({ data: {} });
+    getMasterApiBaseUrl.mockReset().mockReturnValue("https://master-api.test");
+    fetchUnitProfiles.mockReset().mockResolvedValue([{ unit: "idol", unitName: "MMJ" }]);
+    toUnitProfileMap.mockReset().mockReturnValue({ idol: "MMJ" });
+    loadGameNews.mockReset().mockResolvedValue({ status: "empty" });
+  });
+  afterEach(() => {
+    privateEnv.PAGE_CACHE = "";
+    vi.useRealTimers();
+  });
+  // The `locals` `handle` gives a browser's document request under the current switch.
+  const documentLocals = (): App.Locals => ({
+    pageCacheEligible: privateEnv.PAGE_CACHE === "true"
+  });
+  const withCurrentEvent = () =>
+    getEventsByRegionCurrent.mockResolvedValue({ data: { id: 9, name: "Event" } });
+
+  it("leaves a current event without deck bonuses (404) cacheable", async () => {
+    withCurrentEvent();
+    getEventsByRegionById.mockReset().mockResolvedValue({ data: {} });
+    getEventsByRegionByIdBonuses
+      .mockReset()
+      .mockResolvedValue({ error: { message: "not found" }, response: { status: 404 } });
+    const locals = documentLocals();
+    await loadHomepageRegionData("", undefined, locals);
+    expect(locals.pageCache).toBeUndefined();
+  });
+
+  it("keeps the page out of the cache when the deck bonuses failed", async () => {
+    withCurrentEvent();
+    getEventsByRegionById.mockReset().mockResolvedValue({ data: {} });
+    getEventsByRegionByIdBonuses
+      .mockReset()
+      .mockResolvedValue({ error: { message: "down" }, response: { status: 503 } });
+    const locals = documentLocals();
+    await loadHomepageRegionData("", undefined, locals);
+    expect(locals.pageCache).toBe("skip");
+  });
+
+  it.each([
+    ["a document the edge may cache waits up to the hold", "true", 2000, 9, undefined],
+    ["a request the edge does not cache keeps the 800 ms budget", "", 2000, null, undefined]
+  ])("%s for the stage extras", async (_name, pageCache, delayMs, characterId, mark) => {
+    privateEnv.PAGE_CACHE = pageCache;
+    vi.useFakeTimers();
+    withCurrentEvent();
+    getEventsByRegionById.mockReset().mockImplementation(
+      () =>
+        new Promise((resolve) =>
+          setTimeout(
+            () =>
+              resolve({
+                data: {
+                  id: 9,
+                  name: "Event",
+                  bannerGameCharacter: { gameCharacterId: 9, firstName: "A", givenName: "B" }
+                }
+              }),
+            delayMs
+          )
+        )
+    );
+    getEventsByRegionByIdBonuses.mockReset().mockResolvedValue({ data: {} });
+    const locals = documentLocals();
+    const loaded = loadHomepageRegionData("", undefined, locals);
+    await vi.advanceTimersByTimeAsync(delayMs);
+    const { card } = await loaded;
+    expect(
+      (card as unknown as { event: { bannerGameCharacter: { id: number } | null } }).event
+        .bannerGameCharacter?.id ?? null
+    ).toBe(characterId);
+    expect(locals.pageCache).toBe(mark);
+  });
+
+  it("leaves a page whose data all loaded cacheable", async () => {
+    const locals = documentLocals();
+    await loadHomepageRegionData("", undefined, locals);
+    expect(locals.pageCache).toBeUndefined();
+  });
+
+  it.each([
+    ["the event request failed", () => getEventsByRegionCurrent.mockRejectedValue(new Error("x"))],
+    ["the news failed", () => loadGameNews.mockRejectedValue(new Error("x"))],
+    [
+      "the latest data is empty",
+      () => {
+        getCardsByRegionList.mockResolvedValue({ data: { items: [] } });
+        getMusicsByRegionList.mockResolvedValue({ data: { items: [] } });
+      }
+    ],
+    ["the versions failed", () => getVersions.mockResolvedValue({ error: { status: 503 } })],
+    [
+      "a list of the latest data is empty",
+      () => getGachasByRegionList.mockResolvedValue({ data: { items: [] } })
+    ],
+    [
+      "the news source is unavailable",
+      () => loadGameNews.mockResolvedValue({ status: "unavailable" })
+    ],
+    ["the unit names failed", () => toUnitProfileMap.mockReturnValue({})]
+  ])("keeps the page out of the cache when %s", async (_name, fail) => {
+    fail();
+    const locals = documentLocals();
+    await loadHomepageRegionData("", undefined, locals);
+    expect(locals.pageCache).toBe("skip");
+  });
+
+  it("marks nothing while the switch is off", async () => {
+    privateEnv.PAGE_CACHE = "";
+    loadGameNews.mockRejectedValue(new Error("x"));
+    const locals = documentLocals();
+    await loadHomepageRegionData("", undefined, locals);
+    expect(locals.pageCache).toBeUndefined();
   });
 });

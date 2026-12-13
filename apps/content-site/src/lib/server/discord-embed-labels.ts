@@ -1,5 +1,5 @@
-import { getServerI18nText, type ContentSiteServerMessageKey } from "#lib/i18n/runtime.js";
-import type { I18nFetcher } from "@platform/i18n-runtime";
+import type { ContentSiteServerMessageKey } from "#lib/i18n/runtime.js";
+import { localSourceMessagesByNamespace } from "#lib/i18n/source-messages.js";
 
 const SIMPLE_LABEL_KEYS = {
   open: "discordEmbedOpen",
@@ -36,26 +36,25 @@ export type DiscordEmbedLabels = Record<keyof typeof SIMPLE_LABEL_KEYS, string> 
   eventTypes: Record<string, string>;
 };
 
-export const loadDiscordEmbedLabels = async (
-  locale: string,
-  fetcher?: I18nFetcher
-): Promise<DiscordEmbedLabels> => {
-  const loadGroup = async (
-    keys: Record<string, ContentSiteServerMessageKey>
-  ): Promise<Record<string, string>> =>
-    Object.fromEntries(
-      await Promise.all(
-        Object.entries(keys).map(
-          async ([name, key]) => [name, await getServerI18nText(locale, key, fetcher)] as const
-        )
-      )
-    );
+// Link previews are always in the bundled English: the server never fetches a dictionary.
+const englishMessages = {
+  ...localSourceMessagesByNamespace.shared,
+  ...localSourceMessagesByNamespace.server
+};
 
-  const [simple, attributes, eventTypes] = await Promise.all([
-    loadGroup(SIMPLE_LABEL_KEYS),
-    loadGroup(ATTRIBUTE_KEYS),
-    loadGroup(EVENT_TYPE_KEYS)
-  ]);
+const toLabels = <Name extends string>(
+  keys: Record<Name, ContentSiteServerMessageKey>
+): Record<Name, string> =>
+  Object.fromEntries(
+    Object.entries<ContentSiteServerMessageKey>(keys).map(([name, key]) => [
+      name,
+      englishMessages[key] ?? key
+    ])
+  ) as Record<Name, string>;
 
-  return { ...(simple as Record<keyof typeof SIMPLE_LABEL_KEYS, string>), attributes, eventTypes };
+/** The link-preview (crawler embed) labels, in the bundled English. */
+export const discordEmbedLabels: DiscordEmbedLabels = {
+  ...toLabels(SIMPLE_LABEL_KEYS),
+  attributes: toLabels(ATTRIBUTE_KEYS),
+  eventTypes: toLabels(EVENT_TYPE_KEYS)
 };

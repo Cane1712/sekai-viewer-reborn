@@ -279,6 +279,14 @@ and offer retry or a safe next step when possible. Independent data boundaries
 may load independently; one unavailable asset or panel should not erase usable
 content around it.
 
+Interface text is translated in the browser. Until the visitor's language has
+arrived, interface text is hidden while it keeps its space, so nothing moves
+when it appears: English is never shown first and then swapped. Game data such
+as card, song, event, and character names is not interface text and stays
+visible the whole time, as do images and icons. The wait ends after at most
+2.5 seconds, when the page shows English instead. English visitors never see
+this state, and with scripts off all text is visible.
+
 ### Focus and accessibility
 
 Keep visible `:focus-visible` rings. Use the app focus role and an offset that

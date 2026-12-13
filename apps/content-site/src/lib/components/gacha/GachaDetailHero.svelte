@@ -114,7 +114,7 @@
       ]}</span
     >
   {/if}
-  <h1 id={titleId} class={STAGE_TITLE_CLASS}>
+  <h1 id={titleId} class={STAGE_TITLE_CLASS} data-i18n-keep>
     {title}
   </h1>
   <p class="text-sm text-(--archive-text-muted) tabular-nums">

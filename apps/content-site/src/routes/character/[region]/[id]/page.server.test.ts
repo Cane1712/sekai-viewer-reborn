@@ -1,5 +1,5 @@
 import { isHttpError } from "@sveltejs/kit";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   getMasterApiBaseUrl: vi.fn(() => "https://master-api.test"),
@@ -53,6 +53,8 @@ vi.mock("#lib/server/unit-profiles.js", () => ({
   toUnitProfileMap: mocks.toUnitProfileMap
 }));
 
+vi.mock("$app/env/private", () => import("#lib/test/page-cache-env.js"));
+import { documentLocals, setPageCache } from "#lib/test/page-cache-env.js";
 import { load } from "./+page.server";
 
 type CharacterPageData = {
@@ -63,6 +65,9 @@ type CharacterPageData = {
   characterMissions: Promise<{ items: unknown[]; loadFailed: boolean }>;
   availableRegions: Promise<string[]>;
 };
+
+const characterUrl = (search = ""): URL =>
+  new URL(`https://viewer.example/character/jp/7${search}`);
 
 describe("character detail page load", () => {
   beforeEach(() => {
@@ -89,7 +94,7 @@ describe("character detail page load", () => {
     "answers 404 without an upstream call for the malformed id %j",
     async (id) => {
       await expect(
-        load({ params: { region: "jp", id } } as Parameters<typeof load>[0])
+        load({ params: { region: "jp", id }, url: characterUrl() } as Parameters<typeof load>[0])
       ).rejects.toSatisfy((e) => isHttpError(e, 404));
       expect(mocks.getGameCharactersByRegionById).not.toHaveBeenCalled();
       expect(mocks.getGameCharactersRegionsByIdAvailability).not.toHaveBeenCalled();
@@ -100,7 +105,9 @@ describe("character detail page load", () => {
 
   it("returns the normalized region without requiring layout i18n inputs", async () => {
     const result = (await load({
-      params: { region: "invalid", id: "7" }
+      locals: {},
+      params: { region: "invalid", id: "7" },
+      url: characterUrl()
     } as Parameters<typeof load>[0])) as CharacterPageData;
 
     expect(result.region).toBe("jp");
@@ -144,7 +151,9 @@ describe("character detail page load", () => {
     ]);
 
     const result = (await load({
-      params: { region: "jp", id: "7" }
+      locals: {},
+      params: { region: "jp", id: "7" },
+      url: characterUrl()
     } as Parameters<typeof load>[0])) as CharacterPageData;
 
     await expect(result.payload).resolves.toMatchObject({ loadFailed: false });
@@ -164,7 +173,9 @@ describe("character detail page load", () => {
     mocks.fetchCharacterRankReferences.mockRejectedValue(new Error("rank request failed"));
 
     const result = (await load({
-      params: { region: "jp", id: "7" }
+      locals: {},
+      params: { region: "jp", id: "7" },
+      url: characterUrl()
     } as Parameters<typeof load>[0])) as CharacterPageData;
 
     await expect(result.payload).resolves.toMatchObject({
@@ -182,7 +193,9 @@ describe("character detail page load", () => {
     mocks.fetchCharacterMissions.mockResolvedValue([{ id: 1001, family: "characterMissionV2s" }]);
 
     const result = (await load({
-      params: { region: "tw", id: "7" }
+      locals: {},
+      params: { region: "tw", id: "7" },
+      url: characterUrl()
     } as Parameters<typeof load>[0])) as CharacterPageData;
 
     await expect(result.characterMissions).resolves.toEqual({
@@ -197,11 +210,96 @@ describe("character detail page load", () => {
     mocks.fetchCharacterMissions.mockRejectedValue(new Error("mission request failed"));
 
     const result = (await load({
-      params: { region: "jp", id: "7" }
+      locals: {},
+      params: { region: "jp", id: "7" },
+      url: characterUrl()
     } as Parameters<typeof load>[0])) as CharacterPageData;
 
     await expect(result.payload).resolves.toMatchObject({ loadFailed: false });
     await expect(result.characterRanks).resolves.toMatchObject({ items: [], loadFailed: false });
     await expect(result.characterMissions).resolves.toEqual({ items: [], loadFailed: true });
+  });
+
+  it.each([
+    ["", false],
+    ["?spoiler=true", true]
+  ] as const)(
+    "lists the character's cards with the page's spoiler query %j",
+    async (search, spoiler) => {
+      mocks.getGameCharactersByRegionById.mockResolvedValue({ data: { id: 7 } });
+
+      const result = (await load({
+        locals: {},
+        params: { region: "jp", id: "7" },
+        url: characterUrl(search)
+      } as Parameters<typeof load>[0])) as CharacterPageData;
+      await result.payload;
+
+      expect(mocks.getCardsByRegionList).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ query: expect.objectContaining({ character: "7", spoiler }) })
+      );
+    }
+  );
+
+  describe("page cache", () => {
+    const loadLocals = async () => {
+      const locals: App.Locals = documentLocals();
+      const result = (await load({
+        locals,
+        params: { region: "jp", id: "7" },
+        url: characterUrl()
+      } as Parameters<typeof load>[0])) as CharacterPageData;
+      await Promise.all([result.payload, result.availableRegions]);
+      return locals;
+    };
+
+    beforeEach(() => {
+      setPageCache("true");
+      mocks.getGameCharactersByRegionById.mockResolvedValue({ data: { id: 7 } });
+      mocks.getGameCharactersByRegionByIdProfile.mockResolvedValue({ data: {} });
+      mocks.getGameCharactersRegionsByIdAvailability.mockResolvedValue({ data: ["jp"] });
+      mocks.normalizeCharacterAvailability.mockReturnValue(["jp"]);
+      mocks.getCardsByRegionList.mockResolvedValue({ data: { items: [] } });
+      mocks.aggregateGameCharacterUnitsByRegion.mockResolvedValue({ loadFailed: false, data: {} });
+      mocks.fetchUnitProfiles.mockResolvedValue([{ unit: "piapro", unitName: "VIRTUAL SINGER" }]);
+    });
+    afterEach(() => {
+      setPageCache("");
+    });
+
+    it("leaves a fully loaded character cacheable", async () => {
+      expect((await loadLocals()).pageCache).toBeUndefined();
+    });
+
+    it.each([
+      [
+        "the character is not found",
+        () => mocks.getGameCharactersByRegionById.mockResolvedValue({ error: { status: 404 } })
+      ],
+      [
+        "the units failed",
+        () => mocks.aggregateGameCharacterUnitsByRegion.mockResolvedValue({ loadFailed: true })
+      ],
+      ["the unit names are empty", () => mocks.fetchUnitProfiles.mockResolvedValue([])],
+      [
+        "the profile failed",
+        () => mocks.getGameCharactersByRegionByIdProfile.mockResolvedValue({ error: true })
+      ],
+      [
+        "the related cards failed",
+        () => mocks.getCardsByRegionList.mockResolvedValue({ error: true })
+      ],
+      [
+        "the region availability failed",
+        () => mocks.getGameCharactersRegionsByIdAvailability.mockResolvedValue({ error: true })
+      ],
+      [
+        "the Character Rank failed",
+        () => mocks.fetchCharacterRankReferences.mockRejectedValue(new Error("down"))
+      ]
+    ])("keeps the page out of the cache when %s", async (_name, arrange) => {
+      arrange();
+      expect((await loadLocals()).pageCache).toBe("skip");
+    });
   });
 });

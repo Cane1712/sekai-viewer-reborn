@@ -208,6 +208,7 @@
     backHref="/live2d"
     backLabel={translate("live2d.kicker")}
     {title}
+    titleIsUiText={!model?.modelName}
     titleId="live2d-model-viewer-title"
     modelCode={model?.modelBase}
   >
