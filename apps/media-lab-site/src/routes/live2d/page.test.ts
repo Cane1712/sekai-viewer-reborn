@@ -227,7 +227,7 @@ describe("Live2D studio page", () => {
     const placeholder = document.querySelector('[aria-hidden="true"] .md\\:grid-cols-2');
     expect(placeholder?.className).toContain("lg:grid-cols-3");
     expect(placeholder?.children).toHaveLength(6);
-    expect(placeholder?.firstElementChild?.className).toContain("rounded-xl border");
+    expect(placeholder?.firstElementChild?.className).toContain("rounded-lg border");
     expect(placeholder?.querySelectorAll(".skeleton").length).toBe(12);
   });
 

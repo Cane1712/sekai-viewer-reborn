@@ -221,7 +221,7 @@
       {/key}
     {:else if mode === "banner" && art}
       <div
-        class="aspect-5/2 w-full max-w-105 overflow-hidden rounded-xl bg-(--archive-surface-sunken)"
+        class="aspect-5/2 w-full max-w-105 overflow-hidden rounded-lg bg-(--archive-surface-sunken)"
       >
         <AssetImage
           src={art.banner}

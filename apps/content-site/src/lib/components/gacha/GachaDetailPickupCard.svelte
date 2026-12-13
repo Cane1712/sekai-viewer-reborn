@@ -69,7 +69,7 @@
     </p>
 
     {#if pickupCards.length === 0}
-      <div class="content-card-inset rounded-xl px-3 sm:px-4 py-6 text-center text-sm opacity-70">
+      <div class="content-card-inset rounded-lg px-3 sm:px-4 py-6 text-center text-sm opacity-70">
         {noPickupsLabel}
       </div>
     {:else}

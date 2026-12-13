@@ -135,7 +135,7 @@
       <!-- The text column lets clicks through its empty space, so the art stays reachable. -->
       <button
         type="button"
-        class={`${STAGE_BACKDROP_FRAME_CLASS} block cursor-zoom-in overflow-hidden rounded-t-3xl focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-(--archive-focus-ring) md:rounded-3xl`}
+        class={`${STAGE_BACKDROP_FRAME_CLASS} block cursor-zoom-in overflow-hidden rounded-t-3xl focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-(--archive-focus-ring) md:rounded-lg`}
         aria-label={backdropAction.label}
         onclick={backdropAction.onclick}
         data-testid="detail-hero-backdrop"

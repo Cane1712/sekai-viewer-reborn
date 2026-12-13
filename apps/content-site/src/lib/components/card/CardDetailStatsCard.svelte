@@ -228,7 +228,7 @@
   type: "performance" | "technique" | "stamina" | "total"
 )}
   <div
-    class={`content-card-inset rounded-xl border px-3 sm:px-4 py-2.5 ${getStatAccentClass(type)}`}
+    class={`content-card-inset rounded-lg border px-3 sm:px-4 py-2.5 ${getStatAccentClass(type)}`}
   >
     <div class="flex items-center justify-between gap-4">
       <p class="text-xs font-semibold uppercase tracking-[0.16em] opacity-75">{label}</p>
@@ -241,7 +241,7 @@
 
 {#snippet totalPanel(value: number | null)}
   <div
-    class={`content-card-inset rounded-xl border px-3 sm:px-4 py-2.5 ${getStatAccentClass("total")}`}
+    class={`content-card-inset rounded-lg border px-3 sm:px-4 py-2.5 ${getStatAccentClass("total")}`}
   >
     <div class="flex items-center justify-between gap-4">
       <p class="text-xs font-semibold uppercase tracking-[0.16em] opacity-75">{totalLabel}</p>
@@ -293,7 +293,7 @@
 
     {#if displayedStats}
       <div class="space-y-3">
-        <div class="content-card-inset block w-full min-w-0 rounded-xl p-3 sm:px-4">
+        <div class="content-card-inset block w-full min-w-0 rounded-lg p-3 sm:px-4">
           <div
             class="flex min-w-0 flex-wrap items-center justify-between gap-3 text-sm font-semibold"
           >
@@ -356,7 +356,7 @@
           />
         </div>
 
-        <div class="content-card-inset space-y-3 rounded-xl p-3 sm:px-4 text-sm">
+        <div class="content-card-inset space-y-3 rounded-lg p-3 sm:px-4 text-sm">
           <label class="flex items-center justify-between gap-3">
             <span class="font-semibold">{specialTrainingBonusLabel}</span>
             <input
@@ -400,7 +400,7 @@
           {@render statPanel(staminaLabel, displayedStats.stamina, "stamina")}
         </div>
 
-        <div class="content-card-inset rounded-xl p-3 sm:px-4 text-sm">
+        <div class="content-card-inset rounded-lg p-3 sm:px-4 text-sm">
           <p class="flex items-center justify-between gap-4 font-semibold">
             <span>{bonusSumLabel}</span>
             <span class="tabular-nums text-base-content">{formatNumber(bonusSumTotal)}</span>
@@ -412,7 +412,7 @@
           </div>
         </div>
 
-        <div class="content-card-inset rounded-xl p-3 sm:px-4 text-sm">
+        <div class="content-card-inset rounded-lg p-3 sm:px-4 text-sm">
           <div class="flex items-center justify-between gap-3">
             <span class="font-semibold">{masterRankBonusLabel}</span>
             <div class="join">

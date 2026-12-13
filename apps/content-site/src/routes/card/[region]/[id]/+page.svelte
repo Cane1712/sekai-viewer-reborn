@@ -303,7 +303,7 @@
       <h2 class="sr-only">{cardStatsTitle}</h2>
 
       <div class="space-y-3" aria-hidden="true">
-        <div class="content-card-inset rounded-xl p-3 sm:px-4">
+        <div class="content-card-inset rounded-lg p-3 sm:px-4">
           <div class="flex items-center justify-between gap-4">
             <div class="skeleton h-4 w-20 rounded"></div>
             <div class="skeleton h-11 w-20 rounded"></div>
@@ -311,10 +311,10 @@
           <div class="skeleton mt-3 h-3 rounded-full"></div>
         </div>
 
-        <div class="content-card-inset space-y-3 rounded-xl p-3 sm:px-4">
+        <div class="content-card-inset space-y-3 rounded-lg p-3 sm:px-4">
           <div class="flex items-center justify-between gap-3">
             <div class="skeleton h-4 w-32 rounded"></div>
-            <div class="skeleton h-5 w-10 rounded-full"></div>
+            <div class="skeleton h-5 w-10 rounded"></div>
           </div>
           <div class="space-y-2">
             <div class="skeleton h-4 w-24 rounded"></div>
@@ -334,7 +334,7 @@
 
         <div class="space-y-2">
           {#each [0, 1, 2] as panelKey (panelKey)}
-            <div class="content-card-inset rounded-xl px-3 sm:px-4 py-2.5">
+            <div class="content-card-inset rounded-lg px-3 sm:px-4 py-2.5">
               <div class="flex items-center justify-between gap-4">
                 <div class="skeleton h-4 w-28 rounded"></div>
                 <div class="skeleton h-6 w-20 rounded"></div>
@@ -343,7 +343,7 @@
           {/each}
         </div>
 
-        <div class="content-card-inset rounded-xl p-3 sm:px-4">
+        <div class="content-card-inset rounded-lg p-3 sm:px-4">
           <div class="flex items-center justify-between gap-4">
             <div class="skeleton h-4 w-24 rounded"></div>
             <div class="skeleton h-5 w-20 rounded"></div>
@@ -356,7 +356,7 @@
         </div>
 
         <div class="pt-2">
-          <div class="content-card-inset rounded-xl px-3 sm:px-4 py-2.5">
+          <div class="content-card-inset rounded-lg px-3 sm:px-4 py-2.5">
             <div class="flex items-center justify-between gap-4">
               <div class="skeleton h-4 w-20 rounded"></div>
               <div class="skeleton h-6 w-24 rounded"></div>

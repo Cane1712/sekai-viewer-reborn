@@ -64,7 +64,7 @@
         <button
           type="button"
           aria-pressed={active}
-          class={`flex min-h-13 items-center gap-2.5 rounded-xl border ps-2 pe-4 text-sm font-semibold whitespace-nowrap transition-colors duration-150 motion-reduce:transition-none ${active ? "border-primary bg-primary/15 text-(--archive-text-strong)" : "border-(--archive-border-subtle) bg-(--archive-surface-default) text-(--archive-text-muted) hover:border-primary/50"} ${focusRing}`}
+          class={`flex min-h-13 items-center gap-2.5 rounded-lg border ps-2 pe-4 text-sm font-semibold whitespace-nowrap transition-colors duration-150 motion-reduce:transition-none ${active ? "border-primary bg-primary/15 text-(--archive-text-strong)" : "border-(--archive-border-subtle) bg-(--archive-surface-default) text-(--archive-text-muted) hover:border-primary/50"} ${focusRing}`}
           onclick={() => (selectedUnit = unit.unit)}
         >
           <UnitIconBadge unit={unit.unit} />

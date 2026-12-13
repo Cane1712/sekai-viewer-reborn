@@ -42,7 +42,7 @@
   // Stacked label over value below lg; from lg (the narrower Overview column) each row is a
   // compact label–value line.
   const ROW_CLASS =
-    "content-card-inset rounded-xl p-3 sm:px-4 lg:flex lg:items-baseline lg:justify-between lg:gap-4 lg:py-2";
+    "content-card-inset rounded-lg p-3 sm:px-4 lg:flex lg:items-baseline lg:justify-between lg:gap-4 lg:py-2";
   const TERM_CLASS = "text-xs font-semibold uppercase tracking-[0.16em] opacity-60 lg:shrink-0";
   const VALUE_CLASS = "mt-1 text-sm font-medium lg:mt-0 lg:min-w-0 lg:text-end lg:wrap-anywhere";
 </script>

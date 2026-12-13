@@ -79,7 +79,7 @@
             <button
               bind:this={chipButtons[chip.key]}
               type="button"
-              class={`btn btn-ghost h-11 min-h-11 max-w-full flex-nowrap gap-2 rounded-full border-(--archive-border-subtle) pe-2.5 font-semibold text-(--archive-text-strong) ${chip.icon ? "ps-1.5" : "ps-3.5"} ${disabledClass}`}
+              class={`btn btn-ghost h-11 min-h-11 max-w-full flex-nowrap gap-2 border-(--archive-border-subtle) pe-2.5 font-semibold text-(--archive-text-strong) ${chip.icon ? "ps-1.5" : "ps-3.5"} ${disabledClass}`}
               aria-label={removeLabel(chip.label)}
               aria-disabled={disabled ? "true" : undefined}
               onclick={() => void remove(chip)}

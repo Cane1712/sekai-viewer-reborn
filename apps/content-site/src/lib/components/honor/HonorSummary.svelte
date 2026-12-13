@@ -36,7 +36,7 @@
     <div
       class={compact
         ? ""
-        : "content-card-inset flex h-20 items-center justify-center rounded-xl p-3"}
+        : "content-card-inset flex h-20 items-center justify-center rounded-lg p-3"}
     >
       <div class="h-12 w-full max-w-57">
         <AssetImage

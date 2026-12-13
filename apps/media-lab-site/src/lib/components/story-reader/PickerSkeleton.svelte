@@ -28,7 +28,7 @@
       <!-- Unit chips, the unit heading, then episode rows (thumbnail, title, arrow). -->
       <div class="flex gap-2 overflow-hidden pb-1">
         {#each Array.from({ length: 6 }, (_, index) => index) as index (index)}
-          <div class="skeleton h-13 w-40 shrink-0 rounded-xl"></div>
+          <div class="skeleton h-13 w-40 shrink-0 rounded-lg"></div>
         {/each}
       </div>
       <div class="skeleton h-7 w-48 rounded"></div>

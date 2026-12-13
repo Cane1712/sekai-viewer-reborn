@@ -555,10 +555,10 @@
               <div class="card-body gap-4 p-3 sm:p-5" aria-hidden="true">
                 <div class="skeleton h-4 w-2/5 rounded"></div>
                 <div class="space-y-2">
-                  <div class="skeleton h-16 rounded-xl"></div>
-                  <div class="skeleton h-16 rounded-xl"></div>
-                  <div class="skeleton h-16 rounded-xl"></div>
-                  <div class="skeleton h-16 rounded-xl"></div>
+                  <div class="skeleton h-16 rounded-lg"></div>
+                  <div class="skeleton h-16 rounded-lg"></div>
+                  <div class="skeleton h-16 rounded-lg"></div>
+                  <div class="skeleton h-16 rounded-lg"></div>
                 </div>
               </div>
             </div>

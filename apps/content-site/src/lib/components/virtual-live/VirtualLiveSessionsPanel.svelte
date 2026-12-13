@@ -147,7 +147,7 @@
     <div class="grid gap-2.5 sm:grid-cols-2" data-testid="virtual-live-session-summary">
       {#if summary.current}
         <div
-          class="grid gap-1 rounded-xl bg-(--archive-surface-sunken) px-3.5 py-3 ring-1 ring-success/45 ring-inset"
+          class="grid gap-1 rounded-lg bg-(--archive-surface-sunken) px-3.5 py-3 ring-1 ring-success/45 ring-inset"
         >
           <p class="flex items-center gap-1.5 text-xs font-semibold text-(--archive-text-default)">
             <span class="size-1.5 rounded-full bg-success" aria-hidden="true"></span>
@@ -161,7 +161,7 @@
         </div>
       {/if}
       {#if summary.next && summary.next.startMs !== null}
-        <div class="grid gap-1 rounded-xl bg-(--archive-surface-sunken) px-3.5 py-3">
+        <div class="grid gap-1 rounded-lg bg-(--archive-surface-sunken) px-3.5 py-3">
           <p class="text-xs font-semibold text-(--archive-text-muted)">
             {t("virtualLiveSessionNext")}
           </p>

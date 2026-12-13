@@ -41,7 +41,7 @@
 
 <button
   type="button"
-  class={`btn btn-circle btn-primary shrink-0 ${sizeClasses[size]}`}
+  class={`btn btn-square btn-primary shrink-0 ${sizeClasses[size]}`}
   {onclick}
   {disabled}
   aria-label={label}

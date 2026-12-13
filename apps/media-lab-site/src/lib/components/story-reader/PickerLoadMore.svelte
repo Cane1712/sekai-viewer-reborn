@@ -86,7 +86,7 @@
     <button
       type="button"
       bind:this={sentinel}
-      class={`inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-dashed border-(--archive-border-default) px-5 text-sm text-(--archive-text-muted) transition-colors duration-150 hover:border-primary/50 hover:text-(--archive-text-strong) motion-reduce:transition-none ${focusRing}`}
+      class={`inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-dashed border-(--archive-border-default) px-5 text-sm text-(--archive-text-muted) transition-colors duration-150 hover:border-primary/50 hover:text-(--archive-text-strong) motion-reduce:transition-none ${focusRing}`}
       onclick={onloadmore}
     >
       {#if loadingMore}

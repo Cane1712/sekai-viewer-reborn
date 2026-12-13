@@ -4,7 +4,7 @@
 
 /** The stage card itself. */
 export const STAGE_CARD_CLASS =
-  "relative isolate overflow-hidden rounded-3xl border border-(--archive-border-subtle) bg-(--archive-surface-default)";
+  "relative isolate overflow-hidden rounded-lg border border-(--archive-border-subtle) bg-(--archive-surface-default)";
 
 /** Where the backdrop art sits: a 224px block above the content on phones, behind it from `md`. */
 export const STAGE_BACKDROP_FRAME_CLASS =
@@ -41,7 +41,7 @@ export const STAGE_CONTENT_MEDIA_CLASS =
 
 /** The banner in the banner layout: its own size, at most 488px wide. */
 export const STAGE_BANNER_CLASS =
-  "aspect-488/208 w-full max-w-122 overflow-hidden rounded-xl bg-(--archive-surface-sunken)";
+  "aspect-488/208 w-full max-w-122 overflow-hidden rounded-lg bg-(--archive-surface-sunken)";
 
 /** The event or gacha logo over the art. */
 export const STAGE_LOGO_CLASS = "-ms-2 h-auto w-52 max-w-[78%] drop-shadow-md md:-ms-3 md:w-75";

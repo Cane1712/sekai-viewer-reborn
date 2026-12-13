@@ -112,7 +112,7 @@
     void select(index + (forward ? 1 : -1));
   };
 
-  const controlClass = "btn btn-circle size-11 border-base-content/10 bg-base-100/90 shadow-sm";
+  const controlClass = "btn btn-square size-11 border-base-content/10 bg-base-100/90 shadow-sm";
   const disabledClass = "aria-disabled:cursor-not-allowed aria-disabled:opacity-50";
 </script>
 
@@ -304,7 +304,7 @@
                 <li class="shrink-0">
                   <button
                     type="button"
-                    class={`block h-16 w-24 overflow-hidden rounded-xl border-2 bg-base-200/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${itemIndex === index ? "border-primary" : "border-transparent"}`}
+                    class={`block h-16 w-24 overflow-hidden rounded-lg border-2 bg-base-200/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${itemIndex === index ? "border-primary" : "border-transparent"}`}
                     aria-label={item.detail ? `${item.label} (${item.detail})` : item.label}
                     aria-current={itemIndex === index ? "true" : undefined}
                     onclick={() => void select(itemIndex)}

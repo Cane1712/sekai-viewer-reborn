@@ -115,12 +115,12 @@
     </div>
 
     <dl class="space-y-2">
-      <div class="content-card-inset rounded-xl border-(--archive-border-subtle) p-3 sm:px-4">
+      <div class="content-card-inset rounded-lg border-(--archive-border-subtle) p-3 sm:px-4">
         <dt class="text-xs font-semibold uppercase tracking-[0.16em] opacity-60">{nameLabel}</dt>
         <dd class="mt-1 text-sm font-medium">{event.title}</dd>
       </div>
       {#if event.eventType}
-        <div class="content-card-inset rounded-xl border-(--archive-border-subtle) p-3 sm:px-4">
+        <div class="content-card-inset rounded-lg border-(--archive-border-subtle) p-3 sm:px-4">
           <dt class="text-xs font-semibold uppercase tracking-[0.16em] opacity-60">
             {eventTypeLabel}
           </dt>
@@ -137,7 +137,7 @@
         <svelte:element
           this={unitHref ? "a" : "div"}
           href={unitHref ?? undefined}
-          class={`content-card-inset flex items-center gap-3 rounded-xl p-3 sm:px-4 outline-none ${
+          class={`content-card-inset flex items-center gap-3 rounded-lg p-3 sm:px-4 outline-none ${
             unitHref
               ? "group/event-unit-row border-(--archive-border-default) transition-[background-color,border-color,transform] duration-180 ease-out motion-reduce:transition-none hover-lift [@media(hover:hover)]:hover:border-primary/35 [@media(hover:hover)]:hover:bg-(--archive-surface-raised) focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
               : "border-(--archive-border-subtle)"
@@ -164,7 +164,7 @@
         {#if char.id > 0}
           <a
             href={resolve("/character/[region]/[id]", { region, id: String(char.id) })}
-            class="content-card-inset group/banner-character-row flex items-center gap-3 rounded-xl border-(--archive-border-default) p-3 sm:px-4 outline-none transition-[background-color,border-color,transform] duration-180 ease-out motion-reduce:transition-none hover-lift [@media(hover:hover)]:hover:border-primary/35 [@media(hover:hover)]:hover:bg-(--archive-surface-raised) focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+            class="content-card-inset group/banner-character-row flex items-center gap-3 rounded-lg border-(--archive-border-default) p-3 sm:px-4 outline-none transition-[background-color,border-color,transform] duration-180 ease-out motion-reduce:transition-none hover-lift [@media(hover:hover)]:hover:border-primary/35 [@media(hover:hover)]:hover:bg-(--archive-surface-raised) focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
             aria-label={getCharacterDisplayName(char)}
           >
             <div class="min-w-0 flex-1">
@@ -187,7 +187,7 @@
           </a>
         {:else}
           <div
-            class="content-card-inset flex items-center gap-3 rounded-xl border-(--archive-border-subtle) p-3 sm:px-4"
+            class="content-card-inset flex items-center gap-3 rounded-lg border-(--archive-border-subtle) p-3 sm:px-4"
           >
             <div class="min-w-0 flex-1">
               <dt class="text-xs font-semibold uppercase tracking-[0.16em] opacity-60">
@@ -204,26 +204,26 @@
           </div>
         {/if}
       {/if}
-      <div class="content-card-inset rounded-xl border-(--archive-border-subtle) p-3 sm:px-4">
+      <div class="content-card-inset rounded-lg border-(--archive-border-subtle) p-3 sm:px-4">
         <dt class="text-xs font-semibold uppercase tracking-[0.16em] opacity-60">{startAtLabel}</dt>
         <dd class="mt-1 text-sm font-medium">
           {formatDisplayDateTime(event.startAt, displayLocale, dateTimeFormat)}
         </dd>
       </div>
-      <div class="content-card-inset rounded-xl border-(--archive-border-subtle) p-3 sm:px-4">
+      <div class="content-card-inset rounded-lg border-(--archive-border-subtle) p-3 sm:px-4">
         <dt class="text-xs font-semibold uppercase tracking-[0.16em] opacity-60">{endAtLabel}</dt>
         <dd class="mt-1 text-sm font-medium">
           {formatDisplayDateTime(event.endAt, displayLocale, dateTimeFormat)}
         </dd>
       </div>
-      <div class="content-card-inset rounded-xl border-(--archive-border-subtle) p-3 sm:px-4">
+      <div class="content-card-inset rounded-lg border-(--archive-border-subtle) p-3 sm:px-4">
         <dt class="text-xs font-semibold uppercase tracking-[0.16em] opacity-60">
           {internalResourceCodeLabel}
         </dt>
         <dd class="mt-1 text-sm font-medium">{event.assetBundleName ?? "--"}</dd>
       </div>
       {#each crossSiteLinks as link (link.href)}
-        <div class="content-card-inset rounded-xl border-(--archive-border-default) p-3 sm:px-4">
+        <div class="content-card-inset rounded-lg border-(--archive-border-default) p-3 sm:px-4">
           <a
             href={link.href}
             target="_blank"

@@ -655,7 +655,7 @@
   <svelte:element
     this={bonusCharacterHref ? "a" : "div"}
     href={bonusCharacterHref ?? undefined}
-    class={`content-card-inset grid grid-cols-[3rem_minmax(0,1fr)_auto] items-center gap-3 rounded-xl border-(--archive-border-subtle) p-3 ${
+    class={`content-card-inset grid grid-cols-[3rem_minmax(0,1fr)_auto] items-center gap-3 rounded-lg border-(--archive-border-subtle) p-3 ${
       bonusCharacterHref
         ? "group/bonus-row outline-none transition-[background-color,border-color,transform] duration-180 ease-out motion-reduce:transition-none hover-lift [@media(hover:hover)]:hover:border-primary/35 [@media(hover:hover)]:hover:bg-(--archive-surface-raised) focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
         : ""
@@ -794,7 +794,7 @@
   {#if href}
     <a
       {href}
-      class="content-card-inset group grid grid-cols-[4rem_minmax(0,1fr)_auto] items-center gap-3 rounded-xl border-(--archive-border-subtle) p-3 transition-[transform,background-color,border-color] duration-180 ease-out motion-reduce:transition-none [@media(hover:hover)]:hover:border-primary/35 hover-lift [@media(hover:hover)]:hover:bg-(--archive-surface-raised) focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 sm:grid-cols-[4.5rem_minmax(0,1fr)_auto]"
+      class="content-card-inset group grid grid-cols-[4rem_minmax(0,1fr)_auto] items-center gap-3 rounded-lg border-(--archive-border-subtle) p-3 transition-[transform,background-color,border-color] duration-180 ease-out motion-reduce:transition-none [@media(hover:hover)]:hover:border-primary/35 hover-lift [@media(hover:hover)]:hover:bg-(--archive-surface-raised) focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 sm:grid-cols-[4.5rem_minmax(0,1fr)_auto]"
     >
       <CardThumbnail
         src={getCardThumbnailSrc(content)}
@@ -826,7 +826,7 @@
     </a>
   {:else}
     <div
-      class="content-card-inset grid grid-cols-[3rem_minmax(0,1fr)_auto] items-center gap-3 rounded-xl border-(--archive-border-subtle) p-3"
+      class="content-card-inset grid grid-cols-[3rem_minmax(0,1fr)_auto] items-center gap-3 rounded-lg border-(--archive-border-subtle) p-3"
     >
       <CardThumbnail
         src={getCardThumbnailSrc(content)}
@@ -861,7 +861,7 @@
     {@const jacketSrc = getMusicJacketSrc(content)}
     <a
       {href}
-      class="content-card-inset group grid grid-cols-[4.5rem_minmax(0,1fr)] gap-3 rounded-xl border-(--archive-border-subtle) p-3 transition-[transform,background-color,border-color] duration-150 [@media(hover:hover)]:hover:border-primary/35 hover-lift [@media(hover:hover)]:hover:bg-(--archive-surface-raised) focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
+      class="content-card-inset group grid grid-cols-[4.5rem_minmax(0,1fr)] gap-3 rounded-lg border-(--archive-border-subtle) p-3 transition-[transform,background-color,border-color] duration-150 [@media(hover:hover)]:hover:border-primary/35 hover-lift [@media(hover:hover)]:hover:bg-(--archive-surface-raised) focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
     >
       <div class="aspect-square overflow-hidden rounded-lg bg-base-200">
         {#if jacketSrc}
@@ -893,7 +893,7 @@
   {:else}
     {@const jacketSrc = getMusicJacketSrc(content)}
     <div
-      class="content-card-inset grid grid-cols-[4.5rem_minmax(0,1fr)] gap-3 rounded-xl border-(--archive-border-subtle) p-3"
+      class="content-card-inset grid grid-cols-[4.5rem_minmax(0,1fr)] gap-3 rounded-lg border-(--archive-border-subtle) p-3"
     >
       <div class="aspect-square overflow-hidden rounded-lg bg-base-200">
         {#if jacketSrc}
@@ -921,7 +921,7 @@
 {/snippet}
 
 {#snippet rankingRewardRangePanel(range: EventRankingRewardRange)}
-  <div class="content-card-inset rounded-xl border-(--archive-border-subtle) p-3">
+  <div class="content-card-inset rounded-lg border-(--archive-border-subtle) p-3">
     <div class="flex flex-wrap items-center justify-between gap-2">
       <p class="text-sm font-semibold">{formatRankRange(range)}</p>
       <div class="flex flex-wrap gap-1.5">
@@ -1016,7 +1016,7 @@
           {#if honorBonusesLoadFailed}
             <p
               role="status"
-              class="content-card-inset rounded-xl p-3 text-sm/6 text-(--archive-text-default)"
+              class="content-card-inset rounded-lg p-3 text-sm/6 text-(--archive-text-default)"
             >
               {honorBonusesUnavailableLabel}
             </p>
@@ -1024,7 +1024,7 @@
             <div class="grid gap-3 sm:grid-cols-2">
               {#each honorBonuses as bonus, index (`${bonus.honorId}-${index}`)}
                 <div
-                  class="content-card-inset flex min-w-0 flex-col justify-between gap-3 rounded-xl p-3"
+                  class="content-card-inset flex min-w-0 flex-col justify-between gap-3 rounded-lg p-3"
                 >
                   <HonorSummary
                     name={bonus.honor?.name ?? honorBonusHonorLabel}
@@ -1065,7 +1065,7 @@
             {/each}
           </div>
         {:else}
-          <p class="content-card-inset rounded-xl p-3 text-sm opacity-70">{noDataLabel}</p>
+          <p class="content-card-inset rounded-lg p-3 text-sm opacity-70">{noDataLabel}</p>
         {/if}
       </section>
 
@@ -1084,7 +1084,7 @@
         {#if (relatedData?.bonuses?.rarityBonusRates.length ?? 0) > 0}
           <div
             data-swipe-region-skip
-            class="content-card-inset overflow-x-auto rounded-xl border-(--archive-border-subtle)"
+            class="content-card-inset overflow-x-auto rounded-lg border-(--archive-border-subtle)"
           >
             <table class="table table-sm">
               <thead>
@@ -1111,7 +1111,7 @@
             </table>
           </div>
         {:else}
-          <p class="content-card-inset rounded-xl p-3 text-sm opacity-70">{noDataLabel}</p>
+          <p class="content-card-inset rounded-lg p-3 text-sm opacity-70">{noDataLabel}</p>
         {/if}
       </section>
     </div>
@@ -1141,7 +1141,7 @@
           {/each}
         </div>
       {:else}
-        <p class="content-card-inset rounded-xl p-3 text-sm opacity-70">{noDataLabel}</p>
+        <p class="content-card-inset rounded-lg p-3 text-sm opacity-70">{noDataLabel}</p>
       {/if}
     </section>
   </article>
@@ -1170,7 +1170,7 @@
           {/each}
         </div>
       {:else}
-        <p class="content-card-inset rounded-xl p-3 text-sm opacity-70">{noDataLabel}</p>
+        <p class="content-card-inset rounded-lg p-3 text-sm opacity-70">{noDataLabel}</p>
       {/if}
     </section>
   </article>
@@ -1222,7 +1222,7 @@
           <p class="text-sm text-error">{rankingRewardsLoadErrorLabel}</p>
         {/if}
       {:else}
-        <p class="content-card-inset rounded-xl p-3 text-sm opacity-70">{noDataLabel}</p>
+        <p class="content-card-inset rounded-lg p-3 text-sm opacity-70">{noDataLabel}</p>
       {/if}
     </section>
   </article>
@@ -1247,13 +1247,13 @@
       {#if virtualLive.id}
         <a
           href={resolve("/virtual-live/[region]/[id]", { region, id: virtualLive.id })}
-          class="content-card-inset group @container block rounded-xl border-(--archive-border-subtle) p-2.5 transition-[transform,background-color,border-color] duration-150 [@media(hover:hover)]:hover:border-primary/35 hover-lift [@media(hover:hover)]:hover:bg-(--archive-surface-raised) focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 sm:p-3"
+          class="content-card-inset group @container block rounded-lg border-(--archive-border-subtle) p-2.5 transition-[transform,background-color,border-color] duration-150 [@media(hover:hover)]:hover:border-primary/35 hover-lift [@media(hover:hover)]:hover:bg-(--archive-surface-raised) focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 sm:p-3"
         >
           {@render virtualLiveContent(virtualLive, virtualLiveBannerSrc)}
         </a>
       {:else}
         <div
-          class="content-card-inset @container rounded-xl border-(--archive-border-subtle) p-2.5 sm:p-3"
+          class="content-card-inset @container rounded-lg border-(--archive-border-subtle) p-2.5 sm:p-3"
         >
           {@render virtualLiveContent(virtualLive, virtualLiveBannerSrc)}
         </div>

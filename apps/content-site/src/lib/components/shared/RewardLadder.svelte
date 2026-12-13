@@ -93,7 +93,7 @@
   <dl class="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-5" aria-label={labels.totals}>
     {#each summary.totals as total (`${total.resourceType}:${total.detail.resourceId ?? ""}`)}
       <div
-        class="content-card-inset grid gap-1 rounded-xl border border-(--archive-border-subtle) p-3"
+        class="content-card-inset grid gap-1 rounded-lg border border-(--archive-border-subtle) p-3"
       >
         <dt class="sr-only">{itemLabel(total.detail)}</dt>
         <dd class="text-lg font-semibold text-(--archive-text-strong) tabular-nums">

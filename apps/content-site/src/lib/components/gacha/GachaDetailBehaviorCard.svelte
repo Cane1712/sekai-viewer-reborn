@@ -202,7 +202,7 @@
     </p>
 
     {#if behaviors.length === 0}
-      <div class="content-card-inset rounded-xl px-3 sm:px-4 py-6 text-center text-sm opacity-70">
+      <div class="content-card-inset rounded-lg px-3 sm:px-4 py-6 text-center text-sm opacity-70">
         {noBehaviorsLabel}
       </div>
     {:else}
@@ -212,7 +212,7 @@
         data-testid="gacha-behavior-tiers"
       >
         {#each groupedBehaviors as group (group.key)}
-          <div class="content-card-inset rounded-xl p-3 sm:px-4">
+          <div class="content-card-inset rounded-lg p-3 sm:px-4">
             <div class="flex items-center justify-between gap-2">
               <span class="text-sm font-semibold">{group.display}</span>
               <span class="flex items-center gap-1.5">

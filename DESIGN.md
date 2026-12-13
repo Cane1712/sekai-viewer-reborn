@@ -131,6 +131,10 @@ Build mobile first:
   the first render has the final width; the drawer below `xl` always shows full
   labels. Do not use that rail threshold as a general typography or content
   breakpoint.
+- The header is a flush, sticky bar with a bottom hairline. It uses the same surface
+  and border tone as the rail, and at `xl` the rail's title row matches the header's
+  height and hairline, so the header and the rail read as one attached frame. Do not
+  float the header as a separate rounded or shadowed container.
 - Keep the main content fluid and on a shared track. The shell currently uses a
   `max-w-384` track with responsive horizontal padding; page-level borders should
   align to the header and toolbar track rather than extending past it.
@@ -446,6 +450,11 @@ jacket, opens the image preview directly.
   component still follows the same Archive surface hierarchy and must provide
   the equivalent keyboard, focus, responsive, reduced-motion, and feedback
   behavior.
+- **Keep corners small.** Controls, badges, chips, and inset fields use 4px
+  (`rounded`, daisyUI `--radius-field` and `--radius-selector`); cards, panels, and
+  dialogs use 8px (`rounded-lg`, `--radius-box`). Use `rounded-full` only for things that
+  are really round: avatars, status dots, swatches, and thin progress bars. Icon buttons
+  are `btn-square`, not `btn-circle`, and text never sits in a pill.
 - **Keep the visual treatment restrained.** Take radii from the portable
   `radius` tokens or the daisyUI and `@utility` defaults, and reuse existing
   surface classes. A per-instance radius belongs in markup utilities for that

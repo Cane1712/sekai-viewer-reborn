@@ -75,7 +75,7 @@
 
     {#if skill}
       <div class="space-y-3">
-        <label class="content-card-inset block rounded-xl p-3 sm:px-4">
+        <label class="content-card-inset block rounded-lg p-3 sm:px-4">
           <span class="flex items-center justify-between gap-4 text-sm font-semibold">
             <span>{skillLevelLabel}</span>
             <span class="flex items-center gap-1">
@@ -103,7 +103,7 @@
         {#if selectedEffectDetails.length > 0}
           <div class="grid gap-2">
             {#each selectedEffectDetails as item, index (`effect-${index}`)}
-              <div class="content-card-inset rounded-xl p-3 sm:px-4">
+              <div class="content-card-inset rounded-lg p-3 sm:px-4">
                 <p class="text-sm font-semibold">{formatEffectType(item.effect.type)}</p>
                 <div class="mt-2 space-y-1 text-xs opacity-75">
                   {#if item.detail?.activateEffectDuration !== null}
@@ -124,7 +124,7 @@
         {/if}
         <dl class="space-y-2">
           {#if skill.name || descriptionText}
-            <div class="content-card-inset rounded-xl p-3 sm:px-4">
+            <div class="content-card-inset rounded-lg p-3 sm:px-4">
               {#if skill.name}
                 <p class="text-sm font-semibold">{skill.name}</p>
               {/if}

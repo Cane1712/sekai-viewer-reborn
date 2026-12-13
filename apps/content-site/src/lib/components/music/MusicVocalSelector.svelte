@@ -215,7 +215,7 @@
         id={menuId}
         popover="auto"
         hidden={!open}
-        class="dropdown-content content-card-elevated fixed inset-auto z-50 m-0 overflow-x-hidden overflow-y-auto rounded-xl border border-(--archive-border-subtle) p-1 shadow-md"
+        class="dropdown-content content-card-elevated fixed inset-auto z-50 m-0 overflow-x-hidden overflow-y-auto rounded-lg border border-(--archive-border-subtle) p-1 shadow-md"
         role="listbox"
         tabindex="-1"
         aria-label={vocalLabel}
@@ -253,7 +253,7 @@
       <div class="flex min-w-max items-center gap-1.5 pr-1.5">
         {#each availableVocals as vocal (vocal.id)}
           <div
-            class="btn btn-sm min-h-11 shrink-0 items-center gap-1 rounded-full px-1"
+            class="btn btn-sm min-h-11 shrink-0 items-center gap-1 px-1"
             class:btn-primary={vocal.id === selectedVocalId}
             class:btn-ghost={vocal.id !== selectedVocalId}
             role="group"
@@ -261,7 +261,7 @@
           >
             <button
               type="button"
-              class="flex min-h-11 cursor-pointer items-center gap-1 rounded-full px-3 text-inherit focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-current disabled:cursor-default"
+              class="flex min-h-11 cursor-pointer items-center gap-1 rounded px-3 text-inherit focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-current disabled:cursor-default"
               aria-pressed={vocal.id === selectedVocalId}
               aria-label={vocal.vocalType ?? noVocalsLabel}
               title={isLocked ? lockedVocalLabel : (vocal.vocalType ?? noVocalsLabel)}

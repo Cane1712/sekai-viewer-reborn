@@ -206,15 +206,13 @@
   />
 
   <div class="drawer-content bg-base-200">
-    <header
-      class="viewer-shell-nav sticky top-3 z-40 mx-3 mt-3 isolate overflow-visible rounded-full border px-2 lg:top-4 lg:mx-6 lg:mt-4"
-    >
+    <header class="viewer-shell-nav sticky top-0 z-40 isolate overflow-visible border-b px-2">
       <div class={`navbar relative z-10 mx-auto min-h-14 w-full ${mainWidthClass} px-2`}>
         <!-- Below sm the end actions keep their width and the title shrinks into what is left. -->
         <div class="navbar-start max-sm:w-auto">
           <button
             type="button"
-            class={`btn btn-ghost btn-circle size-11! min-h-11! ${desktopRailOpen ? "xl:hidden" : ""}`}
+            class={`btn btn-ghost btn-square size-11! min-h-11! ${desktopRailOpen ? "xl:hidden" : ""}`}
             aria-label={openSidebarLabel}
             aria-controls={sidebarPanelId}
             aria-expanded={sidebarOpen}
@@ -287,11 +285,11 @@
     <nav
       id={sidebarPanelId}
       aria-label={sidebarLabel}
-      class={`viewer-shell-rail menu min-h-full w-72 bg-base-100 p-4 ${desktopRailOpen ? `xl:border-e xl:border-base-content/10 xl:py-5 ${railCollapsed ? "xl:w-16 xl:px-2" : "xl:w-68 xl:px-3"}` : ""}`}
+      class={`viewer-shell-rail menu min-h-full w-72 bg-base-100 p-4 ${desktopRailOpen ? `xl:border-e xl:border-base-content/10 xl:pt-0 xl:pb-5 ${railCollapsed ? "xl:w-16 xl:px-2" : "xl:w-68 xl:px-3"}` : ""}`}
       data-collapsed={railCollapsed ? "" : undefined}
     >
       <div
-        class={`mb-2 flex items-center justify-between px-2 py-1 ${railCollapsed ? "xl:justify-center xl:px-0" : ""}`}
+        class={`mb-2 flex items-center justify-between px-2 py-1 xl:mb-3 xl:h-14 xl:box-content xl:border-b xl:border-base-content/10 xl:py-0 ${railCollapsed ? "xl:-mx-2 xl:justify-center xl:px-2" : "xl:-mx-3 xl:px-5"}`}
       >
         <span class={`text-sm font-semibold ${railCollapsed ? "xl:hidden" : ""}`}
           >{sidebarLabel}</span
@@ -299,7 +297,7 @@
         {#if desktopRailOpen}
           <button
             type="button"
-            class="btn btn-ghost btn-sm btn-circle hidden size-11! min-h-11! xl:inline-flex"
+            class="btn btn-ghost btn-sm btn-square hidden size-11! min-h-11! xl:inline-flex"
             aria-label={railCollapsed ? expandSidebarLabel : collapseSidebarLabel}
             aria-controls={sidebarPanelId}
             aria-expanded={!railCollapsed}
@@ -318,7 +316,7 @@
         {/if}
         <button
           type="button"
-          class={`btn btn-ghost btn-sm btn-circle size-11! min-h-11! ${desktopRailOpen ? "xl:hidden" : ""}`}
+          class={`btn btn-ghost btn-sm btn-square size-11! min-h-11! ${desktopRailOpen ? "xl:hidden" : ""}`}
           aria-label={closeSidebarLabel}
           aria-controls={sidebarPanelId}
           onclick={() => {
@@ -450,7 +448,7 @@
     left: 0.75rem;
     z-index: 100;
     transform: translateY(-160%);
-    border-radius: 9999px;
+    border-radius: var(--radius-sm);
     background: var(--color-primary);
     color: var(--color-primary-content);
     padding: 0.625rem 1rem;
@@ -471,35 +469,18 @@
     outline-offset: 2px;
   }
 
+  /* The header and the rail share one surface and one hairline, so they read as a
+     single attached frame around the page instead of floating panels. */
   .viewer-shell-nav {
-    background: color-mix(in oklab, var(--color-base-100) 92%, transparent);
-    border-color: color-mix(in oklab, var(--color-base-content) 12%, transparent);
-    box-shadow: 0 4px 14px color-mix(in oklab, var(--color-base-content) 7%, transparent);
+    background: color-mix(in oklab, var(--color-base-100) 96%, var(--color-base-200));
+    border-color: color-mix(in oklab, var(--color-base-content) 10%, transparent);
   }
 
-  /* Frosted glass: the page shows through a lighter tint, and the edge reads as glass
-     through a light rim, a top highlight, a faint bottom edge, and a hairline outline. */
   @supports (backdrop-filter: blur(1px)) {
     .viewer-shell-nav {
-      background: color-mix(in oklab, var(--color-base-100) 62%, transparent);
-      border-color: color-mix(in oklab, var(--color-base-100) 75%, transparent);
-      box-shadow:
-        inset 0 1px 0 color-mix(in oklab, var(--color-base-100) 90%, transparent),
-        inset 0 -1px 0 color-mix(in oklab, var(--color-base-content) 6%, transparent),
-        0 0 0 1px color-mix(in oklab, var(--color-base-content) 8%, transparent),
-        0 6px 20px color-mix(in oklab, var(--color-base-content) 9%, transparent);
+      background: color-mix(in oklab, var(--color-base-100) 82%, transparent);
       backdrop-filter: blur(16px) saturate(160%);
       -webkit-backdrop-filter: blur(16px) saturate(160%);
-    }
-
-    /* On a dark base the rim and highlight come from the light foreground instead. */
-    :global(:root.dark) .viewer-shell-nav {
-      border-color: color-mix(in oklab, var(--color-base-content) 16%, transparent);
-      box-shadow:
-        inset 0 1px 0 color-mix(in oklab, var(--color-base-content) 18%, transparent),
-        inset 0 -1px 0 color-mix(in oklab, var(--color-base-100) 40%, transparent),
-        0 0 0 1px color-mix(in oklab, var(--color-base-100) 50%, transparent),
-        0 6px 20px color-mix(in oklab, var(--color-base-300) 70%, transparent);
     }
   }
 
@@ -532,14 +513,14 @@
   }
 
   :global([data-low-motion]) .viewer-shell-nav {
-    background: color-mix(in oklab, var(--color-base-100) 92%, transparent);
+    background: color-mix(in oklab, var(--color-base-100) 96%, var(--color-base-200));
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
   }
 
   @media (prefers-reduced-motion: reduce) {
     .viewer-shell-nav {
-      background: color-mix(in oklab, var(--color-base-100) 92%, transparent);
+      background: color-mix(in oklab, var(--color-base-100) 96%, var(--color-base-200));
       backdrop-filter: none;
       -webkit-backdrop-filter: none;
     }

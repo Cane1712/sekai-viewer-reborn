@@ -32,7 +32,7 @@
   the message stay readable, so the text wraps to two lines (more on phones).
 -->
 <section
-  class="flex min-h-11 min-w-0 items-center gap-2 rounded-xl border border-(--archive-border-subtle) bg-(--archive-surface-default) py-1 ps-4 pe-1 text-sm text-(--archive-text-muted) sm:gap-3"
+  class="flex min-h-11 min-w-0 items-center gap-2 rounded-lg border border-(--archive-border-subtle) bg-(--archive-surface-default) py-1 ps-4 pe-1 text-sm text-(--archive-text-muted) sm:gap-3"
   role={alert ? "alert" : undefined}
 >
   {#if version}

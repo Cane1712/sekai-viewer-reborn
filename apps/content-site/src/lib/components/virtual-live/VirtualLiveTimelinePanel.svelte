@@ -173,7 +173,7 @@
         {@const enrichedEvent = asEnrichedEvent(event)}
         {@const characterDisplayName = getCharacterDisplayName(event)}
         {@const characterHref = getCharacterHref(event)}
-        <li class="rounded-xl border border-base-content/10 bg-base-100/45 p-3">
+        <li class="rounded-lg border border-base-content/10 bg-base-100/45 p-3">
           <div class="flex items-start gap-3">
             <time class="shrink-0 font-mono text-[0.68rem] font-semibold text-primary">
               {formatTime(event.startSec)}

@@ -215,7 +215,7 @@
                         variant.colorName
                       )}
                       <li
-                        class="aspect-square min-w-0 overflow-hidden rounded-xl bg-(--archive-surface-sunken)"
+                        class="aspect-square min-w-0 overflow-hidden rounded-lg bg-(--archive-surface-sunken)"
                         title={label}
                       >
                         <AssetImage

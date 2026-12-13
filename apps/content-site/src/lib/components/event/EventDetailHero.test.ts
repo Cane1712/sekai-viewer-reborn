@@ -67,7 +67,7 @@ describe("EventDetailHero", () => {
     const heading = getByRole("heading", { level: 1, name: "Spark the Pulse" });
     const hero = getByTestId("event-detail-hero");
     expect(hero.getAttribute("aria-labelledby")).toBe(heading.id);
-    expect(hero.className).toContain("rounded-3xl");
+    expect(hero.className).toContain("rounded-lg");
     expect(getByTestId("event-detail-status").textContent).toBe("Current Event");
     expect(hero.textContent).toContain(" – ");
 
