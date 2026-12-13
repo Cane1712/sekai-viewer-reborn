@@ -174,6 +174,24 @@
   let cardListFilterSkillLabel = $state(getInitialI18nText("shared.game.skill"));
   let cardListFilterSupportUnitLabel = $state(getInitialI18nText("cardListFilterSupportUnitLabel"));
   let cardListFilterTypeLabel = $state(getInitialI18nText("typeLabel"));
+  const createSkillTypeLabels = (translate: (key: string) => string): Record<string, string> => ({
+    score_up: translate("cardSkillType.score_up"),
+    judgment_up: translate("cardSkillType.judgment_up"),
+    life_recovery: translate("cardSkillType.life_recovery"),
+    perfect_score_up: translate("cardSkillType.perfect_score_up"),
+    life_score_up: translate("cardSkillType.life_score_up")
+  });
+  const createSupplyTypeLabels = (translate: (key: string) => string): Record<string, string> => ({
+    normal: translate("cardSupplyType.normal"),
+    birthday: translate("cardSupplyType.birthday"),
+    term_limited: translate("cardSupplyType.term_limited"),
+    colorful_festival_limited: translate("cardSupplyType.colorful_festival_limited"),
+    bloom_festival_limited: translate("cardSupplyType.bloom_festival_limited"),
+    unit_event_limited: translate("cardSupplyType.unit_event_limited"),
+    collaboration_limited: translate("cardSupplyType.collaboration_limited")
+  });
+  let skillTypeLabels = $state(createSkillTypeLabels(getInitialI18nText));
+  let supplyTypeLabels = $state(createSupplyTypeLabels(getInitialI18nText));
   let cardListFilterUnitLabel = $state(getInitialI18nText("shared.game.unit"));
   let listFilterReset = $state(getInitialI18nText("listFilterReset"));
   let listFilterApply = $state(getInitialI18nText("listFilterApply"));
@@ -227,6 +245,11 @@
 
   const getUnitOptionLabel = (value: string): string =>
     filterMeta.unit.find((option) => option.value === value)?.label ?? formatOptionLabel(value);
+
+  const getSkillOptionLabel = (value: string): string =>
+    skillTypeLabels[value] ?? formatOptionLabel(value);
+  const getTypeOptionLabel = (value: string): string =>
+    supplyTypeLabels[value] ?? formatOptionLabel(value);
 
   const getSupportUnitOptionLabel = (value: string): string =>
     value === "none" ? getUnitOptionLabel("piapro") : getUnitOptionLabel(value);
@@ -814,6 +837,8 @@
     cardListFilterSkillLabel = translate("shared.game.skill");
     cardListFilterSupportUnitLabel = translate("cardListFilterSupportUnitLabel");
     cardListFilterTypeLabel = translate("typeLabel");
+    skillTypeLabels = createSkillTypeLabels(translate);
+    supplyTypeLabels = createSupplyTypeLabels(translate);
     cardListFilterUnitLabel = translate("shared.game.unit");
     listFilterReset = translate("listFilterReset");
     listFilterApply = translate("listFilterApply");
@@ -1152,8 +1177,8 @@
           filterMeta.character.find((option) => option.value === value)?.label ?? value,
         icon: (value) => ({ kind: "character", characterId: value })
       },
-      { kind: "values", group: "skill", values: skillFilter, label: formatOptionLabel },
-      { kind: "values", group: "type", values: typeFilter, label: formatOptionLabel },
+      { kind: "values", group: "skill", values: skillFilter, label: getSkillOptionLabel },
+      { kind: "values", group: "type", values: typeFilter, label: getTypeOptionLabel },
       {
         kind: "values",
         group: "attr",
@@ -1615,7 +1640,7 @@
           {#each filterMeta.skill as option (option.value)}
             <label
               class={`btn btn-sm min-h-12! ${getFilterButtonClass(filterSkillDraft, option.value)}`}
-              title={formatOptionLabel(option.value)}
+              title={getSkillOptionLabel(option.value)}
             >
               <input
                 type="checkbox"
@@ -1628,9 +1653,9 @@
                     e.currentTarget.checked
                   );
                 }}
-                aria-label={formatOptionLabel(option.value)}
+                aria-label={getSkillOptionLabel(option.value)}
               />
-              <span class="truncate">{formatOptionLabel(option.value)}</span>
+              <span class="truncate">{getSkillOptionLabel(option.value)}</span>
             </label>
           {/each}
         </div>
@@ -1642,7 +1667,7 @@
           {#each filterMeta.type as option (option.value)}
             <label
               class={`btn btn-sm min-h-12! ${getFilterButtonClass(filterTypeDraft, option.value)}`}
-              title={formatOptionLabel(option.value)}
+              title={getTypeOptionLabel(option.value)}
             >
               <input
                 type="checkbox"
@@ -1655,9 +1680,9 @@
                     e.currentTarget.checked
                   );
                 }}
-                aria-label={formatOptionLabel(option.value)}
+                aria-label={getTypeOptionLabel(option.value)}
               />
-              <span class="truncate">{formatOptionLabel(option.value)}</span>
+              <span class="truncate">{getTypeOptionLabel(option.value)}</span>
             </label>
           {/each}
         </div>

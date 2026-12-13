@@ -11,6 +11,7 @@ import {
   type CardListPage
 } from "#lib/server/card-list.js";
 import { getMasterApiBaseUrl } from "#lib/server/config.js";
+import { fetchMissionCharacterOptions } from "#lib/server/mission-characters.js";
 import { fetchUnitProfiles, toUnitProfileMap } from "#lib/server/unit-profiles.js";
 import type { PageServerLoad } from "./$types";
 import { failedLoadFallback, failedWhenEmpty, holdForPageCache } from "#lib/server/page-cache.js";
@@ -41,8 +42,14 @@ export const load: PageServerLoad = async ({ params, url, locals }) => {
       });
       return failedLoadFallback(locals, {});
     });
-  const filterMeta = unitProfiles
-    .then((profiles) => getDefaultCardListFilterMeta(profiles))
+  const characterNames = fetchMissionCharacterOptions(baseUrl, region)
+    .then((options) => new Map(options.map((option) => [String(option.id), option.name])))
+    .catch((error) => {
+      logCardListFilterDebug("character names exception", { region, error });
+      return new Map<string, string>();
+    });
+  const filterMeta = Promise.all([unitProfiles, characterNames])
+    .then(([profiles, names]) => getDefaultCardListFilterMeta(profiles, names))
     .catch((error) => {
       logCardListFilterDebug("filter metadata exception", {
         region,
