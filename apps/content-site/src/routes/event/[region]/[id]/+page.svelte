@@ -1,6 +1,8 @@
 <script lang="ts">
   import { browser, dev } from "$app/env";
+  import { goto } from "$app/navigation";
   import { resolve } from "$app/paths";
+  import { page } from "$app/state";
   import { swipeRegion } from "#lib/actions/swipe-region.js";
   import type { SupportedRegion } from "#lib/domain/regions.js";
   import EventDebugDialog from "#lib/components/shared/EventDebugDialog.svelte";
@@ -17,6 +19,12 @@
   } from "#lib/components/shared/RegionBadgeSwitch.svelte";
   import { createI18nTranslator, resolveStreamingMessages } from "#lib/i18n/runtime.js";
   import { getTablistTargetIndex } from "#lib/a11y/tablist.js";
+  import {
+    EVENT_DETAIL_TABS,
+    readEventDetailTab,
+    withEventDetailTab,
+    type EventDetailTab
+  } from "#lib/event-detail-tab.js";
   import type { CountdownUnit, CurrentEventPhase } from "#lib/domain/current-event-stage.js";
   import { formatUnitFallbackLabel } from "#lib/domain/unit-profile.js";
   import { getEventTrackerHref } from "#lib/tools-site.js";
@@ -31,8 +39,7 @@
   } from "#lib/domain/detail-gallery.js";
   import type { PageProps } from "./$types";
 
-  type EventDetailTab = "overview" | "cards" | "musics" | "rewards";
-  const detailTabs: EventDetailTab[] = ["overview", "cards", "musics", "rewards"];
+  const detailTabs = EVENT_DETAIL_TABS;
 
   let { data }: PageProps = $props();
   const getInitialMessages = (): Record<string, string> =>
@@ -45,7 +52,9 @@
   let debugDialog: HTMLDialogElement | null = $state(null);
   let displayLocale = $state<string>("");
   let galleryOpen = $state(false);
-  let activeDetailTab = $state<EventDetailTab>("overview");
+  // The address as it stands, including a tab chosen through shallow routing.
+  const getCurrentUrl = () => page.shallow?.url ?? page.url;
+  let activeDetailTab = $state<EventDetailTab>(readEventDetailTab(getCurrentUrl().searchParams));
   let homeLabel = $state(getInitialI18nText("shared.shell.home"));
   let eventListTitle = $state(getInitialI18nText("navigation.events"));
   let startAtLabel = $state(getInitialI18nText("startAt"));
@@ -263,10 +272,12 @@
     currentMessages = messages;
   };
 
-  // The page component is reused when navigating to another event: start it on Overview.
+  // The address owns the tab: Back and Forward return to the tab a card or song was opened from,
+  // and another event or region (whose links carry no tab) starts on Overview.
   $effect.pre(() => {
+    void data.region;
     void data.eventId;
-    activeDetailTab = "overview";
+    activeDetailTab = readEventDetailTab(getCurrentUrl().searchParams);
   });
 
   // The gallery shows one item's images: close it for another item or region.
@@ -297,12 +308,19 @@
           : eventRankingRewardsTitle;
   const detailTabId = (tab: EventDetailTab): string => `event-detail-tab-${tab}`;
   const detailPanelId = (tab: EventDetailTab): string => `event-detail-panel-${tab}`;
+  // Replaces the history entry instead of adding one, so switching tabs never makes Back step
+  // through tabs; the shallow navigation reloads no data and keeps the mounted panels playing.
+  const selectDetailTab = (tab: EventDetailTab): void => {
+    if (tab === activeDetailTab) return;
+    activeDetailTab = tab;
+    void goto(withEventDetailTab(getCurrentUrl(), tab), { shallow: true, replace: true });
+  };
   const handleDetailTabKeydown = (event: KeyboardEvent, index: number): void => {
     const nextIndex = getTablistTargetIndex(event.key, index, detailTabs.length);
     if (nextIndex === null) return;
     event.preventDefault();
     const nextTab = detailTabs[nextIndex]!;
-    activeDetailTab = nextTab;
+    selectDetailTab(nextTab);
     document.getElementById(detailTabId(nextTab))?.focus();
   };
 
@@ -523,7 +541,7 @@
             aria-controls={detailPanelId(tab)}
             tabindex={activeDetailTab === tab ? 0 : -1}
             class={`tab min-h-11 shrink-0 px-4 font-semibold ${activeDetailTab === tab ? "tab-active text-(--archive-text-strong)" : "text-(--archive-text-muted)"}`}
-            onclick={() => (activeDetailTab = tab)}
+            onclick={() => selectDetailTab(tab)}
             onkeydown={(keyEvent) => handleDetailTabKeydown(keyEvent, index)}
           >
             {getDetailTabLabel(tab)}

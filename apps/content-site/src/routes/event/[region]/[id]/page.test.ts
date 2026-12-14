@@ -1,5 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/svelte";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { tick } from "svelte";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { goto } from "$app/navigation";
 import type {
   EventDetail,
   EventHonorBonus,
@@ -8,8 +10,12 @@ import type {
 } from "#lib/domain/event-detail.js";
 import commonMessages from "../../../../../../../packages/i18n-source/content-site/common.json";
 import eventMessages from "../../../../../../../packages/i18n-source/content-site/event.json";
+import { page } from "#lib/test/reactive-app-state.svelte.js";
 import EventPage from "./+page.svelte";
 import type { PageData } from "./$types";
+
+vi.mock("$app/state", () => import("#lib/test/reactive-app-state.svelte.js"));
+vi.mock("$app/navigation", () => ({ goto: vi.fn(async () => {}) }));
 
 vi.mock("$app/env/public", () => ({
   PUBLIC_REMOTE_ASSET_BASE_URL: "https://assets.example.test",
@@ -152,6 +158,14 @@ const renderTabs = async () => {
   return result;
 };
 
+const eventUrl = "http://localhost/event/jp/1";
+
+beforeEach(() => {
+  page.url = new URL(eventUrl);
+  page.shallow = null;
+  vi.mocked(goto).mockClear();
+});
+
 describe("event detail hero and tabs", () => {
   it("names the event in the page heading without a countdown or chip for an undated event", async () => {
     await renderTabs();
@@ -218,6 +232,72 @@ describe("event detail hero and tabs", () => {
     await rerender({ data: { ...createPageData([]), eventId: "2" } });
     await screen.findByRole("tablist");
     expect(selectedTab()?.textContent?.trim()).toBe(eventMessages["eventTab.overview"]);
+  });
+
+  it("opens the tab the URL names, also when Back restores a shallow tab URL", async () => {
+    page.url = new URL(`${eventUrl}?tab=cards`);
+    const { unmount } = await renderTabs();
+    expect(selectedTab()?.textContent?.trim()).toBe(eventMessages.eventFeaturedCardsTitle);
+    expect(panel("cards").hidden).toBe(false);
+    expect(panel("overview").hidden).toBe(true);
+    unmount();
+
+    // SvelteKit keeps the address of the last full navigation in page.url after a shallow one.
+    page.url = new URL(eventUrl);
+    page.shallow = { url: new URL(`${eventUrl}?tab=musics`) };
+    await renderTabs();
+    expect(selectedTab()?.textContent?.trim()).toBe(eventMessages.eventMusicsLabel);
+  });
+
+  it("opens Overview for an unknown tab in the URL", async () => {
+    page.url = new URL(`${eventUrl}?tab=images`);
+    await renderTabs();
+    expect(selectedTab()?.textContent?.trim()).toBe(eventMessages["eventTab.overview"]);
+  });
+
+  it("writes the chosen tab into the URL in place, without a new history entry", async () => {
+    await renderTabs();
+
+    await fireEvent.click(screen.getByRole("tab", { name: eventMessages.eventFeaturedCardsTitle }));
+    expect(goto).toHaveBeenLastCalledWith(new URL(`${eventUrl}?tab=cards`), {
+      shallow: true,
+      replace: true
+    });
+
+    await fireEvent.keyDown(selectedTab()!, { key: "ArrowRight" });
+    expect(selectedTab()?.textContent?.trim()).toBe(eventMessages.eventMusicsLabel);
+    expect(goto).toHaveBeenLastCalledWith(new URL(`${eventUrl}?tab=musics`), {
+      shallow: true,
+      replace: true
+    });
+  });
+
+  it("drops the parameter for Overview and does not rewrite the URL for the open tab", async () => {
+    page.url = new URL(`${eventUrl}?tab=rewards`);
+    await renderTabs();
+
+    await fireEvent.click(
+      screen.getByRole("tab", { name: eventMessages.eventRankingRewardsTitle })
+    );
+    expect(goto).not.toHaveBeenCalled();
+
+    await fireEvent.click(screen.getByRole("tab", { name: eventMessages["eventTab.overview"] }));
+    expect(goto).toHaveBeenCalledExactlyOnceWith(new URL(eventUrl), {
+      shallow: true,
+      replace: true
+    });
+  });
+
+  it("follows the URL when history moves to another tab of the same event", async () => {
+    await renderTabs();
+    expect(selectedTab()?.textContent?.trim()).toBe(eventMessages["eventTab.overview"]);
+
+    page.url = new URL(`${eventUrl}?tab=rewards`);
+    await tick();
+    expect(selectedTab()?.textContent?.trim()).toBe(eventMessages.eventRankingRewardsTitle);
+    expect(panel("rewards").hidden).toBe(false);
+    expect(panel("overview").hidden).toBe(true);
+    expect(goto).not.toHaveBeenCalled();
   });
 
   it("keeps the headings that repeat a tab label for assistive technology only", async () => {
