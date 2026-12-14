@@ -6,21 +6,19 @@ import {
   fetchMysekaiSoundtrackListPage
 } from "#lib/server/mysekai.js";
 import type { PageServerLoad } from "./$types";
-import { parseListPageParam } from "#lib/list-paging.js";
+import { readRequestedListPage, skipWhenPastLastPage } from "#lib/server/list-page.js";
 import { holdForPageCache } from "#lib/server/page-cache.js";
 
 export const load: PageServerLoad = async ({ params, url, locals }) => {
   const region = normalizeRegion(params.region);
   const query = parseMysekaiSoundtrackListQuery(url.searchParams);
   const baseUrl = getMasterApiBaseUrl();
+  // In page mode the address names the page to show.
+  const requestedPage = readRequestedListPage(url, locals);
   // Both stream; a failed request resolves to null so the page can show its error state.
-  const catalogue = fetchMysekaiSoundtrackListPage(
-    baseUrl,
-    region,
-    query,
-    // In page mode the address names the page to show.
-    parseListPageParam(url.searchParams.get("page")) ?? 1
-  ).catch(() => null);
+  const catalogue = fetchMysekaiSoundtrackListPage(baseUrl, region, query, requestedPage)
+    .then(skipWhenPastLastPage(locals, requestedPage))
+    .catch(() => null);
   const filters = fetchMysekaiSoundtrackFilters(baseUrl, region).catch(() => null);
 
   await holdForPageCache(locals, [catalogue, filters]);

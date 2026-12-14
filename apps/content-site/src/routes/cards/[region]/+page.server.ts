@@ -10,7 +10,7 @@ import {
   parseCardListQueryState,
   type CardListPage
 } from "#lib/server/card-list.js";
-import { parseListPageParam } from "#lib/list-paging.js";
+import { readRequestedListPage, skipWhenPastLastPage } from "#lib/server/list-page.js";
 import { getMasterApiBaseUrl } from "#lib/server/config.js";
 import { fetchMissionCharacterOptions } from "#lib/server/mission-characters.js";
 import { fetchUnitProfiles, toUnitProfileMap } from "#lib/server/unit-profiles.js";
@@ -70,7 +70,7 @@ export const load: PageServerLoad = async ({ params, url, locals }) => {
   });
 
   // In page mode the address names the page to show; otherwise the list starts at page 1.
-  const requestedPage = parseListPageParam(url.searchParams.get("page")) ?? 1;
+  const requestedPage = readRequestedListPage(url, locals);
   const requestQuery = createCardListRequestQuery(
     queryState,
     requestedPage,
@@ -97,6 +97,7 @@ export const load: PageServerLoad = async ({ params, url, locals }) => {
       }
 
       const page = parseCardListPage(response.data, requestedPage, DEFAULT_CARD_LIST_PAGE_SIZE);
+      skipWhenPastLastPage(locals, requestedPage)(page);
 
       logCardListFilterDebug("initial response", {
         region,

@@ -119,9 +119,9 @@ describe("stamp data endpoint", () => {
 });
 
 describe("stamp list page cache", () => {
-  const loadLocals = async () => {
+  const loadLocals = async (search = "") => {
     const locals: App.Locals = documentLocals();
-    await loadStamps({ ...event({ region: "jp" }), locals } as never);
+    await loadStamps({ ...event({ region: "jp" }, `http://localhost/${search}`), locals } as never);
     return locals;
   };
 
@@ -153,5 +153,17 @@ describe("stamp list page cache", () => {
   ])("keeps the list out of the cache when %s", async (_name, arrange) => {
     arrange();
     expect((await loadLocals()).pageCache).toBe("skip");
+  });
+
+  it.each(["?page=abc", "?page=0"])(
+    "keeps the non-canonical page address %s out of the cache",
+    async (search) => {
+      expect((await loadLocals(search)).pageCache).toBe("skip");
+    }
+  );
+
+  it("keeps a page past the last one out of the cache", async () => {
+    server.fetchStampListPage.mockResolvedValue({ ...page, items: [] });
+    expect((await loadLocals("?page=9")).pageCache).toBe("skip");
   });
 });

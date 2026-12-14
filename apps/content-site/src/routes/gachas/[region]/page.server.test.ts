@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { getGachasByRegionList } = vi.hoisted(() => ({
   getGachasByRegionList: vi.fn()
@@ -9,6 +9,9 @@ const { getMasterApiBaseUrl } = vi.hoisted(() => ({
   getMasterApiBaseUrl: vi.fn(() => "https://master-api.test")
 }));
 vi.mock("#lib/server/config.js", () => ({ getMasterApiBaseUrl }));
+vi.mock("$app/env/private", () => import("#lib/test/page-cache-env.js"));
+
+import { documentLocals, setPageCache } from "#lib/test/page-cache-env.js";
 
 import { load } from "./+page.server";
 import type { GachaListPage, GachaListQueryState } from "#lib/server/gacha-list.js";
@@ -84,5 +87,42 @@ describe("gacha list page load", () => {
       sort_by: "startAt",
       sort_order: "desc"
     });
+  });
+});
+
+describe("gacha list page cache", () => {
+  const loadLocals = async (search = "") => {
+    const locals: App.Locals = documentLocals();
+    await load({
+      locals,
+      params: { region: "jp" },
+      url: new URL(`http://localhost/gachas/jp${search}`)
+    } as Parameters<typeof load>[0]);
+    return locals;
+  };
+
+  beforeEach(() => {
+    setPageCache("true");
+    getGachasByRegionList.mockReset().mockResolvedValue(emptyResponse);
+    getMasterApiBaseUrl.mockReturnValue("https://master-api.test");
+  });
+  afterEach(() => {
+    setPageCache("");
+  });
+
+  it("leaves a loaded list cacheable, including an empty first page", async () => {
+    expect((await loadLocals()).pageCache).toBeUndefined();
+    expect((await loadLocals("?page=1")).pageCache).toBeUndefined();
+  });
+
+  it.each(["?page=abc", "?page=0"])(
+    "keeps the non-canonical page address %s out of the cache",
+    async (search) => {
+      expect((await loadLocals(search)).pageCache).toBe("skip");
+    }
+  );
+
+  it("keeps a page past the last one out of the cache", async () => {
+    expect((await loadLocals("?page=9")).pageCache).toBe("skip");
   });
 });

@@ -9,7 +9,7 @@ import {
 } from "#lib/server/virtual-live-list.js";
 import { getMasterApiBaseUrl } from "#lib/server/config.js";
 import type { PageServerLoad } from "./$types";
-import { parseListPageParam } from "#lib/list-paging.js";
+import { readRequestedListPage, skipWhenPastLastPage } from "#lib/server/list-page.js";
 import { holdForPageCache } from "#lib/server/page-cache.js";
 
 const createEmptyPage = () => ({
@@ -28,7 +28,7 @@ export const load: PageServerLoad = async ({ params, url, locals }) => {
   const baseUrl = getMasterApiBaseUrl();
   const queryState = parseVirtualLiveListQueryState(url.searchParams);
   // In page mode the address names the page to show; otherwise the list starts at page 1.
-  const requestedPage = parseListPageParam(url.searchParams.get("page")) ?? 1;
+  const requestedPage = readRequestedListPage(url, locals);
   const includeSpoilerContent = url.searchParams.get("spoiler") === "true";
   const requestQuery = createVirtualLiveListRequestQuery(
     queryState,
@@ -67,6 +67,7 @@ export const load: PageServerLoad = async ({ params, url, locals }) => {
         requestedPage,
         DEFAULT_VIRTUAL_LIVE_LIST_PAGE_SIZE
       );
+      skipWhenPastLastPage(locals, requestedPage)(page);
 
       logVirtualLiveListFilterDebug("initial response", {
         region,

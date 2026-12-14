@@ -170,11 +170,11 @@ describe("costume page cache", () => {
     await run(locals);
     return locals;
   };
-  const listLocals = () =>
+  const listLocals = (search = "") =>
     withLocals((locals) =>
       loadList({
         params: { region: "jp" },
-        url: new URL("https://site.test/costumes/jp"),
+        url: new URL(`https://site.test/costumes/jp${search}`),
         locals
       } as never)
     );
@@ -216,5 +216,16 @@ describe("costume page cache", () => {
   it("keeps an unknown outfit, a not-found render, out of the cache", async () => {
     server.fetchCostumeOutfitDetail.mockResolvedValue(null);
     expect((await detailLocals()).pageCache).toBe("skip");
+  });
+
+  it.each(["?page=abc", "?page=0"])(
+    "keeps the non-canonical list address %s out of the cache",
+    async (search) => {
+      expect((await listLocals(search)).pageCache).toBe("skip");
+    }
+  );
+
+  it("keeps a list page past the last one out of the cache", async () => {
+    expect((await listLocals("?page=9")).pageCache).toBe("skip");
   });
 });

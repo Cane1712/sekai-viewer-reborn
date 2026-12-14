@@ -15,7 +15,7 @@ import {
 import type { MusicListPage } from "#lib/server/music-list.js";
 import { fetchUnitProfiles, toUnitProfileMap } from "#lib/server/unit-profiles.js";
 import type { PageServerLoad } from "./$types";
-import { parseListPageParam } from "#lib/list-paging.js";
+import { readRequestedListPage, skipWhenPastLastPage } from "#lib/server/list-page.js";
 import { failedLoadFallback, failedWhenEmpty, holdForPageCache } from "#lib/server/page-cache.js";
 
 type InitialPageResult =
@@ -47,7 +47,7 @@ export const load: PageServerLoad = async ({ params, url, locals }) => {
     });
 
   // In page mode the address names the page to show; otherwise the list starts at page 1.
-  const requestedPage = parseListPageParam(url.searchParams.get("page")) ?? 1;
+  const requestedPage = readRequestedListPage(url, locals);
   const usePaginatedInitialPage = canUsePaginatedMusicList(queryState);
   const initialPage: Promise<InitialPageResult> = (
     usePaginatedInitialPage
@@ -63,6 +63,7 @@ export const load: PageServerLoad = async ({ params, url, locals }) => {
           queryState.regionLimited
         ).then((catalog) => createMusicListPage(catalog, queryState, requestedPage))
   )
+    .then(skipWhenPastLastPage(locals, requestedPage))
     .then((page) => {
       logMusicListFilterDebug("initial response", {
         region,

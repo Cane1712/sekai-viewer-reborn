@@ -13,12 +13,12 @@ vi.mock("$app/env/private", () => import("#lib/test/page-cache-env.js"));
 import { documentLocals, setPageCache } from "#lib/test/page-cache-env.js";
 import { load } from "./+page.server";
 
-const loadLocals = async () => {
+const loadLocals = async (search = "") => {
   const locals: App.Locals = documentLocals();
   const result = (await load({
     locals,
     params: { region: "jp" },
-    url: new URL("http://localhost/events/jp")
+    url: new URL(`http://localhost/events/jp${search}`)
   } as Parameters<typeof load>[0])) as unknown as Record<string, Promise<unknown>>;
   return { locals, result };
 };
@@ -48,6 +48,17 @@ describe("events list page cache", () => {
   ])("keeps the list out of the cache when %s", async (_name, arrange) => {
     arrange();
     expect((await loadLocals()).locals.pageCache).toBe("skip");
+  });
+
+  it.each(["?page=abc", "?page=0"])(
+    "keeps the non-canonical page address %s out of the cache",
+    async (search) => {
+      expect((await loadLocals(search)).locals.pageCache).toBe("skip");
+    }
+  );
+
+  it("keeps a page past the last one out of the cache", async () => {
+    expect((await loadLocals("?page=9")).locals.pageCache).toBe("skip");
   });
 
   it("renders the same fallback with the switch off and marks nothing", async () => {

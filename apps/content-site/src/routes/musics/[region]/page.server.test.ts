@@ -263,9 +263,9 @@ describe("music list page load", () => {
 });
 
 describe("music list page cache", () => {
-  const loadLocals = async () => {
+  const loadLocals = async (search = "") => {
     const locals: App.Locals = documentLocals();
-    await load({ ...makeLoadEvent("jp"), locals } as Parameters<typeof load>[0]);
+    await load({ ...makeLoadEvent("jp", search), locals } as Parameters<typeof load>[0]);
     return locals;
   };
 
@@ -293,5 +293,17 @@ describe("music list page cache", () => {
   ])("keeps the list out of the cache when %s", async (_name, arrange) => {
     arrange();
     expect((await loadLocals()).pageCache).toBe("skip");
+  });
+
+  it.each(["?page=abc", "?page=0"])(
+    "keeps the non-canonical page address %s out of the cache",
+    async (search) => {
+      expect((await loadLocals(search)).pageCache).toBe("skip");
+    }
+  );
+
+  it("keeps a page past the last one out of the cache", async () => {
+    fetchMusicListPage.mockResolvedValue({ ...makePage("9"), items: [] });
+    expect((await loadLocals("?page=9")).pageCache).toBe("skip");
   });
 });
