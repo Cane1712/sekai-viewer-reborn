@@ -262,10 +262,34 @@ and is never merged into a horizontally scrolling toolbar. While the count is
 loading, a placeholder holds its place so the results do not shift; the row is
 absent only when the loaded list has neither a count nor a filter to show.
 
+### Scrolling or pages
+
+A catalogue list that loads more items as the visitor scrolls also offers page
+mode, which shows one numbered page at a time. The choice is a toggle button in
+the list toolbar ("Show as pages", exposed as pressed and drawn as primary while
+on). It is kept in this browser and applies to every list that offers it, and
+switching either way starts the list over at page 1. A new sort or filter also
+returns to page 1.
+
+In page mode the address names the page (`?page=N`), so a page can be linked
+and Back returns to the page the visitor came from. The address decides the
+mode: a link to a numbered page opens that page whatever was saved, and an
+address without one shows page 1 when page mode was saved. Page mode has no
+load-more trigger. Below the results, a pager shows Previous, "Page n of N"
+("Page n" when the total is unknown), and Next. Steps that lead to a page are
+links; a step with no page that way is a disabled button. Past the last page,
+Previous leads to the last real page. The pager is absent while the list shows
+an error and when its first page is empty. Try again on a failed page reloads
+that same page. A list paged in place without its own address (Game news) uses
+the same pager with buttons instead of links. A page that is not a real page of
+the list (an odd `page` value, or one past the end) still renders but is never
+kept in the edge cache.
+
 ### Returning to a list
 
 Going back to a list through the browser's Back or Forward shows it as it was
-left: the same items, including every page loaded so far, the same sort and
+left: the same items, including every page loaded so far (in page mode, the
+same numbered page), the same sort and
 filters, and the same item in the same place on screen. They come back at once,
 without a loading placeholder and without loading those pages again one by one.
 Arriving at a list any other way (a link, the breadcrumb, the navigation) starts
