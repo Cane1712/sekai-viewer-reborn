@@ -66,7 +66,8 @@ describe("MySekai list loaders", () => {
     expect(server.fetchMysekaiFixtureListPage).toHaveBeenCalledWith(
       "https://master-api.test",
       "jp",
-      data.query
+      data.query,
+      1
     );
   });
 
@@ -216,9 +217,12 @@ describe("MySekai data endpoints", () => {
 });
 
 describe("MySekai page cache", () => {
-  const loadLocals = async (load: (event: never) => unknown) => {
+  const loadLocals = async (load: (event: never) => unknown, search = "") => {
     const locals: App.Locals = documentLocals();
-    await load({ ...event({ region: "jp", id: "7" }), locals } as never);
+    await load({
+      ...event({ region: "jp", id: "7" }, `http://localhost/${search}`),
+      locals
+    } as never);
     return locals;
   };
 
@@ -242,4 +246,30 @@ describe("MySekai page cache", () => {
     fetchDetail.mockRejectedValue(new Error("offline"));
     expect((await loadLocals(load)).pageCache).toBe("skip");
   });
+
+  it.each([
+    [
+      "fixture",
+      loadFixtures,
+      server.fetchMysekaiFixtureListPage,
+      server.fetchMysekaiFixtureFilters
+    ],
+    [
+      "soundtrack",
+      loadSoundtracks,
+      server.fetchMysekaiSoundtrackListPage,
+      server.fetchMysekaiSoundtrackFilters
+    ]
+  ])(
+    "keeps odd and past-the-end %s list pages out of the cache",
+    async (_name, load, fetchPage, fetchFilters) => {
+      fetchFilters.mockResolvedValue({ items: [] });
+      fetchPage.mockResolvedValue(page);
+      expect((await loadLocals(load, "?page=2")).pageCache).toBeUndefined();
+      expect((await loadLocals(load, "?page=abc")).pageCache).toBe("skip");
+      expect((await loadLocals(load, "?page=0")).pageCache).toBe("skip");
+      fetchPage.mockResolvedValue({ ...page, items: [] });
+      expect((await loadLocals(load, "?page=9")).pageCache).toBe("skip");
+    }
+  );
 });

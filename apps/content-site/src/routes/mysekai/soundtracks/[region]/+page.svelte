@@ -5,6 +5,8 @@
   import CatalogueFrame from "#lib/components/mission/CatalogueFrame.svelte";
   import AssetImage from "#lib/components/shared/AssetImage.svelte";
   import MysekaiLoadMore from "#lib/components/mysekai/MysekaiLoadMore.svelte";
+  import ListPager from "#lib/components/shared/ListPager.svelte";
+  import ListToolbarButton from "#lib/components/shared/ListToolbarButton.svelte";
   import {
     getMysekaiSoundTrackAudioURL,
     getMysekaiSoundTrackJacketURL
@@ -18,6 +20,8 @@
   import { regionLabels, supportedRegions } from "#lib/domain/regions.js";
   import { createStreamedTranslator } from "#lib/i18n/streamed-translator.svelte.js";
   import { fetchPagedResult, PagedList } from "#lib/paged-list.svelte.js";
+  import { createListPaging } from "#lib/list-paging.svelte.js";
+  import { withListPage } from "#lib/list-paging.js";
   import { createPageTitle } from "#lib/page-title.js";
   import {
     downloadFile,
@@ -33,6 +37,11 @@
   const tf = $derived(i18n.tf);
 
   const list = new PagedList<MysekaiMusicRecord>((record) => record.id);
+  // Scrolling loads more items into one list; page mode shows one numbered page (?page=N).
+  const paging = createListPaging({
+    pageHref: (pageNumber) => withListPage(listPath(data.region, data.query), pageNumber),
+    scrollHref: () => listPath(data.region, data.query)
+  });
   let categories = $state<MusicSoundTrackCategory[]>([]);
   const player = new SoundtrackPlayer();
   let downloadingId = $state<number | null>(null);
@@ -148,22 +157,31 @@
 {/snippet}
 
 {#snippet controls()}
-  <div class="min-w-0 sm:w-64" data-swipe-region-skip>
-    <select
-      class="select min-h-11 w-full bg-(--archive-surface-default)"
-      aria-label={t("mysekai.soundtrack.category")}
-      title={t("mysekai.soundtrack.category")}
-      value={data.query.categoryId === null ? "" : String(data.query.categoryId)}
-      onchange={(event) =>
-        navigateQuery({
-          categoryId: event.currentTarget.value ? Number(event.currentTarget.value) : null
-        })}
-    >
-      <option value="">{t("mysekai.soundtrack.categoryAll", "All categories")}</option>
-      {#each categories as category (category.id)}
-        <option value={String(category.id)}>{category.name}</option>
-      {/each}
-    </select>
+  <div class="flex min-w-0 items-center gap-2" data-swipe-region-skip>
+    <div class="min-w-0 flex-1 sm:w-64 sm:flex-none">
+      <select
+        class="select min-h-11 w-full bg-(--archive-surface-default)"
+        aria-label={t("mysekai.soundtrack.category")}
+        title={t("mysekai.soundtrack.category")}
+        value={data.query.categoryId === null ? "" : String(data.query.categoryId)}
+        onchange={(event) =>
+          navigateQuery({
+            categoryId: event.currentTarget.value ? Number(event.currentTarget.value) : null
+          })}
+      >
+        <option value="">{t("mysekai.soundtrack.categoryAll", "All categories")}</option>
+        {#each categories as category (category.id)}
+          <option value={String(category.id)}>{category.name}</option>
+        {/each}
+      </select>
+    </div>
+    <ListToolbarButton
+      icon="mdi:book-open-page-variant-outline"
+      label={tf("listPagingPages", {})}
+      pressed={paging.pages}
+      class={paging.pages ? "btn-primary" : "btn-outline border-primary text-primary"}
+      onclick={paging.toggle}
+    />
   </div>
 {/snippet}
 
@@ -301,14 +319,35 @@
       {/if}
     {/each}
   </ul>
-  <MysekaiLoadMore
-    hasNext={list.hasNext}
-    isLoading={list.isLoadingMore}
-    error={list.loadMoreError}
-    loadingLabel={t("mysekai.loadingMore")}
-    idleLabel={t("mysekai.loadMore")}
-    errorLabel={t("mysekai.loadMoreError")}
-    retryLabel={t("shared.action.tryAgain")}
-    onLoadMore={loadMore}
-  />
+  {#if paging.pages}
+    {#if list.status === "ready" && (list.items.length > 0 || list.page > 1)}
+      <ListPager
+        class="mt-5"
+        page={list.page}
+        totalPages={list.totalPages}
+        hasNext={list.hasNext}
+        hrefFor={(pageNumber) => withListPage(listPath(data.region, data.query), pageNumber)}
+        labels={{
+          navigation: tf("listPagerLabel", {}),
+          previous: tf("listPagerPrevious", {}),
+          next: tf("listPagerNext", {}),
+          position: (pageNumber, pageCount) =>
+            pageCount === null
+              ? tf("listPagerPage", { page: pageNumber })
+              : tf("listPagerPosition", { page: pageNumber, total: pageCount })
+        }}
+      />
+    {/if}
+  {:else}
+    <MysekaiLoadMore
+      hasNext={list.hasNext}
+      isLoading={list.isLoadingMore}
+      error={list.loadMoreError}
+      loadingLabel={t("mysekai.loadingMore")}
+      idleLabel={t("mysekai.loadMore")}
+      errorLabel={t("mysekai.loadMoreError")}
+      retryLabel={t("shared.action.tryAgain")}
+      onLoadMore={loadMore}
+    />
+  {/if}
 </CatalogueFrame>

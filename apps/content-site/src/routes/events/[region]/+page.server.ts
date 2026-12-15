@@ -10,6 +10,7 @@ import {
 import { getMasterApiBaseUrl } from "#lib/server/config.js";
 import { fetchUnitProfiles, toUnitProfileMap } from "#lib/server/unit-profiles.js";
 import type { PageServerLoad } from "./$types";
+import { readRequestedListPage, skipWhenPastLastPage } from "#lib/server/list-page.js";
 import { failedLoadFallback, failedWhenEmpty, holdForPageCache } from "#lib/server/page-cache.js";
 
 const createEmptyPage = () => ({
@@ -37,10 +38,12 @@ export const load: PageServerLoad = async ({ params, url, locals }) => {
       return failedLoadFallback(locals, {});
     });
   const queryState = parseEventListQueryState(url.searchParams);
+  // In page mode the address names the page to show; otherwise the list starts at page 1.
+  const requestedPage = readRequestedListPage(url, locals);
   const includeSpoilerContent = url.searchParams.get("spoiler") === "true";
   const requestQuery = createEventListRequestQuery(
     queryState,
-    1,
+    requestedPage,
     DEFAULT_EVENT_LIST_PAGE_SIZE,
     includeSpoilerContent
   );
@@ -70,7 +73,8 @@ export const load: PageServerLoad = async ({ params, url, locals }) => {
         return { page: createEmptyPage(), loadFailed: true as const };
       }
 
-      const page = parseEventListPage(response.data, 1, DEFAULT_EVENT_LIST_PAGE_SIZE);
+      const page = parseEventListPage(response.data, requestedPage, DEFAULT_EVENT_LIST_PAGE_SIZE);
+      skipWhenPastLastPage(locals, requestedPage)(page);
 
       logEventListFilterDebug("initial response", {
         region,

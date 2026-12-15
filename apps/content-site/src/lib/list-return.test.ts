@@ -30,8 +30,9 @@ describe("getListReturnKey", () => {
     expect(
       getListReturnKey(new URL("http://localhost/cards/jp?unit=b&sort_by=id&unit=a&view=agenda"))
     ).toBe(getListReturnKey(new URL("http://localhost/cards/jp?sort_by=id&unit=a&unit=b")));
+    // Each numbered page in page mode is its own list.
     expect(getListReturnKey(new URL("http://localhost/cards/jp?page=3&name=x"))).toBe(
-      "/cards/jp?name=x"
+      "/cards/jp?name=x&page=3"
     );
     expect(getListReturnKey(new URL("http://localhost/cards/jp?a=1&a=1"))).toBe(
       "/cards/jp?a=1&a=1"
