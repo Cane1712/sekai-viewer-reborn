@@ -1,12 +1,16 @@
 # sekai-viewer-reborn Helm chart
 
-This chart deploys the four Sekai Viewer Reborn web applications as one Helm
+This chart deploys the Sekai Viewer Reborn web applications as one Helm
 release:
 
 - `content-site`
 - `tools-site`
 - `media-lab-site`
 - `account-site`
+- `classic-site`: the classic site (the original viewer's interface over the
+  Reborn sites' server code, meant for old.sekai.best). It is disabled by
+  default; its variables are described next to it in `values.yaml` and in
+  [`docs/classic-skin/README.md`](../../../docs/classic-skin/README.md#deploying-the-classic-site).
 
 Each application is independently controlled by
 `apps.<app-name>.enabled`. Enabled applications receive a Deployment, a

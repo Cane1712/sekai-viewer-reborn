@@ -9,8 +9,10 @@ The repository contains one application chart at
 - `apps.tools-site`
 - `apps.media-lab-site`
 - `apps.account-site`
+- `apps.classic-site` (disabled by default; see
+  [Deploying the classic site](../classic-skin/README.md#deploying-the-classic-site))
 
-Each app is enabled by default. For an enabled app, the chart renders a
+Each app except `classic-site` is enabled by default. For an enabled app, the chart renders a
 Deployment, a ClusterIP Service exposing port 80 to container port 3000, and
 an Ingress by default. PodDisruptionBudgets are enabled by default through
 `pdb.enabled`. The chart intentionally does not render a Namespace; the Helm
@@ -77,6 +79,10 @@ also declare `PUBLIC_SEKAI_I18N_BASE_URL` with the same default as
 `content-site`, an empty `PUBLIC_SHARED_COOKIE_DOMAIN`, and an empty
 `PUBLIC_CF_WEB_ANALYTICS_TOKEN`; those are the only defaults of the three
 non-content apps (`account-site` declares neither of the last two).
+
+`content-site`, `tools-site`, and `media-lab-site` also declare an empty,
+optional `PUBLIC_CLASSIC_SITE_BASE_URL`: the classic site's origin
+(old.sekai.best), which shows the Classic | Reborn switch; empty hides it.
 
 `PUBLIC_SHARED_COOKIE_DOMAIN` is the parent domain of the content, tools, and
 media-lab hosts, such as `sekai.best` in production or `tailb18840.ts.net` for

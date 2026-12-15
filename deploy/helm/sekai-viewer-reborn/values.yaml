@@ -81,7 +81,10 @@ apps:
     # (jp/tw/en/kr only) and the Music Recommender link; an empty value hides
     # them. PUBLIC_MEDIA_LAB_SITE_BASE_URL is optional: set it to the deployed
     # media-lab-site origin to show Story Reader, Live2D, and Chibi links; an
-    # empty value hides them. PUBLIC_SHARED_COOKIE_DOMAIN is optional: set it to
+    # empty value hides them. PUBLIC_CLASSIC_SITE_BASE_URL is optional:
+    # set it to the deployed classic-site origin (old.sekai.best) to show the
+    # Classic | Reborn switch; an empty value hides it (the same on tools-site
+    # and media-lab-site). PUBLIC_SHARED_COOKIE_DOMAIN is optional: set it to
     # the parent domain of the content, tools, and media-lab hosts (for example
     # sekai.best), the same on all three, to share the interface language,
     # theme, and preferred region between them; an empty value keeps those
@@ -103,6 +106,7 @@ apps:
       PUBLIC_SEKAI_I18N_BASE_URL: https://sekai-world.github.io/sekai-i18n-reborn
       PUBLIC_TOOLS_SITE_BASE_URL: ""
       PUBLIC_MEDIA_LAB_SITE_BASE_URL: ""
+      PUBLIC_CLASSIC_SITE_BASE_URL: ""
       PUBLIC_SUPPORT_PAGE_URL: ""
       PUBLIC_PATREON_URL: ""
       PUBLIC_KOFI_URL: ""
@@ -141,6 +145,7 @@ apps:
       SEKAI_API_BASE_URL: ""
       SEKAI_MASTER_API_BASE_URL: ""
       PUBLIC_CONTENT_SITE_BASE_URL: ""
+      PUBLIC_CLASSIC_SITE_BASE_URL: ""
       PUBLIC_SUPPORT_PAGE_URL: ""
       PUBLIC_SEKAI_I18N_BASE_URL: https://sekai-world.github.io/sekai-i18n-reborn
       PUBLIC_SHARED_COOKIE_DOMAIN: ""
@@ -183,6 +188,7 @@ apps:
       SEKAI_API_BASE_URL: ""
       SEKAI_MASTER_API_BASE_URL: ""
       PUBLIC_CONTENT_SITE_BASE_URL: ""
+      PUBLIC_CLASSIC_SITE_BASE_URL: ""
       PUBLIC_SUPPORT_PAGE_URL: ""
       PUBLIC_SEKAI_I18N_BASE_URL: https://sekai-world.github.io/sekai-i18n-reborn
       PUBLIC_SHARED_COOKIE_DOMAIN: ""
@@ -199,6 +205,59 @@ apps:
       tls:
         enabled: true
         secretName: media-lab-site-tls
+
+  # The original viewer's interface over the Reborn sites' server code (see
+  # docs/classic-skin/README.md), served on a host of its own (old.sekai.best).
+  # Disabled by default: enable it with its own image, host and values.
+  classic-site:
+    enabled: false
+    image:
+      repository: zot.dna.moe/sekai-viewer-reborn/classic-site
+      tag: "0.0.0"
+      pullPolicy: IfNotPresent
+    # classic-site runs the content, tools and media-lab server code, so it
+    # needs their variables: SEKAI_API_BASE_URL, SEKAI_MASTER_API_BASE_URL and
+    # PUBLIC_REMOTE_ASSET_BASE_URL are required (it refuses to start without
+    # the asset URL); SEKAI_REMOTE_ASSET_BASE_URL is optional and private, as on
+    # media-lab-site (set it through extraEnv). The Reborn site URLs
+    # (PUBLIC_CONTENT/TOOLS/MEDIA_LAB_SITE_BASE_URL) stay unset: every classic
+    # page is on this one site. PUBLIC_REBORN_SITE_BASE_URL,
+    # PUBLIC_REBORN_TOOLS_SITE_BASE_URL and PUBLIC_REBORN_MEDIA_LAB_SITE_BASE_URL
+    # are optional: the content, tools and media-lab origins the Classic | Reborn
+    # switch leads to; an empty value hides the switch on that site's pages.
+    # PUBLIC_CONTENT_NAMES_EXTRA_BASE_URL is optional (extra content-name files).
+    # PUBLIC_SHARED_COOKIE_DOMAIN must match the Reborn sites' value for the
+    # language, theme and preferred region to carry over. The support URLs,
+    # PUBLIC_CF_WEB_ANALYTICS_TOKEN, ROBOTS_NOINDEX and PAGE_CACHE work as on
+    # content-site. The base path is fixed at build time (served from the root).
+    env:
+      SEKAI_API_BASE_URL: ""
+      SEKAI_MASTER_API_BASE_URL: ""
+      PUBLIC_REMOTE_ASSET_BASE_URL: ""
+      PUBLIC_SEKAI_I18N_BASE_URL: https://sekai-world.github.io/sekai-i18n-reborn
+      PUBLIC_REBORN_SITE_BASE_URL: ""
+      PUBLIC_REBORN_TOOLS_SITE_BASE_URL: ""
+      PUBLIC_REBORN_MEDIA_LAB_SITE_BASE_URL: ""
+      PUBLIC_CONTENT_NAMES_EXTRA_BASE_URL: ""
+      PUBLIC_SUPPORT_PAGE_URL: ""
+      PUBLIC_PATREON_URL: ""
+      PUBLIC_KOFI_URL: ""
+      PUBLIC_SHARED_COOKIE_DOMAIN: ""
+      PUBLIC_CF_WEB_ANALYTICS_TOKEN: ""
+      ROBOTS_NOINDEX: ""
+      PAGE_CACHE: ""
+    envFrom: []
+    extraEnv: []
+    ingress:
+      enabled: true
+      className: nginx
+      annotations: {}
+      host: classic.example.com
+      path: /
+      pathType: Prefix
+      tls:
+        enabled: true
+        secretName: classic-site-tls
 
   account-site:
     enabled: true

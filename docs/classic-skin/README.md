@@ -267,8 +267,8 @@ at the classic counterpart.
 
 The classic site is an app like the others: a changeset that bumps `@apps/classic-site` makes
 the release workflow tag it, and `.github/workflows/docker-publish.yml` builds and pushes its
-image from `apps/classic-site/Dockerfile`. The Helm chart and the cluster configuration
-(`sekai-k3s-infra`) do not deploy it yet. To serve it:
+image from `apps/classic-site/Dockerfile`. The Helm chart has it as `apps.classic-site`,
+disabled by default, with its variables described in `values.yaml`. To serve it:
 
 1. Run the image (or `node build` in `apps/classic-site` after `pnpm build:classic`, with
    `HOST`, `PORT` and `ORIGIN`). It answers `/healthz`.
@@ -279,6 +279,8 @@ image from `apps/classic-site/Dockerfile`. The Helm chart and the cluster config
    `PUBLIC_REBORN_TOOLS_SITE_BASE_URL` and `PUBLIC_REBORN_MEDIA_LAB_SITE_BASE_URL` for the
    switch. `PUBLIC_CONTENT_NAMES_EXTRA_BASE_URL` is optional; the pages that use it show less
    without it.
+   Set `PUBLIC_SHARED_COOKIE_DOMAIN` to the Reborn sites' value (`sekai.best`) so the language,
+   theme and preferred region carry over between them and old.sekai.best.
 4. Set `PUBLIC_CLASSIC_SITE_BASE_URL` (the classic host) on each Reborn site. Until then Reborn
    shows no switch.
 
