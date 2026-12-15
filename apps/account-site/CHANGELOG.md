@@ -1,5 +1,21 @@
 # @apps/account-site
 
+## 0.4.0
+
+### Minor Changes
+
+- 8eef84d: The header now sits flush at the top and shares the rail's surface and hairline, so the header and the sidebar read as one attached frame instead of a floating pill and a separate panel. Corners are small and consistent: 4px for controls, badges, and chips, 8px for cards and panels, and pills and round icon buttons are gone except for avatars, dots, and progress bars. The page background and surfaces stay neutral grey in every theme; only the accent follows the chosen Virtual Singer.
+
+### Patch Changes
+
+- 6d8949b: Preview title levels and main or sub plates in the honors catalogue, including JP character title styles, Kizuna display options, and Live MASTER song counts. Show equipped character title artwork in the event tracker.
+- 6ae709c: Add the classic site: the original viewer's interface as one app of its own (`@apps/classic-site`, meant for old.sekai.best), built over the content, tools and media-lab sites' code. It leaves out the original's Strapi features (announcements, comments and the supporter list). A Classic | Reborn switch in the top bar opens the same page on the other site; it only appears where the other site's address is configured.
+- Updated dependencies [8eef84d]
+- Updated dependencies [6d8949b]
+- Updated dependencies [6ae709c]
+  - @platform/ui-shell@0.14.0
+  - @platform/ui-tokens@0.6.0
+
 ## 0.3.3
 
 ### Patch Changes

@@ -1,5 +1,15 @@
 # @platform/i18n-source
 
+## 0.5.7
+
+### Patch Changes
+
+- 6d8949b: Preview title levels and main or sub plates in the honors catalogue, including JP character title styles, Kizuna display options, and Live MASTER song counts. Show equipped character title artwork in the event tracker.
+- 6ae709c: Add the classic site: the original viewer's interface as one app of its own (`@apps/classic-site`, meant for old.sekai.best), built over the content, tools and media-lab sites' code. It leaves out the original's Strapi features (announcements, comments and the supporter list). A Classic | Reborn switch in the top bar opens the same page on the other site; it only appears where the other site's address is configured.
+- ebbb6ce: Add paging as an alternative to infinite scroll
+- a5bb0fd: Show character names and translated skill/type labels in card filters. A card list whose character names fail to load is no longer kept in the edge cache.
+- 913d7a7: Add the 0.11.0 entry to the update log.
+
 ## 0.5.6
 
 ### Patch Changes
