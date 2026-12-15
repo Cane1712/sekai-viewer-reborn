@@ -275,8 +275,6 @@
       href={item.href}
       aria-current={item.active ? "page" : undefined}
       title={rail ? item.label : undefined}
-      data-sveltekit-preload-data={item.crossApp ? "false" : undefined}
-      data-sveltekit-reload={item.crossApp ? "" : undefined}
       onclick={() => onnavigate?.()}
     >
       {@render itemIcon(item)}

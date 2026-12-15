@@ -1,0 +1,26 @@
+{
+  "extends": "$app/tsconfig",
+  "compilerOptions": {
+    "strict": true,
+    "paths": {
+      "#classic/*": ["./src/lib/*"],
+      "#content/*": ["../content-site/src/*"],
+      "#tools/*": ["../tools-site/src/*"],
+      "#media-lab/*": ["../media-lab-site/src/*"],
+      "#content-types/*": ["../content-site/.svelte-kit/types/src/routes/*"],
+      "#tools-types/*": ["../tools-site/.svelte-kit/types/src/routes/*"],
+      "#media-lab-types/*": ["../media-lab-site/.svelte-kit/types/src/routes/*"]
+    },
+    "rootDirs": [
+      ".",
+      "../content-site",
+      "../content-site/.svelte-kit/types",
+      "../tools-site",
+      "../tools-site/.svelte-kit/types",
+      "../media-lab-site",
+      "../media-lab-site/.svelte-kit/types",
+      "./.svelte-kit/types"
+    ]
+  },
+  "include": ["src", "vite.config.ts", "vitest.config.ts"]
+}

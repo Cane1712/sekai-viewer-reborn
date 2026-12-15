@@ -71,6 +71,16 @@ export default [
     rules: betterTailwindcssRules
   },
   {
+    files: ["apps/classic-site/src/**/*.{svelte,ts,js}"],
+    plugins: {
+      ...betterTailwindcssPlugin
+    },
+    settings: {
+      "better-tailwindcss": betterTailwindcssSettings("apps/classic-site")
+    },
+    rules: betterTailwindcssRules
+  },
+  {
     files: ["apps/account-site/src/**/*.{svelte,ts,js}"],
     plugins: {
       ...betterTailwindcssPlugin

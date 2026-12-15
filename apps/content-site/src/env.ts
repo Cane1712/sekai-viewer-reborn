@@ -36,8 +36,8 @@ export const variables = defineEnvVars({
   PUBLIC_TOOLS_SITE_BASE_URL: { public: true, schema: optionalUrl },
   PUBLIC_MEDIA_LAB_SITE_BASE_URL: { public: true, schema: optionalUrl },
   PUBLIC_SEKAI_I18N_BASE_URL: { public: true, schema: optionalUrl },
-  // base URL of this site's classic skin build (see docs/classic-skin); set, the top bar shows
-  // the Classic | Reborn switch, unset hides it
+  // base URL of the classic site (apps/classic-site, see docs/classic-skin); set, the top bar
+  // shows the Classic | Reborn switch, unset hides it
   PUBLIC_CLASSIC_SITE_BASE_URL: { public: true, schema: envSkinBaseUrl },
   // parent domain shared by the sites (e.g. sekai.best); unset keeps settings cookies host-only
   PUBLIC_SHARED_COOKIE_DOMAIN: { public: true, schema: envCookieDomain },

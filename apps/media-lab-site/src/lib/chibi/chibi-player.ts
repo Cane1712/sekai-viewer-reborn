@@ -37,10 +37,11 @@ export interface ChibiSpineRuntime {
 /**
  * Runtime boundary for browser-only dependencies and network access. Tests
  * provide this facade without importing Pixi, creating a canvas, or requiring
- * WebGL.
+ * WebGL. `Runtime` is a Spine runtime with more methods, when the runtime was
+ * extended (see `createChibiRuntimeFacade`).
  */
-export interface ChibiRuntimeFacade {
-  loadSpine(): Promise<ChibiSpineRuntime>;
+export interface ChibiRuntimeFacade<Runtime extends ChibiSpineRuntime = ChibiSpineRuntime> {
+  loadSpine(): Promise<Runtime>;
   fetchAsset: ChibiAssetFetcher;
 }
 
@@ -130,8 +131,14 @@ const abortable = <T>(promise: Promise<T>, signal: AbortSignal): Promise<T> =>
     promise.then(resolve, reject).finally(() => signal.removeEventListener("abort", onAbort));
   });
 
-export const createChibiPlayer = (runtime: ChibiRuntimeFacade): ChibiPlayer => {
-  // Each family shares one multi-megabyte skeleton; download it once per player.
+/** Loads one model without a stage. */
+export type ChibiModelLoader = (
+  descriptor: ChibiModelDescriptor,
+  signal: AbortSignal
+) => Promise<{ spine: ChibiSpineRuntime; model: ChibiSpineModel }>;
+
+export const createChibiModelLoader = (runtime: ChibiRuntimeFacade): ChibiModelLoader => {
+  // Each family shares one multi-megabyte skeleton; download it once per loader.
   const skeletonBytesByUrl = new Map<string, Promise<Uint8Array>>();
 
   const loadSkeletonBytes = (url: string): Promise<Uint8Array> => {
@@ -156,26 +163,35 @@ export const createChibiPlayer = (runtime: ChibiRuntimeFacade): ChibiPlayer => {
     return atlasText;
   };
 
+  return async (descriptor, signal) => {
+    signal.throwIfAborted();
+
+    const [spine, atlasText, skeletonBytes] = await Promise.all([
+      abortable(runtime.loadSpine(), signal),
+      loadAtlasText(descriptor.atlasUrl, signal),
+      abortable(loadSkeletonBytes(descriptor.skeletonUrl), signal)
+    ]);
+    signal.throwIfAborted();
+
+    const model = await spine.createModel({
+      atlasText,
+      textureUrl: descriptor.textureUrl,
+      skeletonBytes
+    });
+    if (signal.aborted) {
+      model.destroy();
+      signal.throwIfAborted();
+    }
+    return { spine, model };
+  };
+};
+
+export const createChibiPlayer = (runtime: ChibiRuntimeFacade): ChibiPlayer => {
+  const loadModel = createChibiModelLoader(runtime);
+
   return {
     async load(descriptor, host, signal) {
-      signal.throwIfAborted();
-
-      const [spine, atlasText, skeletonBytes] = await Promise.all([
-        abortable(runtime.loadSpine(), signal),
-        loadAtlasText(descriptor.atlasUrl, signal),
-        abortable(loadSkeletonBytes(descriptor.skeletonUrl), signal)
-      ]);
-      signal.throwIfAborted();
-
-      const model = await spine.createModel({
-        atlasText,
-        textureUrl: descriptor.textureUrl,
-        skeletonBytes
-      });
-      if (signal.aborted) {
-        model.destroy();
-        signal.throwIfAborted();
-      }
+      const { spine, model } = await loadModel(descriptor, signal);
 
       let stage: ChibiStage | undefined;
       try {

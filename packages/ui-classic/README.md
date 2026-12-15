@@ -1,7 +1,7 @@
 # @platform/ui-classic
 
 The look of the original Sekai Viewer (MUI v5 with the classic theme) as plain CSS classes and
-Svelte 5 components. The classic projects of the three apps (`apps/<app>/classic/`) share it.
+Svelte 5 components, for the classic site (`apps/classic-site/`).
 Nothing in a Reborn app imports this package; `scripts/classic/check-boundary.mjs` fails if a
 file outside the classic folders does.
 
@@ -24,7 +24,7 @@ How a classic page is put together and where its files go is in `docs/classic-sk
 | `@platform/ui-classic/classic.css`               | Tokens, `cv-` classes and the bundled Roboto font; import once per app               |
 | `src/vite/classic-build.ts` (file path)          | Vite helpers for the classic `vite.config.ts` files; not a package export            |
 
-Each classic project imports the stylesheet in its `src/app.css`, after Tailwind and the shared
+The classic site imports the stylesheet in its `src/app.css`, after Tailwind and the shared
 `@platform/ui-shell` styles, and sets Tailwind's breakpoints to MUI's (`sm` 600px, `md` 900px,
 `lg` 1200px, `xl` 1536px) in `@theme`, so `md:` means what classic's `theme.breakpoints` meant.
 
@@ -250,7 +250,6 @@ components and not exported.
   `mdi:earth` button that opens a menu of `menuitemradio` items with `region` checked; below `md`
   the items sit in the more-actions menu. Choosing another region calls `onregionchange(value)`;
   the layout saves the choice and navigates.
-- Links with `crossApp` are rendered with `data-sveltekit-reload` and no preloading.
 - In the icon rail, a nested item, which has no icon, shows the first character of its label.
 - The temporary drawer closes when the window widens to the docked layout (900px), releasing
   its focus trap and scroll lock.
@@ -297,41 +296,33 @@ The drawer is defined once, in four sections:
   eventTracker, eventAnalyzer;
 - about: settings, support, about, updates.
 
-Each item names the app that serves it and a path below that app's root. Content paths are
+Each item has a path below the site's root. Content paths are
 region routes such as `/cards/<region>`, `/missions/<region>?family=<family>` and
 `/honors/<region>?honor_type=bonds`; the event tracker links `/tracker/<region>` with the first of
 `jp`, `tw`, `en`, `kr` when the visitor's region has no tracker. Labels are the keys
 `shared.nav.<id>`, `shared.nav.section.<section>` and `shared.nav.drawerTitle`.
 
-- `buildClassicNav(options): ClassicNavSection[]`. Options: `t`, `region`, `contentBaseUrl`,
-  `toolsBaseUrl`, `mediaLabBaseUrl` (no trailing slash; an empty string keeps the link
-  root-relative), `currentUrl` (`pathname` and `searchParams.get`), `currentApp` ("content",
-  "tools" or "mediaLab"; only that app's items can be active).
-- `ClassicNavItem`: `{ id, label, icon?, href?, app?, crossApp?, active, disabled, children? }`.
-  `crossApp` marks a link another app serves. A parent is active when a child is.
+- `buildClassicNav(options): ClassicNavSection[]`. Options: `t`, `region`, `baseUrl` (put before
+  every path; no trailing slash, an empty string keeps the links root-relative) and `currentUrl`
+  (`pathname` and `searchParams.get`, without the base path).
+- `ClassicNavItem`: `{ id, label, icon?, href?, active, disabled, children? }`. A parent is
+  active when a child is. The Live2D and Story Reader items are also active on their older
+  addresses (`/l2d`, `/storyreader`, `/storyreader-live2d`), and Live2D is not active on the
+  Live2D story reader.
 - Also exported: `classicMissionFamilies` (`title`, `character`, `normal`, `beginner` to the
   `family` query), `classicHonorTypes`, `classicNavLabelKeys` (every key the drawer reads).
 
-How the three apps build it, in `classic/src/routes/(classic)/+layout.svelte`:
-
-- All three pass their own base path (`base` from `#classic/paths.js`) as their own app's base,
-  the other two apps' `PUBLIC_*_SITE_BASE_URL` (trimmed; unset gives root-relative links) as the
-  others, and `currentUrl` with the base path removed (`stripBase`), as the model compares
-  root-relative paths.
-- content-site uses it as built. Its region is the route's `region` parameter, else the saved
-  preferred region.
-- tools-site passes the result through `addToolsHome` (`#classic/tools-nav.ts`), which puts an
-  entry for the tools home page first in the tools section.
-- media-lab-site passes it through `withMediaLabPages` (`#classic/media-lab-nav.ts`), which
-  rewrites the media lab items to this build's paths and active rules.
+The site builds it in `src/routes/(classic)/+layout.svelte`, with its base path (`base` from
+`#classic/paths.js`) as `baseUrl` and `currentUrl` with the base path removed (`stripBase`), as
+the model compares root-relative paths. Its region is the route's `region` parameter, else the
+`region` query on a tool or media page, else the saved preferred region.
 
 ## Shell state (`shell-state.ts`)
 
-The drawer state is kept in two cookies with the same names in all three apps:
+The drawer state is kept in two cookies:
 `sekai_drawer_open` (`"0"` when the desktop drawer is folded to the rail) and
 `sekai_nav_collapsed` (comma-separated ids of collapsed sections). They are written with
-`Path=/`, a one-year `Max-Age` and `SameSite=Lax`, and are host-only: apps on one host share
-them, apps on sibling hosts do not. Given `sharedCookieDomain` (the app's normalised
+`Path=/`, a one-year `Max-Age` and `SameSite=Lax`, and are host-only by default. Given `sharedCookieDomain` (the app's normalised
 `PUBLIC_SHARED_COOKIE_DOMAIN`), `ClassicShell` writes them with `Domain=<domain>` when the
 page's host is that domain or under it, so sibling hosts share them too, and removes a host-only
 cookie of the same name first; otherwise they stay host-only.
@@ -339,11 +330,11 @@ cookie of the same name first; otherwise they stay host-only.
 Pages are the same for every visitor, so **the server reads no cookies**: no classic
 `+layout.server.ts` reads these, and the state is applied in the browser.
 
-- Before first paint, the inline script of each classic `app.html` sets
-  `data-cv-drawer-rail` on `<html>` when the saved state is folded (falling back to the app's
-  older per-app cookie), so `classic.css` draws the rail at once. The script removes the mark
+- Before first paint, the inline script of the classic `app.html` sets
+  `data-cv-drawer-rail` on `<html>` when the saved state is folded (falling back to the site's
+  older collapsed cookie), so `classic.css` draws the rail at once. The script removes the mark
   after ten seconds in any case.
-- On mount the layout calls `readDocumentShellState(<older per-app cookie name>)`, copies
+- On mount the layout calls `readDocumentShellState(<older collapsed cookie name>)`, copies
   `drawerOpen` and `collapsedSections` into the shell's bindings, and calls
   `clearDrawerRailRootAttribute()`.
 - `ClassicShell` writes the cookies when the visitor toggles the drawer or a section
@@ -357,8 +348,9 @@ are constants in `src/shell-state.ts`; keep the `app.html` scripts in step with 
 
 ## Paths (`paths.ts`)
 
-A classic build is served under a base path (`/classic`, another path, or `""` on its own host).
-The helpers take it as an argument; each app's `#classic/paths.ts` binds them to its own `base`.
+The classic site is served from the root of its own host (`""`) or under a base path such as
+`/classic`. The helpers take it as an argument; the site's `#classic/paths.ts` binds them to its
+`base`.
 
 - `stripBase(pathname, base)` and `withBase(path, base)`: remove or add the base path; `/` and
   the base itself map to each other, and a path outside the base is kept.
@@ -372,7 +364,7 @@ The helpers take it as an argument; each app's `#classic/paths.ts` binds them to
   slashes in the path are written as one, so the address stays on Reborn's origin even when
   Reborn is configured as `/`.
 - `crossSiteHref(siteBaseUrl, path)`: another site's base URL and a path; unset stays
-  root-relative.
+  root-relative. The classic site no longer uses it: every page it links is its own.
 
 ## Server helpers (`server/`)
 
@@ -402,38 +394,37 @@ isFailure?, now? })` returns `{ get(key, load), peek, delete, clear, size }`. A 
 
 ## Vite helpers (`src/vite/classic-build.ts`)
 
-The three `apps/<app>/classic/vite.config.ts` files import this file by relative path, so Vite
-bundles it with the config.
+`apps/classic-site/vite.config.ts` imports this file by relative path, so Vite bundles it with
+the config.
 
-| Export                           | Purpose                                                                                                                                |
-| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `readClassicBasePath(value)`     | Reads `CLASSIC_BASE_PATH`: unset is `/classic`, empty is the host root, else one or more path segments without trailing slash          |
-| `readClassicAppDir(value)`       | Reads `CLASSIC_APP_DIR`: SvelteKit's asset folder (`_app` by default), so several builds can share a host                              |
-| `routeKeyPlugin()`               | Resolves every `?route-key` import to one empty module, so `import.meta.glob` can list Reborn's pages without loading them             |
-| `rebornStaticPlugin(options)`    | Serves the app's Reborn `static/` beside the classic one (dev middleware, copied into the build); a classic file of the same name wins |
-| `ignoreClassicBuildOutput(root)` | A `server.watch.ignored` entry for `classic/build`, so a build beside a running dev server does not keep the watcher busy              |
+| Export                           | Purpose                                                                                                                                                       |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `readClassicBasePath(value)`     | Reads `CLASSIC_BASE_PATH`: unset or empty is the host root, else one or more path segments without trailing slash                                             |
+| `routeKeyPlugin()`               | Resolves every `?route-key` import to one empty module, so `import.meta.glob` can list Reborn's pages without loading them                                    |
+| `rebornStaticPlugin(options)`    | Serves a Reborn app's `static/` beside the classic one (dev middleware, copied into the build); a classic file of the same name wins, then the first plugin's |
+| `ignoreClassicBuildOutput(root)` | A `server.watch.ignored` entry for the site's `build` folder, so a build beside a running dev server does not keep the watcher busy                           |
 
 ## Content translation and the extra content names source
 
 Game names (cards, songs, events and so on) render in the original language on the server. After
 hydration the browser fills in the visitor's content translation from the community files
 (`https://i18n-json.sekai.best/<language>/<namespace>.json`, `CONTENT_TRANSLATION_BASE_URL` in
-`src/content-translation.ts`). content-site and tools-site also accept an optional second source.
+`src/content-translation.ts`). The site also accepts an optional second source.
 
 `src/content-translation.ts` holds the parts without state: the modes, the language folders,
 the extra file's address and parser, key reading and the line rules below.
 `createContentTranslation(options)` in `src/content-translation.svelte.ts` is the browser
-loader; each app's `classic/src/lib/content-translation.svelte.ts` makes its own instance and
-re-exports its functions, and `content-translation.ts` beside it re-exports the kit module, so
-pages import `#classic/content-translation*.js`. The options are what differs per app:
-`fetcher` (`null` loads nothing, which the apps pass under vitest), `extraNamesBaseUrl()`,
-`uiLocale()` (the root layout's `uiLocale`) and `modeCookie` (read and write of the
-`sekai_content_trans_mode` cookie the two sites share; the mode is also kept in localStorage).
-The media lab's story pages use the kit's helpers with a loader of their own
-(`apps/media-lab-site/classic/src/lib/story/content-translation.svelte.ts`): community files
-only, a name shown as soon as a file that has it loads, and the mode in localStorage alone.
+loader; the site's `src/lib/content-translation.svelte.ts` makes its instance and re-exports
+its functions, and `content-translation.ts` beside it re-exports the kit module, so pages import
+`#classic/content-translation*.js`. The options: `fetcher` (`null` loads nothing, which the site
+passes under vitest), `extraNamesBaseUrl()`, `uiLocale()` (the root layout's `uiLocale`) and
+`modeCookie` (read and write of the `sekai_content_trans_mode` cookie, which Reborn's content
+and tools sites share; the mode is also kept in localStorage).
+The story pages use the kit's helpers with a loader of their own
+(`apps/classic-site/src/lib/story/content-translation.svelte.ts`): community files only, a
+name shown as soon as a file that has it loads, and the mode in localStorage alone.
 
-- `PUBLIC_CONTENT_NAMES_EXTRA_BASE_URL`, declared in each of the two apps' `classic/src/env.ts`:
+- `PUBLIC_CONTENT_NAMES_EXTRA_BASE_URL`, declared in the site's `src/env.ts`:
   an absolute http(s) URL or a root-relative path such as `/names`. It is used as given and not
   put under the classic base path. Unset or empty, nothing is requested. It is consulted for
   every content namespace a page asks for, not only names.
@@ -450,7 +441,7 @@ only, a name shown as soon as a file that has it loads, and the mode in localSto
   saved "original" before it applies after hydration. For Japanese only the Japanese community
   file is requested. A key shows its name once every source of its namespace has settled.
 - An absolute URL on another host must send CORS headers that allow the site's origin; the
-  classic projects set no Content-Security-Policy of their own.
+  classic site sets no Content-Security-Policy of its own.
 
 `ContentTrans` (below) renders the result. In "both" mode a second line shows only when the
 translation differs from the original after NFKC normalisation, collapsing whitespace and
@@ -458,8 +449,8 @@ trimming (`contentTransLines`, `contentTransText`).
 
 ## Content-site page scaffolding
 
-`apps/content-site/classic/src/lib/components/classic/` holds the pieces content-site's list and
-detail pages share. Import them from the files or from the barrel
+`apps/classic-site/src/lib/components/classic/` holds the pieces the content list and detail
+pages share. Import them from the files or from the barrel
 `#classic/components/classic/index.js`. Their strings come from `createClassicLabels(t, tf)`
 (`labels.ts`, the `classic.*` keys of the classic `common` namespace); pass the result as `labels`
 to any piece that takes one.
@@ -518,6 +509,5 @@ Detail pages:
   and links to the same page in the other regions that have it.
 - `time.ts`: `toTime`, `isUnreleased`, `formatClassicDateTime`, `countdownParts`.
 
-tools-site and media-lab-site keep a few pieces of their own in the same folder of their classic
-projects (`ClassicPage`, `ClassicSection`, and in tools-site `ContentTrans` and `PaperBlock`;
-in media-lab-site `CircularProgress`) and otherwise use the kit directly.
+The tool and media pages use the same pieces. The folder also holds `PaperBlock` (a paper
+block) and `CircularProgress` (MUI's spinner).

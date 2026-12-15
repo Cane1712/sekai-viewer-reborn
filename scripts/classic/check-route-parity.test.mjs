@@ -39,8 +39,8 @@ test("an app fails the check when either of its route trees is missing", () => {
   const tree = {
     "apps/a/src/routes": [file("+page.svelte"), dir("about")],
     "apps/a/src/routes/about": [file("+page.svelte")],
-    "apps/a/classic/src/routes": [dir("(classic)")],
-    "apps/a/classic/src/routes/(classic)": [file("+page.svelte")]
+    "apps/classic-site/src/routes": [dir("(classic)")],
+    "apps/classic-site/src/routes/(classic)": [file("+page.svelte")]
   };
   const key = (dirPath) => dirPath.split(/[\\/]/).join("/");
   const readDir = (dirPath) => tree[key(dirPath)];
@@ -52,8 +52,8 @@ test("an app fails the check when either of its route trees is missing", () => {
     missing: ["/about"],
     classicOnly: []
   });
-  assert.deepEqual(checkApp("apps", "a", readDir, existsWithout("apps/a/classic/src/routes")), {
-    error: "a: the classic route folder is missing."
+  assert.deepEqual(checkApp("apps", "a", readDir, existsWithout("apps/classic-site/src/routes")), {
+    error: "classic-site: the classic route folder is missing."
   });
   assert.deepEqual(checkApp("apps", "a", readDir, existsWithout("apps/a/src/routes")), {
     error: "a: the Reborn route folder is missing."

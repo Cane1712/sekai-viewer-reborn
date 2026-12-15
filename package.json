@@ -28,7 +28,7 @@
     "palettes:generate": "node ./scripts/ui/generate-palettes.mjs",
     "classic:check-boundary": "node ./scripts/classic/check-boundary.mjs",
     "classic:check-routes": "node ./scripts/classic/check-route-parity.mjs",
-    "classic:verify": "pnpm classic:check-boundary && pnpm classic:check-routes && node --test \"scripts/classic/**/*.test.mjs\" && pnpm sync:apps && pnpm --filter @platform/ui-classic test && pnpm --filter @apps/content-site --filter @apps/tools-site --filter @apps/media-lab-site run check:classic && pnpm --filter @apps/content-site --filter @apps/tools-site --filter @apps/media-lab-site run lint:classic && pnpm --filter @apps/content-site --filter @apps/tools-site --filter @apps/media-lab-site run test:classic && pnpm --filter @apps/content-site --filter @apps/tools-site --filter @apps/media-lab-site run build:classic",
+    "classic:verify": "pnpm classic:check-boundary && pnpm classic:check-routes && node --test \"scripts/classic/**/*.test.mjs\" && pnpm sync:apps && pnpm --filter @platform/ui-classic test && pnpm --filter @apps/classic-site run check:classic && pnpm --filter @apps/classic-site run lint:classic && pnpm --filter @apps/classic-site run test:classic && pnpm --filter @apps/classic-site run build:classic",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },

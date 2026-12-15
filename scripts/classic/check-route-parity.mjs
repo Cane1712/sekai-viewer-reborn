@@ -1,11 +1,11 @@
 #!/usr/bin/env node
-// Checks that every Reborn page has a classic page at the same path, so the
-// "Classic | Reborn" switch always lands on a real page. Only the shapes of page paths are
-// compared: endpoints, loads and what a page does are not. Classic-only pages are listed for
-// information. See docs/classic-skin/README.md.
+// Checks that every page of the Reborn apps has a page at the same path on the classic site
+// (apps/classic-site), so the "Classic | Reborn" switch always lands on a real page. Only the
+// shapes of page paths are compared: endpoints, loads and what a page does are not. Classic-only
+// pages are listed for information. See docs/classic-skin/README.md.
 //
-//   node scripts/classic/check-route-parity.mjs            every app with a classic skin
-//   node scripts/classic/check-route-parity.mjs tools-site one app
+//   node scripts/classic/check-route-parity.mjs            every Reborn app
+//   node scripts/classic/check-route-parity.mjs tools-site one Reborn app
 
 import { existsSync, readdirSync } from "node:fs";
 import path from "node:path";
@@ -13,8 +13,11 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 
-/** The apps that have a classic skin. Each must keep both route trees. */
+/** The Reborn apps whose pages the classic site mirrors. */
 export const CLASSIC_APPS = ["content-site", "tools-site", "media-lab-site"];
+
+/** The classic site's app folder. */
+export const CLASSIC_SITE = "classic-site";
 
 /** Route ids of the files named `fileName` below `routesDir`, relative to it, `/` for the root. */
 export const listRouteIds = (routesDir, fileName, readDir = readdirSync) => {
@@ -61,14 +64,15 @@ export const compareRoutes = (rebornIds, classicIds) => {
 };
 
 /**
- * Compares the pages of one app's two route trees. Returns `{ error }` when a route tree is
- * missing, since an app without one would otherwise drop out of the check unnoticed.
+ * Compares the pages of one Reborn app with the classic site's. Returns `{ error }` when a route
+ * tree is missing, since an app without one would otherwise drop out of the check unnoticed.
  */
 export const checkApp = (appsDir, app, readDir = readdirSync, exists = existsSync) => {
   const rebornDir = path.join(appsDir, app, "src", "routes");
-  const classicDir = path.join(appsDir, app, "classic", "src", "routes");
+  const classicDir = path.join(appsDir, CLASSIC_SITE, "src", "routes");
   if (!exists(rebornDir)) return { error: `${app}: the Reborn route folder is missing.` };
-  if (!exists(classicDir)) return { error: `${app}: the classic route folder is missing.` };
+  if (!exists(classicDir))
+    return { error: `${CLASSIC_SITE}: the classic route folder is missing.` };
   const reborn = listRouteIds(rebornDir, "+page.svelte", readDir);
   const classic = listRouteIds(classicDir, "+page.svelte", readDir);
   return { reborn, classic, ...compareRoutes(reborn, classic) };
@@ -83,6 +87,8 @@ const main = () => {
   const appsDir = path.join(repoRoot, "apps");
   console.log("Comparing page paths only; endpoints, loads and page behaviour are not compared.");
   let failed = false;
+  const rebornPages = [];
+  let classicPages = [];
   for (const app of only === undefined ? CLASSIC_APPS : [only]) {
     const result = checkApp(appsDir, app);
     if (result.error) {
@@ -90,13 +96,21 @@ const main = () => {
       failed = true;
       continue;
     }
-    const { reborn, classic, missing, classicOnly } = result;
+    const { reborn, classic, missing } = result;
+    rebornPages.push(...reborn);
+    classicPages = classic;
     if (missing.length > 0) failed = true;
     console.log(
-      `${app}: ${reborn.length} Reborn page(s), ${classic.length} classic page(s), ` +
-        `${missing.length} without a classic page, ${classicOnly.length} classic-only.`
+      `${app}: ${reborn.length} Reborn page(s), ${missing.length} without a classic page.`
     );
     for (const id of missing) console.log(`  no classic page for ${id}`);
+  }
+  if (only === undefined && !failed) {
+    // Pages of no Reborn app, listed once since every app shares the one classic site.
+    const { classicOnly } = compareRoutes(rebornPages, classicPages);
+    console.log(
+      `${CLASSIC_SITE}: ${classicPages.length} classic page(s), ${classicOnly.length} classic-only.`
+    );
     for (const id of classicOnly) console.log(`  classic-only: ${id}`);
   }
   if (failed) process.exit(1);

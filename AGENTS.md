@@ -11,6 +11,8 @@ Guidance for coding agents working in this workspace.
   - `tools-site` (`@apps/tools-site`)
   - `media-lab-site` (`@apps/media-lab-site`)
   - `account-site` (`@apps/account-site`)
+  - `classic-site` (`@apps/classic-site`): the original viewer's look at old.sekai.best, built
+    over the three Reborn apps' code; see `docs/classic-skin/README.md`.
 - Shared packages live in `packages/*`:
   - `auth-client` (`@platform/auth-client`)
   - `i18n-runtime` (`@platform/i18n-runtime`)
@@ -22,7 +24,9 @@ Guidance for coding agents working in this workspace.
 
 ## Ground Rules
 
-- Keep app boundaries explicit; do not couple app internals across `apps/*`.
+- Keep app boundaries explicit; do not couple app internals across `apps/*`. The one exception
+  is `classic-site`, which imports the content, tools and media-lab apps' sources by design;
+  Reborn code never imports classic code (`pnpm classic:check-boundary`).
 - Prefer shared logic in `packages/*` when reused by multiple apps.
 - Keep changes minimal and scoped to the request.
 - Before making changes, read this file, `docs/instructions/README.md`, and the
@@ -96,6 +100,7 @@ App dev servers use fixed ports:
 - `@apps/tools-site`: `4102`
 - `@apps/media-lab-site`: `4103`
 - `@apps/account-site`: `4104`
+- `@apps/classic-site`: `4105` (`pnpm dev:classic`)
 
 Preview ports:
 
@@ -103,6 +108,7 @@ Preview ports:
 - `@apps/tools-site`: `5102`
 - `@apps/media-lab-site`: `5103`
 - `@apps/account-site`: `5104`
+- `@apps/classic-site`: `5105` (`pnpm preview:classic`)
 
 ## SvelteKit / Frontend Conventions
 

@@ -5,8 +5,8 @@
 // source. Each app makes one instance with its own environment; nothing is shared between apps.
 import {
   CONTENT_TRANS_MODE_STORAGE_KEY,
-  CONTENT_TRANSLATION_BASE_URL,
   CONTENT_TRANSLATION_FALLBACK_LANGUAGE,
+  CONTENT_TRANSLATION_FETCH_TIMEOUT_MS,
   DEFAULT_CONTENT_TRANS_MODE,
   NO_EXTRA_CONTENT_NAMES,
   composeCharacterName,
@@ -14,7 +14,7 @@ import {
   contentTranslationLanguage,
   distinctTranslation,
   extraContentNamesUrl,
-  isContentTranslationFile,
+  fetchContentTranslationFile,
   parseContentTransMode,
   parseExtraContentNames,
   readTranslationKey,
@@ -38,31 +38,7 @@ export type ContentTranslationOptions = {
   };
 };
 
-/** How long one request to a community or extra names file may take. */
-const FETCH_TIMEOUT_MS = 8_000;
-
 const isBrowser = (): boolean => typeof window !== "undefined";
-
-/** One community namespace file: a 404 is an empty namespace, any other failure `null`. */
-const fetchContentTranslationFile = async (
-  language: string,
-  namespace: string,
-  fetcher: typeof fetch
-): Promise<ContentTranslationFile | null> => {
-  const url = `${CONTENT_TRANSLATION_BASE_URL}/${encodeURIComponent(language)}/${encodeURIComponent(namespace)}.json`;
-  try {
-    const response = await fetcher(url, {
-      headers: { accept: "application/json" },
-      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS)
-    });
-    if (response.status === 404) return {};
-    if (!response.ok) return null;
-    const payload: unknown = await response.json();
-    return isContentTranslationFile(payload) ? payload : null;
-  } catch {
-    return null;
-  }
-};
 
 /** One namespace's extra names: a 404 is no extra names, any other failure `null`. */
 const fetchExtraContentNames = async (
@@ -72,7 +48,7 @@ const fetchExtraContentNames = async (
   try {
     const response = await fetcher(url, {
       headers: { accept: "application/json" },
-      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS)
+      signal: AbortSignal.timeout(CONTENT_TRANSLATION_FETCH_TIMEOUT_MS)
     });
     if (response.status === 404) return NO_EXTRA_CONTENT_NAMES;
     if (!response.ok) return null;

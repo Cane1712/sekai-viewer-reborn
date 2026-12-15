@@ -4,6 +4,7 @@ import {
   composeCharacterName,
   contentTranslationLanguage,
   extraContentNamesUrl,
+  interpolateContentTranslation,
   parseExtraContentNames,
   readTranslationKey,
   type ContentTransMode
@@ -303,5 +304,48 @@ describe("mode", () => {
     translation.currentContentTransMode();
     await settle();
     expect(translation.currentContentTransMode()).toBe("translated");
+  });
+});
+
+describe("linear string helpers", () => {
+  // The regexes these helpers replaced; the results must stay the same.
+  const oldInterpolate = (text: string, values: Record<string, string | number>): string =>
+    text.replace(/\{\{\s*-?\s*([^}]+?)\s*\}\}/g, (match, name: string) =>
+      Object.hasOwn(values, name) ? String(values[name]) : match
+    );
+  const values = { name: "Miku", count: 3, "-": "dash" };
+
+  it.each([
+    "Hello {{name}}",
+    "Hello {{ name }}, {{count}} times",
+    "Unescaped {{- name}} and {{ -name }} and {{-  name}}",
+    "Unknown {{other}} stays",
+    "Only a dash {{-}}",
+    "Broken {{name} and {name}} and {{ name",
+    "Two {{name}}{{count}}",
+    "No placeholders"
+  ])("fills %j as the old regex did", (text) => {
+    expect(interpolateContentTranslation(text, values)).toBe(oldInterpolate(text, values));
+  });
+
+  it("fills the inner placeholder of a triple brace (the old regex left it whole)", () => {
+    expect(interpolateContentTranslation("Nested {{{name}}}", values)).toBe("Nested {Miku}");
+  });
+
+  it("stays fast on long unclosed placeholders", () => {
+    const text = `{{{{|${" ".repeat(50_000)}`;
+    const started = performance.now();
+    expect(interpolateContentTranslation(text, values)).toBe(text);
+    expect(performance.now() - started).toBeLessThan(200);
+  });
+
+  it("strips any run of trailing slashes from the names base", () => {
+    expect(extraContentNamesUrl("en", "x", `${EXTRA}///`)).toBe(`${EXTRA}/en/x.json`);
+    expect(extraContentNamesUrl("en", "x", " /// ")).toBeNull();
+    const started = performance.now();
+    expect(extraContentNamesUrl("en", "x", `a${"/".repeat(50_000)}b`)).toBe(
+      `a${"/".repeat(50_000)}b/en/x.json`
+    );
+    expect(performance.now() - started).toBeLessThan(200);
   });
 });

@@ -91,6 +91,9 @@ const toRelayModel = (model: Live2dAssociatedModel): Live2dAssociatedModel => ({
   }))
 });
 
+/** The model with its asset URLs moved onto the same-origin relay. */
+export const toLive2dRelayModel = toRelayModel;
+
 const toRouteModels = (
   catalog: Live2dAssociatedCatalog
 ): readonly (Live2dRouteModelDescriptor & { id: string })[] => {
@@ -148,6 +151,9 @@ const toSummaryModel = (
   ...(model.characterId === undefined ? {} : { characterId: model.characterId }),
   ...(model.characterType === undefined ? {} : { characterType: model.characterType })
 });
+
+/** The picker fields of one route model. */
+export const toLive2dCatalogSummaryModel = toSummaryModel;
 
 export const toLive2dCatalogSummary = (data: Live2dCatalogRouteData): Live2dCatalogSummary =>
   data.status === "ready" ? { status: "ready", models: data.models.map(toSummaryModel) } : data;

@@ -1,0 +1,452 @@
+/* daisyUI and the archive roles that Reborn's components use are set to the classic palette, so
+   a Reborn component on a classic page looks classic. */
+@import "tailwindcss";
+@import "layerchart/daisyui-5.css";
+@import "@platform/ui-tokens/palettes.css";
+@import "@platform/ui-tokens/utilities.css";
+@import "@platform/ui-shell/inputs.css";
+@import "@platform/ui-classic/classic.css";
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* MUI v5 breakpoints, so `sm:`/`md:`/`lg:`/`xl:` mean what classic's theme.breakpoints meant
+   (600/900/1200/1536px). Spacing stays Tailwind's 4px step: `gap-4` is MUI `spacing(2)`. */
+@theme {
+  --breakpoint-sm: 600px;
+  --breakpoint-md: 900px;
+  --breakpoint-lg: 1200px;
+  --breakpoint-xl: 1536px;
+}
+
+html,
+body {
+  overflow-x: clip;
+  overscroll-behavior-x: none;
+}
+
+html {
+  font-family: var(--cv-font-family);
+  font-synthesis: none;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* MUI CssBaseline on the classic theme: plain default background, primary text, body1 type. */
+body {
+  margin: 0;
+  background-color: var(--cv-bg-default);
+  color: var(--cv-text-primary);
+  font-family: var(--cv-font-family);
+  font-size: 1rem;
+  line-height: 1.5;
+  letter-spacing: 0.00938em;
+}
+
+/* Tailwind scans this folder (the project root) by itself. Classes also come from the kit, the
+   shared shell package, the Live2D story player and the Reborn components classic pages render. */
+@source "../../../packages/ui-classic/src";
+@source "../../../packages/ui-shell/src";
+@source "../../../packages/live2d-story-player/src";
+@source "../../content-site/src/lib";
+@source "../../tools-site/src/lib";
+@source "../../media-lab-site/src/lib";
+@source not "../../content-site/src/lib/**/*.test.ts";
+@source not "../../tools-site/src/lib/**/*.test.ts";
+@source not "../../media-lab-site/src/lib/**/*.test.ts";
+@source not "../../../packages/*/src/**/*.test.ts";
+@source not "./**/*.test.ts";
+@source not "../build";
+
+/* daisyUI through a proxy module, as in the Reborn apps. Components no classic page renders are
+   left out: their names are ordinary words (list, label, table...) that would otherwise pull
+   their CSS into every page. The media lab's Reborn components use breadcrumbs, checkbox,
+   collapse, input, tab and toggle, so those stay in. */
+@source not "../daisyui.mjs";
+@plugin "../daisyui.mjs" {
+  exclude:
+    aura, avatar, calendar, carousel, chat, diff, divider, dock, drawer, fab, fieldset, fileinput,
+    filter, footer, hero, hover3d, hovergallery, indicator, join, kbd, label, link, list, mask,
+    megamenu, mockup, navbar, otp, radialprogress, radio, rating, select, stack, stat, steps, swap,
+    table, textarea, textrotate, timeline, validator;
+}
+
+/* Tailwind's preflight leaves buttons with the arrow cursor. */
+@layer base {
+  button:not(:disabled),
+  summary {
+    cursor: pointer;
+  }
+}
+
+@utility card {
+  @apply rounded-2xl;
+}
+
+/* Page-root container for swipeRegion sections; pages add their own gap and padding. */
+@utility content-page-shell {
+  @apply mx-auto flex w-full flex-col px-2;
+}
+
+/* PageHeader's actions row. Phones (below md) do not show the region switch, so the row
+   hides there when it holds nothing else (or nothing yet) and leaves no empty row or gap
+   under the breadcrumbs; other actions, such as the dev debug button, keep it. Unlayered,
+   so it outranks the row's own `flex` utility. */
+@media (width < 48rem) {
+  .page-header-actions:not(:has(> :not([data-region-switcher]))) {
+    display: none;
+  }
+}
+
+/* Music difficulty colors on a daisyUI badge. As a utility it outranks the badge's own
+   background and text color, which sit in daisyUI's nested utility layers; the
+   music-difficulty-* classes below only set the two variables. */
+@utility music-difficulty-badge {
+  color: var(--music-difficulty-foreground, var(--color-base-content));
+  background-color: var(--music-difficulty-background, var(--color-base-300));
+}
+
+/* Fine-pointer hover lift, dropped under the site low-motion setting and
+   prefers-reduced-motion. Pair with a transform transition. */
+@layer utilities {
+  @media (hover: hover) and (pointer: fine) {
+    .hover-lift:hover {
+      transform: translateY(-0.125rem);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .hover-lift:hover {
+      transform: none;
+    }
+  }
+  :root[data-low-motion] .hover-lift:hover {
+    transform: none;
+  }
+}
+
+/* daisyUI and the archive roles follow the classic theme, whatever `data-theme` the shared
+   palette cookie sets for Reborn. Light is MUI's light palette;
+   dark is MUI's dark palette with paper at elevation 1 (#1e1e1e). */
+:root {
+  --color-primary: #298a7b;
+  --color-primary-content: #fff;
+  --color-secondary: #f50057;
+  --color-secondary-content: #fff;
+  --color-accent: #f50057;
+  --color-accent-content: #fff;
+  --color-success: #1a8e1f;
+  --color-success-content: #fff;
+  --color-error: #d32f2f;
+  --color-error-content: #fff;
+  --color-warning: #ed6c02;
+  --color-warning-content: #fff;
+  --color-info: #0288d1;
+  --color-info-content: #fff;
+  --color-base-100: #fff;
+  --color-base-200: #f5f5f5;
+  --color-base-300: #eee;
+  --color-base-content: #212121;
+  --radius-box: 4px;
+  --radius-field: 4px;
+  --radius-selector: 4px;
+  --archive-surface-canvas: var(--cv-bg-default);
+  --archive-surface-sunken: var(--color-base-200);
+  --archive-surface-default: var(--cv-bg-paper);
+  --archive-surface-raised: var(--cv-bg-paper);
+  --archive-surface-overlay: var(--cv-bg-paper);
+  --archive-text-strong: var(--cv-text-primary);
+  --archive-text-default: var(--cv-text-primary);
+  --archive-text-muted: var(--cv-text-secondary);
+  --archive-border-subtle: var(--cv-divider);
+  --archive-border-default: rgba(0, 0, 0, 0.23);
+  --archive-focus-ring: var(--color-primary);
+  --archive-focus-offset: var(--color-base-100);
+
+  color-scheme: light;
+}
+
+:root.dark {
+  --color-error: #f44336;
+  --color-warning: #ffa726;
+  --color-warning-content: rgba(0, 0, 0, 0.87);
+  --color-info: #29b6f6;
+  --color-info-content: rgba(0, 0, 0, 0.87);
+  --color-base-100: #1e1e1e;
+  --color-base-200: #121212;
+  --color-base-300: #0b0b0b;
+  --color-base-content: #fff;
+  --archive-surface-canvas: var(--cv-bg-default);
+  --archive-surface-sunken: #121212;
+  --archive-surface-default: #1e1e1e;
+  --archive-surface-raised: #232323;
+  --archive-surface-overlay: #2c2c2c;
+  --archive-text-strong: #fff;
+  --archive-text-default: #fff;
+  --archive-text-muted: rgba(255, 255, 255, 0.7);
+  --archive-border-subtle: rgba(255, 255, 255, 0.12);
+  --archive-border-default: rgba(255, 255, 255, 0.23);
+
+  color-scheme: dark;
+}
+
+@layer components {
+  /* Reborn's tool surfaces (tools-site's app.css), for the tool components classic pages render. */
+  .tools-panel {
+    background-color: var(--archive-surface-default);
+    border: 1px solid var(--archive-border-subtle);
+  }
+
+  .tools-inset {
+    background-color: var(--archive-surface-sunken);
+    border: 1px solid var(--archive-border-subtle);
+  }
+
+  .content-card-shell {
+    background-color: var(--archive-surface-default);
+    border: 1px solid var(--archive-border-subtle);
+  }
+
+  .content-card-inset {
+    background-color: var(--archive-surface-sunken);
+    border: 1px solid var(--archive-border-subtle);
+    border-radius: var(--radius-xl);
+  }
+
+  .content-card-elevated {
+    background-color: var(--archive-surface-raised);
+    border: 1px solid var(--archive-border-subtle);
+    border-radius: var(--radius-2xl);
+  }
+
+  @media (max-width: 639px) {
+    .archive-list-toolbar {
+      min-width: 0;
+      max-width: 100%;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .archive-list-toolbar::-webkit-scrollbar {
+      display: none;
+    }
+
+    .archive-list-toolbar > .archive-control-group {
+      flex: 0 0 auto;
+    }
+  }
+
+  :root[data-low-motion] .event-list-spoiler-mosaic-overlay,
+  :root[data-low-motion] .image-preview-loading,
+  :root[data-low-motion] .image-preview-magnifier {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  :root[data-low-motion] .skeleton,
+  :root[data-low-motion] .animate-pulse {
+    animation: none !important;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .skeleton,
+    .animate-pulse {
+      animation: none !important;
+    }
+  }
+
+  .archive-card-controls,
+  .archive-list-status,
+  .archive-list-error,
+  .archive-list-empty,
+  .archive-filter-dialog {
+    background: var(--archive-surface-raised);
+    border-color: var(--archive-border-default);
+  }
+
+  .archive-control-group {
+    min-width: 0;
+  }
+
+  .archive-results-field {
+    position: relative;
+    isolation: isolate;
+    padding: 0.75rem;
+  }
+
+  .archive-results-field::before {
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    border: 1px solid var(--archive-border-subtle);
+    border-radius: var(--radius-3xl);
+    background: var(--archive-surface-sunken);
+    content: "";
+  }
+
+  .archive-card-skeleton {
+    background: var(--archive-surface-raised);
+    border-color: var(--archive-border-subtle);
+  }
+
+  .archive-list-sentinel,
+  .archive-list-end {
+    color: var(--archive-text-muted);
+  }
+
+  @media (max-width: 639px) {
+    .archive-results-field {
+      padding: 0.5rem;
+    }
+  }
+
+  @media (min-width: 640px) {
+    .archive-results-field {
+      padding: 1rem;
+    }
+  }
+
+  .content-breadcrumbs {
+    max-width: 100%;
+  }
+
+  .content-breadcrumb-link,
+  .content-breadcrumb-current {
+    display: inline-flex;
+    max-width: min(100%, 18rem);
+    align-items: center;
+    border-radius: 9999px;
+    padding: 0.35rem 0.75rem;
+    font-size: 0.75rem;
+    line-height: 1rem;
+    box-shadow: 0 1px 2px color-mix(in oklab, black 5%, transparent);
+  }
+
+  .content-breadcrumb-link {
+    border: 1px solid color-mix(in oklab, var(--color-base-content) 10%, transparent);
+    background-color: color-mix(in oklab, var(--color-base-100) 82%, transparent);
+    color: color-mix(in oklab, var(--color-base-content) 76%, transparent);
+    box-shadow: none;
+  }
+
+  .content-breadcrumb-link:hover,
+  .content-breadcrumb-link:focus-visible {
+    border-color: var(--color-primary);
+    background-color: color-mix(in oklab, var(--color-primary) 10%, var(--color-base-100));
+    color: color-mix(in oklab, var(--color-base-content) 90%, transparent);
+  }
+
+  .content-breadcrumb-current {
+    border: 1px solid color-mix(in oklab, var(--color-primary) 70%, black 30%);
+    background: linear-gradient(
+      135deg,
+      color-mix(in oklab, var(--color-primary) 92%, white 8%),
+      color-mix(in oklab, var(--color-primary) 82%, black 18%)
+    );
+    color: var(--color-primary-content);
+    font-weight: 600;
+    box-shadow:
+      inset 0 1px 0 color-mix(in oklab, white 18%, transparent),
+      0 6px 14px color-mix(in oklab, var(--color-primary) 18%, transparent);
+  }
+
+  .content-breadcrumb-separator {
+    color: color-mix(in oklab, var(--color-base-content) 32%, transparent);
+    font-size: 0.75rem;
+  }
+
+  :where(a, button, input, select, textarea, [tabindex]):focus-visible {
+    outline: 2px solid var(--archive-focus-ring);
+    outline-offset: 2px;
+  }
+
+  :where(table) {
+    font-variant-numeric: tabular-nums;
+  }
+
+  :where(th) {
+    color: var(--archive-text-muted);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .event-list-spoiler-overlay {
+    background-color: color-mix(in oklab, white 90%, transparent);
+  }
+
+  .event-list-spoiler-mosaic-overlay {
+    background-color: color-mix(in oklab, white 42%, transparent);
+  }
+
+  .music-difficulty-easy {
+    --music-difficulty-background: oklch(80% 0.19 134);
+    --music-difficulty-foreground: oklch(18% 0.04 134);
+  }
+
+  .music-difficulty-normal {
+    --music-difficulty-background: oklch(75% 0.13 226);
+    --music-difficulty-foreground: oklch(18% 0.04 226);
+  }
+
+  .music-difficulty-hard {
+    --music-difficulty-background: oklch(78% 0.16 76);
+    --music-difficulty-foreground: oklch(20% 0.04 76);
+  }
+
+  .music-difficulty-expert {
+    --music-difficulty-background: oklch(51% 0.17 18);
+    --music-difficulty-foreground: oklch(98% 0.01 18);
+  }
+
+  .music-difficulty-master {
+    --music-difficulty-background: oklch(54% 0.22 300);
+    --music-difficulty-foreground: oklch(98% 0.01 300);
+  }
+
+  .music-difficulty-append {
+    --music-difficulty-background: oklch(76% 0.16 340);
+    --music-difficulty-foreground: oklch(18% 0.04 340);
+  }
+
+  :root.dark .content-breadcrumb-link {
+    border-color: color-mix(in oklab, var(--color-base-content) 14%, transparent);
+    background-color: color-mix(in oklab, var(--color-base-100) 62%, var(--color-base-content) 38%);
+    color: color-mix(in oklab, white 74%, var(--color-base-content) 26%);
+  }
+
+  :root.dark .content-breadcrumb-link:hover,
+  :root.dark .content-breadcrumb-link:focus-visible {
+    border-color: var(--color-primary);
+    background-color: color-mix(in oklab, var(--color-primary) 18%, var(--color-base-100));
+    color: color-mix(in oklab, white 90%, transparent);
+  }
+
+  :root.dark .content-breadcrumb-current {
+    border-color: color-mix(in oklab, var(--color-primary) 78%, black 22%);
+    background: linear-gradient(
+      135deg,
+      color-mix(in oklab, var(--color-primary) 82%, white 18%),
+      color-mix(in oklab, var(--color-primary) 72%, black 28%)
+    );
+    color: var(--color-primary-content);
+    box-shadow:
+      inset 0 1px 0 color-mix(in oklab, white 12%, transparent),
+      0 8px 18px color-mix(in oklab, black 38%, transparent);
+  }
+
+  :root.dark .event-list-spoiler-overlay {
+    background-color: color-mix(in oklab, var(--color-base-100) 90%, transparent);
+  }
+
+  :root.dark .event-list-spoiler-mosaic-overlay {
+    background-color: color-mix(in oklab, var(--color-base-100) 42%, transparent);
+  }
+}
+
+.page-switch-shell {
+  isolation: isolate;
+}
+
+:root[data-low-motion] {
+  scroll-behavior: auto !important;
+}

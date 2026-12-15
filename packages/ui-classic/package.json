@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "test": "vitest run --config ./vitest.config.ts",
+    "test:coverage": "vitest run --config ./vitest.config.ts --coverage && node ../../scripts/lcov/normalize-lcov.mjs coverage/lcov.info packages/ui-classic",
     "lint": "eslint src --ext .ts,.svelte",
     "check": "svelte-check --tsconfig ./tsconfig.json --tsgo"
   },

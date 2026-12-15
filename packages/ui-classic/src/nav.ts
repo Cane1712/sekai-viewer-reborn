@@ -1,7 +1,4 @@
-// The classic drawer navigation, defined once for every app.
-
-/** The app that serves a navigation target. */
-export type ClassicNavApp = "content" | "tools" | "mediaLab";
+// The classic drawer navigation of the classic site (old.sekai.best), where every page is local.
 
 export type ClassicNavItem = {
   /** Stable id, also the key of the item's label (`shared.nav.<id>`). */
@@ -11,9 +8,6 @@ export type ClassicNavItem = {
   readonly icon?: string;
   /** Absent for an item that only groups its children. */
   readonly href?: string;
-  readonly app?: ClassicNavApp;
-  /** True when another app serves `href`: the link is a full page load, never preloaded. */
-  readonly crossApp?: boolean;
   readonly active: boolean;
   readonly disabled: boolean;
   readonly children?: readonly ClassicNavItem[];
@@ -39,17 +33,12 @@ export type ClassicNavOptions = {
   /** The visitor's preferred game region, used in every region route. */
   readonly region: string;
   /**
-   * Origins (or path prefixes) of the three apps, without a trailing slash. An empty string means
-   * "this origin", which is right where one reverse proxy serves the three apps from one
-   * hostname and routes by path.
+   * The site's base path (`paths.base`) without a trailing slash, put before every link; an
+   * empty string on its own host keeps the links root-relative.
    */
-  readonly contentBaseUrl: string;
-  readonly toolsBaseUrl: string;
-  readonly mediaLabBaseUrl: string;
-  /** The page being shown, to mark the active item. */
+  readonly baseUrl: string;
+  /** The page being shown, base path removed, to mark the active item. */
   readonly currentUrl: ClassicNavUrl;
-  /** The app rendering the drawer; only its own items can be active. */
-  readonly currentApp: ClassicNavApp;
 };
 
 /** Mission kinds in drawer order, mapped to the `family` query of `/missions/<region>`. */
@@ -81,14 +70,15 @@ const trackerRegionFor = (region: string): string => {
 type ItemSpec = {
   id: string;
   icon?: string;
-  app?: ClassicNavApp;
   /**
-   * Path below the app root; a region route uses `{region}`, the tracker
+   * Path below the site root; a region route uses `{region}`, the tracker
    * `{trackerRegion}` (the visitor's region when the tracker has it).
    */
   path?: string;
-  /** Path prefixes (of the item's app) that mark the item active; defaults to `path`. */
+  /** Path prefixes that mark the item active; defaults to `path`. */
   match?: readonly string[];
+  /** Paths below which the item is not active, though `match` covers them. */
+  exclude?: readonly string[];
   /** Query parameters that must also match for the item to be active. */
   query?: Readonly<Record<string, string | null>>;
   disabled?: boolean;
@@ -97,7 +87,6 @@ type ItemSpec = {
 
 const missionChild = (kind: ClassicMissionKind, disabled = false): ItemSpec => ({
   id: `mission.${kind}`,
-  app: "content",
   path: `/missions/{region}?family=${classicMissionFamilies[kind]}`,
   match: ["/missions/"],
   query: { family: classicMissionFamilies[kind] },
@@ -108,11 +97,10 @@ const sections: readonly { id: ClassicNavSectionId; items: readonly ItemSpec[] }
   {
     id: "community",
     items: [
-      { id: "home", icon: "mdi:home", app: "content", path: "/", match: [] },
+      { id: "home", icon: "mdi:home", path: "/", match: [] },
       {
         id: "gameNews",
         icon: "mdi:newspaper-variant-outline",
-        app: "content",
         path: "/news/{region}",
         match: ["/news/"]
       }
@@ -124,56 +112,48 @@ const sections: readonly { id: ClassicNavSectionId; items: readonly ItemSpec[] }
       {
         id: "card",
         icon: "mdi:aspect-ratio",
-        app: "content",
         path: "/cards/{region}",
         match: ["/cards/", "/card/"]
       },
       {
         id: "music",
         icon: "mdi:album",
-        app: "content",
         path: "/musics/{region}",
         match: ["/musics/", "/music/"]
       },
       {
         id: "gacha",
         icon: "mdi:inbox-arrow-down",
-        app: "content",
         path: "/gachas/{region}",
         match: ["/gachas/", "/gacha/"]
       },
       {
         id: "event",
         icon: "mdi:calendar-text",
-        app: "content",
         path: "/events/{region}",
         match: ["/events/", "/event/"]
       },
       {
         id: "stamp",
         icon: "mdi:sticker-emoji",
-        app: "content",
         path: "/stamps/{region}",
         match: ["/stamps/"]
       },
       {
         id: "comic",
         icon: "mdi:image-outline",
-        app: "content",
         path: "/comics/{region}",
         match: ["/comics/"]
       },
       {
         id: "character",
         icon: "mdi:account-group",
-        app: "content",
         path: "/characters/{region}",
         match: ["/characters/", "/character/", "/unit/"]
       },
       {
         id: "mysekaiFixture",
         icon: "mdi:home",
-        app: "content",
         path: "/mysekai/fixtures/{region}",
         match: ["/mysekai/fixtures/", "/mysekai/fixture/"]
       },
@@ -181,7 +161,6 @@ const sections: readonly { id: ClassicNavSectionId; items: readonly ItemSpec[] }
         id: "mission",
         icon: "mdi:clipboard-text",
         match: ["/missions/"],
-        app: "content",
         children: [
           missionChild("title"),
           { id: "mission.livepass", disabled: true },
@@ -190,14 +169,12 @@ const sections: readonly { id: ClassicNavSectionId; items: readonly ItemSpec[] }
           missionChild("beginner"),
           {
             id: "mission.story",
-            app: "content",
             path: "/missions/{region}?family=storyMissions",
             match: ["/missions/"],
             query: { family: "storyMissions" }
           },
           {
             id: "mission.all",
-            app: "content",
             path: "/missions/{region}?family=all",
             match: ["/missions/"],
             query: { family: "all" }
@@ -208,18 +185,15 @@ const sections: readonly { id: ClassicNavSectionId; items: readonly ItemSpec[] }
         id: "honor",
         icon: "mdi:dns",
         match: ["/honors/"],
-        app: "content",
         children: [
           {
             id: "honor.bonds",
-            app: "content",
             path: `/honors/{region}?honor_type=${classicHonorTypes.bonds}`,
             match: ["/honors/"],
             query: { honor_type: classicHonorTypes.bonds }
           },
           {
             id: "honor.others",
-            app: "content",
             path: "/honors/{region}",
             match: ["/honors/"],
             query: { honor_type: classicHonorTypes.others }
@@ -227,26 +201,25 @@ const sections: readonly { id: ClassicNavSectionId; items: readonly ItemSpec[] }
         ]
       },
       // The legacy addresses `/l2d`, `/music_recommend` and `/eventtracker` redirect to these
-      // pages and still mark the item.
+      // pages and still mark the item. The Live2D story reader sits below `/live2d` but belongs
+      // to the story reader.
       {
         id: "live2d",
         icon: "mdi:arrow-all",
-        app: "mediaLab",
         path: "/live2d",
-        match: ["/live2d", "/l2d"]
+        match: ["/live2d", "/l2d"],
+        exclude: ["/live2d/story-reader"]
       },
-      { id: "chibi", icon: "mdi:map-marker-account-outline", app: "mediaLab", path: "/chibi" },
+      { id: "chibi", icon: "mdi:map-marker-account-outline", path: "/chibi" },
       {
         id: "costume",
         icon: "mdi:hanger",
-        app: "content",
         path: "/costumes/{region}",
         match: ["/costumes/", "/costume/"]
       },
       {
         id: "virtualLive",
         icon: "mdi:television-classic",
-        app: "content",
         path: "/virtual-lives/{region}",
         match: ["/virtual-lives/", "/virtual-live/"]
       }
@@ -255,37 +228,42 @@ const sections: readonly { id: ClassicNavSectionId; items: readonly ItemSpec[] }
   {
     id: "tools",
     items: [
-      { id: "assetViewer", icon: "mdi:file-find-outline", app: "content", path: "/asset_viewer" },
-      { id: "musicMeta", icon: "mdi:playlist-music", app: "content", path: "/music_meta" },
+      { id: "assetViewer", icon: "mdi:file-find-outline", path: "/asset_viewer" },
+      { id: "musicMeta", icon: "mdi:playlist-music", path: "/music_meta" },
       {
         id: "musicRecommend",
         icon: "mdi:calculator",
-        app: "tools",
         path: "/music-recommender",
         match: ["/music-recommender", "/music_recommend"]
       },
-      { id: "eventCalc", icon: "mdi:calculator", app: "tools", path: "/event_calc" },
+      { id: "eventCalc", icon: "mdi:calculator", path: "/event_calc" },
       {
         id: "storyReader",
         icon: "mdi:message-processing",
-        app: "mediaLab",
         children: [
-          // `/storyreader` and below, but not `/storyreader-live2d`.
-          { id: "storyReader.text", app: "mediaLab", path: "/storyreader" },
-          { id: "storyReader.live2d", app: "mediaLab", path: "/storyreader-live2d" }
+          // An entry is marked on its story selector and on its reader's pages. `/storyreader`
+          // and below, but not `/storyreader-live2d`.
+          {
+            id: "storyReader.text",
+            path: "/storyreader",
+            match: ["/storyreader", "/story-reader"]
+          },
+          {
+            id: "storyReader.live2d",
+            path: "/storyreader-live2d",
+            match: ["/storyreader-live2d", "/live2d/story-reader"]
+          }
         ]
       },
       {
         id: "eventTracker",
         icon: "mdi:chart-timeline-variant",
-        app: "tools",
         path: "/tracker/{trackerRegion}",
         match: ["/tracker", "/eventtracker"]
       },
       {
         id: "eventAnalyzer",
         icon: "mdi:chart-timeline-variant",
-        app: "tools",
         path: "/eventanalyzer"
       }
     ]
@@ -293,10 +271,10 @@ const sections: readonly { id: ClassicNavSectionId; items: readonly ItemSpec[] }
   {
     id: "about",
     items: [
-      { id: "settings", icon: "mdi:cog", app: "content", path: "/settings" },
-      { id: "support", icon: "mdi:currency-usd-circle", app: "content", path: "/support" },
-      { id: "about", icon: "mdi:information", app: "content", path: "/about" },
-      { id: "updates", icon: "mdi:update", app: "content", path: "/updates" }
+      { id: "settings", icon: "mdi:cog", path: "/settings" },
+      { id: "support", icon: "mdi:currency-usd-circle", path: "/support" },
+      { id: "about", icon: "mdi:information", path: "/about" },
+      { id: "updates", icon: "mdi:update", path: "/updates" }
     ]
   }
 ];
@@ -315,8 +293,8 @@ export const classicNavLabelKeys: readonly string[] = [
 
 const trimBase = (value: string): string => value.trim().replace(/\/+$/, "");
 
-/** Joins an app base URL and a path; an empty base keeps the path root-relative. */
-const joinAppUrl = (baseUrl: string, path: string): string => `${trimBase(baseUrl)}${path}`;
+/** Joins the base path and a path; an empty base keeps the path root-relative. */
+const joinBase = (baseUrl: string, path: string): string => `${trimBase(baseUrl)}${path}`;
 
 const pathMatches = (pathname: string, prefix: string): boolean => {
   if (prefix.endsWith("/")) return pathname.startsWith(prefix);
@@ -333,41 +311,31 @@ const queryMatches = (
   );
 
 const isActive = (spec: ItemSpec, options: ClassicNavOptions): boolean => {
-  if (spec.app !== options.currentApp) return false;
   const pathname = options.currentUrl.pathname;
   if (spec.id === "home") return pathname === "/";
   const prefixes = spec.match ?? (spec.path ? [spec.path.split("?")[0]] : []);
   return (
     prefixes.some((prefix) => pathMatches(pathname, prefix)) &&
+    !(spec.exclude ?? []).some((prefix) => pathMatches(pathname, prefix)) &&
     queryMatches(options.currentUrl, spec.query)
   );
 };
 
-const baseUrlFor = (app: ClassicNavApp, options: ClassicNavOptions): string =>
-  app === "tools"
-    ? options.toolsBaseUrl
-    : app === "mediaLab"
-      ? options.mediaLabBaseUrl
-      : options.contentBaseUrl;
-
 const buildItem = (spec: ItemSpec, options: ClassicNavOptions): ClassicNavItem => {
   const children = spec.children?.map((child) => buildItem(child, options));
-  const href =
-    spec.path && spec.app
-      ? joinAppUrl(
-          baseUrlFor(spec.app, options),
-          spec.path
-            .replace("{region}", encodeURIComponent(options.region))
-            .replace("{trackerRegion}", trackerRegionFor(options.region))
-        )
-      : undefined;
+  const href = spec.path
+    ? joinBase(
+        options.baseUrl,
+        spec.path
+          .replace("{region}", encodeURIComponent(options.region))
+          .replace("{trackerRegion}", trackerRegionFor(options.region))
+      )
+    : undefined;
   return {
     id: spec.id,
     label: options.t(`shared.nav.${spec.id}`),
     ...(spec.icon ? { icon: spec.icon } : {}),
     ...(href ? { href } : {}),
-    ...(spec.app ? { app: spec.app } : {}),
-    ...(href && spec.app !== options.currentApp ? { crossApp: true } : {}),
     active: children ? children.some((child) => child.active) : isActive(spec, options),
     disabled: spec.disabled === true,
     ...(children ? { children } : {})
@@ -375,8 +343,8 @@ const buildItem = (spec: ItemSpec, options: ClassicNavOptions): ClassicNavItem =
 };
 
 /**
- * Builds the drawer's four sections (Community, Information, Tools, About). Links to another app
- * are full same-window navigations to `<baseUrl><path>`.
+ * Builds the drawer's four sections (Community, Information, Tools, About). Every link is a page
+ * of this site, `<baseUrl><path>`.
  */
 export const buildClassicNav = (options: ClassicNavOptions): ClassicNavSection[] =>
   sections.map((section) => ({

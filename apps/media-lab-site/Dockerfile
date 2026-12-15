@@ -8,7 +8,6 @@ COPY patches ./patches
 COPY apps/media-lab-site/package.json apps/media-lab-site/package.json
 COPY packages/sekai-master-api-sdk/package.json packages/sekai-master-api-sdk/package.json
 COPY packages/auth-client/package.json packages/auth-client/package.json
-COPY packages/ui-classic/package.json packages/ui-classic/package.json
 COPY packages/ui-shell/package.json packages/ui-shell/package.json
 COPY packages/ui-tokens/package.json packages/ui-tokens/package.json
 

@@ -33,6 +33,7 @@ jobs:
           pnpm --filter @apps/content-site exec svelte-kit sync
           pnpm --filter @apps/media-lab-site exec svelte-kit sync
           pnpm --filter @apps/tools-site exec svelte-kit sync
+          pnpm --filter @apps/classic-site exec svelte-kit sync
       - name: Run unit tests with coverage
         run: |
           pnpm --filter @apps/account-site run test:coverage
@@ -42,6 +43,8 @@ jobs:
           pnpm --filter @platform/i18n-runtime run test:coverage
           pnpm --filter @platform/ui-shell run test:coverage
           pnpm --filter @platform/live2d-story-player run test:coverage
+          pnpm --filter @apps/classic-site run test:coverage
+          pnpm --filter @platform/ui-classic run test:coverage
       - name: SonarCloud Scan
         if: >-
           github.event_name == 'push' ||

@@ -9,15 +9,12 @@ import {
   readDocumentShellState
 } from "./shell-state";
 
-const nav = (path: string, currentApp: "content" | "tools" | "mediaLab" = "content") =>
+const nav = (path: string, baseUrl = "") =>
   buildClassicNav({
     t: (key) => key,
     region: "tw",
-    contentBaseUrl: "",
-    toolsBaseUrl: "https://tools.test/",
-    mediaLabBaseUrl: "",
-    currentUrl: new URL(path, "https://viewer.test"),
-    currentApp
+    baseUrl,
+    currentUrl: new URL(path, "https://viewer.test")
   });
 
 const flatten = (sections: ReturnType<typeof nav>) =>
@@ -28,6 +25,20 @@ const activeLeaf = (sections: ReturnType<typeof nav>) =>
   flatten(sections).find((item) => item.active && !item.children)?.id ?? null;
 
 describe("buildClassicNav", () => {
+  it("links the tracker of the first tracked region for a region the tracker lacks", () => {
+    const trackerOf = (region: string) =>
+      flatten(
+        buildClassicNav({
+          t: (key) => key,
+          region,
+          baseUrl: "",
+          currentUrl: new URL("/", "https://viewer.test")
+        })
+      ).find((item) => item.id === "eventTracker")?.href;
+    expect(trackerOf("cn")).toBe("/tracker/jp");
+    expect(trackerOf(" KR ")).toBe("/tracker/kr");
+  });
+
   it("keeps classic's sections and item order", () => {
     const sections = nav("/");
     expect(sections.map((section) => section.id)).toEqual([
@@ -54,13 +65,13 @@ describe("buildClassicNav", () => {
     ]);
   });
 
-  it("builds regional, same-origin and cross-app links", () => {
+  it("builds regional links to this site's pages", () => {
     const items = new Map(flatten(nav("/")).map((item) => [item.id, item]));
     expect(items.get("card")?.href).toBe("/cards/tw");
     expect(items.get("mission.normal")?.href).toBe("/missions/tw?family=normalMissions");
     expect(items.get("honor.bonds")?.href).toBe("/honors/tw?honor_type=bonds");
-    expect(items.get("eventTracker")?.href).toBe("https://tools.test/tracker/tw");
-    expect(items.get("musicRecommend")?.href).toBe("https://tools.test/music-recommender");
+    expect(items.get("eventTracker")?.href).toBe("/tracker/tw");
+    expect(items.get("musicRecommend")?.href).toBe("/music-recommender");
     expect(items.get("live2d")?.href).toBe("/live2d");
     expect(items.get("storyReader.live2d")?.href).toBe("/storyreader-live2d");
     expect(items.get("mission.livepass")?.disabled).toBe(true);
@@ -83,7 +94,7 @@ describe("buildClassicNav", () => {
     expect(activeLeaf(nav("/missions/tw?family=all"))).toBe("mission.all");
   });
 
-  it("marks the active item, its parent, and only items of the current app", () => {
+  it("marks the active item and its parent", () => {
     const sections = nav("/missions/tw?family=normalMissions");
     const items = new Map(flatten(sections).map((item) => [item.id, item]));
     expect(items.get("mission.normal")?.active).toBe(true);
@@ -94,29 +105,39 @@ describe("buildClassicNav", () => {
 
     expect(activeLeaf(nav("/card/tw/12"))).toBe("card");
     expect(activeLeaf(nav("/honors/tw"))).toBe("honor.others");
-    expect(activeLeaf(nav("/eventtracker", "content"))).toBeNull();
-    expect(activeLeaf(nav("/eventtracker", "tools"))).toBe("eventTracker");
-    expect(activeLeaf(nav("/tracker/jp", "tools"))).toBe("eventTracker");
-    expect(activeLeaf(nav("/music-recommender", "tools"))).toBe("musicRecommend");
+    expect(activeLeaf(nav("/eventtracker"))).toBe("eventTracker");
+    expect(activeLeaf(nav("/tracker/jp"))).toBe("eventTracker");
+    expect(activeLeaf(nav("/music-recommender"))).toBe("musicRecommend");
+    expect(activeLeaf(nav("/chibi/x"))).toBe("chibi");
   });
 
-  it("marks links to another app for a full page load, and only those", () => {
-    const items = new Map(flatten(nav("/")).map((item) => [item.id, item]));
-    expect(items.get("eventTracker")?.crossApp).toBe(true);
-    expect(items.get("live2d")?.crossApp).toBe(true);
-    expect(items.get("storyReader.text")?.crossApp).toBe(true);
-    expect(items.get("card")?.crossApp).toBeUndefined();
-    expect(items.get("settings")?.crossApp).toBeUndefined();
+  it("puts the base path before every link", () => {
+    const items = new Map(flatten(nav("/", "/classic")).map((item) => [item.id, item]));
+    expect(items.get("home")?.href).toBe("/classic/");
+    expect(items.get("card")?.href).toBe("/classic/cards/tw");
+    expect(items.get("live2d")?.href).toBe("/classic/live2d");
+    expect(items.get("storyReader.text")?.href).toBe("/classic/storyreader");
+    expect(items.get("eventTracker")?.href).toBe("/classic/tracker/tw");
+  });
 
-    const fromMediaLab = new Map(flatten(nav("/", "mediaLab")).map((item) => [item.id, item]));
-    expect(fromMediaLab.get("live2d")?.crossApp).toBeUndefined();
-    expect(fromMediaLab.get("card")?.crossApp).toBe(true);
+  it("marks the story reader entries on their selectors and readers", () => {
+    expect(activeLeaf(nav("/live2d/abc"))).toBe("live2d");
+    expect(activeLeaf(nav("/l2d"))).toBe("live2d");
+    expect(activeLeaf(nav("/storyreader/eventStory/12"))).toBe("storyReader.text");
+    expect(activeLeaf(nav("/story-reader/event"))).toBe("storyReader.text");
+    expect(activeLeaf(nav("/storyreader-live2d/unitStory"))).toBe("storyReader.live2d");
+    const player = nav("/live2d/story-reader/jp/event/1-1");
+    const items = new Map(flatten(player).map((item) => [item.id, item]));
+    expect(activeLeaf(player)).toBe("storyReader.live2d");
+    expect(items.get("storyReader")?.active).toBe(true);
+    expect(items.get("live2d")?.active).toBe(false);
+    expect(items.get("storyReader.text")?.active).toBe(false);
   });
 
   it("does not mark an item for a path that only shares its first letters", () => {
     expect(activeLeaf(nav("/updates-old"))).toBeNull();
-    expect(activeLeaf(nav("/storyreader-live2d", "mediaLab"))).toBe("storyReader.live2d");
-    expect(activeLeaf(nav("/storyreader/jp/1", "mediaLab"))).toBe("storyReader.text");
+    expect(activeLeaf(nav("/storyreader-live2d"))).toBe("storyReader.live2d");
+    expect(activeLeaf(nav("/storyreader/jp/1"))).toBe("storyReader.text");
   });
 
   it("labels every item with a shared nav key", () => {

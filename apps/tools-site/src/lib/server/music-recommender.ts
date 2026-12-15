@@ -41,6 +41,8 @@ import {
   MUSIC_META_MINIMUM_RECORD_COUNT,
   MUSIC_META_SOURCES,
   rankJpSoloRecommendations,
+  type ExtraYieldMode,
+  type MusicMeta,
   type MusicMetaDataset,
   type MusicMetaFailureReasonCode,
   type MusicMetaProvenance,
@@ -48,7 +50,6 @@ import {
   type MusicMetaSourceId,
   type JpSoloRankingItem,
   type JpSoloYieldInputs,
-  type YieldFormulaVersion,
   type YieldRegion
 } from "#lib/music-recommender.js";
 
@@ -134,13 +135,14 @@ export type MusicRecommenderPlanData =
       playTime: PlanPlayTime;
     };
 
-export type MusicRecommenderPageData = {
+/** `Extra` is the fields an extension adds to each result (see `MusicRecommenderExtension`). */
+export type MusicRecommenderPageData<Extra extends object = Record<never, never>> = {
   status: "available" | "unavailable";
   source: MusicMetaSource | null;
   metric: MusicRecommenderMetric;
   inputs: MusicRecommenderPageInputs;
-  items: MusicRecommenderResultItem[];
-  formulaVersion: YieldFormulaVersion;
+  items: Array<MusicRecommenderResultItem & Extra>;
+  formulaVersion: string;
   provenance: MusicMetaProvenance | null;
   sourceHash: string | null;
   reasonCode: string | null;
@@ -440,9 +442,15 @@ const readQueryMetric = (
 };
 
 /** The formula named by the requested mode; an unsupported mode shows the Solo one with no figures. */
-const formulaVersionForRequestedMode = (mode: string | null): YieldFormulaVersion => {
+const formulaVersionForRequestedMode = (
+  mode: string | null,
+  extraMode: ExtraYieldMode | undefined
+): string => {
   const normalized = mode === "jp-solo" ? "solo" : mode;
-  return isYieldMode(normalized) ? formulaVersionForMode(normalized) : JP_SOLO_FORMULA_VERSION;
+  if (isYieldMode(normalized)) return formulaVersionForMode(normalized);
+  return normalized !== null && normalized === extraMode?.mode
+    ? extraMode.formulaVersion
+    : JP_SOLO_FORMULA_VERSION;
 };
 
 /** Returns the calculation mode name, or null with the problem recorded. */
@@ -836,13 +844,14 @@ const planWithYields = (
   };
 };
 
-const makeUnavailablePageData = (
+const makeUnavailablePageData = <Extra extends object>(
   source: MusicMetaSource | null,
   metric: MusicRecommenderMetric,
   inputs: MusicRecommenderPageInputs,
   details: UnavailableDetails,
-  planQuery: ParsedPlanQuery
-): MusicRecommenderPageData => {
+  planQuery: ParsedPlanQuery,
+  extraMode: ExtraYieldMode | undefined
+): MusicRecommenderPageData<Extra> => {
   const provenance = details.provenance ?? null;
   return {
     status: "unavailable",
@@ -850,7 +859,7 @@ const makeUnavailablePageData = (
     metric,
     inputs,
     items: [],
-    formulaVersion: formulaVersionForRequestedMode(inputs.mode),
+    formulaVersion: formulaVersionForRequestedMode(inputs.mode, extraMode),
     provenance,
     sourceHash: provenance?.contentHash ?? null,
     reasonCode: details.reasonCode,
@@ -885,15 +894,34 @@ const defaultRegionSongLoader: RegionSongLoader = async (region): Promise<Region
   }
 };
 
+/**
+ * What another front end (the classic site) adds to the page: a live mode, and fields on each
+ * result. Reborn passes none.
+ */
+export type MusicRecommenderExtension<Extra extends object> = {
+  mode?: ExtraYieldMode;
+  /**
+   * Called once the ranking is ready, before the plan and the song labels load, and awaited after
+   * them; the function it resolves to gives each result its extra fields. It must not reject.
+   */
+  describeResults?: (context: {
+    region: YieldRegion;
+    items: readonly MusicMeta[];
+    inputs: JpSoloYieldInputs;
+  }) => Promise<(item: JpSoloRankingItem) => Extra>;
+};
+
 /** Builds the serializable page contract; only ranked results leave the server. */
-export const loadMusicRecommenderPageData = async (
+export const loadMusicRecommenderPageData = async <Extra extends object = Record<never, never>>(
   searchParams: URLSearchParams,
   fetcher: MusicMetaFetcher,
   now: () => Date = () => new Date(),
   loadCharts: RegionChartLoader = defaultRegionChartLoader,
   loadBoosts: RegionBoostLoader = defaultRegionBoostLoader,
-  loadSongs: RegionSongLoader = defaultRegionSongLoader
-): Promise<MusicRecommenderPageData> => {
+  loadSongs: RegionSongLoader = defaultRegionSongLoader,
+  extension: MusicRecommenderExtension<Extra> = {}
+): Promise<MusicRecommenderPageData<Extra>> => {
+  const { mode: extraMode, describeResults } = extension;
   const planQuery = parseTargetPlanQuery(searchParams);
   const parsedQuery = parseMusicRecommenderQuery(searchParams);
   if (parsedQuery.status === "unavailable") {
@@ -902,7 +930,8 @@ export const loadMusicRecommenderPageData = async (
       parsedQuery.metric,
       parsedQuery.inputs,
       parsedQuery,
-      planQuery
+      planQuery,
+      extraMode
     );
   }
 
@@ -921,7 +950,8 @@ export const loadMusicRecommenderPageData = async (
       parsedQuery.metric,
       parsedQuery.inputs,
       dataset,
-      planQuery
+      planQuery,
+      extraMode
     );
   }
 
@@ -930,7 +960,8 @@ export const loadMusicRecommenderPageData = async (
     dataset,
     parsedQuery.domainInputs,
     parsedQuery.metric,
-    charts?.status === "available" ? charts.charts : null
+    charts?.status === "available" ? charts.charts : null,
+    extraMode
   );
   if (ranking.status === "unavailable") {
     return makeUnavailablePageData(
@@ -938,12 +969,19 @@ export const loadMusicRecommenderPageData = async (
       parsedQuery.metric,
       parsedQuery.inputs,
       ranking,
-      planQuery
+      planQuery,
+      extraMode
     );
   }
 
   // The boost table is only read when there is a plan to describe.
   const planRegion = region ?? DEFAULT_YIELD_REGION;
+  // An extension's row details load alongside the plan and the labels.
+  const describing = describeResults?.({
+    region: planRegion,
+    items: dataset.items,
+    inputs: parsedQuery.domainInputs
+  });
   const plan =
     planQuery.status === "ready"
       ? planWithYields(
@@ -966,15 +1004,18 @@ export const loadMusicRecommenderPageData = async (
       ? await loadSongLabels(planRegion)
       : null;
   const songs = songList?.status === "available" ? songList.songs : null;
+  const describe = describing === undefined ? undefined : await describing;
 
   return {
     status: "available",
     source: dataset.source,
     metric: parsedQuery.metric,
     inputs: parsedQuery.inputs,
-    items: ranking.items.map(({ rank, music, score, eventPoints }) => {
+    items: ranking.items.map((item) => {
+      const { rank, music, score, eventPoints } = item;
       const song = songs?.get(music.musicId);
       return {
+        ...(describe?.(item) as Extra),
         rank,
         musicId: music.musicId,
         difficulty: music.difficulty,

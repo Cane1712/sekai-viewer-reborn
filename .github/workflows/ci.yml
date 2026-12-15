@@ -65,7 +65,7 @@ jobs:
         run: pnpm verify:ci
 
   validate-classic:
-    name: Classic skin
+    name: Classic site
     runs-on: ubuntu-26.04
 
     steps:
@@ -85,10 +85,10 @@ jobs:
       - name: Rebuild esbuild
         run: pnpm rebuild esbuild
 
-      - name: Configure content-site environment
-        run: cp apps/content-site/.env.example apps/content-site/.env
+      - name: Configure classic-site environment
+        run: cp apps/classic-site/.env.example apps/classic-site/.env
 
-      - name: Verify classic skin
+      - name: Verify classic site
         run: pnpm classic:verify
         env:
           SYNCKIT_TIMEOUT: "120000"

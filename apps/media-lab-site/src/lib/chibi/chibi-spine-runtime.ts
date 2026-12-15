@@ -24,17 +24,40 @@ interface PixiModel {
   bounds: ModelBounds;
 }
 
+/**
+ * What an extension of the runtime is built from: the loaded Pixi and Spine modules, and the
+ * Spine object of a model this runtime created.
+ */
+export interface ChibiRuntimeExtensionContext {
+  pixi: typeof import("pixi.js");
+  spine: typeof import("@esotericsoftware/spine-pixi");
+  spineObjectOf(model: ChibiSpineModel): Spine | undefined;
+}
+
+/** Adds methods to the Spine runtime once its modules are loaded (the classic site's scene). */
+export type ChibiRuntimeExtension<Extra extends object> = (
+  context: ChibiRuntimeExtensionContext
+) => Extra;
+
 const getDevicePixelRatio = (): number =>
   typeof window === "undefined" ? 1 : Math.max(1, window.devicePixelRatio || 1);
 
-const loadSpineRuntime = async (): Promise<ChibiSpineRuntime> => {
+const loadSpineRuntime = async <Extra extends object>(
+  extend: ChibiRuntimeExtension<Extra> | undefined
+): Promise<ChibiSpineRuntime & Extra> => {
   const [pixi, spine] = await Promise.all([
     import("pixi.js"),
     import("@esotericsoftware/spine-pixi")
   ]);
   const pixiModels = new WeakMap<ChibiSpineModel, PixiModel>();
+  const extra = extend?.({
+    pixi,
+    spine,
+    spineObjectOf: (model) => pixiModels.get(model)?.spine
+  });
 
   return {
+    ...(extra as Extra),
     createStage(host): ChibiStage {
       const app = new pixi.Application({
         antialias: true,
@@ -139,12 +162,17 @@ const loadSpineRuntime = async (): Promise<ChibiSpineRuntime> => {
   };
 };
 
-/** Browser-only runtime: Pixi 7 with the Spine 4.1 runtime, assets via `fetch`. */
-export const createChibiRuntimeFacade = (): ChibiRuntimeFacade => {
-  let spineRuntime: Promise<ChibiSpineRuntime> | undefined;
+/**
+ * Browser-only runtime: Pixi 7 with the Spine 4.1 runtime, assets via `fetch`. `extend` adds
+ * methods to the Spine runtime; Reborn passes none.
+ */
+export const createChibiRuntimeFacade = <Extra extends object = Record<never, never>>(
+  extend?: ChibiRuntimeExtension<Extra>
+): ChibiRuntimeFacade<ChibiSpineRuntime & Extra> => {
+  let spineRuntime: Promise<ChibiSpineRuntime & Extra> | undefined;
 
   return {
-    loadSpine: () => (spineRuntime ??= loadSpineRuntime()),
+    loadSpine: () => (spineRuntime ??= loadSpineRuntime(extend)),
     fetchAsset: (url, signal) => fetch(url, { signal })
   };
 };

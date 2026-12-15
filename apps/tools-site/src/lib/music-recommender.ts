@@ -33,6 +33,28 @@ export const formulaVersionForMode = (mode: YieldMode): YieldFormulaVersion =>
   mode === "auto" ? JP_AUTO_FORMULA_VERSION : JP_SOLO_FORMULA_VERSION;
 
 /**
+ * A live mode with its own formula that another front end adds to Solo and Auto (the classic
+ * site's Multi). Reborn passes none, and without one only Solo and Auto are accepted.
+ */
+export type ExtraYieldMode = {
+  mode: string;
+  formulaVersion: string;
+  /** The reason given for a mode that is neither Solo, Auto nor this one. */
+  unsupportedReason: string;
+  calculate: (
+    music: MusicMeta,
+    inputs: PreparedYieldInputs,
+    provenance: MusicMetaProvenance
+  ) => JpSoloYieldResult;
+};
+
+/** The formula of an accepted mode: Solo or Auto, else the extra mode. */
+const formulaVersionOf = (mode: string, extraMode: ExtraYieldMode | undefined): string =>
+  isYieldMode(mode)
+    ? formulaVersionForMode(mode)
+    : (extraMode?.formulaVersion ?? JP_SOLO_FORMULA_VERSION);
+
+/**
  * Regions the recommender serves. TW, EN, and KR use the JP song data for the songs the region
  * shares with JP (owner decision on #539); songs only the region has are not offered.
  */
@@ -153,7 +175,7 @@ export type JpSoloYieldAvailable = {
   music: Pick<MusicMeta, "musicId" | "difficulty" | "musicTime">;
   score: number;
   eventPoints: number;
-  formulaVersion: YieldFormulaVersion;
+  formulaVersion: string;
   provenance: MusicMetaProvenance;
 };
 
@@ -171,13 +193,14 @@ export type JpSoloRankingResult =
       status: "available";
       rankBy: "score" | "eventPoints";
       items: JpSoloRankingItem[];
-      formulaVersion: YieldFormulaVersion;
+      formulaVersion: string;
       provenance: MusicMetaProvenance;
     }
   | JpSoloCalculationUnavailable;
 
-type PreparedInputs = {
-  mode: YieldMode;
+/** Validated inputs; `mode` is Solo, Auto or the extra mode. */
+export type PreparedYieldInputs = {
+  mode: string;
   deckPower: number;
   deckBonus: number;
   boostMultiplier: number;
@@ -208,7 +231,7 @@ const normalizeDifficulty = (value: unknown): MusicMetaDifficulty | null => {
     : null;
 };
 
-const unavailableCalculation = (
+export const unavailableCalculation = (
   reasonCode: JpSoloCalculationFailureReasonCode,
   reason: string,
   provenance: MusicMetaProvenance | null,
@@ -293,7 +316,7 @@ const validateDataset = (
 };
 
 type InputIssues = { missingFields: Set<string>; invalidFields: Set<string> };
-type PreparedSkillAllocation = PreparedInputs["skillAllocation"];
+type PreparedSkillAllocation = PreparedYieldInputs["skillAllocation"];
 
 const isNonNegativeFinite = (value: unknown): value is number =>
   typeof value === "number" && Number.isFinite(value) && value >= 0;
@@ -303,7 +326,8 @@ const isCoefficientIndex = (value: unknown): value is number =>
 
 const checkRegionAndMode = (
   inputs: JpSoloYieldInputs,
-  provenance: MusicMetaProvenance | null
+  provenance: MusicMetaProvenance | null,
+  extraMode: ExtraYieldMode | undefined
 ): JpSoloCalculationUnavailable | null => {
   if (typeof inputs.region !== "string" || inputs.region.trim() === "") {
     return unavailableCalculation(
@@ -328,10 +352,11 @@ const checkRegionAndMode = (
       ["mode"]
     );
   }
-  if (!isYieldMode(inputs.mode)) {
+  if (!isYieldMode(inputs.mode) && inputs.mode !== extraMode?.mode) {
     return unavailableCalculation(
       "unsupported-mode",
-      "Only Solo and Auto score and event-point calculations are supported.",
+      extraMode?.unsupportedReason ??
+        "Only Solo and Auto score and event-point calculations are supported.",
       provenance
     );
   }
@@ -463,14 +488,15 @@ const readSkillAllocation = (
 
 const validateInputs = (
   inputs: JpSoloYieldInputs,
-  provenance: MusicMetaProvenance | null
+  provenance: MusicMetaProvenance | null,
+  extraMode: ExtraYieldMode | undefined
 ):
-  | { status: "available"; prepared: PreparedInputs }
+  | { status: "available"; prepared: PreparedYieldInputs }
   | {
       status: "unavailable";
       failure: JpSoloCalculationUnavailable;
     } => {
-  const unsupported = checkRegionAndMode(inputs, provenance);
+  const unsupported = checkRegionAndMode(inputs, provenance, extraMode);
   if (unsupported) return { status: "unavailable", failure: unsupported };
 
   const issues: InputIssues = { missingFields: new Set(), invalidFields: new Set() };
@@ -515,7 +541,7 @@ const validateInputs = (
   return {
     status: "available",
     prepared: {
-      mode: inputs.mode as YieldMode,
+      mode: inputs.mode as string,
       deckPower: deckPower as number,
       deckBonus: deckBonus as number,
       boostMultiplier: boostMultiplier as number,
@@ -566,9 +592,13 @@ const scopeToRegion = (
 
 const calculateForMusic = (
   music: MusicMeta,
-  inputs: PreparedInputs,
-  provenance: MusicMetaProvenance
-): JpSoloYieldAvailable | JpSoloCalculationUnavailable => {
+  inputs: PreparedYieldInputs,
+  provenance: MusicMetaProvenance,
+  extraMode: ExtraYieldMode | undefined
+): JpSoloYieldResult => {
+  if (extraMode !== undefined && inputs.mode === extraMode.mode) {
+    return extraMode.calculate(music, inputs, provenance);
+  }
   const skillCoefficients = inputs.mode === "auto" ? music.skillScoreAuto : music.skillScoreSolo;
   let skillPairs: { coefficientIndex: number; effectiveSkillRate: number }[];
   if (inputs.skillAllocation.strategy === "explicit") {
@@ -621,7 +651,7 @@ const calculateForMusic = (
     music: { musicId: music.musicId, difficulty: music.difficulty, musicTime: music.musicTime },
     score,
     eventPoints,
-    formulaVersion: formulaVersionForMode(inputs.mode),
+    formulaVersion: formulaVersionOf(inputs.mode, extraMode),
     provenance
   };
 };
@@ -630,13 +660,14 @@ const calculateForMusic = (
 export const calculateJpSoloYield = (
   dataset: MusicMetaDataset | null,
   request: JpSoloYieldRequest,
-  regionCharts: ReadonlySet<string> | null = null
+  regionCharts: ReadonlySet<string> | null = null,
+  extraMode?: ExtraYieldMode
 ): JpSoloYieldResult => {
   const validatedDataset = validateDataset(dataset);
   if (validatedDataset.status === "unavailable") return validatedDataset.failure;
 
   const { provenance } = validatedDataset.dataset;
-  const validatedInputs = validateInputs(request, provenance);
+  const validatedInputs = validateInputs(request, provenance, extraMode);
   if (validatedInputs.status === "unavailable") return validatedInputs.failure;
 
   const missingFields = new Set<string>();
@@ -686,7 +717,7 @@ export const calculateJpSoloYield = (
     );
   }
 
-  return calculateForMusic(music, validatedInputs.prepared, provenance);
+  return calculateForMusic(music, validatedInputs.prepared, provenance, extraMode);
 };
 
 /** Ranks complete JP Solo results deterministically, independent of source record order. */
@@ -694,13 +725,14 @@ export const rankJpSoloRecommendations = (
   dataset: MusicMetaDataset | null,
   inputs: JpSoloYieldInputs,
   rankBy: "score" | "eventPoints",
-  regionCharts: ReadonlySet<string> | null = null
+  regionCharts: ReadonlySet<string> | null = null,
+  extraMode?: ExtraYieldMode
 ): JpSoloRankingResult => {
   const validatedDataset = validateDataset(dataset);
   if (validatedDataset.status === "unavailable") return validatedDataset.failure;
 
   const { provenance } = validatedDataset.dataset;
-  const validatedInputs = validateInputs(inputs, provenance);
+  const validatedInputs = validateInputs(inputs, provenance, extraMode);
   if (validatedInputs.status === "unavailable") return validatedInputs.failure;
 
   const scoped = scopeToRegion(
@@ -712,7 +744,7 @@ export const rankJpSoloRecommendations = (
   if (scoped.status === "unavailable") return scoped.failure;
 
   const calculated = scoped.items.map((music) => {
-    const result = calculateForMusic(music, validatedInputs.prepared, provenance);
+    const result = calculateForMusic(music, validatedInputs.prepared, provenance, extraMode);
     return result.status === "available" ? result : null;
   });
   if (calculated.includes(null)) {
@@ -748,7 +780,7 @@ export const rankJpSoloRecommendations = (
       score,
       eventPoints
     })),
-    formulaVersion: formulaVersionForMode(validatedInputs.prepared.mode),
+    formulaVersion: formulaVersionOf(validatedInputs.prepared.mode, extraMode),
     provenance
   };
 };

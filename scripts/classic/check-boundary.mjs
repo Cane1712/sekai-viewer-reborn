@@ -15,8 +15,8 @@ const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../
  * scripts and tests, and the repository's own configuration files.
  */
 const REBORN_SOURCE = [/^[^/]+$/, /^apps\/[^/]+\//, /^packages\/[^/]+\//, /^scripts\//, /^test\//];
-/** Classic code inside those folders. A classic project's own configuration may use the kit. */
-const CLASSIC_OWNED = [/^apps\/[^/]+\/classic\//, /^packages\/ui-classic\//, /^scripts\/classic\//];
+/** Classic code inside those folders: the classic site, its kit and its scripts. */
+const CLASSIC_OWNED = [/^apps\/classic-site\//, /^packages\/ui-classic\//, /^scripts\/classic\//];
 const SOURCE_EXTENSIONS = new Set([
   ".ts",
   ".mts",
@@ -29,14 +29,12 @@ const SOURCE_EXTENSIONS = new Set([
 ]);
 
 // The specifier of an import, re-export, dynamic import, `require`, `@import` or `@source`.
-// `\s*` spans line breaks, so a statement split over lines is found too. `@source not
-// "../classic"` does not match: `not` stands between the keyword and the quote, and that line is
-// how Tailwind is told to skip classic files.
+// `\s*` spans line breaks, so a statement split over lines is found too.
 const IMPORT_SPECIFIER =
   /(?:\bfrom|\bimport|\bimport\s*\(|\brequire\s*\(|@import|@source)\s*["']([^"'\n]+)["']/g;
 const CLASSIC_PACKAGE = /^(?:@platform\/ui-classic(?:\/|$)|#classic\/)/;
 /** Classic folders, as repository paths. */
-const CLASSIC_FOLDER = /^(?:packages\/ui-classic|apps\/[^/]+\/classic)(?:\/|$)/;
+const CLASSIC_FOLDER = /^(?:packages\/ui-classic|apps\/classic-site)(?:\/|$)/;
 
 export const isRebornSource = (file) =>
   REBORN_SOURCE.some((pattern) => pattern.test(file)) &&

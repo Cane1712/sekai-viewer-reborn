@@ -38,7 +38,6 @@ export {
 } from "./nav";
 export type {
   ClassicMissionKind,
-  ClassicNavApp,
   ClassicNavItem,
   ClassicNavOptions,
   ClassicNavSection,
