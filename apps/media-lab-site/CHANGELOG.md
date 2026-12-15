@@ -1,5 +1,13 @@
 # @apps/media-lab-site
 
+## 0.10.1
+
+### Patch Changes
+
+- 35942d6: Content-site can serve each framed card thumbnail as one composed WebP picture from `/img/`, with long cache headers and an optional Referer allow list; `PUBLIC_COMPOSED_CARD_THUMBNAILS` turns it on and is off by default, so thumbnails look and load as before. The card frames and icons now come from the new `@platform/image-composer` package.
+- Updated dependencies [35942d6]
+  - @platform/ui-shell@0.15.0
+
 ## 0.10.0
 
 ### Minor Changes
