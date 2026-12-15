@@ -15,7 +15,6 @@
   import { formatDisplayDateTime, toTimestampMs } from "#lib/time/date-time.js";
   import ClassicPage from "#classic/components/classic/ClassicPage.svelte";
   import ClassicSection from "#classic/components/classic/ClassicSection.svelte";
-  import CommentSection from "#classic/components/classic/CommentSection.svelte";
   import ContentTrans from "#classic/components/classic/ContentTrans.svelte";
   import Countdown from "#classic/components/classic/Countdown.svelte";
   import DetailRow from "#classic/components/classic/DetailRow.svelte";
@@ -393,13 +392,3 @@
     {/snippet}
   </Dialog>
 {/if}
-
-<CommentSection
-  comments={data.comments}
-  locale={text.locale}
-  labels={{
-    title: t("comment.title"),
-    noComment: t("comment.noCommentYet"),
-    report: t("comment.reportAbuse")
-  }}
-/>

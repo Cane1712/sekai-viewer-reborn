@@ -20,9 +20,7 @@ vi.mock("#classic/i18n/text.svelte.js", async () => {
 });
 
 import "#lib/icons/mdi.js";
-import type { PatronListResult } from "#classic/server/patrons.js";
 import SupportPage from "./+page.svelte";
-import type { PageData } from "./$types";
 
 afterEach(() => {
   cleanup();
@@ -30,9 +28,7 @@ afterEach(() => {
   providerEnv.kofi = "";
 });
 
-const renderPage = (
-  patrons: Promise<PatronListResult> = Promise.resolve({ status: "unavailable" })
-) => render(SupportPage, { data: { patrons } as unknown as PageData });
+const renderPage = () => render(SupportPage);
 
 const headings = (): string[] =>
   screen
@@ -70,44 +66,6 @@ describe("Support page", () => {
       "https://www.patreon.com/bePatron?u=6503151"
     );
     expect(screen.queryByRole("status")).toBeNull();
-  });
-
-  it("lists supporters by classic's tiers, N/A for an empty tier", async () => {
-    renderPage(
-      Promise.resolve({
-        status: "ready",
-        patrons: [
-          { id: 1, name: "Alpha", tier: "Happy", avatarUrl: "https://example.com/a.png" },
-          { id: 2, name: "Beta", tier: "Smile", avatarUrl: null },
-          { id: 3, name: "Gamma", tier: "Unknown", avatarUrl: null }
-        ]
-      })
-    );
-
-    expect(await screen.findByText("Alpha")).toBeTruthy();
-    expect(headings()).toEqual([
-      "Support",
-      "Patreon",
-      "Tier Happy",
-      "Tier Lucky",
-      "Tier Smile",
-      "Tier Yay",
-      "Translation",
-      "Development",
-      "Follow on X"
-    ]);
-    expect(screen.getByRole("img", { name: "Alpha" }).getAttribute("src")).toBe(
-      "https://example.com/a.png"
-    );
-    expect(screen.getByText("Beta")).toBeTruthy();
-    expect(screen.queryByText("Gamma")).toBeNull();
-    expect(screen.getAllByText("N/A")).toHaveLength(2);
-  });
-
-  it("says the supporter list failed to load", async () => {
-    renderPage(Promise.resolve({ status: "error" }));
-
-    expect(await screen.findByText("Failed loading patron list!")).toBeTruthy();
   });
 
   it("shows approved providers and drops unapproved ones", () => {

@@ -43,7 +43,6 @@
   import AudioPlayButton from "#classic/components/classic/AudioPlayButton.svelte";
   import ClassicSection from "#classic/components/classic/ClassicSection.svelte";
   import ClassicSlider from "#classic/components/classic/ClassicSlider.svelte";
-  import CommentSection from "#classic/components/classic/CommentSection.svelte";
   import ContentTrans from "#classic/components/classic/ContentTrans.svelte";
   import DateTimeText from "#classic/components/classic/DateTimeText.svelte";
   import DetailImageTabs, {
@@ -909,16 +908,6 @@
     </ClassicSection>
   {/if}
 {/if}
-
-<CommentSection
-  comments={data.comments}
-  locale={text.locale}
-  labels={{
-    title: t("comment.title"),
-    noComment: t("comment.noCommentYet"),
-    report: t("comment.reportAbuse")
-  }}
-/>
 
 {#snippet sliderRow(
   label: string,

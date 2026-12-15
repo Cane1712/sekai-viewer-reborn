@@ -261,9 +261,8 @@ runs the sites:
    otherwise) to that server, without stripping the prefix.
 3. Give the classic server the variables the app's Reborn build gets, with the three
    `PUBLIC_*_SITE_BASE_URL` values naming the classic builds, plus
-   `PUBLIC_REBORN_SITE_BASE_URL`. `SEKAI_STRAPI_BASE_URL` and
-   `PUBLIC_CONTENT_NAMES_EXTRA_BASE_URL` are optional; the pages that use them show less
-   without them.
+   `PUBLIC_REBORN_SITE_BASE_URL`. `PUBLIC_CONTENT_NAMES_EXTRA_BASE_URL` is optional; the pages
+   that use it show less without it.
 4. Set `PUBLIC_CLASSIC_SITE_BASE_URL` on the Reborn build. Until then Reborn shows no switch.
 
 ## Loads that do not call Reborn's
@@ -276,23 +275,20 @@ fails each one's dependencies and checks the response is not publicly cacheable)
 | App     | Page                                                                   | Why it has its own load                                                              |
 | ------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
 | content | `cards`, `events`, `gachas`, `musics`, `stamps`, `virtual-lives` lists | Classic sorts, filters and paging                                                    |
-| content | `unit/[region]/[unit]`, `support`                                      | Classic page content                                                                 |
+| content | `unit/[region]/[unit]`                                                 | Classic page content                                                                 |
 | content | `mysekai/fixtures`, `mysekai/soundtracks`, `honors` lists              | Classic filters                                                                      |
 | content | `missions`, `costumes` lists                                           | Reborn's load, except title missions (raw tables) and numbered pages after the first |
 | tools   | `music-recommender`                                                    | Adds Multi, the lowest score and note counts on Reborn's metadata loader             |
 
 Every other classic page with a Reborn counterpart calls Reborn's load and adds to its data.
-Pages only classic has (announcements, asset viewer, settings, event calculator, story
-selectors and the old-address pages) have no counterpart to call; `pnpm classic:check-routes`
-lists them.
+Pages only classic has (asset viewer, settings, event calculator, story selectors and the
+old-address pages) have no counterpart to call; `pnpm classic:check-routes` lists them.
 
 ## What classic adds beyond the look
 
 These are features of the original viewer that Reborn does not have. Each is optional and
 fails closed (the page shows without it):
 
-- comments and announcements from a Strapi instance (`SEKAI_STRAPI_BASE_URL`, content site;
-  unset, nothing is requested);
 - community content translations and the optional extra names source (see "Text");
 - the asset viewer's bucket listing (content site);
 - the event calculator, team builder and classic recommender modes (tools site). Multi,
@@ -304,6 +300,10 @@ fails closed (the page shows without it):
   browser to the endpoint the visitor entered (an absolute http(s) URL on another origin,
   without embedded credentials, with redirects refused), and is removed by clearing the field
   in Settings.
+
+The original viewer's Strapi features (announcements, comments, and the supporter list on the
+Support page) are deliberately left out, because Strapi is being retired. Do not add features
+that depend on Strapi.
 
 ## Adding or changing a classic page
 
@@ -340,16 +340,21 @@ Call the Reborn load and add only what the classic page shows beyond it. Extras 
 reject; nothing reads cookies or `Accept-Language`, so every visitor gets the same page.
 
 ```ts
-// src/routes/(classic)/card/[region]/[id]/+page.server.ts (shortened)
-import { load as rebornLoad } from "#reborn-routes/card/[region]/[id]/+page.server.js";
-import type { PageServerData as RebornData } from "#reborn-types/card/[region]/[id]/$types.js";
+// src/routes/(classic)/music/[region]/[id]/+page.server.ts (shortened)
+import { load as rebornLoad } from "#reborn-routes/music/[region]/[id]/+page.server.js";
+import type { PageServerData as RebornData } from "#reborn-types/music/[region]/[id]/$types.js";
+import { getMasterApiBaseUrl } from "#lib/server/config.js";
+import {
+  EMPTY_MUSIC_DETAIL_EXTRAS,
+  fetchMusicDetailExtras
+} from "#classic/server/music-detail-extras.js";
 import { callRebornLoad } from "@platform/ui-classic/server/reborn-load";
-import { loadComments } from "#classic/server/strapi-comments.js";
 import type { PageServerLoad } from "./$types";
 
 export const load: PageServerLoad = async (event) => {
   const reborn = await callRebornLoad<RebornData>(rebornLoad, event);
-  return { ...reborn, comments: loadComments("card", reborn.cardId) };
+  const extras = fetchMusicDetailExtras(getMasterApiBaseUrl(), reborn.region, reborn.musicId);
+  return { ...reborn, extras: extras.catch(() => EMPTY_MUSIC_DETAIL_EXTRAS) };
 };
 ```
 

@@ -11,7 +11,6 @@ import {
   fetchMusicDetailExtras
 } from "#classic/server/music-detail-extras.js";
 import { callRebornLoad } from "@platform/ui-classic/server/reborn-load";
-import { loadComments } from "#classic/server/strapi-comments.js";
 import type { PageServerLoad } from "./$types";
 
 // Every extra streams and never rejects. Nothing depends on the visitor, so the page is the same
@@ -29,7 +28,6 @@ export const load: PageServerLoad = async (event) => {
     ).catch(() => EMPTY_MUSIC_DETAIL_CLASSIC_FIELDS),
     extras: fetchMusicDetailExtras(baseUrl, reborn.region, reborn.musicId).catch(
       () => EMPTY_MUSIC_DETAIL_EXTRAS
-    ),
-    comments: loadComments("music", reborn.musicId)
+    )
   };
 };

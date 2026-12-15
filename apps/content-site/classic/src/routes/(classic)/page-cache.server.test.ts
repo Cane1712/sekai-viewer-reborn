@@ -12,7 +12,6 @@ const mocks = vi.hoisted(() => ({
   loadMusicListEntryPage: vi.fn(),
   fetchStampListPage: vi.fn(),
   fetchVirtualLiveCatalogue: vi.fn(),
-  loadPatronList: vi.fn(),
   getUnitProfilesByRegionByUnit: vi.fn(),
   getUnitProfilesByRegionByUnitMembers: vi.fn(),
   fetchAllUnitSongs: vi.fn(),
@@ -21,7 +20,6 @@ const mocks = vi.hoisted(() => ({
   fetchBondsHonorIndex: vi.fn(),
   fetchBondsHonorViewData: vi.fn(),
   rebornHomeLoad: vi.fn(),
-  loadAnnouncementList: vi.fn(),
   loadMultiPlayVersions: vi.fn()
 }));
 vi.mock("$app/env/private", () => import("#lib/test/page-cache-env.js"));
@@ -50,7 +48,6 @@ vi.mock("#classic/server/virtual-live-catalogue.js", async (importOriginal) => (
   ...(await importOriginal<typeof import("#classic/server/virtual-live-catalogue.js")>()),
   fetchVirtualLiveCatalogue: mocks.fetchVirtualLiveCatalogue
 }));
-vi.mock("#classic/server/patrons.js", () => ({ loadPatronList: mocks.loadPatronList }));
 vi.mock("@platform/sekai-master-api-sdk", () => ({
   getUnitProfilesByRegionByUnit: mocks.getUnitProfilesByRegionByUnit,
   getUnitProfilesByRegionByUnitMembers: mocks.getUnitProfilesByRegionByUnitMembers
@@ -72,9 +69,6 @@ vi.mock("#lib/server/honor-list.js", () => ({
   fetchBondsHonorViewData: mocks.fetchBondsHonorViewData
 }));
 vi.mock("#reborn-routes/+page.server.js", () => ({ load: mocks.rebornHomeLoad }));
-vi.mock("#classic/server/announcements.js", () => ({
-  loadAnnouncementList: mocks.loadAnnouncementList
-}));
 vi.mock("#classic/server/home-versions.js", () => ({
   loadMultiPlayVersions: mocks.loadMultiPlayVersions
 }));
@@ -94,7 +88,6 @@ import { load as loadGachas } from "./gachas/[region]/+page.server";
 import { load as loadHonors } from "./honors/[region]/+page.server";
 import { load as loadMusics } from "./musics/[region]/+page.server";
 import { load as loadStamps } from "./stamps/[region]/+page.server";
-import { load as loadSupport } from "./support/+page.server";
 import { load as loadUnit } from "./unit/[region]/[unit]/+page.server";
 import { load as loadVirtualLives } from "./virtual-lives/[region]/+page.server";
 
@@ -145,7 +138,6 @@ beforeEach(() => {
     fetchPage.mockResolvedValue(listPage);
   }
   mocks.fetchVirtualLiveCatalogue.mockResolvedValue([]);
-  mocks.loadPatronList.mockResolvedValue({ status: "ready", patrons: [] });
   mocks.getUnitProfilesByRegionByUnit.mockResolvedValue({ data: { unit: "light_sound" } });
   mocks.getUnitProfilesByRegionByUnitMembers.mockResolvedValue({ data: [] });
   mocks.fetchAllUnitSongs.mockResolvedValue([]);
@@ -155,7 +147,6 @@ beforeEach(() => {
     unitNames: { light_sound: "Leo/need" }
   });
   mocks.rebornHomeLoad.mockResolvedValue({ initialRegion: "jp" });
-  mocks.loadAnnouncementList.mockResolvedValue({ status: "ready", items: [], total: 0 });
   mocks.loadMultiPlayVersions.mockResolvedValue({ jp: "1.0" });
 });
 afterEach(() => {
@@ -346,29 +337,12 @@ describe("unit page", () => {
   });
 });
 
-describe("support page", () => {
-  it("lets the edge keep the supporter list, or the page without one when none is set up", async () => {
-    expect(await pageHeaders(loadSupport, "/support", {})).toEqual(CATALOGUE);
-    mocks.loadPatronList.mockResolvedValue({ status: "unavailable" });
-    expect(await pageHeaders(loadSupport, "/support", {})).toEqual(CATALOGUE);
-  });
-
-  it("keeps the render out of the edge cache when the supporter list failed", async () => {
-    mocks.loadPatronList.mockResolvedValue({ status: "error" });
-    expect(await pageHeaders(loadSupport, "/support", {})).toEqual(NOT_CACHED);
-  });
-});
-
 describe("home page extras", () => {
-  it("lets the edge keep a render whose announcements and versions loaded", async () => {
+  it("lets the edge keep a render whose versions loaded", async () => {
     expect(await pageHeaders(loadHome, "/", {})).toEqual(LIVE);
   });
 
   it.each([
-    [
-      "the announcements failed",
-      () => mocks.loadAnnouncementList.mockResolvedValue({ status: "error" })
-    ],
     [
       "a multiplayer version could not be read",
       () => mocks.loadMultiPlayVersions.mockImplementation(reportIncomplete(1, { jp: null }))

@@ -136,7 +136,6 @@ const renderPage = (
       availableRegions: Promise.resolve(availableRegions),
       eventPayload: Promise.resolve(payload),
       unitProfiles: Promise.resolve({}),
-      comments: null,
       times: Promise.resolve(times),
       honorBonusLeaders: Promise.resolve(null),
       rankingRewards: Promise.resolve([

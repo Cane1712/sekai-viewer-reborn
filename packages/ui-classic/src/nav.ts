@@ -110,13 +110,6 @@ const sections: readonly { id: ClassicNavSectionId; items: readonly ItemSpec[] }
     items: [
       { id: "home", icon: "mdi:home", app: "content", path: "/", match: [] },
       {
-        id: "announcement",
-        icon: "mdi:bullhorn",
-        app: "content",
-        path: "/announcement",
-        match: ["/announcement"]
-      },
-      {
         id: "gameNews",
         icon: "mdi:newspaper-variant-outline",
         app: "content",

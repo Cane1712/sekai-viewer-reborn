@@ -4,7 +4,6 @@
   import { Dialog } from "@platform/ui-classic";
   import CardPlaceholder from "#classic/components/classic/CardPlaceholder.svelte";
   import ClassicPage from "#classic/components/classic/ClassicPage.svelte";
-  import CommentSection from "#classic/components/classic/CommentSection.svelte";
   import MusicDetailView from "#classic/components/music/MusicDetailView.svelte";
   import { getClassicText } from "#classic/i18n/text.svelte.js";
   import type { PageData } from "./$types";
@@ -96,13 +95,3 @@
     </div>
   </ClassicPage>
 {/await}
-
-<CommentSection
-  comments={data.comments}
-  locale={text.locale}
-  labels={{
-    title: t("comment.title"),
-    noComment: t("comment.noCommentYet"),
-    report: t("comment.reportAbuse")
-  }}
-/>

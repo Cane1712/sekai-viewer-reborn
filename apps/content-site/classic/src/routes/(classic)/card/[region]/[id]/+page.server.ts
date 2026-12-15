@@ -21,7 +21,6 @@ import {
   type CardDetailExtras
 } from "#classic/server/card-detail-extras.js";
 import { callRebornLoad } from "@platform/ui-classic/server/reborn-load";
-import { loadComments } from "#classic/server/strapi-comments.js";
 import type { PageServerLoad } from "./$types";
 
 /**
@@ -41,8 +40,8 @@ const fetchKnownRegions = async (
   }
 };
 
-// Every extra streams and never rejects. The comments and translations do not depend on the
-// visitor, so the page is the same for everyone.
+// Every extra streams and never rejects. The translations do not depend on the visitor, so the
+// page is the same for everyone.
 export const load: PageServerLoad = async (event) => {
   if (parseRouteId(event.params.id) === null) error(404, "Not found");
   const baseUrl = getMasterApiBaseUrl();
@@ -67,7 +66,6 @@ export const load: PageServerLoad = async (event) => {
 
   return {
     ...reborn,
-    comments: loadComments("card", reborn.cardId),
     characters: fetchMissionCharacterOptions(baseUrl, region).catch(
       (): MissionCharacterOption[] => []
     ),

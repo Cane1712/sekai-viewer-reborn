@@ -32,7 +32,6 @@
   import { cardAttrIconURL } from "#classic/card-type.js";
   import CardThumb from "#classic/components/card/CardThumb.svelte";
   import ClassicSection from "#classic/components/classic/ClassicSection.svelte";
-  import CommentSection from "#classic/components/classic/CommentSection.svelte";
   import ContentTrans from "#classic/components/classic/ContentTrans.svelte";
   import DateTimeText from "#classic/components/classic/DateTimeText.svelte";
   import DegreeImage from "#classic/components/classic/DegreeImage.svelte";
@@ -1159,13 +1158,3 @@
     {/snippet}
   </Dialog>
 {/if}
-
-<CommentSection
-  comments={data.comments}
-  locale={text.locale}
-  labels={{
-    title: t("comment.title"),
-    noComment: t("comment.noCommentYet"),
-    report: t("comment.reportAbuse")
-  }}
-/>

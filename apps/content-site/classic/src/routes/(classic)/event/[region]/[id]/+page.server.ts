@@ -13,7 +13,6 @@ import {
   type WorldBloomChapter
 } from "#classic/server/event-detail-extras.js";
 import { callRebornLoad } from "@platform/ui-classic/server/reborn-load";
-import { loadComments } from "#classic/server/strapi-comments.js";
 import type { PageServerLoad } from "./$types";
 
 // Every extra streams and never rejects, and none depends on the visitor, so the page is the
@@ -34,7 +33,6 @@ export const load: PageServerLoad = async (event) => {
 
   return {
     ...reborn,
-    comments: loadComments("event", eventId),
     times: fetchEventTimes(region, Number(eventId)).catch((): EventTimes | null => null),
     rankingRewards: fetchEventRankingRewards(baseUrl, region, eventId),
     cheerfulCarnival: eventType

@@ -27,7 +27,6 @@ const renderAt = (time: string): string => {
         initialRegion: "jp",
         versionsByRegion: {},
         multiPlayVersions: pending,
-        announcements: pending,
         initialCard: pending,
         initialNews: pending,
         initialLatestData: pending

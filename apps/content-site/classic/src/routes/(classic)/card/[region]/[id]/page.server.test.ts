@@ -12,7 +12,6 @@ vi.mock("#lib/server/config.js", () => ({ getMasterApiBaseUrl: () => "https://ap
 vi.mock("#lib/server/mission-characters.js", () => ({
   fetchMissionCharacterOptions: async () => []
 }));
-vi.mock("#classic/server/strapi-comments.js", () => ({ loadComments: async () => [] }));
 vi.mock("#classic/server/card-art-probe.js", () => ({
   probeCardGalleryArt: async () => null,
   probeTrimmedCardArt: async () => null

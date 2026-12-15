@@ -42,7 +42,6 @@ const renderPage = (initialRegion = "jp") =>
       initialRegion,
       versionsByRegion: {},
       multiPlayVersions: pending,
-      announcements: pending,
       initialCard: pending,
       initialNews: pending,
       initialLatestData: pending

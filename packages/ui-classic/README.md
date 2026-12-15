@@ -289,7 +289,7 @@ At most three show at once; the oldest leaves first. Enqueue only from the brows
 
 The drawer is defined once, in four sections:
 
-- community: home, announcement, gameNews;
+- community: home, gameNews;
 - information: card, music, gacha, event, stamp, comic, character, mysekaiFixture, mission (title,
   livepass (disabled), character, normal, beginner, story, all), honor (bonds, others), live2d,
   chibi, costume, virtualLive;
@@ -509,8 +509,6 @@ Detail pages:
   image, both opening the kit `ImageViewer`.
 - `ContentTrans`: game text by the content translation mode (`original`, `contentKey?` as
   `namespace:key`, `translated?`, `values?`, `reserveSecondLine` for grid tiles).
-- `CommentSection`, `UserChip`: read-only comments from `#classic/server/strapi-comments.ts`, and
-  the avatar chip.
 - `SpoilerTag`, `StatusChip`, `Countdown`: an unreleased marker, the upcoming, ongoing or ended
   status (decided in the browser), and the classic countdown.
 - `CommonMaterialIcon`, `MaterialIcon`, `ResourceBox`, `DegreeImage`: reward items, training

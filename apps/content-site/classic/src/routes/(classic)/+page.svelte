@@ -12,7 +12,6 @@
   import { getEventTrackerSiteHref, getMusicRecommenderHref } from "#lib/tools-site.js";
   import { getCelebrations } from "#classic/components/home/celebrations.js";
   import { getHomeBanner } from "#classic/components/home/banner.js";
-  import AnnouncementWidget from "#classic/components/home/AnnouncementWidget.svelte";
   import CurrentEventCard from "#classic/components/home/CurrentEventCard.svelte";
   import GameNewsBlock from "#classic/components/home/GameNewsBlock.svelte";
   import HomeLatestStrips from "#classic/components/home/HomeLatestStrips.svelte";
@@ -334,7 +333,7 @@
   </div>
 {/if}
 
-<div class="grid grid-cols-1 gap-2 md:grid-cols-2">
+<div class="grid grid-cols-1 gap-2">
   <div class="min-w-0">
     {#await data.initialCard}
       <CurrentEventCard {region} event={null} {t} loading />
@@ -359,9 +358,6 @@
     {:catch}
       <CurrentEventCard {region} event={null} {t} message={t("homeEventDataRequestFailed")} />
     {/await}
-  </div>
-  <div class="min-w-0">
-    <AnnouncementWidget announcements={data.announcements} {t} uiLocale={text.locale} />
   </div>
 </div>
 
