@@ -47,7 +47,11 @@
     getLocalI18nMessages,
     mediaLabI18nNamespaces
   } from "#lib/i18n/runtime.js";
-  import { activateUiLocale, revealPendingUiText } from "@platform/i18n-runtime";
+  import {
+    activateUiLocale,
+    onLateI18nMessages,
+    revealPendingUiText
+  } from "@platform/i18n-runtime";
   import { resolveVisitorUiLocale, UI_LOCALE_DEPENDENCY } from "#lib/i18n/client-locale.js";
   import { getContentSiteHomeHref } from "#lib/content-site.js";
   import { registerStoryAssetCache } from "#lib/story/asset-cache-client.js";
@@ -375,6 +379,16 @@
   onMount(() => {
     void registerStoryAssetCache(data.assetBase);
   });
+
+  // A dictionary that missed the first-paint budget keeps downloading; once it arrives,
+  // re-running the root load swaps the English for it, read from the cache.
+  onMount(() =>
+    onLateI18nMessages(() => {
+      invalidate(UI_LOCALE_DEPENDENCY).catch((error: unknown) => {
+        console.error("media-lab-site: failed to show the late interface language", error);
+      });
+    })
+  );
 
   onMount(() => {
     migrateUiLocaleCookie();

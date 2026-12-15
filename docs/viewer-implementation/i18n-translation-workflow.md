@@ -142,7 +142,15 @@ picker saves one.
    and calls `invalidate("<site>:ui-locale")`; the load then fetches the
    dictionary through `resolveI18nMessageBundle`, which falls back to English
    after 2.5 s or on an error. When the bundle is applied, or the load fails,
-   the layout removes `data-i18n-pending` (`revealPendingUiText`).
+   the layout removes `data-i18n-pending` (`revealPendingUiText`). A dictionary
+   file that misses the 2.5 s is not aborted: the remote runtime
+   (`createRemoteI18nRuntime`) keeps downloading it for up to 15 s
+   (`messageDownloadLimitMs`), caches it when it arrives, and announces it to
+   `onLateI18nMessages` listeners. Each root layout (classic-site's included)
+   listens and invalidates `<site>:ui-locale` again, so the load reads the
+   cached file and the English gives way to the visitor's language without a
+   page reload. A file that fails or passes the limit is aborted, announced to
+   no one, and fetched again on the next load.
 4. The language picker saves the cookie and runs the same activation, so only
    the universal layout load runs again; server loads and page data are not
    reloaded.

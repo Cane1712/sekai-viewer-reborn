@@ -102,13 +102,14 @@ afterEach(() => {
 });
 
 describe("remote message cache deadlines", () => {
-  it("evicts a timed-out lookup so a later request can succeed", async () => {
+  it("evicts a lookup that passes the download limit so a later request can succeed", async () => {
     vi.useFakeTimers();
     let calls = 0;
     const runtime = createRemoteI18nRuntime({
       baseUrl: "https://example.test",
       fallbackLocale: "en",
       messageLoadTimeoutMs: 25,
+      messageDownloadLimitMs: 100,
       normalizeLocale: (locale) => locale,
       toRemoteLocale: (locale) => locale
     });
@@ -127,6 +128,10 @@ describe("remote message cache deadlines", () => {
     const first = runtime.loadMessages("fr", "common", fetcher);
     await vi.advanceTimersByTimeAsync(25);
     await expect(first).resolves.toEqual({});
+    // Past the first-paint deadline the request keeps going; the download limit aborts it.
+    expect(fetcher.mock.calls[0]?.[1]?.signal?.aborted).toBe(false);
+    await vi.advanceTimersByTimeAsync(75);
+    expect(fetcher.mock.calls[0]?.[1]?.signal?.aborted).toBe(true);
     await expect(runtime.loadMessages("fr", "common", fetcher)).resolves.toEqual({
       home: "Accueil"
     });

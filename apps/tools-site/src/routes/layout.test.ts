@@ -17,6 +17,17 @@ vi.mock("$app/navigation", () => ({
   goto: vi.fn(),
   invalidate: navigation.invalidate
 }));
+// The layout subscribes to dictionaries that arrive after the first-paint budget.
+const lateMessages = vi.hoisted(() => ({ listeners: new Set<() => void>() }));
+vi.mock("@platform/i18n-runtime", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@platform/i18n-runtime")>()),
+  onLateI18nMessages: (listener: () => void) => {
+    lateMessages.listeners.add(listener);
+    return () => {
+      lateMessages.listeners.delete(listener);
+    };
+  }
+}));
 const appState = vi.hoisted(() => ({
   page: { url: new URL("http://localhost/tracker/jp") }
 }));
@@ -298,6 +309,18 @@ describe("tools-site sidebar rail", () => {
 describe("tools-site visitor language activation", () => {
   afterEach(() => {
     document.documentElement.removeAttribute("data-i18n-pending");
+  });
+
+  it("reloads the UI text when a late dictionary arrives, until unmounted", async () => {
+    vi.spyOn(navigator, "languages", "get").mockReturnValue(["en-GB"]);
+    const { unmount } = renderLayout("en");
+    await waitFor(() => expect(lateMessages.listeners.size).toBe(1));
+
+    for (const listener of lateMessages.listeners) listener();
+    expect(navigation.invalidate).toHaveBeenCalledExactlyOnceWith("tools-site:ui-locale");
+
+    unmount();
+    expect(lateMessages.listeners.size).toBe(0);
   });
 
   it("activates the saved language after the English first render and reloads the text", async () => {

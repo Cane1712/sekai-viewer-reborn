@@ -41,8 +41,38 @@ export interface RemoteI18nRuntimeOptions {
   toRemoteLocale: I18nLocaleResolver;
   normalizeLocale: I18nLocaleResolver;
   isBrowser?: () => boolean;
+  /** How long a caller waits for a dictionary file before it gets `{}` instead. */
   messageLoadTimeoutMs?: number;
+  /**
+   * How long a dictionary file may keep downloading after callers stopped waiting. One that
+   * arrives within it is cached and announced to `onLateI18nMessages` listeners.
+   */
+  messageDownloadLimitMs?: number;
 }
+
+const lateMessageListeners = new Set<() => void>();
+
+/**
+ * Runs `listener` whenever a dictionary file that missed its callers' deadline arrives and is
+ * cached, so a site can re-run the load that fell back to English; returns the unsubscribe.
+ */
+export const onLateI18nMessages = (listener: () => void): (() => void) => {
+  lateMessageListeners.add(listener);
+  return () => {
+    lateMessageListeners.delete(listener);
+  };
+};
+
+const unrefTimeout = (timeout: ReturnType<typeof setTimeout>): void => {
+  if (
+    typeof timeout === "object" &&
+    timeout !== null &&
+    "unref" in timeout &&
+    typeof (timeout as { unref?: unknown }).unref === "function"
+  ) {
+    (timeout as { unref: () => void }).unref();
+  }
+};
 
 export interface ScopedI18nLoaderOptions<Namespace extends string> {
   fallbackLocale: string;
@@ -172,11 +202,17 @@ export const createScopedI18nLoader = <Namespace extends string>(
 };
 
 export const createRemoteI18nRuntime = (options: RemoteI18nRuntimeOptions) => {
-  const messageCache = new Map<string, Promise<I18nMessages>>();
+  // A file's download, shared by every caller: its messages, or null once it failed (and left
+  // `downloads`, so the next caller retries).
+  type Download = { readonly messages: Promise<I18nMessages | null>; missedDeadline: boolean };
+  const downloads = new Map<string, Download>();
+  // The wait of the callers of a file still downloading, so concurrent callers share it.
+  const waits = new Map<string, Promise<I18nMessages>>();
   const localeLoadingCount = writable(0);
   let initialized = false;
   let requestVersion = 0;
   const messageLoadTimeoutMs = options.messageLoadTimeoutMs ?? 2_500;
+  const messageDownloadLimitMs = options.messageDownloadLimitMs ?? 15_000;
 
   const isLocaleLoading = derived(
     [localeLoadingCount, isLoading],
@@ -196,6 +232,83 @@ export const createRemoteI18nRuntime = (options: RemoteI18nRuntimeOptions) => {
     });
   };
 
+  const startDownload = (
+    cacheKey: string,
+    remoteLocale: string,
+    namespace: string,
+    fetcher: I18nFetcher
+  ): Download => {
+    const controller = typeof AbortController === "undefined" ? undefined : new AbortController();
+    let limit: ReturnType<typeof setTimeout> | undefined;
+    let request: Promise<Response>;
+    try {
+      request = fetcher(`${getBaseUrl()}/${remoteLocale}/${namespace}.json`, {
+        signal: controller?.signal
+      });
+    } catch (error: unknown) {
+      // A fetcher that throws fails like any other request.
+      request = Promise.reject(error instanceof Error ? error : new Error(String(error)));
+    }
+    const fetchMessages = request
+      .then((response) => {
+        if (!response.ok) {
+          throw new Error(`Failed to load ${remoteLocale}/${namespace}.json: ${response.status}`);
+        }
+
+        return response.json() as Promise<unknown>;
+      })
+      .then(normalizeMessages);
+    const limited =
+      messageDownloadLimitMs <= 0
+        ? fetchMessages
+        : Promise.race([
+            fetchMessages,
+            new Promise<never>((_, reject) => {
+              limit = setTimeout(
+                () => reject(new Error(`Timed out loading ${remoteLocale}/${namespace}.json`)),
+                messageDownloadLimitMs
+              );
+              unrefTimeout(limit);
+            })
+          ]);
+
+    const download: Download = {
+      missedDeadline: false,
+      messages: limited.then(
+        (messages) => messages,
+        () => {
+          controller?.abort();
+          if (downloads.get(cacheKey) === download) downloads.delete(cacheKey);
+          return null;
+        }
+      )
+    };
+    void download.messages.then((messages) => {
+      if (limit !== undefined) clearTimeout(limit);
+      // Announced once cached, so a listener that loads again gets these messages at once.
+      if (messages !== null && download.missedDeadline) {
+        for (const listener of lateMessageListeners) listener();
+      }
+    });
+    return download;
+  };
+
+  /** The download's messages, or `{}` on a failure or once `messageLoadTimeoutMs` passed. */
+  const waitForDownload = (download: Download): Promise<I18nMessages> => {
+    const messages = download.messages.then((loaded) => loaded ?? {});
+    if (messageLoadTimeoutMs <= 0) return messages;
+
+    let timeout: ReturnType<typeof setTimeout> | undefined;
+    const deadline = new Promise<I18nMessages>((resolve) => {
+      timeout = setTimeout(() => {
+        download.missedDeadline = true;
+        resolve({});
+      }, messageLoadTimeoutMs);
+      unrefTimeout(timeout);
+    });
+    return Promise.race([messages, deadline]).finally(() => clearTimeout(timeout));
+  };
+
   const loadMessages = (
     localeValue: string,
     namespace: string,
@@ -204,57 +317,24 @@ export const createRemoteI18nRuntime = (options: RemoteI18nRuntimeOptions) => {
     const locale = options.normalizeLocale(localeValue);
     const remoteLocale = options.toRemoteLocale(locale);
     const cacheKey = `${remoteLocale}:${namespace}`;
-    const cached = messageCache.get(cacheKey);
-    if (cached) {
-      return cached;
+    const waiting = waits.get(cacheKey);
+    if (waiting) {
+      return waiting;
     }
 
-    const controller = typeof AbortController === "undefined" ? undefined : new AbortController();
-    const request = async (): Promise<I18nMessages> => {
-      let timeout: ReturnType<typeof setTimeout> | undefined;
-      const fetchMessages = fetcher(`${getBaseUrl()}/${remoteLocale}/${namespace}.json`, {
-        signal: controller?.signal
-      })
-        .then((response) => {
-          if (!response.ok) {
-            throw new Error(`Failed to load ${remoteLocale}/${namespace}.json: ${response.status}`);
-          }
+    let download = downloads.get(cacheKey);
+    if (!download) {
+      download = startDownload(cacheKey, remoteLocale, namespace, fetcher);
+      downloads.set(cacheKey, download);
+    }
 
-          return response.json() as Promise<unknown>;
-        })
-        .then(normalizeMessages);
-
-      try {
-        if (messageLoadTimeoutMs <= 0) return await fetchMessages;
-        const deadline = new Promise<never>((_, reject) => {
-          timeout = setTimeout(
-            () => reject(new Error(`Timed out loading ${remoteLocale}/${namespace}.json`)),
-            messageLoadTimeoutMs
-          );
-          if (
-            typeof timeout === "object" &&
-            timeout !== null &&
-            "unref" in timeout &&
-            typeof (timeout as { unref?: unknown }).unref === "function"
-          ) {
-            (timeout as { unref: () => void }).unref();
-          }
-        });
-        return await Promise.race([fetchMessages, deadline]);
-      } catch (error) {
-        controller?.abort();
-        throw error;
-      } finally {
-        if (timeout !== undefined) clearTimeout(timeout);
-      }
-    };
-
-    const promise = request().catch(() => {
-      if (messageCache.get(cacheKey) === promise) messageCache.delete(cacheKey);
-      return {};
+    // A file that misses the deadline keeps downloading (up to `messageDownloadLimitMs`):
+    // callers get `{}` now, and the file once it arrives.
+    const promise = waitForDownload(download);
+    waits.set(cacheKey, promise);
+    void promise.then(() => {
+      if (waits.get(cacheKey) === promise) waits.delete(cacheKey);
     });
-
-    messageCache.set(cacheKey, promise);
     return promise;
   };
 

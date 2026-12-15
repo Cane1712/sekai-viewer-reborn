@@ -19,7 +19,7 @@
   import { GlobalNotificationBanner, trackPageLeave, type GlobalNotice } from "@platform/ui-shell";
   import { fetchGlobalNotices } from "@platform/ui-shell/global-notices";
   import { loadCloudflareWebAnalytics } from "@platform/ui-shell/web-analytics";
-  import { revealPendingUiText } from "@platform/i18n-runtime";
+  import { onLateI18nMessages, revealPendingUiText } from "@platform/i18n-runtime";
   import {
     ClassicShell,
     SkinToggle,
@@ -288,6 +288,16 @@
   $effect(() => {
     if (updated.current) void deploymentUpdate.detect();
   });
+
+  // A dictionary that missed the first-paint budget keeps downloading; once it arrives,
+  // re-running the root load swaps the English for it, read from the cache.
+  onMount(() =>
+    onLateI18nMessages(() => {
+      invalidate(CLASSIC_UI_LOCALE_DEPENDENCY).catch((error: unknown) => {
+        console.error("classic: failed to show the late interface language", error);
+      });
+    })
+  );
 
   onMount(() => {
     const shell = readDocumentShellState(SIDEBAR_COLLAPSED_COOKIE_NAME);

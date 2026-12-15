@@ -58,6 +58,17 @@ const publicEnv = vi.hoisted(() => ({
   PUBLIC_TOOLS_SITE_BASE_URL: ""
 }));
 
+// The layout subscribes to dictionaries that arrive after the first-paint budget.
+const lateMessages = vi.hoisted(() => ({ listeners: new Set<() => void>() }));
+vi.mock("@platform/i18n-runtime", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@platform/i18n-runtime")>()),
+  onLateI18nMessages: (listener: () => void) => {
+    lateMessages.listeners.add(listener);
+    return () => {
+      lateMessages.listeners.delete(listener);
+    };
+  }
+}));
 vi.mock("$app/env/public", async (importOriginal) => {
   const original = await importOriginal<Record<string, string>>();
   return {
@@ -267,6 +278,18 @@ describe("visitor language activation", () => {
   afterEach(() => {
     document.cookie = "sekai_ui_locale=; Max-Age=0; Path=/";
     document.documentElement.removeAttribute("data-i18n-pending");
+  });
+
+  it("reloads the UI text when a late dictionary arrives, until unmounted", async () => {
+    vi.spyOn(navigator, "languages", "get").mockReturnValue(["en-GB"]);
+    const { unmount } = await setup(1440);
+    await waitFor(() => expect(lateMessages.listeners.size).toBe(1));
+
+    for (const listener of lateMessages.listeners) listener();
+    expect(invalidate).toHaveBeenCalledExactlyOnceWith("content-site:ui-locale");
+
+    unmount();
+    expect(lateMessages.listeners.size).toBe(0);
   });
 
   it("activates the saved language after the English first render and reloads the text", async () => {

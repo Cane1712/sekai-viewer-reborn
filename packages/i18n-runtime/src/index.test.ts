@@ -5,6 +5,7 @@ import {
   DEFAULT_UI_LOCALE,
   getUiLocaleDirection,
   normalizeUiLocale,
+  onLateI18nMessages,
   repoLocaleByUiLocale,
   resolveI18nMessageBundle,
   supportedUiLocales
@@ -82,42 +83,145 @@ describe("i18n bundle resolution", () => {
   });
 });
 
-const createRuntime = (messageLoadTimeoutMs: number) =>
+const createRuntime = (messageLoadTimeoutMs: number, messageDownloadLimitMs?: number) =>
   createRemoteI18nRuntime({
     baseUrl: "https://example.test/",
     fallbackLocale: "en",
     messageLoadTimeoutMs,
+    messageDownloadLimitMs,
     normalizeLocale: (locale) => locale,
     toRemoteLocale: (locale) => locale
   });
 
-describe("remote message loading", () => {
-  it("aborts at its deadline and evicts the failed cache entry for a retry", async () => {
-    vi.useFakeTimers();
-    let calls = 0;
-    const fetcher = vi.fn((_input: string, init?: RequestInit) => {
-      calls += 1;
-      if (calls === 1) {
-        return new Promise<Response>((_resolve, reject) => {
-          init?.signal?.addEventListener("abort", () =>
-            reject(new DOMException("Aborted", "AbortError"))
-          );
-        });
-      }
-
-      return Promise.resolve(new Response(JSON.stringify({ home: "Accueil" })));
+/** A fetcher whose first request stays open until `respond` or the abort signal ends it. */
+const createSlowFetcher = () => {
+  let respond: (messages: Record<string, string>) => void = () => {};
+  let fail: (error: Error) => void = () => {};
+  const fetcher = vi.fn((_input: string, init?: RequestInit) => {
+    if (fetcher.mock.calls.length > 1) {
+      return Promise.resolve(new Response(JSON.stringify({ home: "Accueil (retry)" })));
+    }
+    return new Promise<Response>((resolve, reject) => {
+      respond = (messages) => resolve(new Response(JSON.stringify(messages)));
+      fail = reject;
+      init?.signal?.addEventListener("abort", () =>
+        reject(new DOMException("Aborted", "AbortError"))
+      );
     });
-    const runtime = createRuntime(25);
+  });
+  return {
+    fetcher,
+    respond: (messages: Record<string, string>) => respond(messages),
+    fail: (error: Error) => fail(error)
+  };
+};
+
+describe("remote message loading", () => {
+  let unsubscribe: () => void = () => {};
+  afterEach(() => unsubscribe());
+
+  it("answers {} at the deadline, keeps downloading and announces the file once it arrives", async () => {
+    vi.useFakeTimers();
+    const { fetcher, respond } = createSlowFetcher();
+    const late = vi.fn();
+    unsubscribe = onLateI18nMessages(late);
+    const runtime = createRuntime(25, 1_000);
 
     const first = runtime.loadMessages("fr", "common", fetcher);
     await vi.advanceTimersByTimeAsync(25);
-
     await expect(first).resolves.toEqual({});
+    expect(fetcher.mock.calls[0]?.[1]?.signal?.aborted).toBe(false);
+    expect(late).not.toHaveBeenCalled();
+
+    respond({ home: "Accueil" });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(late).toHaveBeenCalledTimes(1);
     await expect(runtime.loadMessages("fr", "common", fetcher)).resolves.toEqual({
       home: "Accueil"
     });
-    expect(fetcher).toHaveBeenCalledTimes(2);
+    expect(fetcher).toHaveBeenCalledTimes(1);
+  });
+
+  it("lets a caller during the download wait for the same request", async () => {
+    vi.useFakeTimers();
+    const { fetcher, respond } = createSlowFetcher();
+    const runtime = createRuntime(25, 1_000);
+
+    void runtime.loadMessages("fr", "common", fetcher);
+    await vi.advanceTimersByTimeAsync(25);
+    const second = runtime.loadMessages("fr", "common", fetcher);
+    respond({ home: "Accueil" });
+
+    await expect(second).resolves.toEqual({ home: "Accueil" });
+    expect(fetcher).toHaveBeenCalledTimes(1);
+  });
+
+  it("aborts at the download limit and evicts the file for a retry, announcing nothing", async () => {
+    vi.useFakeTimers();
+    const { fetcher } = createSlowFetcher();
+    const late = vi.fn();
+    unsubscribe = onLateI18nMessages(late);
+    const runtime = createRuntime(25, 100);
+
+    void runtime.loadMessages("fr", "common", fetcher);
+    await vi.advanceTimersByTimeAsync(100);
+
     expect(fetcher.mock.calls[0]?.[1]?.signal?.aborted).toBe(true);
+    await expect(runtime.loadMessages("fr", "common", fetcher)).resolves.toEqual({
+      home: "Accueil (retry)"
+    });
+    expect(fetcher).toHaveBeenCalledTimes(2);
+    expect(late).not.toHaveBeenCalled();
+  });
+
+  it("announces nothing when a late download fails, and retries on the next call", async () => {
+    vi.useFakeTimers();
+    const { fetcher, fail } = createSlowFetcher();
+    const late = vi.fn();
+    unsubscribe = onLateI18nMessages(late);
+    const runtime = createRuntime(25, 1_000);
+
+    await Promise.all([
+      runtime.loadMessages("fr", "common", fetcher),
+      vi.advanceTimersByTimeAsync(25)
+    ]);
+    fail(new Error("offline"));
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(late).not.toHaveBeenCalled();
+    await expect(runtime.loadMessages("fr", "common", fetcher)).resolves.toEqual({
+      home: "Accueil (retry)"
+    });
+  });
+
+  it("answers {} when the fetcher throws, and retries on the next call", async () => {
+    const fetcher = vi
+      .fn<(input: string, init?: RequestInit) => Promise<Response>>()
+      .mockImplementationOnce(() => {
+        throw new TypeError("blocked");
+      })
+      .mockResolvedValueOnce(new Response(JSON.stringify({ home: "Accueil" })));
+    const runtime = createRuntime(25, 1_000);
+
+    await expect(runtime.loadMessages("fr", "common", fetcher)).resolves.toEqual({});
+    await expect(runtime.loadMessages("fr", "common", fetcher)).resolves.toEqual({
+      home: "Accueil"
+    });
+  });
+
+  it("stops announcing to an unsubscribed listener", async () => {
+    vi.useFakeTimers();
+    const { fetcher, respond } = createSlowFetcher();
+    const late = vi.fn();
+    onLateI18nMessages(late)();
+    const runtime = createRuntime(25, 1_000);
+
+    void runtime.loadMessages("fr", "common", fetcher);
+    await vi.advanceTimersByTimeAsync(25);
+    respond({ home: "Accueil" });
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(late).not.toHaveBeenCalled();
   });
 
   it("deduplicates concurrent lookups for the same remote locale and namespace", async () => {

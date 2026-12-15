@@ -60,6 +60,7 @@
     type ThemeName
   } from "@platform/ui-shell";
   import { onMount, tick, type Snippet } from "svelte";
+  import { onLateI18nMessages } from "@platform/i18n-runtime";
   import {
     createI18nTranslator,
     resolveStreamingMessages,
@@ -1385,6 +1386,16 @@
   $effect(() => {
     if (updated.current) void deploymentUpdate.detect();
   });
+
+  // A dictionary that missed the first-paint budget keeps downloading; once it arrives,
+  // re-running the root load swaps the English for it, read from the cache.
+  onMount(() =>
+    onLateI18nMessages(() => {
+      invalidate(UI_LOCALE_DEPENDENCY).catch((error: unknown) => {
+        console.error("content-site: failed to show the late interface language", error);
+      });
+    })
+  );
 
   onMount(() => {
     hydration.active = false;
