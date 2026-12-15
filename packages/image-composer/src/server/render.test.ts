@@ -9,6 +9,7 @@ import { STATIC_LAYER_NAMES, type PictureLayout, type StaticLayerName } from "..
 import {
   createPictureRenderer,
   DEFAULT_MAX_CONCURRENT_RENDERS,
+  DEFAULT_MAX_QUEUED_RENDERS,
   PictureRendererBusyError,
   PictureSourceMissingError,
   renderPicture
@@ -319,8 +320,9 @@ describe("createPictureRenderer", () => {
     expect(fetchRemoteLayer).toHaveBeenCalledTimes(2);
   });
 
-  it("renders at most a few different pictures at once, without counting shared ones twice", async () => {
+  it("renders a few different pictures at once, queues a bounded number more and refuses the rest", async () => {
     expect(DEFAULT_MAX_CONCURRENT_RENDERS).toBe(4);
+    expect(DEFAULT_MAX_QUEUED_RENDERS).toBe(64);
     const art = await solidArt(GREEN);
     let release: () => void = () => undefined;
     const gate = new Promise<void>((resolve) => {
@@ -330,17 +332,26 @@ describe("createPictureRenderer", () => {
       await gate;
       return art;
     });
-    const renderer = createPictureRenderer({ fetchRemoteLayer, maxConcurrentRenders: 2 });
+    const renderer = createPictureRenderer({
+      fetchRemoteLayer,
+      maxConcurrentRenders: 2,
+      maxQueuedRenders: 1
+    });
 
     const first = renderer.render(spec({ region: "jp", rarity: "1" }));
     const second = renderer.render(spec({ region: "jp", rarity: "2" }));
     expect(renderer.render(spec({ region: "jp", rarity: "1" }))).toBe(first);
-    await expect(renderer.render(spec({ region: "jp", rarity: "3" }))).rejects.toBeInstanceOf(
+    // One more waits for a free place and is shared like a running one; the next is refused.
+    const queued = renderer.render(spec({ region: "jp", rarity: "3" }));
+    expect(renderer.render(spec({ region: "jp", rarity: "3" }))).toBe(queued);
+    await expect(renderer.render(spec({ region: "jp", rarity: "4" }))).rejects.toBeInstanceOf(
       PictureRendererBusyError
     );
-    release();
-    await Promise.all([first, second]);
+    await Promise.resolve();
     expect(fetchRemoteLayer).toHaveBeenCalledTimes(2);
+    release();
+    await Promise.all([first, second, queued]);
+    expect(fetchRemoteLayer).toHaveBeenCalledTimes(3);
 
     // Finished renders free their places.
     await expect(renderer.render(spec({ region: "jp", rarity: "3" }))).resolves.toMatchObject({

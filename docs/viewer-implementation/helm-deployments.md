@@ -299,8 +299,9 @@ and so does art missing from every bucket. An unreadable or undecodable art read
 answers 502, and so does a redirect from the asset origin; the first 403 from
 it is logged once, since a 403 can also mean the origin refuses the server.
 Each process renders at most 4 different pictures at once (concurrent requests
-for the same picture share one render); another one answers 503 with
-`Retry-After: 1`. With the switch off, every `/img/` request answers 404 before
+for the same picture share one render) and keeps up to 64 more waiting for a
+free place, so a page of thumbnails is served in turn; beyond that a request
+answers 503 with `Retry-After: 1`. With the switch off, every `/img/` request answers 404 before
 its URL is read. Server-side reads need an absolute base URL, so with a path-only
 `PUBLIC_REMOTE_ASSET_BASE_URL` (such as `/storage`) set an absolute
 `SEKAI_REMOTE_ASSET_BASE_URL`, or every picture answers 502.
