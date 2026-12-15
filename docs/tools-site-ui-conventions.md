@@ -1,7 +1,7 @@
 # `tools-site` UI Conventions
 
-This document records the page-level UI rules for `apps/tools-site`. `DESIGN.md`
-has priority; the shared Prismatic Archive direction, daisyUI override rules,
+This document records the page-level UI rules for `apps/tools-site`. The shared
+Prismatic Archive direction, daisyUI override rules,
 motion rules, and i18n rules are in
 [`content-site-ui-conventions.md`](content-site-ui-conventions.md) and are not
 repeated here. This file covers only what differs or is specific to the tools.

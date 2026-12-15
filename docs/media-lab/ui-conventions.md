@@ -1,6 +1,6 @@
 # `media-lab-site` UI Conventions
 
-`DESIGN.md` is the contract. `media-lab-site` follows the Prismatic Archive
+`media-lab-site` follows the Prismatic Archive
 language described in [`../content-site-ui-conventions.md`](../content-site-ui-conventions.md)
 (surface hierarchy, 44px inline controls, `tabs-border` tablists, chip rows,
 focus rings, motion limits); this note records only what differs in Media Lab

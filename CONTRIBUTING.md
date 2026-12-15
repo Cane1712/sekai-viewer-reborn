@@ -14,9 +14,9 @@ pnpm install
 ```
 
 Read the repository `AGENTS.md` and `docs/instructions/README.md`, then the
-applicable topic guidance, before making changes. UI changes must follow
-`DESIGN.md` first; consult `docs/content-site-ui-conventions.md` for
-content-site-specific implementation details.
+applicable topic guidance, before making changes. UI changes must follow the
+UI conventions of the site they touch: `docs/content-site-ui-conventions.md`,
+`docs/tools-site-ui-conventions.md`, or `docs/media-lab/ui-conventions.md`.
 
 ## Checks
 

@@ -131,7 +131,7 @@
     />
   {/if}
 {:else if src}
-  <!-- A game-asset icon may stand alone (DESIGN.md, Focus and accessibility): the tooltip
+  <!-- A game-asset icon may stand alone: the tooltip
        and the accessible label carry the item's name. -->
   <span
     class="tooltip inline-flex shrink-0 items-center align-middle {chip

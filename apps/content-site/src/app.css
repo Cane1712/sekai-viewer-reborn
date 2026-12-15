@@ -59,7 +59,7 @@ body {
 }
 
 /* Fine-pointer hover lift that is dropped under the site low-motion setting
-   and prefers-reduced-motion (DESIGN.md §6). Pair with a transform transition. */
+   and prefers-reduced-motion. Pair with a transform transition. */
 @layer utilities {
   @media (hover: hover) and (pointer: fine) {
     .hover-lift:hover {

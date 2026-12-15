@@ -30,9 +30,10 @@ Guidance for coding agents working in this workspace.
 - Prefer shared logic in `packages/*` when reused by multiple apps.
 - Keep changes minimal and scoped to the request.
 - Before making changes, read this file, `docs/instructions/README.md`, and the
-  applicable topic guidance. For UI/UX work, also read `DESIGN.md` first and
-  consult `docs/content-site-ui-conventions.md` when changing content-site.
-  `DESIGN.md` takes precedence for visual and component decisions; applicable
+  applicable topic guidance. For UI/UX work, also read the UI conventions of
+  the site you change first: `docs/content-site-ui-conventions.md`,
+  `docs/tools-site-ui-conventions.md`, or `docs/media-lab/ui-conventions.md`.
+  They take precedence for visual and component decisions; applicable
   topic guidance remains authoritative for technical and security rules.
 - Before writing any documentation, follow the workspace Documentation
   Placement rules in the root workspace `AGENTS.md`: cross-repo knowledge goes

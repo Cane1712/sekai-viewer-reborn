@@ -3,10 +3,11 @@
 ## Scope and priority
 
 This repository uses SvelteKit 3, Svelte 5, Tailwind CSS 4, and daisyUI.
-For visual or component decisions, `DESIGN.md` has the highest priority. Follow
+For visual or component decisions, the UI conventions document of the site you
+change has the highest priority (`docs/content-site-ui-conventions.md`,
+`docs/tools-site-ui-conventions.md`, `docs/media-lab/ui-conventions.md`). Follow
 its daisyUI-first, semantic, interaction, and accessibility requirements before
-using the implementation guidance below. Keep the more specific established
-patterns in `docs/content-site-ui-conventions.md` for content-site work.
+using the implementation guidance below.
 
 ## Svelte and SvelteKit
 
