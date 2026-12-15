@@ -217,13 +217,14 @@ function addHonorDegreeLevelIcons(
   resourceName: string,
   count: number,
   x: number,
+  iconSize: number,
   add: HonorDegreeLayerAdder
 ): void {
   for (let index = 0; index < count; index++) {
     add(
       `${name}-${index}`,
       { bundlePath: honorDegreeLevelIconResources.bundlePath, resourceName },
-      { x: x + 16 * index, y: 64, width: 16, height: 16 }
+      { x: x + iconSize * index, y: 64, width: iconSize, height: iconSize }
     );
   }
 }
@@ -236,7 +237,8 @@ const REGULAR_LEVEL_X = 51;
 function addRegularHonorDegreeLevelLayers(
   level: number,
   add: HonorDegreeLayerAdder,
-  x = REGULAR_LEVEL_X
+  x = REGULAR_LEVEL_X,
+  iconSize = 16
 ): void {
   const iconCounts = getHonorDegreeLevelIconCounts(level);
   if (!iconCounts) return;
@@ -246,6 +248,7 @@ function addRegularHonorDegreeLevelLayers(
     honorDegreeLevelIconResources.regular,
     iconCounts.regular,
     x,
+    iconSize,
     add
   );
   addHonorDegreeLevelIcons(
@@ -253,6 +256,7 @@ function addRegularHonorDegreeLevelLayers(
     honorDegreeLevelIconResources.upgraded,
     iconCounts.upgraded,
     x,
+    iconSize,
     add
   );
 }
@@ -417,7 +421,9 @@ function addNormalHonorDegreeLayers(
   add: HonorDegreeLayerAdder,
   addPart: (name: string, part: HonorDegreePart | null | undefined) => void
 ): void {
-  if (hasName(honor.assetBundleName)) {
+  if (honor.characterStyle) {
+    add("body", honor.characterStyle.background);
+  } else if (hasName(honor.assetBundleName)) {
     add("body", {
       bundlePath: `honor/${honor.assetBundleName}`,
       resourceName: `degree_${variant}.png`
@@ -433,7 +439,9 @@ function addNormalHonorDegreeLayers(
     });
   }
 
+  if (main) add("word", honor.characterStyle?.word);
   addNormalHonorDetailLayers(honor, main, rarity, frameBundlePath, add, addPart);
+  add("medal", honor.medal, { x: 0, y: 4, width: main ? 64 : 52, height: main ? 72 : 58 });
 }
 
 type BondsSliceSource = {
@@ -646,7 +654,9 @@ function addBondsHonorDegreeLayers(
     add("frame", { bundlePath: "local/honor", resourceName: getFrameResourceName(main, rarity) });
   }
   if (main) add("word", honor.word);
-  if (validLevel(honor.level)) addRegularHonorDegreeLevelLayers(honor.level, add, BONDS_LEVEL_X);
+  if (validLevel(honor.level)) {
+    addRegularHonorDegreeLevelLayers(honor.level, add, BONDS_LEVEL_X, main ? 16 : 14);
+  }
 }
 
 /**
@@ -698,7 +708,9 @@ export function buildHonorDegreeLayout(
       // s_1 164×80) belong centred in the full slot; stretching them pulls the
       // ring outside the body's edge and leaves a gap. Bonds words are full
       // 380×80 canvases, a few authored a pixel or two narrower.
-      ...(name === "frame" || name === "word" ? { fit: "contain" as const } : {})
+      ...(name === "frame" || name === "word" || name === "medal"
+        ? { fit: "contain" as const }
+        : {})
     });
   };
   const addPart = (name: string, part: HonorDegreePart | null | undefined): void =>

@@ -1029,7 +1029,8 @@
           bondsHonors: Array.isArray(payload.bondsHonors) ? payload.bondsHonors : [],
           bondsViewData: payload.bondsViewData ?? null
         },
-        honorMissions
+        honorMissions,
+        data.region
       );
       profileHonorStatus = "available";
     } catch {

@@ -33,7 +33,10 @@ const parseHonorGroup = (value: unknown): HonorGroupMetadata | null => {
     backgroundAssetBundleName: asString(
       group.backgroundAssetbundleName ?? group.backgroundAssetBundleName
     ),
-    frameName: asString(group.frameName)
+    frameName: asString(group.frameName),
+    ...(typeof group.isMedalDisplayed === "boolean"
+      ? { isMedalDisplayed: group.isMedalDisplayed }
+      : {})
   };
 };
 

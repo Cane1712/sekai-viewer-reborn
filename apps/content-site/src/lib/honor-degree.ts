@@ -4,6 +4,8 @@ import type { SupportedRegion } from "#lib/domain/regions.js";
 
 export {
   getBondsHonorPartnerUnit,
+  getCharacterHonorStyleOptions,
+  getLiveMasterPreviewRequirement,
   hasBondsHonorOutfitOption,
   toCatalogueBondsHonorDegree,
   toCatalogueHonorDegree,
@@ -21,7 +23,11 @@ export function createHonorDegreeAssetResolver(region: SupportedRegion): HonorDe
     if (/^bonds_honor\/(character|word)$/.test(bundle)) {
       return `${getRemoteAssetEndpointURL(`${bundle}/${name}.webp`, region)}?v=2`;
     }
-    if (!/^(honor|honor_frame|rank_live\/honor)\//.test(bundle)) return null;
+    if (
+      bundle !== "honor_word" &&
+      !/^(honor|honor_frame|honor_background|honor_medal|rank_live\/honor)\//.test(bundle)
+    )
+      return null;
     // Only the degree body and its text overlay (`honor/*`) are exported per region. Group
     // frames, birthday level icons, and Rank Match art exist in the JP bucket alone.
     const assetRegion = bundle.startsWith("honor/") ? region : "jp";

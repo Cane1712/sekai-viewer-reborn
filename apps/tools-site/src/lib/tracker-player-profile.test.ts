@@ -160,6 +160,61 @@ describe("profile card layers", () => {
   });
 });
 
+describe("equipped character title styles", () => {
+  it("reads the profile IDs and draws a sub title with the equipped background and medal", () => {
+    const honor: Honor = {
+      id: 4,
+      name: "Character title",
+      assetBundleName: "honor_0004",
+      group: null,
+      groupId: 1,
+      honorMissionType: null,
+      honorRarity: "highest",
+      honorType: "character",
+      honorTypeId: null,
+      seq: null,
+      levels: [1, 11].map((level) => ({
+        level,
+        honorRarity: "highest",
+        assetBundleName: null,
+        honorId: 4,
+        bonus: null,
+        description: level === 11 ? "\u30e9\u30f3\u30af\u3092180\u307e\u3067" : null
+      }))
+    };
+    const profile = parseProfileHonors([
+      {
+        seq: 2,
+        profileHonorType: "normal",
+        honorId: 4,
+        honorLevel: 11,
+        honorBackgroundId: 10102,
+        honorWordId: 10101
+      }
+    ]);
+    expect(profile[0]).toMatchObject({ backgroundId: 10102, wordId: 10101 });
+    const [title] = toProfileHonorDegrees(
+      profile,
+      { honors: [honor], bondsHonors: [], bondsViewData: null },
+      [],
+      "jp"
+    );
+    expect(title).toMatchObject({
+      slot: "sub1",
+      degree: {
+        characterStyle: {
+          background: {
+            bundlePath: "honor_background/honor_bg_style_02_01",
+            resourceName: "degree_sub.png"
+          },
+          word: null
+        },
+        medal: { resourceName: "icon_degree_medal1" }
+      }
+    });
+  });
+});
+
 describe("Live MASTER clear counts", () => {
   it("keeps well-formed honor missions", () => {
     expect(

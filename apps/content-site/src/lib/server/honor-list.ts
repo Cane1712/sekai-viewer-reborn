@@ -157,7 +157,10 @@ const parseHonorGroupMetadata = (payload: unknown): HonorGroupMetadata | null =>
     backgroundAssetBundleName: getString(
       root.backgroundAssetbundleName ?? root.backgroundAssetBundleName
     ),
-    frameName: getString(root.frameName)
+    frameName: getString(root.frameName),
+    ...(typeof root.isMedalDisplayed === "boolean"
+      ? { isMedalDisplayed: root.isMedalDisplayed }
+      : {})
   };
 };
 

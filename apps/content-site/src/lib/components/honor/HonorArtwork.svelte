@@ -6,21 +6,24 @@
     resolveAsset,
     label,
     imageUnavailableLabel,
-    decorative = false
+    decorative = false,
+    variant = "auto"
   }: {
     degree: CatalogueHonorDegree;
     resolveAsset: HonorDegreeAssetResolver;
     label: string;
     imageUnavailableLabel: string;
     decorative?: boolean;
+    variant?: "main" | "sub" | "auto";
   } = $props();
   // The main slot scales down with its container; only below this width is it too small
   // to read, and the smaller sub slot takes over.
   const MAIN_SLOT_MIN_WIDTH = 200;
   let visible = $state(false);
   let narrow = $state(false);
-  let failedDegree = $state.raw<CatalogueHonorDegree | null>(null);
-  const honor = $derived(narrow ? degree.sub : degree.main);
+  let failedPreview = $state.raw<{ degree: CatalogueHonorDegree; sub: boolean } | null>(null);
+  const sub = $derived(variant === "sub" || (variant === "auto" && narrow));
+  const honor = $derived(sub ? degree.sub : degree.main);
   function observe(node: HTMLDivElement) {
     const resize =
       typeof ResizeObserver === "undefined"
@@ -42,7 +45,7 @@
     else visible = true;
     const onError = (event: Event) => {
       if (event.target instanceof SVGElement && event.target.tagName === "image")
-        failedDegree = degree;
+        failedPreview = { degree, sub };
     };
     node.addEventListener("error", onError, true);
     return {
@@ -59,9 +62,11 @@
      below MAIN_SLOT_MIN_WIDTH, keeps its small fixed size. -->
 <div
   use:observe
-  class="flex w-full max-w-95 items-center overflow-hidden {narrow ? 'h-14' : 'aspect-19/4'}"
+  class="flex w-full max-w-95 items-center overflow-hidden {sub
+    ? 'h-14 justify-center'
+    : 'aspect-19/4'}"
 >
-  {#if honor.kind === "empty" || failedDegree === degree}
+  {#if honor.kind === "empty" || (failedPreview?.degree === degree && failedPreview.sub === sub)}
     <span class="text-sm text-(--archive-text-muted)">{imageUnavailableLabel}</span>
   {:else if visible}
     {#key degree}
@@ -69,11 +74,11 @@
         <HonorDegree
           {honor}
           {resolveAsset}
-          slot={narrow ? "sub1" : "main"}
+          slot={sub ? "sub1" : "main"}
           size="S"
           {label}
           {decorative}
-          class={narrow ? "" : "h-auto! w-full!"}
+          class={sub ? "" : "h-auto! w-full!"}
         />
         {#snippet failed()}
           <span class="text-sm text-(--archive-text-muted)">{imageUnavailableLabel}</span>

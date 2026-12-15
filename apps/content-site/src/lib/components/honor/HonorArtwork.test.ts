@@ -167,6 +167,10 @@ describe("HonorArtwork", () => {
     await fireEvent.error(container.querySelector("image")!);
     expect(screen.getByText("Image unavailable")).toBeTruthy();
     expect(screen.queryByRole("img")).toBeNull();
+    await rerender({ ...props, variant: "sub" });
+    expect(screen.getByRole("img", { name: "Event honor" }).getAttribute("viewBox")).toBe(
+      "0 0 180 80"
+    );
     await rerender({ ...props, degree: { ...degree } });
     expect(screen.getByRole("img", { name: "Event honor" })).toBeTruthy();
   });

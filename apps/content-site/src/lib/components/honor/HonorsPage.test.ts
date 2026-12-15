@@ -148,7 +148,7 @@ describe("Honors page group contract", () => {
       "Fallback 6"
     ]);
     expect(screen.getAllByRole("heading", { name: "一歌ファン" })).toHaveLength(2);
-    expect(container.querySelectorAll("dt")).toHaveLength(14);
+    expect(screen.queryByRole("spinbutton")).toBeNull();
     for (const member of variants) {
       expect(screen.getByText(`Requirement ${member.id}`)).toBeTruthy();
     }
@@ -179,7 +179,7 @@ describe("Honors page group contract", () => {
     expect(screen.getAllByRole("heading", { name: "一歌ファン" })).toHaveLength(2);
   });
 
-  it("streams full groups without filtering levels and preserves query controls", async () => {
+  it("streams groups with level requirements and preserves query controls", async () => {
     let complete!: (value: Awaited<PageData["catalogue"]>) => void;
     const pending = new Promise<Awaited<PageData["catalogue"]>>((resolve) => {
       complete = resolve;
@@ -199,7 +199,7 @@ describe("Honors page group contract", () => {
       "Variant 9",
       "Variant 2"
     ]);
-    expect(dialog.querySelectorAll("dt")).toHaveLength(4);
+    expect(within(dialog).queryByRole("spinbutton")).toBeNull();
     expect(within(dialog).getByText("Requirement 9")).toBeTruthy();
     expect(within(dialog).getByText("Requirement 2")).toBeTruthy();
     const search = screen.getByRole("search");

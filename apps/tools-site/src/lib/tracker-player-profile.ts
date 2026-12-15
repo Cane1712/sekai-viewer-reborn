@@ -25,7 +25,14 @@ export type TrackerBondsHonorView = "normal" | "reverse" | "reverse_unit_virtual
 
 /** One title a player set on their profile; seq 1 is the main slot, 2 and 3 the sub slots. */
 export type TrackerProfileHonor =
-  | { kind: "normal"; seq: number; honorId: number; level: number | null }
+  | {
+      kind: "normal";
+      seq: number;
+      honorId: number;
+      level: number | null;
+      backgroundId?: number;
+      wordId?: number;
+    }
   | {
       kind: "bonds";
       seq: number;
@@ -105,7 +112,16 @@ export const parseProfileHonors = (value: unknown): TrackerProfileHonor[] => {
         view: typeof honor.bondsHonorViewType === "string" ? honor.bondsHonorViewType : "normal"
       });
     } else if (honor.profileHonorType === undefined || honor.profileHonorType === "normal") {
-      bySeq.set(seq, { kind: "normal", seq, honorId, level });
+      const backgroundId = asPositiveInteger(honor.honorBackgroundId);
+      const wordId = asPositiveInteger(honor.honorWordId);
+      bySeq.set(seq, {
+        kind: "normal",
+        seq,
+        honorId,
+        level,
+        ...(backgroundId === null ? {} : { backgroundId }),
+        ...(wordId === null ? {} : { wordId })
+      });
     }
   }
   return [...bySeq.values()].toSorted((a, b) => a.seq - b.seq);
@@ -133,7 +149,8 @@ const withLevel = <T extends { level?: number | null }>(degree: T, level: number
 export const toProfileHonorDegrees = (
   profileHonors: readonly TrackerProfileHonor[],
   lookup: TrackerHonorLookup,
-  honorMissions: readonly TrackerHonorMission[] = []
+  honorMissions: readonly TrackerHonorMission[] = [],
+  region?: string
 ): TrackerProfileHonorDegree[] =>
   profileHonors.flatMap((entry): TrackerProfileHonorDegree[] => {
     const slot = slotFor(entry.seq);
@@ -170,7 +187,13 @@ export const toProfileHonorDegrees = (
     // A Live MASTER title shows its mission's progress (HonorUtility.Instantiate's missionProgress).
     const clearCount =
       honorMissions.find((mission) => mission.type === honor.honorMissionType)?.progress ?? null;
-    const degrees = toCatalogueHonorDegree(honor, group, entry.level, clearCount);
+    const degrees = toCatalogueHonorDegree(
+      honor,
+      group,
+      entry.level,
+      clearCount,
+      region ? { region, backgroundId: entry.backgroundId, wordId: entry.wordId } : undefined
+    );
     return [{ seq: entry.seq, slot, name: honor.name, degree: main ? degrees.main : degrees.sub }];
   });
 

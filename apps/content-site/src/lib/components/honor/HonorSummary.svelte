@@ -10,6 +10,7 @@
     compact = false,
     imageSrc = null,
     degree,
+    alternateDegree,
     resolveAsset,
     imageUnavailableLabel
   }: {
@@ -18,6 +19,7 @@
     compact?: boolean;
     imageSrc?: string | null;
     degree?: CatalogueHonorDegree;
+    alternateDegree?: CatalogueHonorDegree;
     resolveAsset?: HonorDegreeAssetResolver;
     imageUnavailableLabel: string;
   } = $props();
@@ -32,6 +34,15 @@
       {imageUnavailableLabel}
       decorative={compact}
     />
+    {#if alternateDegree}
+      <HonorArtwork
+        degree={alternateDegree}
+        {resolveAsset}
+        label={name}
+        {imageUnavailableLabel}
+        decorative={compact}
+      />
+    {/if}
   {:else if imageSrc}
     <div
       class={compact

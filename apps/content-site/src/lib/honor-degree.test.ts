@@ -569,6 +569,12 @@ describe("Bonds honor degrees", () => {
     });
   });
 
+  it("resolves character title words from the flat JP CDN directory", () => {
+    expect(resolveAsset("honor_word", "honor_word_03_02_04")).toBe(
+      "https://assets.test/sekai-jp-assets/honor_word/honor_word_03_02_04.webp"
+    );
+  });
+
   it("resolves re-exported Bonds art past cached trimmed copies", () => {
     const resolve = createHonorDegreeAssetResolver("jp");
 

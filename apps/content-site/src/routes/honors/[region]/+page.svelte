@@ -3,10 +3,14 @@
   import { goto, refreshAll } from "$app/navigation";
   import { resolve } from "$app/paths";
   import { SvelteURLSearchParams } from "svelte/reactivity";
-  import HonorCatalogue from "#lib/components/honor/HonorCatalogue.svelte";
+  import HonorCatalogue, {
+    type HonorCatalogueGroup
+  } from "#lib/components/honor/HonorCatalogue.svelte";
+  import { defaultBondsHonorView } from "#lib/domain/honor.js";
   import type {
     BondsHonor,
     BondsHonorGroup,
+    BondsHonorView,
     BondsHonorViewData,
     HonorGroup
   } from "#lib/domain/honor.js";
@@ -16,6 +20,8 @@
   import {
     createHonorDegreeAssetResolver,
     getBondsHonorPartnerUnit,
+    getCharacterHonorStyleOptions,
+    getLiveMasterPreviewRequirement,
     hasBondsHonorOutfitOption,
     toCatalogueBondsHonorDegree,
     toCatalogueHonorDegree
@@ -116,29 +122,61 @@
         ? titleCountLabel(total)
         : tf("honor.groupTotal", { count: total })
   );
-  const toItem = (item: HonorGroup) => ({
-    key: String(item.id),
-    name: item.name ?? item.honors[0]?.name ?? t("honor.unnamed"),
-    degree: item.honors[0] ? toCatalogueHonorDegree(item.honors[0], item) : undefined,
-    countLabel: titleCountLabel(item.honors.length),
-    // Each card names its category on the All tab; a category tab already names it.
-    typeLabel:
-      data.query.honorType === null && item.honorType ? getHonorTypeLabel(item.honorType) : null,
-    maxLevelLabel: maxLevelLabel(item.honors),
-    members: item.honors.map((honor) => ({
-      key: String(honor.id),
-      name: honor.name ?? t("honor.unnamed"),
-      variantLabel: rarityLabel(honor.honorRarity),
-      degree: toCatalogueHonorDegree(honor, item),
-      levels: honor.levels.map((level) => ({
-        label:
-          level.level === null
-            ? t("honor.levels")
-            : t("honor.level").replace("{level}", formatNumber(level.level)),
-        description: level.description
-      }))
-    }))
-  });
+  const toItem = (item: HonorGroup): HonorCatalogueGroup => {
+    const members = item.honors.map((honor) => {
+      const styleOptions = getCharacterHonorStyleOptions(honor, item, data.region);
+      const degreeFor = (
+        _view: BondsHonorView,
+        level: number | null,
+        backgroundId: number | null,
+        wordId: number | null
+      ) =>
+        toCatalogueHonorDegree(honor, item, level, null, {
+          region: data.region,
+          backgroundId,
+          wordId,
+          cataloguePreview: true
+        });
+      return {
+        key: String(honor.id),
+        name: honor.name ?? t("honor.unnamed"),
+        variantLabel: rarityLabel(honor.honorRarity),
+        degree: degreeFor(defaultBondsHonorView, null, null, null),
+        degreeFor,
+        levels: honor.levels.map((entry) => ({
+          value: entry.level,
+          description: getLiveMasterPreviewRequirement(honor, entry)
+        })),
+        styles: styleOptions.map((style) => ({
+          ...style,
+          backgroundLabel: tf("honor.style.number", { number: style.seq }),
+          wordLabel: t(style.seq === 1 ? "honor.style.fan" : "honor.style.oshi")
+        }))
+      };
+    });
+    const styled = members.find((member) => member.styles.length > 1);
+    const alternate = styled?.styles[1];
+    return {
+      key: String(item.id),
+      name: item.name ?? item.honors[0]?.name ?? t("honor.unnamed"),
+      degree: styled?.degree ?? members[0]?.degree,
+      alternateDegree:
+        styled && alternate
+          ? styled.degreeFor(
+              defaultBondsHonorView,
+              alternate.requiredLevel,
+              alternate.id,
+              alternate.id
+            )
+          : undefined,
+      countLabel: titleCountLabel(item.honors.length),
+      // Each card names its category on the All tab; a category tab already names it.
+      typeLabel:
+        data.query.honorType === null && item.honorType ? getHonorTypeLabel(item.honorType) : null,
+      maxLevelLabel: maxLevelLabel(item.honors),
+      members
+    };
+  };
 
   const unitLabel = (unit: string): string =>
     bondsViewData?.unitNames[unit] ?? formatUnitFallbackLabel(unit);
@@ -171,15 +209,9 @@
       name: honor.name ?? t("honor.unnamed"),
       variantLabel: rarityLabel(honor.honorRarity),
       degree: toCatalogueBondsHonorDegree(honor),
-      degreeFor: (view: Parameters<typeof toCatalogueBondsHonorDegree>[1]) =>
-        toCatalogueBondsHonorDegree(honor, view, bondsViewData),
-      levels: honor.levels.map((level) => ({
-        label:
-          level.level === null
-            ? t("honor.levels")
-            : t("honor.level").replace("{level}", formatNumber(level.level)),
-        description: level.description
-      }))
+      degreeFor: (view: BondsHonorView, level: number | null) =>
+        toCatalogueBondsHonorDegree(honor, view, bondsViewData, level),
+      levels: honor.levels.map((entry) => ({ value: entry.level, description: entry.description }))
     }))
   });
   // Pages split the Bonds list by honor, so a pair can straddle two pages.
@@ -332,7 +364,15 @@
   query={data.query.name}
   onSearch={(name) => navigateQuery({ name: name.trim() })}
   imageUnavailableLabel={t("imageUnavailable")}
-  levelsLabel={t("honor.levels")}
+  levelsLabel={t("honor.preview.level")}
+  previewLabels={{
+    main: t("honor.preview.main"),
+    sub: t("honor.preview.sub"),
+    lowerLevel: t("honor.preview.lowerLevel"),
+    raiseLevel: t("honor.preview.raiseLevel"),
+    background: t("honor.style.background"),
+    word: t("honor.bonds.word")
+  }}
   closeLabel={t("shared.action.close")}
   bondsViewLabels={{
     options: t("honor.bonds.display"),

@@ -84,6 +84,9 @@ describe("getHonorAssetURL", () => {
         getHonorAssetURL("honor_frame/event", "frame_degree_m_3", region, "https://assets.test")
       ).toBe("https://assets.test/sekai-jp-assets/honor_frame/event/frame_degree_m_3.webp");
       expect(
+        getHonorAssetURL("honor_word", "honor_word_03_02_04", region, "https://assets.test")
+      ).toBe("https://assets.test/sekai-jp-assets/honor_word/honor_word_03_02_04.webp");
+      expect(
         getHonorAssetURL("rank_live/honor/common/tier_25", "main", region, "https://assets.test")
       ).toBe("https://assets.test/sekai-jp-assets/rank_live/honor/common/tier_25/main.webp");
     }

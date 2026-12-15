@@ -517,6 +517,15 @@ describe("HonorDegree", () => {
 
   it("scales characters into per-side windows and drops the word in a sub slot", () => {
     const layout = buildHonorDegreeLayout(bondsHonor, resolveAsset, "sub1");
+    expect(
+      layout.layers
+        .filter(({ name }) => name.startsWith("level-"))
+        .map(({ x, width }) => [x, width])
+    ).toEqual([
+      [50, 14],
+      [64, 14],
+      [78, 14]
+    ]);
     const [left, right] = layout.bonds?.characters ?? [];
 
     expect(layout.width).toBe(180);

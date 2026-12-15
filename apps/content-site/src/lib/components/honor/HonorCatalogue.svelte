@@ -5,10 +5,13 @@
   import CatalogueFrame from "#lib/components/mission/CatalogueFrame.svelte";
   import ListToolbarButton from "#lib/components/shared/ListToolbarButton.svelte";
   import HonorSummary from "./HonorSummary.svelte";
-  import HonorArtwork from "./HonorArtwork.svelte";
+  import HonorCatalogueMember, {
+    type HonorCatalogueMember as HonorCatalogueMemberData,
+    type HonorPreviewLabels
+  } from "./HonorCatalogueMember.svelte";
   import { defaultBondsHonorView, type BondsHonorView } from "#lib/domain/honor.js";
   import type { CatalogueHonorDegree } from "#lib/honor-degree.js";
-  import type { HonorDegreeAssetResolver } from "@platform/ui-shell";
+  import { SegmentedControl, type HonorDegreeAssetResolver } from "@platform/ui-shell";
 
   export type HonorCatalogueGroup = {
     key: string;
@@ -25,14 +28,8 @@
       /** The Virtual Singer's own outfit and the partner's unit outfit, when both exist. */
       outfit: { defaultLabel: string; unitLabel: string } | null;
     };
-    members: {
-      key: string;
-      name: string;
-      variantLabel?: string;
-      degree: CatalogueHonorDegree;
-      degreeFor?: (view: BondsHonorView) => CatalogueHonorDegree;
-      levels: { label: string; description: string | null }[];
-    }[];
+    alternateDegree?: CatalogueHonorDegree;
+    members: HonorCatalogueMemberData[];
   };
   let {
     items,
@@ -58,6 +55,7 @@
     onLoadMore,
     onRetryLoadMore,
     resolveAsset,
+    previewLabels,
     bondsViewLabels = {
       options: "Display",
       word: "Word",
@@ -76,6 +74,7 @@
     imageUnavailableLabel: string;
     levelsLabel: string;
     closeLabel?: string;
+    previewLabels: HonorPreviewLabels;
     honorTypes?: string[];
     selectedHonorType?: string | null;
     categoryLabel?: string;
@@ -97,6 +96,7 @@
   } = $props();
 
   let dialog: HTMLDialogElement | null = $state(null);
+  let variant = $state<"main" | "sub">("main");
   let activeGroupKey = $state<string | null>(null);
   let lastTrigger: HTMLButtonElement | null = null;
   let sentinel: HTMLDivElement | null = $state(null);
@@ -181,6 +181,7 @@
     lastTrigger = event.currentTarget as HTMLButtonElement;
     activeGroupKey = group.key;
     bondsView = { ...defaultBondsHonorView };
+    variant = "main";
     await tick();
     if (!dialog.open) {
       if (typeof dialog.showModal === "function") dialog.showModal();
@@ -225,6 +226,7 @@
   <HonorSummary
     name={group.name}
     degree={group.degree}
+    alternateDegree={group.alternateDegree}
     {resolveAsset}
     {imageUnavailableLabel}
     compact
@@ -371,40 +373,23 @@
 {/snippet}
 
 {#snippet members(group: HonorCatalogueGroup)}
-  <ul class="min-w-0 divide-y divide-(--archive-border-subtle)">
-    {#each group.members as member (member.key)}
-      {@const label = member.variantLabel ?? member.name}
-      <li class="min-w-0 space-y-3 py-4 first:pt-0 last:pb-0">
-        {#if group.members.length > 1 || label !== group.name}
-          <h3 class="font-semibold wrap-anywhere text-(--archive-text-strong)">{label}</h3>
-        {/if}
-        {#if group.members.length > 1}
-          <HonorArtwork
-            degree={member.degreeFor?.(bondsView) ?? member.degree}
-            {resolveAsset}
-            label={member.name}
-            {imageUnavailableLabel}
-          />
-        {/if}
-        {#if member.levels.length}
-          <dl aria-label={levelsLabel} class="space-y-3 text-sm">
-            {#each member.levels as level, index (index)}
-              <div class="grid min-w-0 gap-1 sm:grid-cols-[5rem_minmax(0,1fr)] sm:gap-3">
-                <dt class="font-semibold wrap-anywhere text-(--archive-text-default)">
-                  {level.label}
-                </dt>
-                {#if level.description}
-                  <dd class="whitespace-pre-line wrap-anywhere text-(--archive-text-muted)">
-                    {level.description}
-                  </dd>
-                {/if}
-              </div>
-            {/each}
-          </dl>
-        {/if}
-      </li>
-    {/each}
-  </ul>
+  {#key group.key}
+    <ul class="min-w-0 divide-y divide-(--archive-border-subtle)">
+      {#each group.members as member (member.key)}
+        <HonorCatalogueMember
+          {member}
+          showHeading={group.members.length > 1 ||
+            (member.variantLabel ?? member.name) !== group.name}
+          {bondsView}
+          {variant}
+          {resolveAsset}
+          {imageUnavailableLabel}
+          {levelsLabel}
+          {previewLabels}
+        />
+      {/each}
+    </ul>
+  {/key}
 {/snippet}
 
 {#snippet controls()}
@@ -551,6 +536,18 @@
               {#if activeGroup.bondsView}
                 {@render bondsViewControls(activeGroup.bondsView)}
               {/if}
+              <div class="mb-4 flex justify-center">
+                <SegmentedControl
+                  options={[
+                    { value: "main", label: previewLabels.main },
+                    { value: "sub", label: previewLabels.sub }
+                  ]}
+                  value={variant}
+                  onchange={(value) => {
+                    variant = value;
+                  }}
+                />
+              </div>
               {@render members(activeGroup)}
             </div>
           {/if}

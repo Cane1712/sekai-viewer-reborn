@@ -13,6 +13,7 @@ export type HonorGroupMetadata = {
   honorType: string | null;
   backgroundAssetBundleName: string | null;
   frameName: string | null;
+  isMedalDisplayed?: boolean;
 };
 
 export type HonorLevel = {
@@ -123,6 +124,8 @@ type HonorDegreeAdapterContext = {
   rarity: HonorDegreeRarity;
   level: number | null;
   clearCount: number | null;
+  characterStyle: { background: string; word: string } | null;
+  medalTier: number;
 };
 
 const isPositiveLevel = (level: number | null | undefined): level is number =>
@@ -135,6 +138,107 @@ function getEffectiveHonorLevel(honor: Honor, level: number | null): HonorLevel 
     if (selected) return selected;
   }
   return levels.find((entry) => entry.honorRarity === honor.honorRarity) ?? levels[0];
+}
+
+export type CharacterHonorStyleOption = {
+  id: number;
+  seq: 1 | 2;
+  requiredLevel: number;
+};
+
+export type HonorDegreeOptions = {
+  region: string;
+  backgroundId?: number | null;
+  wordId?: number | null;
+  cataloguePreview?: boolean;
+};
+
+// In JP honorBackgrounds and honorWords (master data 7.2.0.11), groups 1–26
+// share the same IDs and unlock ranks. The API exposes the title levels, so
+// match the style's character rank against those levels for each rarity.
+const jpCharacterHonorStyles = [
+  { seq: 1, rank: 5 },
+  { seq: 2, rank: 180 }
+] as const;
+
+function getCharacterHonorStyleGroupId(
+  honor: Honor,
+  group: HonorGroupMetadata,
+  region: string
+): number | null {
+  const id = group.id ?? honor.groupId;
+  return region === "jp" &&
+    isPositiveLevel(id) &&
+    id <= 26 &&
+    (group.honorType ?? honor.group?.honorType ?? honor.honorType) === "character"
+    ? id
+    : null;
+}
+
+const characterHonorStyleId = (groupId: number, seq: number): number => 10000 + 100 * groupId + seq;
+
+export function getCharacterHonorStyleOptions(
+  honor: Honor,
+  group: HonorGroupMetadata,
+  region: string
+): CharacterHonorStyleOption[] {
+  const groupId = getCharacterHonorStyleGroupId(honor, group, region);
+  if (groupId === null) return [];
+
+  const levels = honor.levels.flatMap(({ level, description }) => {
+    if (!isPositiveLevel(level)) return [];
+    const rank = /ランクを\s*(\d+)\s*まで/.exec(description?.normalize("NFKC") ?? "")?.[1];
+    return [{ level, rank: rank === undefined ? null : Number(rank) }];
+  });
+  const firstLevel = Math.min(...levels.map(({ level }) => level));
+  if (!isPositiveLevel(firstLevel)) return [];
+
+  return jpCharacterHonorStyles.flatMap(({ seq, rank }) => {
+    // Every rarity starts with the rank-5 style. Later styles require a
+    // level in this rarity that reaches their character-rank unlock.
+    const requiredLevel =
+      seq === 1
+        ? firstLevel
+        : Math.min(
+            ...levels.filter((entry) => (entry.rank ?? 0) >= rank).map(({ level }) => level)
+          );
+    return isPositiveLevel(requiredLevel)
+      ? [{ id: characterHonorStyleId(groupId, seq), seq, requiredLevel }]
+      : [];
+  });
+}
+
+/** Use a level's own threshold or recover the FC/AP ladder used by the game. */
+function getLiveMasterPreview(
+  honor: Honor,
+  level: HonorLevel | undefined
+): {
+  count: number | null;
+  description: string | null;
+} {
+  const description = level?.description ?? null;
+  if (!description || !LIVE_MASTER_MISSION_TYPES.has(honor.honorMissionType ?? "")) {
+    return { count: null, description };
+  }
+  const numbers = description.normalize("NFKC").match(/\d+(?:[ ,]\d{3}\b)*/g);
+  const value = numbers?.length === 1 ? Number(numbers[0].replace(/[ ,]/g, "")) : null;
+  // CN repeats its first requirement on later levels. The FC/AP mission ladders
+  // start at 5 songs, then advance by 10 per step from level 2 across regions.
+  const rank = level?.level;
+  if (
+    value === 5 &&
+    isPositiveLevel(rank) &&
+    rank > 1 &&
+    honor.levels.every((entry) => entry.description === description)
+  ) {
+    const count = (rank - 1) * 10;
+    return { count, description: description.replace(/[5\uff15]/, String(count)) };
+  }
+  return { count: Number.isSafeInteger(value) ? value : null, description };
+}
+
+export function getLiveMasterPreviewRequirement(honor: Honor, level: HonorLevel): string | null {
+  return getLiveMasterPreview(honor, level).description;
 }
 
 function getHonorDegreeBundle(
@@ -213,6 +317,30 @@ function resolveHonorDegreeInput(
     rarity: context.rarity ?? 0,
     level: context.level,
     rankAsset: createEventRankAsset(context.event, context.masterBundle, main),
+    ...(context.characterStyle
+      ? {
+          characterStyle: {
+            background: {
+              bundlePath: `honor_background/${context.characterStyle.background}`,
+              resourceName: main ? "degree_main.png" : "degree_sub.png"
+            },
+            word: main
+              ? {
+                  bundlePath: "honor_word",
+                  resourceName: context.characterStyle.word
+                }
+              : null
+          }
+        }
+      : {}),
+    ...(context.medalTier > 0
+      ? {
+          medal: {
+            bundlePath: "honor_medal/medal",
+            resourceName: `icon_degree_medal${context.medalTier}`
+          }
+        }
+      : {}),
     // The scroll ships in the same bundle as the Live MASTER body (GetAssetBundleName).
     ...(context.liveMaster
       ? {
@@ -237,7 +365,8 @@ export function toCatalogueHonorDegree(
   honor: Honor,
   group: HonorGroupMetadata,
   level: number | null = null,
-  clearCount: number | null = null
+  clearCount: number | null = null,
+  options?: HonorDegreeOptions
 ): CatalogueHonorDegree {
   const effective = getEffectiveHonorLevel(honor, isPositiveLevel(level) ? level : null);
   const rarity =
@@ -254,6 +383,36 @@ export function toCatalogueHonorDegree(
     normalizeAssetBundleName(group.frameName) ?? normalizeAssetBundleName(honor.group?.frameName);
   const chapterRank = masterBundle !== null && /_cp\d+$/.test(masterBundle);
   const event = !liveMaster && type === "event" && (background !== null || chapterRank);
+  const effectiveLevel = isPositiveLevel(level) ? level : (effective?.level ?? null);
+  const groupId = options ? getCharacterHonorStyleGroupId(honor, group, options.region) : null;
+  const styles =
+    options?.cataloguePreview && groupId !== null
+      ? getCharacterHonorStyleOptions(honor, group, options.region)
+      : [];
+  const styleSeq = (id: number | null | undefined): number => {
+    if (groupId === null) return 1;
+    if (options?.cataloguePreview) {
+      return (
+        styles.find((style) => style.id === id && style.requiredLevel <= (effectiveLevel ?? 0))
+          ?.seq ?? 1
+      );
+    }
+    // Equipped IDs already represent the player's unlocked choices.
+    return (
+      jpCharacterHonorStyles.find(({ seq }) => characterHonorStyleId(groupId, seq) === id)?.seq ?? 1
+    );
+  };
+  const characterStyle =
+    groupId !== null && rarity !== null
+      ? {
+          background: `honor_bg_style_${twoDigits(styleSeq(options?.backgroundId))}_${twoDigits(groupId)}`,
+          word: `honor_word_${twoDigits(groupId)}_${twoDigits(styleSeq(options?.wordId))}_${twoDigits(rarity + 1)}`
+        }
+      : null;
+  const medalTier =
+    characterStyle && group.isMedalDisplayed !== false && isPositiveLevel(effectiveLevel)
+      ? Math.min(9, Math.floor((effectiveLevel - 1) / 10))
+      : 0;
   const context: HonorDegreeAdapterContext = {
     type,
     liveMaster,
@@ -263,8 +422,14 @@ export function toCatalogueHonorDegree(
     bundle: getHonorDegreeBundle(background, liveMaster, selectedLevelBundle, masterBundle),
     frameName,
     rarity,
-    level: isPositiveLevel(level) ? level : (effective?.level ?? null),
-    clearCount
+    level: effectiveLevel,
+    clearCount:
+      clearCount ??
+      (liveMaster && options?.cataloguePreview && effective?.level === effectiveLevel
+        ? getLiveMasterPreview(honor, effective).count
+        : null),
+    characterStyle,
+    medalTier
   };
 
   return {
@@ -298,14 +463,16 @@ export const hasBondsHonorOutfitOption = (honor: BondsHonor): boolean =>
 export function toCatalogueBondsHonorDegree(
   honor: BondsHonor,
   view: BondsHonorView = defaultBondsHonorView,
-  viewData: BondsHonorViewData | null = null
+  viewData: BondsHonorViewData | null = null,
+  selectedLevel: number | null = null
 ): CatalogueHonorDegree {
   const rarity = normalizeHonorDegreeRarity(honor.honorRarity);
   const word = (
     (view.wordId === null ? undefined : honor.words.find((entry) => entry.id === view.wordId)) ??
     honor.words[0]
   )?.assetBundleName;
-  const level = honor.levels.find((entry) => (entry.level ?? 0) > 0)?.level ?? null;
+  const level =
+    selectedLevel ?? honor.levels.find((entry) => isPositiveLevel(entry.level))?.level ?? null;
   const partnerUnit =
     view.unitVirtualSinger && hasBondsHonorOutfitOption(honor)
       ? getBondsHonorPartnerUnit(honor)

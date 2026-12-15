@@ -1,6 +1,10 @@
 import { getBondsHonorsByRegionById, getHonorsByRegionById } from "@platform/sekai-master-api-sdk";
 import type { TitlePreview, TitlePreviewKind } from "#lib/domain/title-preview.js";
-import { toCatalogueBondsHonorDegree, toCatalogueHonorDegree } from "#lib/honor-degree.js";
+import {
+  getLiveMasterPreviewRequirement,
+  toCatalogueBondsHonorDegree,
+  toCatalogueHonorDegree
+} from "#lib/honor-degree.js";
 import { getMasterApiV1BaseUrl } from "./catalogue-data";
 import { parseBondsHonor, parseHonor } from "./honor-list";
 
@@ -46,7 +50,10 @@ export const fetchTitlePreview = async (
     backgroundAssetBundleName: null,
     frameName: null
   };
-  const degree = toCatalogueHonorDegree(honor, group).main;
+  const degree = toCatalogueHonorDegree(honor, group, level, null, {
+    region,
+    cataloguePreview: true
+  }).main;
   return {
     kind,
     id,
@@ -54,7 +61,10 @@ export const fetchTitlePreview = async (
     rarity:
       honor.honorRarity ?? honor.levels.find((entry) => entry.honorRarity)?.honorRarity ?? null,
     subtitle: group.name,
-    degree: degree.kind === "normal" ? withLevel(degree, level) : degree,
-    levels: honor.levels.map((entry) => ({ level: entry.level, description: entry.description }))
+    degree,
+    levels: honor.levels.map((entry) => ({
+      level: entry.level,
+      description: getLiveMasterPreviewRequirement(honor, entry)
+    }))
   };
 };

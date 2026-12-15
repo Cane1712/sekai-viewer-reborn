@@ -47,16 +47,19 @@ const items: HonorCatalogueGroup[] = [
         name: "Gold performer",
         degree: degree("group"),
         levels: [
-          { label: "Level 3", description: "Play 300 lives" },
-          { label: "Level 1", description: "Play 100 lives" },
-          { label: "Honor levels", description: null }
+          { value: 3, description: "Play 300 lives" },
+          { value: 1, description: "Play 100 lives" },
+          { value: null, description: null }
         ]
       },
       {
         key: "101",
         name: "Silver performer",
         degree: degree("silver"),
-        levels: [{ label: "Level 2", description: "Play 200 lives" }]
+        levels: [
+          { value: 2, description: "Play 200 lives" },
+          { value: 4, description: "Play 400 lives" }
+        ]
       }
     ]
   },
@@ -70,7 +73,7 @@ const items: HonorCatalogueGroup[] = [
         key: "201",
         name: "First steps",
         degree: degree("first"),
-        levels: [{ label: "Level 1", description: "Complete the tutorial" }]
+        levels: [{ value: 1, description: "Complete the tutorial" }]
       }
     ]
   }
@@ -82,6 +85,14 @@ const props = {
   catalogueKey: "jp:1",
   imageUnavailableLabel: "Image unavailable",
   levelsLabel: "Honor levels",
+  previewLabels: {
+    main: "Main title",
+    sub: "Sub title",
+    lowerLevel: "Previous level",
+    raiseLevel: "Next level",
+    background: "Background",
+    word: "Word"
+  },
   closeLabel: "Close",
   resultsLabel: "Honor results",
   homeHref: "/",
@@ -150,7 +161,9 @@ describe("HonorCatalogue", () => {
     ]);
     expect(container.querySelector('svg[aria-label="Silver performer"]')).toBeTruthy();
     expect(container.querySelector('image[href="/honor/silver/degree_main.png"]')).toBeTruthy();
-    expect(container.querySelectorAll("dt")).toHaveLength(4);
+    expect(
+      screen.getByRole("spinbutton", { name: "Honor levels — Gold performer (High)" })
+    ).toBeTruthy();
     expect(screen.getByText("Play 200 lives")).toBeTruthy();
   });
 
@@ -170,17 +183,69 @@ describe("HonorCatalogue", () => {
         .getAllByRole("heading", { level: 3 })
         .map((node) => node.textContent)
     ).toEqual(["Gold performer", "Silver performer"]);
-    expect(Array.from(dialog.querySelectorAll("dt"), (node) => node.textContent)).toEqual([
-      "Level 3",
-      "Level 1",
-      "Honor levels",
-      "Level 2"
-    ]);
-    for (const description of ["Play 300 lives", "Play 100 lives", "Play 200 lives"]) {
-      expect(within(dialog).getByText(description)).toBeTruthy();
-    }
+    const picker = within(dialog).getByRole("spinbutton", {
+      name: "Honor levels — Gold performer"
+    });
+    expect(
+      within(dialog).getByRole("spinbutton", { name: "Honor levels — Silver performer" })
+    ).toBeTruthy();
+    expect((picker as HTMLInputElement).value).toBe("1");
+    expect(within(dialog).queryByText("Play 300 lives")).toBeNull();
+    expect(within(dialog).getByText("Play 100 lives")).toBeTruthy();
+    expect(within(dialog).getByText("Play 200 lives")).toBeTruthy();
+    await fireEvent.click(
+      within(picker.closest("li")!).getByRole("button", { name: "Next level" })
+    );
+    expect((picker as HTMLInputElement).value).toBe("3");
+    expect(within(dialog).getByText("Play 300 lives")).toBeTruthy();
+    expect(within(dialog).queryByText("Play 100 lives")).toBeNull();
     expect(dialog.querySelectorAll('svg[viewBox="0 0 380 80"]')).toHaveLength(2);
     expect(dialog.querySelector(".overflow-y-auto")).toBeTruthy();
+  });
+
+  it("raises the preview level for a locked style and preserves it in the sub preview", async () => {
+    const styled: HonorCatalogueGroup = {
+      key: "styled",
+      name: "Character title",
+      countLabel: "1 title",
+      degree: degree("fan"),
+      alternateDegree: degree("oshi"),
+      members: [
+        {
+          key: "04",
+          name: "Character title",
+          degree: degree("fan"),
+          degreeFor: (_view, level, backgroundId, wordId) =>
+            degree(`${level}-${backgroundId}-${wordId}`),
+          levels: [
+            { value: 1, description: "Rank 130" },
+            { value: 11, description: "Rank 180" }
+          ],
+          styles: [
+            { id: 1, requiredLevel: 1, backgroundLabel: "Style 1", wordLabel: "Fan" },
+            { id: 2, requiredLevel: 11, backgroundLabel: "Style 2", wordLabel: "Oshi" }
+          ]
+        }
+      ]
+    };
+    render(HonorCatalogue, { ...props, items: [styled] });
+    const trigger = screen.getByRole("button", { name: /Character title/ });
+    expect(trigger.querySelectorAll('svg[viewBox="0 0 380 80"]')).toHaveLength(2);
+    await fireEvent.click(trigger);
+    const dialog = within(screen.getByRole("dialog"));
+    await fireEvent.click(dialog.getByRole("button", { name: "Oshi" }));
+    const input = dialog.getByRole("spinbutton") as HTMLInputElement;
+    expect(input.value).toBe("11");
+    expect(dialog.getByText("Rank 180")).toBeTruthy();
+    expect(
+      dialog.getByRole("img").querySelector('[data-layer="body"]')?.getAttribute("href")
+    ).toContain("/11-1-2/");
+    await fireEvent.click(dialog.getByRole("button", { name: "Sub title" }));
+    expect(dialog.getByRole("img").getAttribute("viewBox")).toBe("0 0 180 80");
+    expect(input.value).toBe("11");
+    await fireEvent.input(input, { target: { value: "1" } });
+    expect(dialog.getByText("Rank 130")).toBeTruthy();
+    expect(dialog.getByRole("button", { name: "Fan" }).getAttribute("aria-pressed")).toBe("true");
   });
 
   it("uses an accessible native dialog on desktop and restores trigger focus", async () => {
@@ -567,7 +632,7 @@ describe("HonorCatalogue", () => {
           variantLabel: honor.honorRarity ?? undefined,
           degree: toCatalogueBondsHonorDegree(honor),
           degreeFor: (view) => toCatalogueBondsHonorDegree(honor, view, viewData),
-          levels: [{ label: "Level 1", description: "Reach Kizuna rank 5" }]
+          levels: [{ value: 1, description: "Reach Kizuna rank 5" }]
         }))
       };
     };
@@ -616,7 +681,7 @@ describe("HonorCatalogue", () => {
       await fireEvent.click(within(outfit).getByRole("radio", { name: "Leo/need" }));
       expect(titleImages(dialog, "bonds-character")[1]).toEqual(["chr_sd_04_01", "chr_sd_27_01"]);
 
-      await fireEvent.click(within(options).getByRole("checkbox", { name: "Swap sides" }));
+      await fireEvent.click(within(dialog).getByRole("checkbox", { name: "Swap sides" }));
       expect(titleImages(dialog, "bonds-character")[1]).toEqual(["chr_sd_27_01", "chr_sd_04_01"]);
     });
 
@@ -624,7 +689,7 @@ describe("HonorCatalogue", () => {
       const dialog = await openBondsDialog();
       const options = within(dialog).getByRole("group", { name: "Display" });
       await fireEvent.click(within(options).getByRole("radio", { name: "Cool at times" }));
-      await fireEvent.click(within(options).getByRole("checkbox", { name: "Swap sides" }));
+      await fireEvent.click(within(dialog).getByRole("checkbox", { name: "Swap sides" }));
       await fireEvent.keyDown(dialog, { key: "Escape" });
 
       await fireEvent.click(screen.getByRole("button", { name: /Shiho and Miku/ }));

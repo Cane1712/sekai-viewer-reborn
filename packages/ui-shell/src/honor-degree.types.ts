@@ -32,6 +32,12 @@ export interface NormalHonorDegree {
   readonly frameBundlePath?: string | null;
   readonly rarity?: HonorDegreeRarity | null;
   readonly level?: number | null;
+  /** JP character honor customization; the compact slot only draws the background. */
+  readonly characterStyle?: {
+    readonly background: HonorDegreeAsset;
+    readonly word: HonorDegreeAsset | null;
+  } | null;
+  readonly medal?: HonorDegreeAsset | null;
   /** Slot-specific event overlay resource, rendered only for honorType event. */
   readonly rankAsset?: HonorDegreeAsset | null;
   /** Drawn last, in supplied order. Caller supplies the selected slot's geometry. */
