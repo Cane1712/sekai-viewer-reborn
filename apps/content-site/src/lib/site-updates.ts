@@ -203,7 +203,20 @@ const RELEASE_0_10_0: SiteUpdate = {
   ]
 };
 
+const RELEASE_0_11_0: SiteUpdate = {
+  version: "0.11.0",
+  titleKey: "updates.release.0.11.0.title",
+  summaryKey: "updates.release.0.11.0.summary",
+  changeKeys: [
+    "updates.release.0.11.0.change.frame",
+    "updates.release.0.11.0.change.paging",
+    "updates.release.0.11.0.change.honors",
+    "updates.release.0.11.0.change.cardFilters"
+  ]
+};
+
 export const siteUpdates: readonly SiteUpdate[] = [
+  RELEASE_0_11_0,
   RELEASE_0_10_0,
   RELEASE_0_9_0,
   RELEASE_0_8_1,
