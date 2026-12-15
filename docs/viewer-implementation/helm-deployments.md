@@ -69,7 +69,7 @@ instead of draining every pod.
 - `ROBOTS_NOINDEX`: empty and optional; see below
 - `PAGE_CACHE`: empty and optional; see below
 - `PUBLIC_COMPOSED_CARD_THUMBNAILS`, `COMPOSED_IMAGE_ALLOWED_REFERERS`: empty
-  and optional; see [Composed card thumbnails](#composed-card-thumbnails)
+  and optional; see [Composed card pictures](#composed-card-pictures)
 
 Every app (`content-site`, `tools-site`, `media-lab-site`, `account-site`)
 declares an empty `SEKAI_API_BASE_URL` default for server-side dynamic
@@ -268,8 +268,9 @@ Before turning it on for a host, Cloudflare needs:
      `unit`, `category`, `series`, `main_genre_id`, `sub_genre_id`;
      materials and shop: `name`, `type`; photo frames: `name`
    - comics: `sort_order`, `name`
-   - composed images (`/img/`): `r`, `a`, `v`; without them every rarity and
-     attribute of one card art would share one cached picture
+   - composed images (`/img/`): `r`, `a`, `m`, `lv`, `v`; without them every
+     rarity, attribute, master rank and level of one card art would share one
+     cached picture
 
    One include list with all of them is simplest. Add a parameter here and in
    the endpoint table when a page or an endpoint starts reading a new one (the readers are the `parse*` functions in
@@ -282,20 +283,63 @@ Before turning it on for a host, Cloudflare needs:
    and both can be served stale for up to 7 days (the `catalogue` tier's
    `stale-while-revalidate`).
 
-### Composed card thumbnails
+### Composed card pictures
 
-`GET /img/card/thumbnail/{region}/{assetBundleName}_{normal|after_training}.webp?r={1|2|3|4|bd}&a={attr}&v={version}`
-answers, while `PUBLIC_COMPOSED_CARD_THUMBNAILS` is `true`, a 152×152 lossy WebP
-with alpha: the card art with its square frame,
-attribute icon and rarity stars, drawn by `@platform/image-composer` the way
-ui-shell `CardThumbnail` draws its layers. The URL names every input, so the
+While `PUBLIC_COMPOSED_CARD_THUMBNAILS` is `true`, `/img/` answers five kinds of
+picture, all drawn by `@platform/image-composer`:
+
+- `GET /img/card/thumbnail/{region}/{assetBundleName}_{normal|after_training}.webp?r={1|2|3|4|bd}&a={attr}[&m={1-5}][&lv={1-60}]&v={version}`:
+  a 152×152 lossy WebP with alpha, the in-game square thumbnail
+  (`UIPartsCardThumbnail`): the `thumbnail/chara` art under the `cardFrame_S`
+  frame, the 64 attribute icon at the top left and a row of rarity stars near
+  the bottom. Only with `lv` a dark 32-pixel parameter bar with `Lv.{lv}` runs
+  along the bottom under the frame and the stars sit above it. Only with `m`
+  the master rank diamond is drawn in the bottom right corner. ui-shell
+  `CardThumbnail` draws the same geometry in layers.
+- `GET /img/card/landscape/{region}/{assetBundleName}_{normal|after_training}.webp?r={1|2|3|4|bd}&a={attr}[&m={1-5}]&v={version}`:
+  a 940×530 lossy WebP without alpha, the in-game landscape card
+  (`UIPartsCardSmallStill`): the `character/member_small` art under the
+  `cardFrame_L` frame, the 88 attribute icon at the top right, the rarity
+  column at the bottom left and, only with `m`, the master rank diamond at the
+  bottom right. ui-shell `CardFrameOverlay` draws the same geometry over
+  separately loaded art; no page loads this picture yet.
+- `GET /img/card/deck/{region}/{assetBundleName}_{normal|after_training}.webp?r={1|2|3|4|bd}&a={attr}[&m={1-5}][&lv={1-60}]&v={version}`:
+  a 310×512 lossy WebP without alpha, the in-game deck card (`DeckCard`): the
+  `character/member_cutout/{assetBundleName}/{normal|after_training}.webp` art
+  (600×576) cropped around its centre under the `cardFrame_M` frame, the 64
+  attribute icon at the top left and a row of rarity stars. Only with `lv` a
+  dark parameter bar with `Lv.{lv}` runs along the bottom under the frame and
+  the stars sit above it; without it they move down near the bottom edge. Only
+  with `m` the master rank diamond is drawn at the right end of that row.
+- `GET /img/card/deck-slim/{region}/{assetBundleName}_{normal|after_training}.webp?r={1|2|3|4|bd}&a={attr}&v={version}`:
+  a 200×512 lossy WebP without alpha, the slim deck card (`DeckCardMVCell`):
+  the same art under the `cardFrame_MSlim` frame with only the attribute icon,
+  as in the game.
+- `GET /img/card/gacha-result/{region}/{assetBundleName}_{normal|after_training}.webp?r={1|2|3|4|bd}&a={attr}[&m={1-5}]&v={version}`:
+  a 320×180 lossy WebP without alpha, the gacha result card
+  (`UIPartsCardThumbnailXL`): the landscape card scaled by 0.34, without the
+  game's reward ribbon and NEW mark.
+
+The geometry, and which of its numbers come from the game and which are the
+site's own choices, is documented in `packages/image-composer/src/card-*.ts`.
+No page loads the deck, slim deck or gacha result pictures yet.
+
+The URL names every input, so the
 endpoint never calls master-api: it reads the art from the JP bucket, then the
 region's, of `SEKAI_REMOTE_ASSET_BASE_URL` (else `PUBLIC_REMOTE_ASSET_BASE_URL`),
-5 s and 1 MiB per read; frames and icons are bundled into the server build.
+5 s and 4 MiB per read, decoding at most 2048×2048 pixels (`member_small` art
+has not been measured; `member_cutout` art is 600×576); frames, icons and the
+level text's glyphs (pre-drawn from Roboto, Apache-2.0) are bundled into the
+server build, so drawing needs no font and writes no file.
 Only the canonical URL is accepted: a malformed path or query, other or repeated
-parameters, another parameter order or any percent-encoding answer 400; an
-unknown picture kind and another composition version (`v`, now `1`) answer 404,
-and so does art missing from every bucket. An unreadable or undecodable art read
+parameters, another parameter order (`r`, `a`, then `m`, then `lv`, then `v`),
+a master rank outside 1–5 (the game draws nothing for rank 0), a level outside
+1–60 or with leading zeros, a parameter the kind does not take (`m` on a
+slim deck card, `lv` on anything but a thumbnail or deck card), or any
+percent-encoding answer 400; an unknown picture kind and another composition
+version (`v`, now `2` for thumbnails, so their old `v=1` URLs among them, and
+`1` for the other kinds; each kind has its own) answer 404, and so does art missing
+from every bucket. An unreadable or undecodable art read
 answers 502, and so does a redirect from the asset origin; the first 403 from
 it is logged once, since a 403 can also mean the origin refuses the server.
 Each process renders at most 4 different pictures at once (concurrent requests
@@ -314,7 +358,8 @@ gets a 304. Both always carry `Cache-Control: public, max-age=31536000, immutabl
 Every other answer is `private, no-store`. The route is listed in
 `endpointCachePolicies` as `{ image: true }`.
 
-`PUBLIC_COMPOSED_CARD_THUMBNAILS` (`true` or `false`, default off) makes
+`PUBLIC_COMPOSED_CARD_THUMBNAILS` (`true` or `false`, default off) turns the
+endpoint on for every kind and makes
 content-site's framed square thumbnails (card list agenda and comfy views, card
 detail, gacha, event and character pages) load this one picture instead of the
 art under separately drawn frame and icon layers; a picture that fails to load
@@ -358,8 +403,8 @@ starts_with(http.request.uri.path, "/img/"))`, counting requests that reach the
 origin, a threshold such as `<requests>` per `<period>`, action Block or
 Managed Challenge.
 
-The Cache Rule and the cache key above must cover `/img/` with `r`, `a` and
-`v`. Cloudflare caches `.webp` by default and honours the origin's
+The Cache Rule and the cache key above must cover `/img/` with `r`, `a`, `m`,
+`lv` and `v`. Cloudflare caches `.webp` by default and honours the origin's
 `Cache-Control`, so pictures are kept at the edge even with `PAGE_CACHE` off.
 A post-deploy purge also drops them; they are re-composed on demand.
 

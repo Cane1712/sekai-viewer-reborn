@@ -1,4 +1,12 @@
 import {
+  getCardDeckLayout,
+  getCardDeckSlimLayout,
+  type CardDeckSlimSpec,
+  type CardDeckSpec
+} from "./card-deck";
+import { getCardGachaResultLayout, type CardGachaResultSpec } from "./card-gacha-result";
+import { getCardLandscapeLayout, isCardMasterRank, type CardLandscapeSpec } from "./card-landscape";
+import {
   getCardThumbnailLayout,
   isCardAssetBundleName,
   isCardAttribute,
@@ -7,25 +15,67 @@ import {
 } from "./card-thumbnail";
 import { isPictureRegion, type PictureLayout } from "./layout";
 
+export type PictureSpec =
+  CardThumbnailSpec | CardLandscapeSpec | CardDeckSpec | CardDeckSlimSpec | CardGachaResultSpec;
+
 /**
- * The version of every picture's look. It is part of each URL, and a request naming another
- * version is answered 404: raise it whenever a layout or the encoding changes, so cached
+ * The version of each kind's look. It is part of each URL, and a request naming another version
+ * is answered 404: raise a kind's version whenever its layout or encoding changes, so cached
  * pictures of the old look are never served under a new URL and old URLs never cache the new
- * look.
+ * look. Each kind has its own, so changing one kind leaves the others' cached pictures alone.
  */
-export const COMPOSITION_VERSION = 1;
+export const COMPOSITION_VERSIONS: Readonly<Record<PictureSpec["kind"], number>> = Object.freeze({
+  "card-thumbnail": 2,
+  "card-landscape": 1,
+  "card-deck": 1,
+  "card-deck-slim": 1,
+  "card-gacha-result": 1
+});
 
-export type PictureSpec = CardThumbnailSpec;
+export const getPictureLayout = (spec: PictureSpec): PictureLayout => {
+  switch (spec.kind) {
+    case "card-thumbnail":
+      return getCardThumbnailLayout(spec);
+    case "card-landscape":
+      return getCardLandscapeLayout(spec);
+    case "card-deck":
+      return getCardDeckLayout(spec);
+    case "card-deck-slim":
+      return getCardDeckSlimLayout(spec);
+    case "card-gacha-result":
+      return getCardGachaResultLayout(spec);
+  }
+};
 
-export const getPictureLayout = (spec: PictureSpec): PictureLayout => getCardThumbnailLayout(spec);
+const KIND_PATHS: Readonly<Record<PictureSpec["kind"], string>> = {
+  "card-thumbnail": "card/thumbnail",
+  "card-landscape": "card/landscape",
+  "card-deck": "card/deck",
+  "card-deck-slim": "card/deck-slim",
+  "card-gacha-result": "card/gacha-result"
+};
 
-const CARD_THUMBNAIL_PATH = "card/thumbnail";
+/** The optional query parameters each kind accepts, in their canonical order. */
+const OPTIONAL_PARAMETERS: Readonly<Record<PictureSpec["kind"], readonly ("m" | "lv")[]>> = {
+  "card-thumbnail": ["m", "lv"],
+  "card-landscape": ["m"],
+  "card-deck": ["m", "lv"],
+  "card-deck-slim": [],
+  "card-gacha-result": ["m"]
+};
 const TRAINED_SUFFIX = "_after_training.webp";
 const NORMAL_SUFFIX = "_normal.webp";
 
-/** The canonical query of a card thumbnail, in its one fixed parameter order. */
-const getCardThumbnailQuery = (spec: CardThumbnailSpec, version: number): string =>
-  `?r=${spec.rarity}&a=${spec.attr}&v=${version}`;
+/**
+ * The canonical query of a picture, in its one fixed parameter order: `r`, `a`, then `m` when a
+ * master rank is drawn, then `lv` when a level is drawn, then `v`.
+ */
+const getPictureQuery = (spec: PictureSpec): string => {
+  const masterRank =
+    "masterRank" in spec && spec.masterRank !== null ? `&m=${spec.masterRank}` : "";
+  const level = "level" in spec && spec.level !== null ? `&lv=${spec.level}` : "";
+  return `?r=${spec.rarity}&a=${spec.attr}${masterRank}${level}&v=${COMPOSITION_VERSIONS[spec.kind]}`;
+};
 
 /** `base` without its trailing slashes; a loop, so no input can make it slow. */
 const trimTrailingSlashes = (base: string): string => {
@@ -36,14 +86,18 @@ const trimTrailingSlashes = (base: string): string => {
 
 /**
  * The one URL of a picture under `base` (the path the app mounts the endpoint at, such as
- * `/img`): `{base}/card/thumbnail/{region}/{assetBundleName}_{normal|after_training}.webp`
- * followed by `?r={rarity}&a={attr}&v={COMPOSITION_VERSION}`. Every value comes from a closed
- * set or a strict pattern, so nothing needs escaping and the edge cache key is stable.
+ * `/img`): `{base}/card/{kind}/{region}/{assetBundleName}_{normal|after_training}.webp`, where
+ * `{kind}` is `thumbnail`, `landscape`, `deck`, `deck-slim` or `gacha-result`, followed by
+ * `?r={rarity}&a={attr}&v={version}`, with `&m={masterRank}` (thumbnails, landscape, deck and
+ * gacha result cards with a master rank) and then `&lv={level}` (thumbnails and deck cards with a
+ * level) before `v`. Every
+ * value comes from a closed set or a strict pattern, so nothing needs escaping and the edge cache
+ * key is stable.
  */
 export const buildPictureUrl = (spec: PictureSpec, base: string): string =>
-  `${trimTrailingSlashes(base)}/${CARD_THUMBNAIL_PATH}/${spec.region}/${spec.assetBundleName}${
+  `${trimTrailingSlashes(base)}/${KIND_PATHS[spec.kind]}/${spec.region}/${spec.assetBundleName}${
     spec.trained ? TRAINED_SUFFIX : NORMAL_SUFFIX
-  }${getCardThumbnailQuery(spec, COMPOSITION_VERSION)}`;
+  }${getPictureQuery(spec)}`;
 
 export type PictureUrlParseResult =
   | { ok: true; spec: PictureSpec }
@@ -56,8 +110,17 @@ const reject = (status: 400 | 404, reason: string): PictureUrlParseResult => ({
   reason
 });
 
-const QUERY_KEYS = ["r", "a", "v"] as const;
 const VERSION_PATTERN = /^[1-9]\d{0,8}$/;
+const MASTER_RANK_PATTERN = /^[1-5]$/;
+/** 1 to 60 without leading zeros (`CARD_DECK_MAX_LEVEL`). */
+const LEVEL_PATTERN = /^(?:[1-9]|[1-5]\d|60)$/;
+
+const parseKind = (path: string): PictureSpec["kind"] | null => {
+  for (const [kind, kindPath] of Object.entries(KIND_PATHS)) {
+    if (kindPath === path) return kind as PictureSpec["kind"];
+  }
+  return null;
+};
 
 const parseFileName = (file: string): { assetBundleName: string; trained: boolean } | null => {
   const suffix = [TRAINED_SUFFIX, NORMAL_SUFFIX].find((candidate) => file.endsWith(candidate));
@@ -68,13 +131,26 @@ const parseFileName = (file: string): { assetBundleName: string; trained: boolea
     : null;
 };
 
-const readQuery = (search: string): Record<(typeof QUERY_KEYS)[number], string> | null => {
+/**
+ * The query's values, or null unless it names each of `required` once, and `optional` at most
+ * once, and nothing else.
+ */
+const readQuery = (
+  search: string,
+  required: readonly string[],
+  optional: readonly string[]
+): Map<string, string> | null => {
   const params = new URLSearchParams(search);
   const keys = [...params.keys()];
-  if (keys.length !== QUERY_KEYS.length || !QUERY_KEYS.every((key) => keys.includes(key))) {
+  const known = [...required, ...optional];
+  if (
+    new Set(keys).size !== keys.length ||
+    !required.every((key) => keys.includes(key)) ||
+    !keys.every((key) => known.includes(key))
+  ) {
     return null;
   }
-  return { r: params.get("r") ?? "", a: params.get("a") ?? "", v: params.get("v") ?? "" };
+  return new Map(params);
 };
 
 /**
@@ -85,30 +161,62 @@ const readQuery = (search: string): Record<(typeof QUERY_KEYS)[number], string> 
  */
 export const parsePictureUrl = (path: string, search: string): PictureUrlParseResult => {
   const segments = path.split("/");
-  if (segments.length !== 4 || `${segments[0]}/${segments[1]}` !== CARD_THUMBNAIL_PATH) {
-    return reject(404, "unknown picture");
-  }
+  const kind = segments.length === 4 ? parseKind(`${segments[0]}/${segments[1]}`) : null;
+  if (kind === null) return reject(404, "unknown picture");
   const [, , region = "", file = ""] = segments;
   if (!isPictureRegion(region)) return reject(400, "unknown region");
   const name = parseFileName(file);
   if (name === null) return reject(400, "malformed file name");
 
-  const query = readQuery(search);
-  if (query === null) return reject(400, "the query must name r, a and v once each");
-  if (!isCardRarity(query.r)) return reject(400, "unknown rarity");
-  if (!isCardAttribute(query.a)) return reject(400, "unknown attribute");
-  if (!VERSION_PATTERN.test(query.v)) return reject(400, "malformed version");
-  if (Number(query.v) !== COMPOSITION_VERSION) return reject(404, "another composition version");
+  const optional = OPTIONAL_PARAMETERS[kind];
+  const query = readQuery(search, ["r", "a", "v"], optional);
+  if (query === null) {
+    const extra = optional.length === 0 ? "" : `, and ${optional.join(" and ")} at most once`;
+    return reject(400, `the query must name r, a and v once each${extra}`);
+  }
+  const rarity = query.get("r") ?? "";
+  const attr = query.get("a") ?? "";
+  const version = query.get("v") ?? "";
+  const masterRankValue = query.get("m");
+  const levelValue = query.get("lv");
+  if (!isCardRarity(rarity)) return reject(400, "unknown rarity");
+  if (!isCardAttribute(attr)) return reject(400, "unknown attribute");
+  if (masterRankValue !== undefined && !MASTER_RANK_PATTERN.test(masterRankValue)) {
+    return reject(400, "unknown master rank");
+  }
+  if (levelValue !== undefined && !LEVEL_PATTERN.test(levelValue)) {
+    return reject(400, "unknown level");
+  }
+  if (!VERSION_PATTERN.test(version)) return reject(400, "malformed version");
+  if (Number(version) !== COMPOSITION_VERSIONS[kind]) {
+    return reject(404, "another composition version");
+  }
 
-  const spec: CardThumbnailSpec = {
-    kind: "card-thumbnail",
+  const card = {
     region,
     assetBundleName: name.assetBundleName,
     trained: name.trained,
-    rarity: query.r,
-    attr: query.a
+    rarity,
+    attr
   };
-  if (search !== getCardThumbnailQuery(spec, COMPOSITION_VERSION)) {
+  const rank = masterRankValue === undefined ? null : Number(masterRankValue);
+  const masterRank = rank !== null && isCardMasterRank(rank) ? rank : null;
+  const level = levelValue === undefined ? null : Number(levelValue);
+  let spec: PictureSpec;
+  switch (kind) {
+    case "card-landscape":
+    case "card-gacha-result":
+      spec = { kind, ...card, masterRank };
+      break;
+    case "card-thumbnail":
+    case "card-deck":
+      spec = { kind, ...card, masterRank, level };
+      break;
+    case "card-deck-slim":
+      spec = { kind, ...card };
+      break;
+  }
+  if (search !== getPictureQuery(spec)) {
     return reject(400, "the query is not in its canonical form");
   }
   return { ok: true, spec };

@@ -23,7 +23,11 @@ export type HttpLayerFetcherOptions = Readonly<{
 }>;
 
 export const DEFAULT_LAYER_TIMEOUT_MS = 5000;
-export const DEFAULT_LAYER_MAX_BYTES = 1024 * 1024;
+/**
+ * Room for the landscape card's `member_small` art (encoded at most 2048×2048 by the renderer's
+ * pixel limit); its real file sizes have not been measured, so this is a generous bound.
+ */
+export const DEFAULT_LAYER_MAX_BYTES = 4 * 1024 * 1024;
 
 /**
  * Answers that mean "not in this bucket", so the next region is tried. Buckets that hide their

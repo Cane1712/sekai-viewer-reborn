@@ -117,7 +117,7 @@ describe("CardListCard composed thumbnails", () => {
       await tick();
       const images = getAllByAltText("Special card artwork");
       expect(images.map((image) => image.getAttribute("src"))).toEqual([
-        "/img/card/thumbnail/en/res001_no001_after_training.webp?r=4&a=cool&v=1"
+        "/img/card/thumbnail/en/res001_no001_after_training.webp?r=4&a=cool&v=2"
       ]);
       expect(container.querySelector("svg image")).toBeNull();
     }

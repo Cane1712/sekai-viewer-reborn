@@ -4,12 +4,6 @@
  * `@platform/ui-shell/card-thumbnail` subpath.
  */
 
-/**
- * Tailwind's `drop-shadow` under the thumbnail's attribute icon and stars; the composed picture
- * draws the same shadow (`CARD_THUMBNAIL_ICON_SHADOWS` in `@platform/image-composer`).
- */
-export const CARD_ICON_SHADOW_CLASS = "drop-shadow";
-
 export interface CardTrainingMetadata {
   /** `rarity_1`…`rarity_4` or `rarity_birthday`. */
   rarityType: string | null;

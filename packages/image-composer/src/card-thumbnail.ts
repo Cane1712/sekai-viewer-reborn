@@ -1,34 +1,76 @@
+import type { CardMasterRank } from "./card-landscape";
 import {
   isPictureRegion,
-  type DropShadow,
+  spriteLayer,
+  toPixelBox,
+  type LayerColor,
   type PictureLayer,
   type PictureLayout,
   type PictureRegion,
   type StaticLayerName
 } from "./layout";
+import { getLevelTextLayers } from "./level-text";
 
 /**
- * The square card thumbnail as `packages/ui-shell/src/card-thumbnail.svelte` draws it with
- * `showFrame` and `showIcons`: the art, the rarity frame over it, then the attribute icon and the
- * rarity stars in its `viewBox="0 0 100 100"` overlay. The geometry below is that overlay's, in
- * viewBox units; the layout scales it to the 152×152 canvas, the size of the
- * `cardFrame_S_<level>.png` frames.
+ * The square card thumbnail in the game's own layout (`UIPartsCardThumbnail`, `cardFrame_S_*`)
+ * over the `thumbnail/chara` art. `packages/ui-shell/src/card-thumbnail.svelte` draws the same
+ * geometry in layers, in canvas pixels.
+ *
+ * Numbers marked "game" were read from the JP 7.1.1 prefabs in one offline analysis (workspace
+ * `docs/game-data-knowledge/assets.md`, "游戏内卡牌的呈现形式与图层") and not independently
+ * re-checked. Numbers marked "site choice" are not known from the game and were chosen for these
+ * pictures; change them freely, raising the kind's composition version.
  */
+
+/** Game: the thumbnail is 152×152, the size of the `cardFrame_S_*` sprites. */
 export const CARD_THUMBNAIL_SIZE = 152;
-export const CARD_THUMBNAIL_VIEWBOX_SIZE = 100;
-/** `<image x="0" y="0" width="29" height="29">` of the attribute icon. */
-export const CARD_THUMBNAIL_ATTR_ICON = Object.freeze({ x: 0, y: 0, size: 29 });
-/** `<image x={2 + index * 21} y="73" width="22" height="22">` of each rarity star. */
-export const CARD_THUMBNAIL_STAR = Object.freeze({ x: 2, step: 21, y: 73, size: 22 });
+
+/** Game: the `_64` attribute icon, drawn 34.23×36.36 at (2, 0). */
+export const CARD_THUMBNAIL_ATTR_ICON = Object.freeze({ x: 2, y: 0, width: 34.23, height: 36.36 });
+
 /**
- * Tailwind's `drop-shadow` on the icons: `drop-shadow(0 1px 2px rgb(0 0 0 / 0.1))
- * drop-shadow(0 1px 1px rgb(0 0 0 / 0.06))`, in viewBox units (browsers apply CSS filter
- * lengths on SVG elements in user units). `blur` is the CSS blur radius, twice the deviation.
+ * Measured on the bundled `cardFrame_S_*` sprites: their opaque bottom band is the last 6 rows.
+ * The layout keeps the text and the stars clear of it.
  */
-export const CARD_THUMBNAIL_ICON_SHADOWS = Object.freeze([
-  Object.freeze({ dy: 1, blur: 2, opacity: 0.1 }),
-  Object.freeze({ dy: 1, blur: 1, opacity: 0.06 })
-]);
+export const CARD_THUMBNAIL_FRAME_BOTTOM_BAND = 6;
+
+/**
+ * The parameter bar. Game: 152×32 along the thumbnail's bottom edge, under the frame. Site
+ * choice: its look, the deck card's (black at 60 %; no game sprite is bundled), and its text,
+ * `Lv.{level}` in white Roboto Bold (pre-drawn glyphs, `src/level-text.ts`), 16 px to the em
+ * (about the deck card's text to bar ratio), 6 from the left edge, its `L` centred on the bar's
+ * height above the frame's bottom band.
+ */
+export const CARD_THUMBNAIL_LEVEL_BAR = Object.freeze({
+  y: CARD_THUMBNAIL_SIZE - 32,
+  height: 32,
+  color: Object.freeze({ r: 0, g: 0, b: 0, alpha: 0.6 }) satisfies LayerColor,
+  textX: 6,
+  textSize: 16
+});
+
+/**
+ * Game: the rarity stars, 22×22 in one row at x 0, 22, 44 and 66 of a container placed at
+ * (4.34, 33.73) from the bottom left corner.
+ */
+export const CARD_THUMBNAIL_STAR = Object.freeze({ x: 4.34, size: 22, step: 22 });
+
+/**
+ * The bottom edge of the row of stars. Game: 33.73 above the thumbnail's bottom edge, reading the
+ * container's offset as the position of its bottom left corner (so the row ends 1.73 above the
+ * 32-pixel bar, as the deck card's row sits above its bar). Site choice: without the bar the row
+ * moves down to 4 above the frame's bottom band.
+ */
+export const CARD_THUMBNAIL_ROW_BOTTOM = Object.freeze({
+  withLevel: CARD_THUMBNAIL_SIZE - 33.73,
+  withoutLevel: CARD_THUMBNAIL_SIZE - CARD_THUMBNAIL_FRAME_BOTTOM_BAND - 4
+});
+
+/**
+ * Game: the master rank diamond, the 56×56 `masterRank_S` sprite drawn 54×54 in the bottom right
+ * corner, over the bar when there is one. It stays there without the bar.
+ */
+export const CARD_THUMBNAIL_MASTER_RANK = Object.freeze({ size: 54 });
 
 export const CARD_ATTRIBUTES = ["cool", "cute", "happy", "mysterious", "pure"] as const;
 export type CardAttribute = (typeof CARD_ATTRIBUTES)[number];
@@ -66,10 +108,14 @@ export type CardThumbnailSpec = Readonly<{
   trained: boolean;
   rarity: CardRarity;
   attr: CardAttribute;
+  /** The master rank diamond to draw, or null to draw none. */
+  masterRank: CardMasterRank | null;
+  /** The level the parameter bar shows (1–60), or null to draw no bar. */
+  level: number | null;
 }>;
 
 /**
- * The spec of a card's thumbnail, or null when a value cannot be named in its URL (an unknown
+ * The spec of a card's thumbnail without a master rank or a level, or null when a value cannot be named in its URL (an unknown
  * region, rarity or attribute, or an asset bundle name with other characters); callers then keep
  * the layered rendering.
  */
@@ -92,60 +138,73 @@ export const toCardThumbnailSpec = (card: {
   ) {
     return null;
   }
-  return { kind: "card-thumbnail", region, assetBundleName, trained: card.trained, rarity, attr };
+  return {
+    kind: "card-thumbnail",
+    region,
+    assetBundleName,
+    trained: card.trained,
+    rarity,
+    attr,
+    masterRank: null,
+    level: null
+  };
 };
-
-const toPixels = (units: number): number =>
-  Math.round((units * CARD_THUMBNAIL_SIZE) / CARD_THUMBNAIL_VIEWBOX_SIZE);
-
-const ICON_SHADOWS: readonly DropShadow[] = CARD_THUMBNAIL_ICON_SHADOWS.map(
-  ({ dy, blur, opacity }) => ({
-    dx: 0,
-    dy: (dy * CARD_THUMBNAIL_SIZE) / CARD_THUMBNAIL_VIEWBOX_SIZE,
-    sigma: (blur / 2) * (CARD_THUMBNAIL_SIZE / CARD_THUMBNAIL_VIEWBOX_SIZE),
-    opacity
-  })
-);
-
-const staticLayer = (
-  name: StaticLayerName,
-  box: Pick<PictureLayer, "x" | "y" | "width" | "height" | "fit" | "shadows">
-): PictureLayer => ({ source: { kind: "static", name }, ...box });
-
-const iconLayer = (name: StaticLayerName, x: number, y: number, size: number): PictureLayer =>
-  staticLayer(name, {
-    x: toPixels(x),
-    y: toPixels(y),
-    width: toPixels(size),
-    height: toPixels(size),
-    fit: "contain",
-    shadows: ICON_SHADOWS
-  });
 
 /** Bucket-relative key of a card's square thumbnail art (`getCardThumbnailAssetURL`). */
 export const getCardThumbnailArtKey = (assetBundleName: string, trained: boolean): string =>
   `thumbnail/chara/${assetBundleName}_${trained ? "after_training" : "normal"}.webp`;
 
-const getStarLayerName = (rarity: CardRarity, trained: boolean): StaticLayerName => {
+/** The star of a rarity: the birthday icon, else the trained or normal star. */
+export const getStarLayerName = (rarity: CardRarity, trained: boolean): StaticLayerName => {
   if (rarity === "bd") return "card-icons/rarity_birthday.png";
   return trained ? "card-icons/rarity_star_afterTraining.png" : "card-icons/rarity_star_normal.png";
 };
 
 /** Birthday cards show one birthday icon; the others one star per level. */
-const getStarCount = (rarity: CardRarity): number => (rarity === "bd" ? 1 : Number(rarity));
+export const getStarCount = (rarity: CardRarity): number => (rarity === "bd" ? 1 : Number(rarity));
+
+const levelLayers = (level: number): PictureLayer[] => {
+  const { y, height, color, textX, textSize } = CARD_THUMBNAIL_LEVEL_BAR;
+  const bar = toPixelBox(0, y, CARD_THUMBNAIL_SIZE, height);
+  const textBottom = CARD_THUMBNAIL_SIZE - CARD_THUMBNAIL_FRAME_BOTTOM_BAND;
+  return [
+    { source: { kind: "solid", color }, ...bar, fit: "fill", shadows: [] },
+    ...getLevelTextLayers(level, textX, bar.y, textBottom - bar.y, textSize)
+  ];
+};
 
 export const getCardThumbnailLayout = (spec: CardThumbnailSpec): PictureLayout => {
   const full = { x: 0, y: 0, width: CARD_THUMBNAIL_SIZE, height: CARD_THUMBNAIL_SIZE };
   const regions: readonly PictureRegion[] = spec.region === "jp" ? ["jp"] : ["jp", spec.region];
+  const rowBottom =
+    spec.level === null
+      ? CARD_THUMBNAIL_ROW_BOTTOM.withoutLevel
+      : CARD_THUMBNAIL_ROW_BOTTOM.withLevel;
   const starName = getStarLayerName(spec.rarity, spec.trained);
   const stars = Array.from({ length: getStarCount(spec.rarity) }, (_, index) =>
-    iconLayer(
+    spriteLayer(
       starName,
       CARD_THUMBNAIL_STAR.x + index * CARD_THUMBNAIL_STAR.step,
-      CARD_THUMBNAIL_STAR.y,
+      rowBottom - CARD_THUMBNAIL_STAR.size,
+      CARD_THUMBNAIL_STAR.size,
       CARD_THUMBNAIL_STAR.size
     )
   );
+  const rankSize = CARD_THUMBNAIL_MASTER_RANK.size;
+  const rankOrigin = CARD_THUMBNAIL_SIZE - rankSize;
+  const masterRank =
+    spec.masterRank === null
+      ? []
+      : [
+          spriteLayer(
+            `master-rank/masterRank_S_${spec.masterRank}.png`,
+            rankOrigin,
+            rankOrigin,
+            rankSize,
+            rankSize
+          )
+        ];
+  const { x, y, width, height } = CARD_THUMBNAIL_ATTR_ICON;
   return {
     width: CARD_THUMBNAIL_SIZE,
     height: CARD_THUMBNAIL_SIZE,
@@ -160,18 +219,17 @@ export const getCardThumbnailLayout = (spec: CardThumbnailSpec): PictureLayout =
         fit: "cover",
         shadows: []
       },
-      staticLayer(`card-frames/cardFrame_S_${spec.rarity}.png`, {
+      // In the game the bar is under the frame.
+      ...(spec.level === null ? [] : levelLayers(spec.level)),
+      {
+        source: { kind: "static", name: `card-frames/cardFrame_S_${spec.rarity}.png` },
         ...full,
         fit: "fill",
         shadows: []
-      }),
-      iconLayer(
-        `card-icons/icon_attribute_${spec.attr}_64.png`,
-        CARD_THUMBNAIL_ATTR_ICON.x,
-        CARD_THUMBNAIL_ATTR_ICON.y,
-        CARD_THUMBNAIL_ATTR_ICON.size
-      ),
-      ...stars
+      },
+      spriteLayer(`card-icons/icon_attribute_${spec.attr}_64.png`, x, y, width, height),
+      ...stars,
+      ...masterRank
     ]
   };
 };

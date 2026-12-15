@@ -2,8 +2,16 @@
   import Icon from "@iconify/svelte";
   import { onDestroy } from "svelte";
   import { getCardAttrIconUrl } from "./card-attr-icons";
-  import { CARD_THUMBNAIL_ATTR_ICON, CARD_THUMBNAIL_STAR } from "@platform/image-composer";
-  import { CARD_ICON_SHADOW_CLASS } from "./card-thumbnail-data";
+  import {
+    CARD_THUMBNAIL_ATTR_ICON,
+    CARD_THUMBNAIL_FRAME_BOTTOM_BAND,
+    CARD_THUMBNAIL_LEVEL_BAR,
+    CARD_THUMBNAIL_MASTER_RANK,
+    CARD_THUMBNAIL_ROW_BOTTOM,
+    CARD_THUMBNAIL_SIZE,
+    CARD_THUMBNAIL_STAR,
+    getLevelTextLayers
+  } from "@platform/image-composer";
   import rarityBirthdayUrl from "@platform/image-composer/assets/card-icons/rarity_birthday.png";
   import rarityStarAfterTrainingUrl from "@platform/image-composer/assets/card-icons/rarity_star_afterTraining.png";
   import rarityStarNormalUrl from "@platform/image-composer/assets/card-icons/rarity_star_normal.png";
@@ -12,6 +20,24 @@
   import frame3Url from "@platform/image-composer/assets/card-frames/cardFrame_S_3.png";
   import frame4Url from "@platform/image-composer/assets/card-frames/cardFrame_S_4.png";
   import frameBirthdayUrl from "@platform/image-composer/assets/card-frames/cardFrame_S_bd.png";
+  import glyphLUrl from "@platform/image-composer/assets/level-glyphs/glyph_L.png";
+  import glyphVUrl from "@platform/image-composer/assets/level-glyphs/glyph_v.png";
+  import glyphDotUrl from "@platform/image-composer/assets/level-glyphs/glyph_dot.png";
+  import glyph0Url from "@platform/image-composer/assets/level-glyphs/glyph_0.png";
+  import glyph1Url from "@platform/image-composer/assets/level-glyphs/glyph_1.png";
+  import glyph2Url from "@platform/image-composer/assets/level-glyphs/glyph_2.png";
+  import glyph3Url from "@platform/image-composer/assets/level-glyphs/glyph_3.png";
+  import glyph4Url from "@platform/image-composer/assets/level-glyphs/glyph_4.png";
+  import glyph5Url from "@platform/image-composer/assets/level-glyphs/glyph_5.png";
+  import glyph6Url from "@platform/image-composer/assets/level-glyphs/glyph_6.png";
+  import glyph7Url from "@platform/image-composer/assets/level-glyphs/glyph_7.png";
+  import glyph8Url from "@platform/image-composer/assets/level-glyphs/glyph_8.png";
+  import glyph9Url from "@platform/image-composer/assets/level-glyphs/glyph_9.png";
+  import masterRank1Url from "@platform/image-composer/assets/master-rank/masterRank_S_1.png";
+  import masterRank2Url from "@platform/image-composer/assets/master-rank/masterRank_S_2.png";
+  import masterRank3Url from "@platform/image-composer/assets/master-rank/masterRank_S_3.png";
+  import masterRank4Url from "@platform/image-composer/assets/master-rank/masterRank_S_4.png";
+  import masterRank5Url from "@platform/image-composer/assets/master-rank/masterRank_S_5.png";
   import {
     ImageRetryController,
     STATIC_ASSET_RETRY_POLICY,
@@ -34,7 +60,9 @@
     containerClass = "relative overflow-hidden rounded-lg bg-base-200 aspect-square",
     imageClass = "size-full object-cover",
     retryPolicy = STATIC_ASSET_RETRY_POLICY,
-    composedSrc = null
+    composedSrc = null,
+    masterRank = null,
+    level = null
   }: {
     src: string | null;
     alt: string;
@@ -52,11 +80,16 @@
     imageClass?: string;
     retryPolicy?: ImageRetryPolicy;
     /**
-     * URL of the finished picture (art, frame, attribute and stars in one image), drawn as the
-     * one image instead of the layers when both `showFrame` and `showIcons` are on. If it fails
-     * after its retries, the layered thumbnail is drawn instead.
+     * URL of the finished picture (art, frame, attribute, stars, and the master rank and level
+     * when given) in one image, drawn instead of the layers when both `showFrame` and
+     * `showIcons` are on; it must show the same `masterRank` and `level`. If it fails after its
+     * retries, the layered thumbnail is drawn instead.
      */
     composedSrc?: string | null;
+    /** The master rank diamond (1–5) drawn with the icons, or null for none. */
+    masterRank?: number | null;
+    /** The level the parameter bar shows with the icons, or null for no bar. */
+    level?: number | null;
   } = $props();
 
   let imageVisible = $state(false);
@@ -153,6 +186,51 @@
     return trained ? rarityStarAfterTrainingUrl : rarityStarNormalUrl;
   };
 
+  const masterRankUrlByRank: Record<number, string> = {
+    1: masterRank1Url,
+    2: masterRank2Url,
+    3: masterRank3Url,
+    4: masterRank4Url,
+    5: masterRank5Url
+  };
+
+  const levelGlyphUrlByName: Record<string, string> = {
+    "level-glyphs/glyph_L.png": glyphLUrl,
+    "level-glyphs/glyph_v.png": glyphVUrl,
+    "level-glyphs/glyph_dot.png": glyphDotUrl,
+    "level-glyphs/glyph_0.png": glyph0Url,
+    "level-glyphs/glyph_1.png": glyph1Url,
+    "level-glyphs/glyph_2.png": glyph2Url,
+    "level-glyphs/glyph_3.png": glyph3Url,
+    "level-glyphs/glyph_4.png": glyph4Url,
+    "level-glyphs/glyph_5.png": glyph5Url,
+    "level-glyphs/glyph_6.png": glyph6Url,
+    "level-glyphs/glyph_7.png": glyph7Url,
+    "level-glyphs/glyph_8.png": glyph8Url,
+    "level-glyphs/glyph_9.png": glyph9Url
+  };
+
+  const rowBottom = $derived(
+    level == null ? CARD_THUMBNAIL_ROW_BOTTOM.withoutLevel : CARD_THUMBNAIL_ROW_BOTTOM.withLevel
+  );
+  const viewBox = `0 0 ${CARD_THUMBNAIL_SIZE} ${CARD_THUMBNAIL_SIZE}`;
+  const masterRankOrigin = CARD_THUMBNAIL_SIZE - CARD_THUMBNAIL_MASTER_RANK.size;
+  // The composed picture's glyph layers of `Lv.{level}`, between the bar's top and the frame's
+  // bottom band.
+  const levelGlyphs = $derived(
+    level == null
+      ? []
+      : getLevelTextLayers(
+          level,
+          CARD_THUMBNAIL_LEVEL_BAR.textX,
+          CARD_THUMBNAIL_LEVEL_BAR.y,
+          CARD_THUMBNAIL_SIZE - CARD_THUMBNAIL_FRAME_BOTTOM_BAND - CARD_THUMBNAIL_LEVEL_BAR.y,
+          CARD_THUMBNAIL_LEVEL_BAR.textSize
+        )
+  );
+  const { r, g, b, alpha } = CARD_THUMBNAIL_LEVEL_BAR.color;
+  const levelBarFill = `rgb(${r} ${g} ${b} / ${alpha})`;
+
   const getFrameUrl = (): string | null => {
     if (!showFrame) {
       return null;
@@ -205,7 +283,33 @@
   {/if}
 
   <!-- The frame, stars, and attribute are drawn at once; the art fades in under them. A composed
-       picture already contains them. -->
+       picture already contains them. The composed picture draws the same geometry
+       (`@platform/image-composer`), in the same canvas pixels. -->
+  {#if showIcons && !composedActive && level != null}
+    <!-- The parameter bar is under the frame, as in the game. -->
+    <svg class="pointer-events-none absolute inset-0 size-full" {viewBox} aria-hidden="true">
+      <rect
+        x="0"
+        y={CARD_THUMBNAIL_LEVEL_BAR.y}
+        width={CARD_THUMBNAIL_SIZE}
+        height={CARD_THUMBNAIL_LEVEL_BAR.height}
+        fill={levelBarFill}
+      />
+      {#each levelGlyphs as glyph, index (index)}
+        {#if glyph.source.kind === "static"}
+          <image
+            x={glyph.x}
+            y={glyph.y}
+            width={glyph.width}
+            height={glyph.height}
+            preserveAspectRatio="none"
+            href={levelGlyphUrlByName[glyph.source.name]}
+          />
+        {/if}
+      {/each}
+    </svg>
+  {/if}
+
   {#if showFrame && !composedActive}
     {@const frameUrl = getFrameUrl()}
     {#if frameUrl}
@@ -222,33 +326,36 @@
   {#if showIcons && !composedActive}
     {@const attrIconUrl = getCardAttrIconUrl(attr)}
     {@const rarityIconUrl = getRarityIconUrl()}
-    <svg
-      class="pointer-events-none absolute inset-0 z-20 size-full"
-      viewBox="0 0 100 100"
-      aria-hidden="true"
-    >
-      <!-- The composed picture draws the same geometry (`@platform/image-composer`). -->
+    {@const masterRankUrl = masterRank == null ? undefined : masterRankUrlByRank[masterRank]}
+    <svg class="pointer-events-none absolute inset-0 z-20 size-full" {viewBox} aria-hidden="true">
       {#if attrIconUrl}
         <image
           x={CARD_THUMBNAIL_ATTR_ICON.x}
           y={CARD_THUMBNAIL_ATTR_ICON.y}
-          width={CARD_THUMBNAIL_ATTR_ICON.size}
-          height={CARD_THUMBNAIL_ATTR_ICON.size}
-          class={CARD_ICON_SHADOW_CLASS}
+          width={CARD_THUMBNAIL_ATTR_ICON.width}
+          height={CARD_THUMBNAIL_ATTR_ICON.height}
           href={attrIconUrl}
         />
       {/if}
       {#if rarityIconUrl && resolvedRarityCount > 0}
         {#each Array.from(Array(resolvedRarityCount).keys()) as index (`card-thumbnail-rarity-${trained}-${index}`)}
           <image
-            y={CARD_THUMBNAIL_STAR.y}
+            y={rowBottom - CARD_THUMBNAIL_STAR.size}
             width={CARD_THUMBNAIL_STAR.size}
             height={CARD_THUMBNAIL_STAR.size}
-            class={CARD_ICON_SHADOW_CLASS}
             href={rarityIconUrl}
             x={CARD_THUMBNAIL_STAR.x + index * CARD_THUMBNAIL_STAR.step}
           />
         {/each}
+      {/if}
+      {#if masterRankUrl}
+        <image
+          x={masterRankOrigin}
+          y={masterRankOrigin}
+          width={CARD_THUMBNAIL_MASTER_RANK.size}
+          height={CARD_THUMBNAIL_MASTER_RANK.size}
+          href={masterRankUrl}
+        />
       {/if}
     </svg>
   {/if}

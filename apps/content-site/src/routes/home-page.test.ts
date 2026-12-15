@@ -287,7 +287,7 @@ describe("homepage latest data", () => {
         image.getAttribute("href")!.replace(/^.*\//, "")
       )
     ).toEqual([
-      "icon_attribute_pure_64.png",
+      "icon_attribute_pure_88.png",
       "rarity_star_normal.png",
       "rarity_star_normal.png",
       "rarity_star_normal.png"

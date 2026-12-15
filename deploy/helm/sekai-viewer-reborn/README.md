@@ -225,7 +225,8 @@ no header. Any other value makes the server refuse to start. See
 `docs/viewer-implementation/helm-deployments.md` for the tiers and the
 Cloudflare rules the switch needs.
 
-`content-site` also serves composed card thumbnails under `/img/` and declares
+`content-site` also serves composed card pictures (square thumbnails,
+landscape, deck, slim deck and gacha result cards) under `/img/` and declares
 two empty, optional values for them. `PUBLIC_COMPOSED_CARD_THUMBNAILS` set to
 `true` makes framed card thumbnails load one composed picture; empty or `false`
 keeps the layered thumbnail and answers `/img/` with 404. Keep it off in

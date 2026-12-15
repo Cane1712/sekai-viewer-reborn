@@ -21,17 +21,25 @@ export class PictureSourceMissingError extends Error {
   }
 }
 
-/** Decoding stops at this many pixels, so a hostile or broken source cannot exhaust memory. */
+/**
+ * Decoding stops at this many pixels, so a hostile or broken source cannot exhaust memory. It also
+ * bounds the landscape card's `member_small` art, whose real size has not been measured.
+ */
 const MAX_INPUT_PIXELS = 2048 * 2048;
 const TRANSPARENT = { r: 0, g: 0, b: 0, alpha: 0 };
 const CHANNELS = 4;
 /** Lossy WebP with alpha, chosen to keep the frame's thin lines and the icons' edges clean. */
 const WEBP_OPTIONS = { quality: 85, alphaQuality: 100, effort: 4 } as const;
+/**
+ * Lossy WebP without alpha for an opaque layout (the landscape card: large, photo-like art under
+ * a frame with opaque corners), a little lower in quality since the art dominates its bytes.
+ */
+const OPAQUE_WEBP_OPTIONS = { quality: 82, effort: 4 } as const;
 
 type RawImage = Readonly<{ data: Buffer; width: number; height: number }>;
 
 const readSource = async (
-  source: LayerSource,
+  source: Extract<LayerSource, { kind: "static" | "remote" }>,
   fetchRemoteLayer: RemoteLayerFetcher
 ): Promise<Uint8Array> => {
   if (source.kind === "static") return readStaticLayer(source.name);
@@ -54,6 +62,27 @@ const resizeLayer = (layer: PictureLayer, bytes: Uint8Array): Promise<RawImage> 
       background: TRANSPARENT
     })
   );
+
+/** The layer's image, exactly the size of its box. */
+const drawLayerImage = async (
+  layer: PictureLayer,
+  fetchRemoteLayer: RemoteLayerFetcher
+): Promise<RawImage> => {
+  const { source } = layer;
+  if (source.kind === "solid") {
+    return toRawImage(
+      sharp({
+        create: {
+          width: layer.width,
+          height: layer.height,
+          channels: CHANNELS,
+          background: source.color
+        }
+      })
+    );
+  }
+  return resizeLayer(layer, await readSource(source, fetchRemoteLayer));
+};
 
 const getShadowPadding = (shadow: DropShadow): number => Math.ceil(shadow.sigma * 3);
 
@@ -111,7 +140,7 @@ const drawLayer = async (
   margin: number,
   fetchRemoteLayer: RemoteLayerFetcher
 ): Promise<OverlayOptions[]> => {
-  const image = await resizeLayer(layer, await readSource(layer.source, fetchRemoteLayer));
+  const image = await drawLayerImage(layer, fetchRemoteLayer);
   const left = layer.x + margin;
   const top = layer.y + margin;
   const shadows = await Promise.all(
@@ -121,8 +150,9 @@ const drawLayer = async (
 };
 
 /**
- * Draws a layout, bottom layer first, and encodes it as lossy WebP with alpha. Layers are read
- * and resized concurrently; a remote layer is read from its regions in order.
+ * Draws a layout, bottom layer first, and encodes it as lossy WebP, with alpha unless the layout
+ * is `opaque` (then any pixel left transparent becomes black). Layers are read and resized
+ * concurrently; a remote layer is read from its regions in order.
  */
 export const renderPicture = async (
   layout: PictureLayout,
@@ -142,11 +172,13 @@ export const renderPicture = async (
       }
     }).composite(layers.flat())
   );
-  const body = await sharp(canvas.data, {
+  const picture = sharp(canvas.data, {
     raw: { width: canvas.width, height: canvas.height, channels: CHANNELS }
-  })
-    .extract({ left: margin, top: margin, width: layout.width, height: layout.height })
-    .webp(WEBP_OPTIONS)
-    .toBuffer();
+  }).extract({ left: margin, top: margin, width: layout.width, height: layout.height });
+  const body = await (
+    layout.opaque === true
+      ? picture.flatten({ background: { r: 0, g: 0, b: 0 } }).webp(OPAQUE_WEBP_OPTIONS)
+      : picture.webp(WEBP_OPTIONS)
+  ).toBuffer();
   return new Uint8Array(body);
 };

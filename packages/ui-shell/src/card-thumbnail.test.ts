@@ -238,7 +238,7 @@ describe("CardThumbnail icons", () => {
     vi.restoreAllMocks();
   });
 
-  it("pins the attribute icon to the top-left corner with its top-left artwork", async () => {
+  it("draws the attribute icon at the game's top-left box with its top-left artwork", async () => {
     const { container } = render(CardThumbnail, {
       src: "/thumbnail.png",
       alt: "Card",
@@ -252,7 +252,7 @@ describe("CardThumbnail icons", () => {
       image.getAttribute("href")?.includes("icon_attribute_cool")
     );
     expect(attrIcon?.getAttribute("href")).toContain("icon_attribute_cool_64");
-    expect(attrIcon?.getAttribute("x")).toBe("0");
+    expect(attrIcon?.getAttribute("x")).toBe("2");
     expect(attrIcon?.getAttribute("y")).toBe("0");
   });
 });

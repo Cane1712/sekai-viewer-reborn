@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
   CARD_THUMBNAIL_ATTR_ICON,
+  CARD_THUMBNAIL_FRAME_BOTTOM_BAND,
+  CARD_THUMBNAIL_LEVEL_BAR,
+  CARD_THUMBNAIL_MASTER_RANK,
+  CARD_THUMBNAIL_ROW_BOTTOM,
   CARD_THUMBNAIL_SIZE,
   CARD_THUMBNAIL_STAR,
   getCardThumbnailLayout,
@@ -16,106 +20,144 @@ const spec = (overrides: Partial<CardThumbnailSpec> = {}): CardThumbnailSpec => 
   trained: false,
   rarity: "4",
   attr: "cool",
+  masterRank: null,
+  level: null,
   ...overrides
 });
 
-const ICON_SHADOWS = [
-  { dx: 0, dy: 1.52, sigma: 1.52, opacity: 0.1 },
-  { dx: 0, dy: 1.52, sigma: 0.76, opacity: 0.06 }
-];
+const sprite = (name: string, x: number, y: number, width: number, height = width) => ({
+  source: { kind: "static", name },
+  x,
+  y,
+  width,
+  height,
+  fit: "contain",
+  shadows: []
+});
 
-describe("card thumbnail layout", () => {
-  it("keeps the overlay geometry of card-thumbnail.svelte in viewBox units", () => {
+const art = (key: string, regions: readonly string[] = ["jp", "en"]) => ({
+  source: { kind: "remote", key, regions },
+  x: 0,
+  y: 0,
+  width: 152,
+  height: 152,
+  fit: "cover",
+  shadows: []
+});
+
+const frame = (rarity: string) => ({
+  source: { kind: "static", name: `card-frames/cardFrame_S_${rarity}.png` },
+  x: 0,
+  y: 0,
+  width: 152,
+  height: 152,
+  fit: "fill",
+  shadows: []
+});
+
+const attrIcon = (attr: string) => sprite(`card-icons/icon_attribute_${attr}_64.png`, 2, 0, 34, 36);
+
+/** The stars' pixel boxes: x 4.34 + 22 × index, each rounded edge by edge. */
+const starRow = (name: string, count: number, y: number) =>
+  [4, 26, 48, 70].slice(0, count).map((x) => sprite(name, x, y, 22));
+
+describe("card thumbnail geometry", () => {
+  it("keeps the game's canvas, attribute, star, bar and master rank sizes", () => {
     expect(CARD_THUMBNAIL_SIZE).toBe(152);
-    expect(CARD_THUMBNAIL_ATTR_ICON).toEqual({ x: 0, y: 0, size: 29 });
-    expect(CARD_THUMBNAIL_STAR).toEqual({ x: 2, step: 21, y: 73, size: 22 });
+    expect(CARD_THUMBNAIL_ATTR_ICON).toEqual({ x: 2, y: 0, width: 34.23, height: 36.36 });
+    expect(CARD_THUMBNAIL_STAR).toEqual({ x: 4.34, size: 22, step: 22 });
+    expect(CARD_THUMBNAIL_LEVEL_BAR).toMatchObject({ y: 120, height: 32 });
+    expect(CARD_THUMBNAIL_MASTER_RANK).toEqual({ size: 54 });
   });
 
-  it("draws art, frame, attribute and four stars scaled to 152 pixels", () => {
-    const layout = getCardThumbnailLayout(spec());
-    expect(layout.width).toBe(152);
-    expect(layout.height).toBe(152);
+  it("ends the star row 33.73 above the bottom with the bar, or above the frame's band without", () => {
+    expect(CARD_THUMBNAIL_FRAME_BOTTOM_BAND).toBe(6);
+    expect(CARD_THUMBNAIL_ROW_BOTTOM.withLevel).toBeCloseTo(118.27, 6);
+    expect(CARD_THUMBNAIL_ROW_BOTTOM.withoutLevel).toBe(142);
+  });
+});
+
+describe("card thumbnail layout", () => {
+  it("draws the art, frame, attribute and a star row near the bottom without a bar", () => {
+    expect(getCardThumbnailLayout(spec())).toEqual({
+      width: 152,
+      height: 152,
+      layers: [
+        art("thumbnail/chara/res001_no001_normal.webp"),
+        frame("4"),
+        attrIcon("cool"),
+        ...starRow("card-icons/rarity_star_normal.png", 4, 120)
+      ]
+    });
+  });
+
+  it("draws the bar and its level under the frame, and moves the stars above it", () => {
+    const layout = getCardThumbnailLayout(spec({ level: 60, trained: true, region: "jp" }));
     expect(layout.layers).toEqual([
+      art("thumbnail/chara/res001_no001_after_training.webp", ["jp"]),
       {
-        source: {
-          kind: "remote",
-          key: "thumbnail/chara/res001_no001_normal.webp",
-          regions: ["jp", "en"]
-        },
+        source: { kind: "solid", color: { r: 0, g: 0, b: 0, alpha: 0.6 } },
         x: 0,
-        y: 0,
+        y: 120,
         width: 152,
-        height: 152,
-        fit: "cover",
-        shadows: []
-      },
-      {
-        source: { kind: "static", name: "card-frames/cardFrame_S_4.png" },
-        x: 0,
-        y: 0,
-        width: 152,
-        height: 152,
+        height: 32,
         fit: "fill",
         shadows: []
       },
-      {
-        source: { kind: "static", name: "card-icons/icon_attribute_cool_64.png" },
-        x: 0,
-        y: 0,
-        width: 44,
-        height: 44,
-        fit: "contain",
-        shadows: ICON_SHADOWS
-      },
-      ...[3, 35, 67, 99].map((x) => ({
-        source: { kind: "static", name: "card-icons/rarity_star_normal.png" },
+      ...[
+        ["L", 6, 8],
+        ["v", 15, 8],
+        ["dot", 23, 3],
+        ["6", 27, 8],
+        ["0", 36, 8]
+      ].map(([name, x, width]) => ({
+        source: { kind: "static", name: `level-glyphs/glyph_${name}.png` },
         x,
-        y: 111,
-        width: 33,
-        height: 33,
-        fit: "contain",
-        shadows: ICON_SHADOWS
-      }))
+        y: 127,
+        width,
+        height: 15,
+        fit: "fill",
+        shadows: []
+      })),
+      frame("4"),
+      attrIcon("cool"),
+      ...starRow("card-icons/rarity_star_afterTraining.png", 4, 96)
     ]);
   });
 
+  it("draws the master rank in the bottom right corner, with or without the bar", () => {
+    const withoutBar = getCardThumbnailLayout(spec({ masterRank: 5, rarity: "2" })).layers;
+    expect(withoutBar.at(-1)).toEqual(sprite("master-rank/masterRank_S_5.png", 98, 98, 54));
+    expect(withoutBar.slice(-3, -1)).toEqual(starRow("card-icons/rarity_star_normal.png", 2, 120));
+
+    const withBar = getCardThumbnailLayout(spec({ masterRank: 1, level: 1 })).layers;
+    expect(withBar.at(-1)).toEqual(sprite("master-rank/masterRank_S_1.png", 98, 98, 54));
+    expect(withBar.slice(2, 6).map((layer) => layer.source)).toEqual(
+      ["L", "v", "dot", "1"].map((name) => ({
+        kind: "static",
+        name: `level-glyphs/glyph_${name}.png`
+      }))
+    );
+  });
+
   it("reads JP art only for the JP region", () => {
-    const [art] = getCardThumbnailLayout(spec({ region: "jp" })).layers;
-    expect(art?.source).toEqual({
-      kind: "remote",
-      key: "thumbnail/chara/res001_no001_normal.webp",
-      regions: ["jp"]
-    });
+    const [layer] = getCardThumbnailLayout(spec({ region: "jp" })).layers;
+    expect(layer).toEqual(art("thumbnail/chara/res001_no001_normal.webp", ["jp"]));
   });
 
   it("uses the trained art and trained stars for a trained card", () => {
     const layers = getCardThumbnailLayout(spec({ trained: true, rarity: "3" })).layers;
-    expect(layers[0]?.source).toMatchObject({
-      key: "thumbnail/chara/res001_no001_after_training.webp"
-    });
-    expect(layers[1]?.source).toEqual({ kind: "static", name: "card-frames/cardFrame_S_3.png" });
-    const stars = layers.slice(3);
-    expect(stars).toHaveLength(3);
-    expect(stars.map((star) => star.source)).toEqual(
-      Array(3).fill({ kind: "static", name: "card-icons/rarity_star_afterTraining.png" })
-    );
+    expect(layers[0]).toEqual(art("thumbnail/chara/res001_no001_after_training.webp"));
+    expect(layers[1]).toEqual(frame("3"));
+    expect(layers.slice(3)).toEqual(starRow("card-icons/rarity_star_afterTraining.png", 3, 120));
   });
 
   it("draws the birthday frame and one birthday icon whatever the artwork state", () => {
     for (const trained of [false, true]) {
       const layers = getCardThumbnailLayout(spec({ rarity: "bd", trained, attr: "pure" })).layers;
-      expect(layers[1]?.source).toEqual({ kind: "static", name: "card-frames/cardFrame_S_bd.png" });
-      expect(layers[2]?.source).toEqual({
-        kind: "static",
-        name: "card-icons/icon_attribute_pure_64.png"
-      });
-      expect(layers.slice(3)).toEqual([
-        expect.objectContaining({
-          source: { kind: "static", name: "card-icons/rarity_birthday.png" },
-          x: 3,
-          y: 111
-        })
-      ]);
+      expect(layers[1]).toEqual(frame("bd"));
+      expect(layers[2]).toEqual(attrIcon("pure"));
+      expect(layers.slice(3)).toEqual(starRow("card-icons/rarity_birthday.png", 1, 120));
     }
   });
 
@@ -158,7 +200,9 @@ describe("toCardThumbnailSpec", () => {
       assetBundleName: "res021_no035",
       trained: true,
       rarity: "3",
-      attr: "mysterious"
+      attr: "mysterious",
+      masterRank: null,
+      level: null
     });
   });
 
