@@ -8,6 +8,7 @@ COPY patches ./patches
 COPY apps/account-site/package.json apps/account-site/package.json
 COPY packages/sekai-master-api-sdk/package.json packages/sekai-master-api-sdk/package.json
 COPY packages/auth-client/package.json packages/auth-client/package.json
+COPY packages/image-composer/package.json packages/image-composer/package.json
 COPY packages/ui-shell/package.json packages/ui-shell/package.json
 COPY packages/ui-tokens/package.json packages/ui-tokens/package.json
 

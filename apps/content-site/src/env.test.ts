@@ -13,6 +13,7 @@ testAppEnvironment(
   variables,
   {
     private: [
+      "COMPOSED_IMAGE_ALLOWED_REFERERS",
       "PAGE_CACHE",
       "ROBOTS_NOINDEX",
       "SEKAI_API_BASE_URL",
@@ -22,6 +23,7 @@ testAppEnvironment(
     public: [
       "PUBLIC_CF_WEB_ANALYTICS_TOKEN",
       "PUBLIC_CLASSIC_SITE_BASE_URL",
+      "PUBLIC_COMPOSED_CARD_THUMBNAILS",
       "PUBLIC_KOFI_URL",
       "PUBLIC_MEDIA_LAB_SITE_BASE_URL",
       "PUBLIC_PATREON_URL",
@@ -31,9 +33,9 @@ testAppEnvironment(
       "PUBLIC_SUPPORT_PAGE_URL",
       "PUBLIC_TOOLS_SITE_BASE_URL"
     ],
-    hostnames: ["PUBLIC_SHARED_COOKIE_DOMAIN"],
+    hostnames: ["COMPOSED_IMAGE_ALLOWED_REFERERS", "PUBLIC_SHARED_COOKIE_DOMAIN"],
     tokens: ["PUBLIC_CF_WEB_ANALYTICS_TOKEN"],
-    flags: ["PAGE_CACHE", "ROBOTS_NOINDEX"],
+    flags: ["PAGE_CACHE", "PUBLIC_COMPOSED_CARD_THUMBNAILS", "ROBOTS_NOINDEX"],
     paths: ["PUBLIC_CLASSIC_SITE_BASE_URL", "PUBLIC_REMOTE_ASSET_BASE_URL"],
     unvalidated: ["PUBLIC_KOFI_URL", "PUBLIC_PATREON_URL"],
     requiredAtRuntime: ["PUBLIC_REMOTE_ASSET_BASE_URL"]
@@ -43,7 +45,7 @@ testAppEnvironment(
   }
 );
 
-it.each(["ROBOTS_NOINDEX", "PAGE_CACHE"] as const)(
+it.each(["ROBOTS_NOINDEX", "PAGE_CACHE", "PUBLIC_COMPOSED_CARD_THUMBNAILS"] as const)(
   "accepts only true or false as the %s switch",
   (name) => {
     const validate = (input: string) => variables[name].schema["~standard"].validate(input);
@@ -62,6 +64,16 @@ it("rejects a classic skin base URL the switch cannot append a page path to", ()
 
   expect(validate("/classic/")).toEqual({ value: "/classic/" });
   for (const input of ["/classic?preview=1", "https://classic.test/#top", "/", " / "]) {
+    expect(validate(input), input).toHaveProperty("issues");
+  }
+});
+
+it("reads the composed image Referer allow list as normalised host names", () => {
+  const validate = (input: string) =>
+    variables.COMPOSED_IMAGE_ALLOWED_REFERERS.schema["~standard"].validate(input);
+
+  expect(validate(" example.org, .example.org ")).toEqual({ value: "example.org,.example.org" });
+  for (const input of ["https://example.org", "example.org:443", "*.example.org"]) {
     expect(validate(input), input).toHaveProperty("issues");
   }
 });

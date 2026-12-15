@@ -8,6 +8,9 @@ import {
   EDGE_CACHE_CONTROL,
   endpointCachePolicies,
   getEndpointCacheHeaders,
+  getImageCacheHeaders,
+  IMAGE_BROWSER_CACHE_CONTROL,
+  IMAGE_EDGE_CACHE_CONTROL,
   isCompleteDataPayload,
   jsonForEdge,
   failedLoadFallback,
@@ -119,6 +122,20 @@ describe("page cache tiers", () => {
     expect(NO_STORE_CONTROL).toBe("private, no-store");
     // `s-maxage` would turn Cloudflare's stale-while-revalidate off.
     for (const value of Object.values(EDGE_CACHE_CONTROL)) expect(value).not.toContain("s-maxage");
+  });
+});
+
+describe("getImageCacheHeaders", () => {
+  it("lets browsers keep a composed image for a year, and the edge with the switch on", () => {
+    expect(IMAGE_BROWSER_CACHE_CONTROL).toBe("public, max-age=31536000, immutable");
+    expect(IMAGE_EDGE_CACHE_CONTROL).toBe("max-age=2592000, stale-while-revalidate=31536000");
+    expect(IMAGE_EDGE_CACHE_CONTROL).not.toContain("s-maxage");
+    expect(getImageCacheHeaders()).toEqual({
+      "cache-control": IMAGE_BROWSER_CACHE_CONTROL,
+      "cloudflare-cdn-cache-control": IMAGE_EDGE_CACHE_CONTROL
+    });
+    privateEnv.PAGE_CACHE = "";
+    expect(getImageCacheHeaders()).toEqual({ "cache-control": IMAGE_BROWSER_CACHE_CONTROL });
   });
 });
 
@@ -470,6 +487,12 @@ describe("endpoint cache policies", () => {
   it("answers through jsonForEdge exactly where the table allows the edge", () => {
     for (const [routeId, policy] of Object.entries(endpointCachePolicies)) {
       expect(sourceOf(routeId).includes("jsonForEdge("), routeId).toBe("tier" in policy);
+    }
+  });
+
+  it("answers images through getImageCacheHeaders exactly where the table says", () => {
+    for (const [routeId, policy] of Object.entries(endpointCachePolicies)) {
+      expect(sourceOf(routeId).includes("getImageCacheHeaders()"), routeId).toBe("image" in policy);
     }
   });
 

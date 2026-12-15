@@ -68,6 +68,8 @@ instead of draining every pod.
 - `PUBLIC_CF_WEB_ANALYTICS_TOKEN`: empty and optional; see below
 - `ROBOTS_NOINDEX`: empty and optional; see below
 - `PAGE_CACHE`: empty and optional; see below
+- `PUBLIC_COMPOSED_CARD_THUMBNAILS`, `COMPOSED_IMAGE_ALLOWED_REFERERS`: empty
+  and optional; see [Composed card thumbnails](#composed-card-thumbnails)
 
 Every app (`content-site`, `tools-site`, `media-lab-site`, `account-site`)
 declares an empty `SEKAI_API_BASE_URL` default for server-side dynamic
@@ -266,6 +268,8 @@ Before turning it on for a host, Cloudflare needs:
      `unit`, `category`, `series`, `main_genre_id`, `sub_genre_id`;
      materials and shop: `name`, `type`; photo frames: `name`
    - comics: `sort_order`, `name`
+   - composed images (`/img/`): `r`, `a`, `v`; without them every rarity and
+     attribute of one card art would share one cached picture
 
    One include list with all of them is simplest. Add a parameter here and in
    the endpoint table when a page or an endpoint starts reading a new one (the readers are the `parse*` functions in
@@ -277,6 +281,86 @@ Before turning it on for a host, Cloudflare needs:
    build's `/_app/immutable/` files, cached data can name its `siteVersion`,
    and both can be served stale for up to 7 days (the `catalogue` tier's
    `stale-while-revalidate`).
+
+### Composed card thumbnails
+
+`GET /img/card/thumbnail/{region}/{assetBundleName}_{normal|after_training}.webp?r={1|2|3|4|bd}&a={attr}&v={version}`
+answers, while `PUBLIC_COMPOSED_CARD_THUMBNAILS` is `true`, a 152×152 lossy WebP
+with alpha: the card art with its square frame,
+attribute icon and rarity stars, drawn by `@platform/image-composer` the way
+ui-shell `CardThumbnail` draws its layers. The URL names every input, so the
+endpoint never calls master-api: it reads the art from the JP bucket, then the
+region's, of `SEKAI_REMOTE_ASSET_BASE_URL` (else `PUBLIC_REMOTE_ASSET_BASE_URL`),
+5 s and 1 MiB per read; frames and icons are bundled into the server build.
+Only the canonical URL is accepted: a malformed path or query, other or repeated
+parameters, another parameter order or any percent-encoding answer 400; an
+unknown picture kind and another composition version (`v`, now `1`) answer 404,
+and so does art missing from every bucket. An unreadable or undecodable art read
+answers 502, and so does a redirect from the asset origin; the first 403 from
+it is logged once, since a 403 can also mean the origin refuses the server.
+Each process renders at most 4 different pictures at once (concurrent requests
+for the same picture share one render); another one answers 503 with
+`Retry-After: 1`. With the switch off, every `/img/` request answers 404 before
+its URL is read. Server-side reads need an absolute base URL, so with a path-only
+`PUBLIC_REMOTE_ASSET_BASE_URL` (such as `/storage`) set an absolute
+`SEKAI_REMOTE_ASSET_BASE_URL`, or every picture answers 502.
+
+A 200 carries a strong `ETag`, and a request whose `If-None-Match` names it
+gets a 304. Both always carry `Cache-Control: public, max-age=31536000, immutable`
+(a URL never changes its picture; a new look gets a new `v`), and with
+`PAGE_CACHE` on also
+`Cloudflare-CDN-Cache-Control: max-age=2592000, stale-while-revalidate=31536000`.
+Every other answer is `private, no-store`. The route is listed in
+`endpointCachePolicies` as `{ image: true }`.
+
+`PUBLIC_COMPOSED_CARD_THUMBNAILS` (`true` or `false`, default off) makes
+content-site's framed square thumbnails (card list agenda and comfy views, card
+detail, gacha, event and character pages) load this one picture instead of the
+art under separately drawn frame and icon layers; a picture that fails to load
+falls back to the layered thumbnail. Off, the markup is unchanged.
+
+Keep `PUBLIC_COMPOSED_CARD_THUMBNAILS` off in production until the design rule
+in [`docs/content-site-ui-conventions.md`](../content-site-ui-conventions.md)
+(the frame, stars and attribute are drawn first, over the loading placeholder,
+and the art fades in under them) has an approved exception: a composed picture
+shows its frame and icons only once the whole picture has loaded.
+
+`COMPOSED_IMAGE_ALLOWED_REFERERS` limits which pages may embed the pictures:
+a comma- or space-separated list of lower-case host names, each either exact
+(`viewer.example.com`) or a leading-dot suffix that matches subdomains only
+(`.example.com`). A request without `Referer` is allowed; one whose `Referer`
+is another host, malformed or not `http(s)` answers 403. Empty, as by default,
+checks nothing. Any other entry makes the server refuse to start.
+
+The origin check only sees requests the edge forwards: once Cloudflare holds a
+picture it serves it to any `Referer`. With an allow list on a host behind
+Cloudflare, add a WAF custom rule (or Hotlink Protection) for the same hosts
+that anchors the match on the `Referer`'s scheme and host, so a foreign URL
+that merely contains an allowed name in its path does not pass. For example,
+with placeholders for `viewer.example.com,.example.com`:
+
+```text
+(http.host eq "viewer.example.com" and starts_with(http.request.uri.path, "/img/")
+  and len(http.referer) > 0
+  and not http.referer matches r"^https?://(viewer\.example\.com|([a-z0-9-]+\.)+example\.com)(:[0-9]+)?(/|$)")
+→ Block
+```
+
+The pattern is a raw string (`r"…"`), so its backslashes need no escaping.
+`matches` (regular expressions) is not on every Cloudflare plan; the infra
+owner must confirm the final rule for the zone.
+
+Composing is CPU work at the origin for every edge miss, so also add a
+Cloudflare rate-limiting rule for `/img/` per client IP, for example with
+placeholders: `(http.host eq "viewer.example.com" and
+starts_with(http.request.uri.path, "/img/"))`, counting requests that reach the
+origin, a threshold such as `<requests>` per `<period>`, action Block or
+Managed Challenge.
+
+The Cache Rule and the cache key above must cover `/img/` with `r`, `a` and
+`v`. Cloudflare caches `.webp` by default and honours the origin's
+`Cache-Control`, so pictures are kept at the edge even with `PAGE_CACHE` off.
+A post-deploy purge also drops them; they are re-composed on demand.
 
 `envFrom` and `extraEnv` can
 be set per app for simple Secret/ConfigMap references and additional
@@ -306,30 +390,33 @@ not checked at startup; the support page hides anything but an HTTPS Patreon or
 Ko-fi URL. A set `PUBLIC_SHARED_COOKIE_DOMAIN` must be a bare hostname with at
 least two labels (no scheme, port, or path), or the server exits the same way.
 A set `PUBLIC_CF_WEB_ANALYTICS_TOKEN` must be 32 hex digits, and a set
-`ROBOTS_NOINDEX` or `PAGE_CACHE` must be `true` or `false`, or the server exits the same way.
+`ROBOTS_NOINDEX`, `PAGE_CACHE` or `PUBLIC_COMPOSED_CARD_THUMBNAILS` must be `true` or `false`,
+and a set `COMPOSED_IMAGE_ALLOWED_REFERERS` must list lower-case host names, or the server exits the same way.
 
-| Variable                         | Apps                                 | Scope   | When unset or empty                                                                                      |
-| -------------------------------- | ------------------------------------ | ------- | -------------------------------------------------------------------------------------------------------- |
-| `SEKAI_MASTER_API_BASE_URL`      | content, tools, media-lab            | private | Master-data loads and endpoints return 500 and log the variable name; media-lab Live2D names are omitted |
-| `SEKAI_API_BASE_URL`             | all                                  | private | Global notices are hidden; tools-site tracker pages return 500 and log the variable name                 |
-| `SEKAI_REMOTE_ASSET_BASE_URL`    | content, media-lab                   | private | Server-side asset fetches use the public asset origin (see below)                                        |
-| `PUBLIC_REMOTE_ASSET_BASE_URL`   | content (required), tools, media-lab | public  | content: startup fails; tools: event banners are hidden; media-lab: `https://storage.sekai.best`         |
-| `PUBLIC_SEKAI_I18N_BASE_URL`     | content, tools, media-lab            | public  | `https://sekai-world.github.io/sekai-i18n-reborn`                                                        |
-| `PUBLIC_TOOLS_SITE_BASE_URL`     | content                              | public  | Event Tracker and Music Recommender links are hidden                                                     |
-| `PUBLIC_MEDIA_LAB_SITE_BASE_URL` | content                              | public  | Story Reader, Live2D, and Chibi links are hidden                                                         |
-| `PUBLIC_CONTENT_SITE_BASE_URL`   | tools, media-lab                     | public  | Links back to the content site are hidden                                                                |
-| `PUBLIC_SUPPORT_PAGE_URL`        | all                                  | public  | content links to its own `/support`; the other apps hide the support link                                |
-| `PUBLIC_PATREON_URL`             | content                              | public  | Button hidden                                                                                            |
-| `PUBLIC_KOFI_URL`                | content                              | public  | Button hidden                                                                                            |
-| `PUBLIC_SHARED_COOKIE_DOMAIN`    | content, tools, media-lab            | public  | Settings cookies are host-only, so they are not shared between hosts                                     |
-| `PUBLIC_CF_WEB_ANALYTICS_TOKEN`  | content, tools, media-lab            | public  | No analytics script is loaded                                                                            |
-| `ROBOTS_NOINDEX`                 | content                              | private | No `X-Robots-Tag` header is sent, so the host can be indexed                                             |
-| `PAGE_CACHE`                     | content                              | private | No cache headers change, so Cloudflare does not cache pages or data; the render stays visitor-neutral    |
+| Variable                          | Apps                                 | Scope   | When unset or empty                                                                                      |
+| --------------------------------- | ------------------------------------ | ------- | -------------------------------------------------------------------------------------------------------- |
+| `SEKAI_MASTER_API_BASE_URL`       | content, tools, media-lab            | private | Master-data loads and endpoints return 500 and log the variable name; media-lab Live2D names are omitted |
+| `SEKAI_API_BASE_URL`              | all                                  | private | Global notices are hidden; tools-site tracker pages return 500 and log the variable name                 |
+| `SEKAI_REMOTE_ASSET_BASE_URL`     | content, media-lab                   | private | Server-side asset fetches use the public asset origin (see below)                                        |
+| `PUBLIC_REMOTE_ASSET_BASE_URL`    | content (required), tools, media-lab | public  | content: startup fails; tools: event banners are hidden; media-lab: `https://storage.sekai.best`         |
+| `PUBLIC_SEKAI_I18N_BASE_URL`      | content, tools, media-lab            | public  | `https://sekai-world.github.io/sekai-i18n-reborn`                                                        |
+| `PUBLIC_TOOLS_SITE_BASE_URL`      | content                              | public  | Event Tracker and Music Recommender links are hidden                                                     |
+| `PUBLIC_MEDIA_LAB_SITE_BASE_URL`  | content                              | public  | Story Reader, Live2D, and Chibi links are hidden                                                         |
+| `PUBLIC_CONTENT_SITE_BASE_URL`    | tools, media-lab                     | public  | Links back to the content site are hidden                                                                |
+| `PUBLIC_SUPPORT_PAGE_URL`         | all                                  | public  | content links to its own `/support`; the other apps hide the support link                                |
+| `PUBLIC_PATREON_URL`              | content                              | public  | Button hidden                                                                                            |
+| `PUBLIC_KOFI_URL`                 | content                              | public  | Button hidden                                                                                            |
+| `PUBLIC_SHARED_COOKIE_DOMAIN`     | content, tools, media-lab            | public  | Settings cookies are host-only, so they are not shared between hosts                                     |
+| `PUBLIC_CF_WEB_ANALYTICS_TOKEN`   | content, tools, media-lab            | public  | No analytics script is loaded                                                                            |
+| `ROBOTS_NOINDEX`                  | content                              | private | No `X-Robots-Tag` header is sent, so the host can be indexed                                             |
+| `PAGE_CACHE`                      | content                              | private | No cache headers change, so Cloudflare does not cache pages or data; the render stays visitor-neutral    |
+| `PUBLIC_COMPOSED_CARD_THUMBNAILS` | content                              | public  | Card thumbnails keep their layered frame and icons                                                       |
+| `COMPOSED_IMAGE_ALLOWED_REFERERS` | content                              | private | `/img/` pictures answer any `Referer`                                                                    |
 
 `SEKAI_REMOTE_ASSET_BASE_URL` is an internal asset origin with the public host's
 `{base}/{bucket}/{key}` layout, used only for server-side fetches; URLs sent to
 the browser keep the public origin. When it is unset or empty, content-site
-downloads from `PUBLIC_REMOTE_ASSET_BASE_URL`; media-lab-site fetches story
+downloads and composes `/img/` pictures from `PUBLIC_REMOTE_ASSET_BASE_URL`; media-lab-site fetches story
 scenarios and story Live2D model data from `PUBLIC_REMOTE_ASSET_BASE_URL` (or its
 `https://storage.sekai.best` fallback) and the Live2D catalog and asset relay from
 `https://storage.sekai.best`.

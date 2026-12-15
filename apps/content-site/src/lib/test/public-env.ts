@@ -8,3 +8,4 @@ export const PUBLIC_REMOTE_ASSET_BASE_URL = "";
 export const PUBLIC_SHARED_COOKIE_DOMAIN = "";
 export const PUBLIC_CF_WEB_ANALYTICS_TOKEN = "";
 export const PUBLIC_CLASSIC_SITE_BASE_URL = "";
+export const PUBLIC_COMPOSED_CARD_THUMBNAILS = "";

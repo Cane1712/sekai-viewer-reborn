@@ -18,9 +18,11 @@
     "@platform/auth-client": "workspace:*",
     "@platform/i18n-runtime": "workspace:*",
     "@platform/i18n-source": "workspace:*",
+    "@platform/image-composer": "workspace:*",
     "@platform/sekai-master-api-sdk": "workspace:*",
     "@platform/ui-shell": "workspace:*",
     "@platform/ui-tokens": "workspace:*",
+    "sharp": "0.35.6",
     "taglib-wasm": "^2.0.0"
   },
   "devDependencies": {

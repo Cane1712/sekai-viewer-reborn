@@ -30,6 +30,16 @@ export const EDGE_CACHED_BROWSER_CONTROL = "public, max-age=0";
 /** `cache-control` of a response nobody may keep. */
 export const NO_STORE_CONTROL = "private, no-store";
 
+/**
+ * `Cloudflare-CDN-Cache-Control` of a composed image (`/img/…`): its URL names its inputs and
+ * its composition version, so the edge keeps it for 30 days and may serve it stale for a year
+ * while it revalidates.
+ */
+export const IMAGE_EDGE_CACHE_CONTROL = "max-age=2592000, stale-while-revalidate=31536000";
+
+/** `cache-control` of a composed image: the versioned URL never changes its look. */
+export const IMAGE_BROWSER_CACHE_CONTROL = "public, max-age=31536000, immutable";
+
 /** The headers of a response the edge may keep under `profile`. */
 export const getEdgeCacheHeaders = (
   profile: keyof typeof EDGE_CACHE_CONTROL
@@ -96,7 +106,9 @@ export type EndpointCachePolicy =
       list?: readonly string[];
       emptyIsMissing?: true;
     }
-  | { never: string; ownHeader?: string };
+  | { never: string; ownHeader?: string }
+  /** An image endpoint whose 200 and 304 answers carry `getImageCacheHeaders`. */
+  | { image: true };
 
 const ITEMS = ["items"] as const;
 const DOWNLOAD_HEADER = "no-store: the file is built for one request";
@@ -162,7 +174,8 @@ export const endpointCachePolicies: Readonly<Record<string, EndpointCachePolicy>
   "/healthz": {
     never: "container probe",
     ownHeader: "no-store: a probe must reach the pod"
-  }
+  },
+  "/img/[...path]": { image: true }
 };
 
 /**
@@ -174,6 +187,19 @@ export const endpointCachePolicies: Readonly<Record<string, EndpointCachePolicy>
 export const PAGE_CACHE_HOLD_MS = 3000;
 
 export const isPageCacheEnabled = (): boolean => PAGE_CACHE === "true";
+
+/**
+ * The cache headers of a composed image's 200 and 304 answers: browsers keep it for a year
+ * (`IMAGE_BROWSER_CACHE_CONTROL`), and with `PAGE_CACHE` on the edge keeps it under
+ * `IMAGE_EDGE_CACHE_CONTROL`. Every other answer of the endpoint is `private, no-store`.
+ */
+export const getImageCacheHeaders = (): Record<string, string> =>
+  isPageCacheEnabled()
+    ? {
+        "cache-control": IMAGE_BROWSER_CACHE_CONTROL,
+        [CDN_CACHE_CONTROL_HEADER]: IMAGE_EDGE_CACHE_CONTROL
+      }
+    : { "cache-control": IMAGE_BROWSER_CACHE_CONTROL };
 
 /** The parts of a request that decide whether its response may be cached at all. */
 export type PageCacheEligibilityEvent = {

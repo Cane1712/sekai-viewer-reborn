@@ -2,6 +2,8 @@ import type { Handle } from "@sveltejs/kit/hooks";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { UI_LOCALE_HEAD_SCRIPT_PLACEHOLDER } from "@platform/i18n-runtime";
 import { createI18nHeadScript } from "#lib/i18n/head-script.js";
+import { createComposedImageHandler } from "#lib/server/composed-image.js";
+import { getImageCacheHeaders } from "#lib/server/page-cache.js";
 import { handle } from "./hooks.server";
 
 const privateEnv = vi.hoisted(() => ({ ROBOTS_NOINDEX: "", PAGE_CACHE: "" }));
@@ -378,6 +380,59 @@ describe("content-site PAGE_CACHE switch", () => {
 
     expect(response.headers.get("x-robots-tag")).toBe("noindex, nofollow");
     expect(response.headers.get("cloudflare-cdn-cache-control")).toContain("max-age=60");
+  });
+
+  it("passes the composed image endpoint's answers through unchanged", async () => {
+    privateEnv.PAGE_CACHE = "true";
+    const imageHandler = createComposedImageHandler({
+      renderer: {
+        render: async () => ({
+          body: new Uint8Array([1, 2, 3]),
+          etag: '"etag"',
+          contentType: "image/webp"
+        })
+      },
+      allowedReferers: "example.test",
+      isEnabled: () => true
+    });
+    const path = "/img/card/thumbnail/jp/res001_no001_normal.webp?r=4&a=cool&v=1";
+    const resolveImage: HandleInput["resolve"] = vi.fn(async (event, options) => {
+      expect(options?.transformPageChunk?.({ html: "<p>", done: true })).toBe("<p>");
+      return imageHandler({
+        request: event.request,
+        url: event.url,
+        cacheHeaders: getImageCacheHeaders()
+      });
+    });
+
+    for (const userAgent of [undefined, "Mozilla/5.0 (compatible; Discordbot/2.0)"]) {
+      const response = await handle({
+        event: pageEvent({ path, routeId: "/img/[...path]", userAgent }),
+        resolve: resolveImage
+      });
+      expect(response.status).toBe(200);
+      expect(Object.fromEntries(response.headers)).toEqual({
+        "cache-control": "public, max-age=31536000, immutable",
+        "cloudflare-cdn-cache-control": "max-age=2592000, stale-while-revalidate=31536000",
+        "content-length": "3",
+        "content-type": "image/webp",
+        etag: '"etag"'
+      });
+      expect(new Uint8Array(await response.arrayBuffer())).toEqual(new Uint8Array([1, 2, 3]));
+    }
+
+    const refused = await handle({
+      event: {
+        ...pageEvent({ path, routeId: "/img/[...path]" }),
+        request: new Request(`https://example.test${path}`, {
+          headers: { referer: "https://hotlinker.test/" }
+        })
+      } as HandleInput["event"],
+      resolve: resolveImage
+    });
+    expect(refused.status).toBe(403);
+    expect(refused.headers.get("cache-control")).toBe("private, no-store");
+    expect(refused.headers.has("cloudflare-cdn-cache-control")).toBe(false);
   });
 
   it.each(["", "false"])("adds no cache header when the switch is %j", async (value) => {

@@ -9,6 +9,7 @@ import type { PageData } from "./$types";
 
 vi.mock("$app/env/public", () => ({
   PUBLIC_REMOTE_ASSET_BASE_URL: "https://assets.example.test",
+  PUBLIC_COMPOSED_CARD_THUMBNAILS: "",
   PUBLIC_SEKAI_I18N_BASE_URL: "",
   PUBLIC_MEDIA_LAB_SITE_BASE_URL: "",
   PUBLIC_TOOLS_SITE_BASE_URL: ""

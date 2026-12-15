@@ -1,0 +1,46 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { supportedRegions } from "#lib/domain/regions.js";
+import { PICTURE_REGIONS } from "@platform/image-composer";
+import { COMPOSED_IMAGE_BASE, getComposedCardThumbnailURL } from "./composed-image";
+
+const publicEnv = vi.hoisted(() => ({ PUBLIC_COMPOSED_CARD_THUMBNAILS: "true" }));
+vi.mock("$app/env/public", () => ({
+  get PUBLIC_COMPOSED_CARD_THUMBNAILS() {
+    return publicEnv.PUBLIC_COMPOSED_CARD_THUMBNAILS;
+  }
+}));
+
+const card = { assetBundleName: "res021_no035", rarityType: "rarity_birthday", attr: "pure" };
+
+describe("getComposedCardThumbnailURL", () => {
+  afterEach(() => {
+    publicEnv.PUBLIC_COMPOSED_CARD_THUMBNAILS = "true";
+  });
+
+  it("builds the canonical picture URL under /img", () => {
+    expect(COMPOSED_IMAGE_BASE).toBe("/img");
+    expect(getComposedCardThumbnailURL(card, "tw", true)).toBe(
+      "/img/card/thumbnail/tw/res021_no035_after_training.webp?r=bd&a=pure&v=1"
+    );
+    expect(
+      getComposedCardThumbnailURL({ ...card, rarityType: "rarity_2", attr: "cute" }, "jp", false)
+    ).toBe("/img/card/thumbnail/jp/res021_no035_normal.webp?r=2&a=cute&v=1");
+  });
+
+  it.each(["", "false"])("keeps the layered thumbnail while the switch is %j", (value) => {
+    publicEnv.PUBLIC_COMPOSED_CARD_THUMBNAILS = value;
+    expect(getComposedCardThumbnailURL(card, "jp", false)).toBeNull();
+  });
+
+  it.each([
+    ["no asset bundle", { assetBundleName: null }],
+    ["an unknown rarity", { rarityType: null }],
+    ["an unknown attribute", { attr: "fire" }]
+  ])("keeps the layered thumbnail for a card with %s", (_label, overrides) => {
+    expect(getComposedCardThumbnailURL({ ...card, ...overrides }, "jp", false)).toBeNull();
+  });
+
+  it("names every region the site supports", () => {
+    expect([...PICTURE_REGIONS]).toEqual([...supportedRegions]);
+  });
+});

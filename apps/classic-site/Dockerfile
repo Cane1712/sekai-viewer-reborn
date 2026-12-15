@@ -17,6 +17,7 @@ COPY packages/i18n-runtime/package.json packages/i18n-runtime/package.json
 COPY packages/i18n-source/package.json packages/i18n-source/package.json
 COPY packages/live2d-story-player/package.json packages/live2d-story-player/package.json
 COPY packages/ui-classic/package.json packages/ui-classic/package.json
+COPY packages/image-composer/package.json packages/image-composer/package.json
 COPY packages/ui-shell/package.json packages/ui-shell/package.json
 COPY packages/ui-tokens/package.json packages/ui-tokens/package.json
 

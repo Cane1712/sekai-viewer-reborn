@@ -38,6 +38,7 @@
     EventRelatedData
   } from "#lib/domain/event-detail.js";
   import type { SupportedRegion } from "#lib/domain/regions.js";
+  import { getComposedCardThumbnailURL } from "#lib/composed-image.js";
   import Icon from "@iconify/svelte";
   import {
     REWARD_CHIP_CLASS,
@@ -805,6 +806,7 @@
         attr={content.attr}
         rarityType={content.rarityType}
         rarityCount={getRarityValue(content.rarityType)}
+        composedSrc={getComposedCardThumbnailURL(content, region, isCardTrained(content))}
         loadMode="visible"
         maxSize={72}
         containerClass="relative overflow-hidden rounded-lg bg-base-200 aspect-square"
@@ -837,6 +839,7 @@
         attr={content.attr}
         rarityType={content.rarityType}
         rarityCount={getRarityValue(content.rarityType)}
+        composedSrc={getComposedCardThumbnailURL(content, region, isCardTrained(content))}
         loadMode="visible"
         maxSize={48}
         containerClass="relative overflow-hidden rounded-lg bg-base-200 aspect-square"

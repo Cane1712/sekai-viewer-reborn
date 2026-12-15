@@ -6,6 +6,7 @@
   import { formatDisplayDateTime, toTimestampMs } from "#lib/time/date-time.js";
   import { getContentDisplaySettings } from "#lib/settings/content-display.js";
   import type { SupportedRegion } from "#lib/domain/regions.js";
+  import { getComposedCardThumbnailURL } from "#lib/composed-image.js";
   import {
     getCardFrameLabel,
     isTrainedOnlyCard as hasTrainedOnlyArtwork,
@@ -319,6 +320,7 @@
     attr={item.attr}
     rarityType={item.rarityType}
     rarityCount={resolveCardRarityCount(item.rarityType)}
+    composedSrc={getComposedCardThumbnailURL(item, region, resolveCardTrained(item, trained))}
     showFrame={true}
     showIcons={true}
     loadMode="visible"

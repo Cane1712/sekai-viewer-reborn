@@ -37,6 +37,7 @@
     type CharacterRelatedCard
   } from "#lib/domain/character.js";
   import { regionLabels, supportedRegions, type SupportedRegion } from "#lib/domain/regions.js";
+  import { getComposedCardThumbnailURL } from "#lib/composed-image.js";
   import { createI18nTranslator, resolveStreamingMessages } from "#lib/i18n/runtime.js";
   import { createPageTitle } from "#lib/page-title.js";
   import { getCharacterStoryReaderHref } from "#lib/media-lab-site.js";
@@ -471,6 +472,11 @@
                           attr={card.attr}
                           rarityType={card.rarityType}
                           rarityCount={rarityValue(card.rarityType)}
+                          composedSrc={getComposedCardThumbnailURL(
+                            card,
+                            data.region,
+                            trained(card)
+                          )}
                           loadMode="visible"
                           maxSize={112}
                           containerClass="relative mx-auto aspect-square w-full overflow-hidden rounded-lg bg-base-200"

@@ -78,6 +78,7 @@
   },
   "dependencies": {
     "@iconify/svelte": "^5.2.1",
+    "@platform/image-composer": "workspace:*",
     "howler": "^2.2.4"
   },
   "devDependencies": {

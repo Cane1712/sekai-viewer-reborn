@@ -1,13 +1,13 @@
 <script lang="ts">
   import { getCardAttrIconUrl } from "./card-attr-icons";
-  import rarityBirthdayUrl from "./assets/card-icons/rarity_birthday.png";
-  import rarityStarAfterTrainingUrl from "./assets/card-icons/rarity_star_afterTraining.png";
-  import rarityStarNormalUrl from "./assets/card-icons/rarity_star_normal.png";
-  import frame1Url from "./assets/card-frames/cardFrame_L_1.png";
-  import frame2Url from "./assets/card-frames/cardFrame_L_2.png";
-  import frame3Url from "./assets/card-frames/cardFrame_L_3.png";
-  import frame4Url from "./assets/card-frames/cardFrame_L_4.png";
-  import frameBirthdayUrl from "./assets/card-frames/cardFrame_L_bd.png";
+  import rarityBirthdayUrl from "@platform/image-composer/assets/card-icons/rarity_birthday.png";
+  import rarityStarAfterTrainingUrl from "@platform/image-composer/assets/card-icons/rarity_star_afterTraining.png";
+  import rarityStarNormalUrl from "@platform/image-composer/assets/card-icons/rarity_star_normal.png";
+  import frame1Url from "@platform/image-composer/assets/card-frames/cardFrame_L_1.png";
+  import frame2Url from "@platform/image-composer/assets/card-frames/cardFrame_L_2.png";
+  import frame3Url from "@platform/image-composer/assets/card-frames/cardFrame_L_3.png";
+  import frame4Url from "@platform/image-composer/assets/card-frames/cardFrame_L_4.png";
+  import frameBirthdayUrl from "@platform/image-composer/assets/card-frames/cardFrame_L_bd.png";
   import {
     resolveCardRarityCount,
     resolveCardTrained,

@@ -4,7 +4,13 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import CardListCard from "./CardListCard.svelte";
 import { createCardFrameLabels } from "./card-presentation";
 
-vi.mock("$app/env/public", () => ({ PUBLIC_REMOTE_ASSET_BASE_URL: "https://assets.example.test" }));
+const publicEnv = vi.hoisted(() => ({ PUBLIC_COMPOSED_CARD_THUMBNAILS: "" }));
+vi.mock("$app/env/public", () => ({
+  PUBLIC_REMOTE_ASSET_BASE_URL: "https://assets.example.test",
+  get PUBLIC_COMPOSED_CARD_THUMBNAILS() {
+    return publicEnv.PUBLIC_COMPOSED_CARD_THUMBNAILS;
+  }
+}));
 
 const displaySettings = vi.hoisted(() => ({ mosaickedSpoilerContent: false }));
 
@@ -90,6 +96,45 @@ describe("CardListCard trained-only artwork and stars", () => {
       container.querySelectorAll('image[href$="/rarity_star_afterTraining.png"]')
     ).toHaveLength(4);
     expect(container.querySelector(".card-grid-split-stage")).not.toBeNull();
+  });
+});
+
+describe("CardListCard composed thumbnails", () => {
+  afterEach(() => {
+    publicEnv.PUBLIC_COMPOSED_CARD_THUMBNAILS = "";
+  });
+
+  it.each(["agenda", "comfy"] as const)(
+    "draws one composed picture in %s view while the switch is on",
+    async (viewMode) => {
+      publicEnv.PUBLIC_COMPOSED_CARD_THUMBNAILS = "true";
+      vi.stubGlobal("IntersectionObserver", undefined);
+      const { container, getAllByAltText } = render(CardListCard, {
+        ...props,
+        viewMode,
+        item: { ...props.item, assetBundleName: "res001_no001" }
+      });
+      await tick();
+      const images = getAllByAltText("Special card artwork");
+      expect(images.map((image) => image.getAttribute("src"))).toEqual([
+        "/img/card/thumbnail/en/res001_no001_after_training.webp?r=4&a=cool&v=1"
+      ]);
+      expect(container.querySelector("svg image")).toBeNull();
+    }
+  );
+
+  it("keeps the layered grid art, which is not a square thumbnail", async () => {
+    publicEnv.PUBLIC_COMPOSED_CARD_THUMBNAILS = "true";
+    vi.stubGlobal("IntersectionObserver", undefined);
+    const { getAllByAltText } = render(CardListCard, {
+      ...props,
+      viewMode: "grid",
+      item: { ...props.item, assetBundleName: "res001_no001" }
+    });
+    await tick();
+    for (const image of getAllByAltText("Special card artwork")) {
+      expect(image.getAttribute("src")).not.toContain("/img/");
+    }
   });
 });
 

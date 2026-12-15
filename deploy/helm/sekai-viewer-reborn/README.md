@@ -225,6 +225,19 @@ no header. Any other value makes the server refuse to start. See
 `docs/viewer-implementation/helm-deployments.md` for the tiers and the
 Cloudflare rules the switch needs.
 
+`content-site` also serves composed card thumbnails under `/img/` and declares
+two empty, optional values for them. `PUBLIC_COMPOSED_CARD_THUMBNAILS` set to
+`true` makes framed card thumbnails load one composed picture; empty or `false`
+keeps the layered thumbnail and answers `/img/` with 404. Keep it off in
+production until the content-site design rule that the frame and icons appear
+first, over the loading placeholder, has an approved exception: a composed
+picture shows them only once the whole picture has loaded. `COMPOSED_IMAGE_ALLOWED_REFERERS` is a comma- or
+space-separated list of lower-case host names (exact, or `.example.com` for
+subdomains) whose pages may embed those pictures; a foreign or malformed
+`Referer` answers 403, and empty checks nothing. Either one with another value
+makes the server refuse to start. Behind Cloudflare the allow list needs a
+matching edge rule; see the same document.
+
 `envFrom` and `extraEnv` are available per application for straightforward
 Secret/ConfigMap references and additional environment entries.
 

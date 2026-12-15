@@ -4,7 +4,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import GachaDetailPickupCard from "./GachaDetailPickupCard.svelte";
 import { createCardFrameLabels } from "#lib/components/card/card-presentation.js";
 
-vi.mock("$app/env/public", () => ({ PUBLIC_REMOTE_ASSET_BASE_URL: "https://assets.example.test" }));
+vi.mock("$app/env/public", () => ({
+  PUBLIC_REMOTE_ASSET_BASE_URL: "https://assets.example.test",
+  PUBLIC_COMPOSED_CARD_THUMBNAILS: ""
+}));
 
 afterEach(() => {
   cleanup();

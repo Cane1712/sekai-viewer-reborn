@@ -10,7 +10,13 @@ import {
   resolveCardTrained
 } from "./card-presentation";
 
-vi.mock("$app/env/public", () => ({ PUBLIC_REMOTE_ASSET_BASE_URL: "https://assets.example.test" }));
+const publicEnv = vi.hoisted(() => ({ PUBLIC_COMPOSED_CARD_THUMBNAILS: "" }));
+vi.mock("$app/env/public", () => ({
+  PUBLIC_REMOTE_ASSET_BASE_URL: "https://assets.example.test",
+  get PUBLIC_COMPOSED_CARD_THUMBNAILS() {
+    return publicEnv.PUBLIC_COMPOSED_CARD_THUMBNAILS;
+  }
+}));
 
 afterEach(cleanup);
 
@@ -21,7 +27,8 @@ describe("card training presentation", () => {
       const card = {
         rarityType,
         assetBundleName: "special-card",
-        initialSpecialTrainingStatus: "done"
+        initialSpecialTrainingStatus: "done",
+        attr: "cool"
       };
       const presentation = getCardThumbnailPresentation(card, "en", false);
       expect(presentation.src).toContain(
@@ -53,7 +60,8 @@ describe("card training presentation", () => {
     const card = {
       rarityType: "rarity_4",
       assetBundleName: "ordinary-card",
-      initialSpecialTrainingStatus: "not_done"
+      initialSpecialTrainingStatus: "not_done",
+      attr: "cool"
     };
     const presentation = getCardThumbnailPresentation(card, "jp", trained);
     expect(presentation.trained).toBe(trained);
@@ -98,10 +106,38 @@ describe("card training presentation", () => {
   it("keeps missing artwork nullable while retaining the trained star state", () => {
     expect(
       getCardThumbnailPresentation(
-        { rarityType: "rarity_4", initialSpecialTrainingStatus: "done", assetBundleName: null },
+        {
+          rarityType: "rarity_4",
+          initialSpecialTrainingStatus: "done",
+          assetBundleName: null,
+          attr: "cool"
+        },
         "en"
       )
-    ).toEqual({ src: null, fallbackSrc: null, trained: true });
+    ).toEqual({ src: null, fallbackSrc: null, trained: true, composedSrc: null });
+  });
+
+  it("adds the composed picture of the same artwork state only while the switch is on", () => {
+    const card = {
+      rarityType: "rarity_4",
+      initialSpecialTrainingStatus: "done",
+      assetBundleName: "res001_no001",
+      attr: "cool"
+    };
+    expect(getCardThumbnailPresentation(card, "en").composedSrc).toBeNull();
+
+    publicEnv.PUBLIC_COMPOSED_CARD_THUMBNAILS = "true";
+    try {
+      expect(getCardThumbnailPresentation(card, "en")).toEqual({
+        src: "https://assets.example.test/sekai-jp-assets/thumbnail/chara/res001_no001_after_training.webp",
+        fallbackSrc:
+          "https://assets.example.test/sekai-en-assets/thumbnail/chara/res001_no001_after_training.webp",
+        trained: true,
+        composedSrc: "/img/card/thumbnail/en/res001_no001_after_training.webp?r=4&a=cool&v=1"
+      });
+    } finally {
+      publicEnv.PUBLIC_COMPOSED_CARD_THUMBNAILS = "";
+    }
   });
 
   it.each([false, true])(
@@ -111,7 +147,8 @@ describe("card training presentation", () => {
         {
           rarityType: "rarity_birthday",
           initialSpecialTrainingStatus: "done",
-          assetBundleName: "birthday-card"
+          assetBundleName: "birthday-card",
+          attr: "cool"
         },
         "jp",
         trained

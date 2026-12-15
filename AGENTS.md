@@ -16,6 +16,7 @@ Guidance for coding agents working in this workspace.
 - Shared packages live in `packages/*`:
   - `auth-client` (`@platform/auth-client`)
   - `i18n-runtime` (`@platform/i18n-runtime`)
+  - `image-composer` (`@platform/image-composer`)
   - `sekai-api-sdk` (`@platform/sekai-api-sdk`)
   - `sekai-master-api-sdk` (`@platform/sekai-master-api-sdk`)
   - `ui-shell` (`@platform/ui-shell`)

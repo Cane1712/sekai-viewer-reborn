@@ -5,7 +5,10 @@ import type { CardDetail } from "#lib/domain/card-detail.js";
 import CardDetailHero from "./CardDetailHero.svelte";
 import { createCardFrameLabels } from "./card-presentation";
 
-vi.mock("$app/env/public", () => ({ PUBLIC_REMOTE_ASSET_BASE_URL: "https://assets.example.test" }));
+vi.mock("$app/env/public", () => ({
+  PUBLIC_REMOTE_ASSET_BASE_URL: "https://assets.example.test",
+  PUBLIC_COMPOSED_CARD_THUMBNAILS: ""
+}));
 
 afterEach(() => {
   cleanup();

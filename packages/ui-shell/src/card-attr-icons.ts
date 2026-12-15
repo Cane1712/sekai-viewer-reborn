@@ -1,8 +1,8 @@
-import attrCoolUrl from "./assets/card-icons/icon_attribute_cool_64.png";
-import attrCuteUrl from "./assets/card-icons/icon_attribute_cute_64.png";
-import attrHappyUrl from "./assets/card-icons/icon_attribute_happy_64.png";
-import attrMysteriousUrl from "./assets/card-icons/icon_attribute_mysterious_64.png";
-import attrPureUrl from "./assets/card-icons/icon_attribute_pure_64.png";
+import attrCoolUrl from "@platform/image-composer/assets/card-icons/icon_attribute_cool_64.png";
+import attrCuteUrl from "@platform/image-composer/assets/card-icons/icon_attribute_cute_64.png";
+import attrHappyUrl from "@platform/image-composer/assets/card-icons/icon_attribute_happy_64.png";
+import attrMysteriousUrl from "@platform/image-composer/assets/card-icons/icon_attribute_mysterious_64.png";
+import attrPureUrl from "@platform/image-composer/assets/card-icons/icon_attribute_pure_64.png";
 
 const attrIconUrlByAttr: Readonly<Record<string, string>> = {
   cool: attrCoolUrl,

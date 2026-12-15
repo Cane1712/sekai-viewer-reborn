@@ -17,6 +17,7 @@
   import { getTablistTargetIndex } from "#lib/a11y/tablist.js";
   import type { CardDetail } from "#lib/domain/card-detail.js";
   import type { SupportedRegion } from "#lib/domain/regions.js";
+  import { getComposedCardThumbnailURL } from "#lib/composed-image.js";
   import { resolveCanonicalUnitSlug } from "#lib/domain/unit-icon.js";
   import { formatUnitFallbackLabel } from "#lib/domain/unit-profile.js";
   import { formatDisplayDateTime } from "#lib/time/date-time.js";
@@ -182,6 +183,7 @@
     attr={card.attr}
     rarityType={card.rarityType}
     rarityCount={resolveCardRarityCount(card.rarityType)}
+    composedSrc={getComposedCardThumbnailURL(card, region, trained)}
     loadMode="immediate"
     maxSize={null}
     containerClass="relative aspect-square overflow-hidden rounded-lg bg-(--archive-surface-sunken)"
