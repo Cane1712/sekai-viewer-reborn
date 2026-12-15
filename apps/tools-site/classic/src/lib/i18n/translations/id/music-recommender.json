@@ -1,0 +1,16 @@
+{
+  "musicRecommender.classic.action": "Tindakan",
+  "musicRecommender.classic.actualPlaybackTime": "Waktu Pemutaran Aktual",
+  "musicRecommender.classic.betaIndicator": "Fungsi ini dalam versi beta. Melaporkan bug akan membantu kami.",
+  "musicRecommender.classic.buildTeam": "Buat Tim",
+  "musicRecommender.classic.getResult": "Dapatkan Hasil",
+  "musicRecommender.classic.highScore": "Skor Tertinggi",
+  "musicRecommender.classic.lowScore": "Skor Terendah",
+  "musicRecommender.classic.modeSelect": "Pilih Mode",
+  "musicRecommender.classic.modeSelectDesc": "Pilih mode tipe rekomendasi",
+  "musicRecommender.classic.musicName": "Nama Musik",
+  "musicRecommender.classic.next": "Selanjutnya",
+  "musicRecommender.classic.noteCount": "Jumlah Not",
+  "musicRecommender.classic.result": "Hasil",
+  "musicRecommender.classic.search": "Cari"
+}

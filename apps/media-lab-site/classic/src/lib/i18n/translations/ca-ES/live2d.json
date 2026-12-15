@@ -1,0 +1,20 @@
+{
+  "l2d.apply": "Aplicar",
+  "l2d.betaIndicator": "Aquesta funció està en beta. S'agraeix l'inform i notificació d'errors.",
+  "l2d.load_progress.display_model": "Carregant la visualització del model...",
+  "l2d.load_progress.model_metadata": "Carregant les metadades del model...",
+  "l2d.load_progress.model_moc3": "Carregant l'esquelet del model...",
+  "l2d.load_progress.model_physics": "Carregant la física del model...",
+  "l2d.load_progress.model_texture": "Carregant les textures del model...",
+  "l2d.pack_progress.download_moc3": "Descarregar esquelet",
+  "l2d.pack_progress.download_motions": "Descarregar moviments i expressions {done}/{total}",
+  "l2d.pack_progress.download_physics": "Descarregar física",
+  "l2d.pack_progress.download_texture": "Descarregar textures",
+  "l2d.pack_progress.generate_metadata": "Generar metadades",
+  "l2d.pack_progress.generate_zip": "Generar fitxer zip",
+  "l2d.select.motions": "Moviments",
+  "l2d.show": "Mostra",
+  "l2d.tooltip.download": "Descarregar",
+  "l2d.tooltip.fullscreen": "Alternar pantalla completa",
+  "l2d.tooltip.shot": "Guardar imatge"
+}

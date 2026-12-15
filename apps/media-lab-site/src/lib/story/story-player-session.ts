@@ -2,6 +2,7 @@ import {
   createStoryPlayer,
   Live2DAssetType,
   type ILive2DAssetUrl,
+  type ILive2DTextResolver,
   type StoryDialogueLine,
   type StoryPlayerSnapshot,
   type StoryPlayerState
@@ -46,6 +47,8 @@ export interface StoryPlayerSessionOptions {
   storyDocument: StoryDocument;
   settings: StoryPlayerSettings;
   callbacks: StoryPlayerSessionCallbacks;
+  /** Host text policy (LLM translation); read at each line, so later changes apply. */
+  textResolver?: ILive2DTextResolver;
 }
 
 export interface StoryPlayerSession {
@@ -205,6 +208,7 @@ export const createStoryPlayerSession = (
           mediaAssets,
           uiAssets,
           modelSource,
+          textResolver: options.textResolver,
           settings: options.settings,
           callbacks: {
             onProgress: (type, count, total, info) => {

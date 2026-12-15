@@ -1,0 +1,19 @@
+{
+  "honor.bonds.rankLoading": "Завантаження...",
+  "honor.field.availableWords": "Доступні слова",
+  "honor.field.bondsRank": "Ранг довіри",
+  "honor.field.description": "Опис",
+  "honor.field.level": "Рівень",
+  "honor.field.rarity": "Рідкість",
+  "honor.field.rewards": "Нагороди",
+  "honor.field.sequence": "Послідовність",
+  "honor.field.title": "Заголовок",
+  "honor.filter.groupOnce": "Показувати лише один у кожній групі",
+  "honor.filter.notSet": "Не вказано",
+  "honor.filter.type": "Тип титулу",
+  "honor.resource.honor": "Заголовок",
+  "honor.type.achievement": "Досягнення",
+  "honor.type.birthday": "День народження",
+  "honor.type.character": "Персонаж",
+  "honor.type.event": "Подія"
+}

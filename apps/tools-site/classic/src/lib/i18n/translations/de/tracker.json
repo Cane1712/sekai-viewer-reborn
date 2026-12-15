@@ -1,0 +1,18 @@
+{
+  "tracker.classic.alreadyEnded": "Event wurde beendet",
+  "tracker.classic.countdownDay": "Tage",
+  "tracker.classic.countdownHour": "Stunden",
+  "tracker.classic.countdownMinute": "Minuten",
+  "tracker.classic.countdownSecond": "Sekunden",
+  "tracker.classic.currentEvent": "Derzeitiges Event",
+  "tracker.classic.eventName": "Event-Name",
+  "tracker.classic.noEnoughData": "Nicht genügend Info.",
+  "tracker.classic.prediction": "Prognose",
+  "tracker.classic.predictionNote": "Prognose erst ab 24 Stunden nach Start des Events verfügbar.",
+  "tracker.classic.score": "Punkt(e)",
+  "tracker.classic.speedAllTime": "Gesamtzeit (pro Stunde)",
+  "tracker.classic.speedLast1h": "Letzte Stunde (pro Stunde)",
+  "tracker.classic.speedLast24h": "Letzte 24 Stunden (pro Stunde)",
+  "tracker.classic.speedPerHour": "Ø Geschwindigkeit (pro Stunde)",
+  "tracker.classic.timeTravel": "Zeitreise"
+}

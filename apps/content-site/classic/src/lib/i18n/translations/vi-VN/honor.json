@@ -1,0 +1,20 @@
+{
+  "honor.bonds.rankLoading": "Đang tải...",
+  "honor.documentTitle": "Danh hiệu",
+  "honor.field.description": "Miêu tả",
+  "honor.field.group": "Danh hiệu nhóm",
+  "honor.field.level": "Cấp độ",
+  "honor.field.rarity": "Độ hiếm",
+  "honor.field.rewards": "Phần thưởng",
+  "honor.field.title": "Danh hiệu",
+  "honor.filter.groupOnce": "Chỉ hiển thị một cái trong từng nhóm",
+  "honor.filter.notSet": "Chưa được đặt",
+  "honor.filter.type": "Loại danh hiệu",
+  "honor.pageTitle": "Danh hiệu",
+  "honor.resource.honor": "Danh hiệu",
+  "honor.type.achievement": "Thành tích",
+  "honor.type.birthday": "Sinh nhật",
+  "honor.type.character": "Nhân vật",
+  "honor.type.event": "Sự kiện",
+  "honor.type.rank_match": "Xếp hạng"
+}

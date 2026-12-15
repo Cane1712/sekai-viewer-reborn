@@ -1,0 +1,23 @@
+{
+  "l2d.apply": "Применить",
+  "l2d.betaIndicator": "Эта функция в бета-тестировании. Сообщения о багах приветствуются.",
+  "l2d.load_progress.display_model": "Подготовка к отображению...",
+  "l2d.load_progress.model_metadata": "Загрузка метаданных...",
+  "l2d.load_progress.model_moc3": "Загрузка схемы...",
+  "l2d.load_progress.model_physics": "Загрузка физики...",
+  "l2d.load_progress.model_texture": "Загрузка текстур...",
+  "l2d.pack_progress.download_moc3": "Загрузка схемы",
+  "l2d.pack_progress.download_motions": "Скачать движения и эмоции {done}/{total}",
+  "l2d.pack_progress.download_physics": "Загрузка физики",
+  "l2d.pack_progress.download_texture": "Загрузка текстур",
+  "l2d.pack_progress.generate_metadata": "Генерация метаданных",
+  "l2d.pack_progress.generate_zip": "Создание zip архива",
+  "l2d.select.expressions": "Эмоции",
+  "l2d.select.model": "Моделька",
+  "l2d.select.motions": "Движения",
+  "l2d.show": "Показать",
+  "l2d.tooltip.download": "Скачать",
+  "l2d.tooltip.fullscreen": "Полный экран",
+  "l2d.tooltip.reset": "Обновить модельку",
+  "l2d.tooltip.shot": "Сохранить скриншот"
+}

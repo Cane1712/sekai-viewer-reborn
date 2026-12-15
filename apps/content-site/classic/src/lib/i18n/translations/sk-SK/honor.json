@@ -1,0 +1,15 @@
+{
+  "honor.bonds.rankLoading": "Načítava sa...",
+  "honor.field.availableWords": "Dostupné slová",
+  "honor.field.bondsRank": "Kizuna hodnotenie",
+  "honor.field.description": "Popisok",
+  "honor.field.level": "Úroveň",
+  "honor.field.rarity": "Vzácnosť",
+  "honor.field.rewards": "Odmeny",
+  "honor.field.sequence": "Sekvencia",
+  "honor.field.title": "Titul",
+  "honor.resource.honor": "Titul",
+  "honor.type.birthday": "Narodeniny",
+  "honor.type.character": "Postava",
+  "honor.type.event": "Udalosť"
+}

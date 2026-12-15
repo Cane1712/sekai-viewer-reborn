@@ -1,0 +1,8 @@
+{
+  "eventAnalyzer.mode": "모드",
+  "shell.region.en": "영어(글로벌)",
+  "shell.region.jp": "일본어",
+  "shell.region.kr": "한국어",
+  "shell.region.tw": "중국어 번체",
+  "shell.serverRegion": "서버 위치"
+}

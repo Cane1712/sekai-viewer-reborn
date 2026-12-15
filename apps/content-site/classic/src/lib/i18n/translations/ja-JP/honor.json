@@ -1,0 +1,22 @@
+{
+  "honor.bonds.rankLoading": "ロード中...",
+  "honor.documentTitle": "称号",
+  "honor.field.bondsRank": "キズナランク",
+  "honor.field.description": "説明",
+  "honor.field.group": "称号グループ",
+  "honor.field.level": "レベル",
+  "honor.field.rarity": "レアリティ",
+  "honor.field.rewards": "報酬",
+  "honor.field.sequence": "シーケンス",
+  "honor.field.title": "称号",
+  "honor.filter.groupOnce": "各グループで一つだけ表示",
+  "honor.filter.notSet": "設定されていません",
+  "honor.filter.type": "称号タイプ",
+  "honor.pageTitle": "称号",
+  "honor.resource.honor": "称号",
+  "honor.type.achievement": "アチーブメント",
+  "honor.type.birthday": "誕生日",
+  "honor.type.character": "キャラクター",
+  "honor.type.event": "イベント",
+  "honor.type.rank_match": "ランクマッチ"
+}

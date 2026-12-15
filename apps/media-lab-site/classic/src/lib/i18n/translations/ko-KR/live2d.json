@@ -1,0 +1,22 @@
+{
+  "l2d.apply": "적용",
+  "l2d.betaIndicator": "이 기능은 베타입니다. 버그를 발견한다면 알려주세요.",
+  "l2d.load_progress.display_model": "모델 표시 준비중...",
+  "l2d.load_progress.model_metadata": "모델 기본정보 불러오는중...",
+  "l2d.load_progress.model_moc3": "모델 뼈대 불러오는중...",
+  "l2d.load_progress.model_physics": "모델 물리정보 불러오는중...",
+  "l2d.load_progress.model_texture": "모델 텍스쳐 불러오는중...",
+  "l2d.pack_progress.download_moc3": "뼈대 다운로드",
+  "l2d.pack_progress.download_motions": "모션 및 표정 다운로드  {done}/{total}",
+  "l2d.pack_progress.download_physics": "물리정보 다운로드",
+  "l2d.pack_progress.download_texture": "텍스쳐 다운로드",
+  "l2d.pack_progress.generate_metadata": "기본정보 생성",
+  "l2d.pack_progress.generate_zip": "ZIP 파일 생성",
+  "l2d.select.expressions": "표정",
+  "l2d.select.model": "모델",
+  "l2d.select.motions": "모션",
+  "l2d.show": "보기",
+  "l2d.tooltip.download": "다운로드",
+  "l2d.tooltip.fullscreen": "전체화면 전환",
+  "l2d.tooltip.shot": "이미지 저장"
+}

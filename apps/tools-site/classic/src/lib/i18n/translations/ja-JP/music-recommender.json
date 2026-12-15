@@ -1,0 +1,16 @@
+{
+  "musicRecommender.classic.action": "アクション",
+  "musicRecommender.classic.actualPlaybackTime": "実際の再生時間",
+  "musicRecommender.classic.betaIndicator": "この機能はベータ版です。バグがあれば報告をお願いします。",
+  "musicRecommender.classic.buildTeam": "チーム編成",
+  "musicRecommender.classic.getResult": "結果を表示",
+  "musicRecommender.classic.highScore": "最高スコア",
+  "musicRecommender.classic.lowScore": "最低スコア",
+  "musicRecommender.classic.modeSelect": "モード選択",
+  "musicRecommender.classic.modeSelectDesc": "Recommender のモードを選択してください。",
+  "musicRecommender.classic.musicName": "楽曲名",
+  "musicRecommender.classic.next": "次へ",
+  "musicRecommender.classic.noteCount": "ノーツ数",
+  "musicRecommender.classic.result": "結果",
+  "musicRecommender.classic.search": "検索"
+}

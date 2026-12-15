@@ -1,0 +1,22 @@
+{
+  "honor.bonds.rankLoading": "Caricamento...",
+  "honor.documentTitle": "Titoli",
+  "honor.field.description": "Descrizione",
+  "honor.field.group": "Gruppo del titolo",
+  "honor.field.level": "Livello",
+  "honor.field.rarity": "Rarità",
+  "honor.field.rewards": "Ricompense",
+  "honor.field.sequence": "Sequenza",
+  "honor.field.title": "Titolo",
+  "honor.filter.groupOnce": "Mostra solo uno per ogni gruppo",
+  "honor.filter.notSet": "Non settato",
+  "honor.filter.type": "Tipologia titolo",
+  "honor.pageTitle": "Titoli",
+  "honor.resource.honor": "Titolo",
+  "honor.type.achievement": "Obbiettivo",
+  "honor.type.birthday": "Compleanno",
+  "honor.type.character": "Personaggio",
+  "honor.type.event": "Evento",
+  "honor.type.limitevent": "Evento limitato",
+  "honor.type.rank_match": "Partita competitiva"
+}

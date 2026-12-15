@@ -1,0 +1,18 @@
+{
+  "honor.bonds.rankLoading": "Načítání...",
+  "honor.documentTitle": "Tituly",
+  "honor.field.description": "Popis",
+  "honor.field.group": "Skupina Titilů",
+  "honor.field.rarity": "Rarita",
+  "honor.field.rewards": "Odměny",
+  "honor.field.sequence": "Sekvence",
+  "honor.field.title": "Titul",
+  "honor.filter.groupOnce": "Ukázat jen jeden v každé skupině",
+  "honor.filter.notSet": "Není nastaven",
+  "honor.filter.type": "Typ titulu",
+  "honor.pageTitle": "Tituly",
+  "honor.resource.honor": "Titul",
+  "honor.type.achievement": "Úspěch",
+  "honor.type.birthday": "Narozeniny",
+  "honor.type.character": "Postava"
+}

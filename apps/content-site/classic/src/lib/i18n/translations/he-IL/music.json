@@ -1,0 +1,14 @@
+{
+  "music.detail.character": "{count, plural, one {דמות} other {דמויות}}",
+  "music.detail.level": "רמה",
+  "music.detail.relatedEvent": "אירוע",
+  "music.detail.releaseCondition": "תנאי פרסום",
+  "music.detail.type": "סוג",
+  "music.filter.releasedFrom": "מ-",
+  "music.filter.releasedTo": "ל-",
+  "music.filter.title": "כותרת",
+  "music.sort.publishedAt": "נגיש מאז",
+  "music.sort.title": "כותרת",
+  "music.tag.all": "הכל",
+  "music.tag.other": "אחר"
+}

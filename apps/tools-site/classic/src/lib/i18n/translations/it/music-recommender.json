@@ -1,0 +1,14 @@
+{
+  "musicRecommender.classic.action": "Visualizza",
+  "musicRecommender.classic.actualPlaybackTime": "Tempo di ascolto",
+  "musicRecommender.classic.betaIndicator": "Questa è una funzione beta. Saremmo felici se ci segnalaste gli errori.",
+  "musicRecommender.classic.buildTeam": "Costruisci il team",
+  "musicRecommender.classic.getResult": "Ricevi i risultati",
+  "musicRecommender.classic.modeSelect": "Seleziona modalità",
+  "musicRecommender.classic.modeSelectDesc": "Seleziona la modalità.",
+  "musicRecommender.classic.musicName": "Nome canzone",
+  "musicRecommender.classic.next": "Successivo",
+  "musicRecommender.classic.noteCount": "Conteggio note",
+  "musicRecommender.classic.result": "Risultati",
+  "musicRecommender.classic.search": "Cerca"
+}

@@ -1,0 +1,16 @@
+{
+  "musicRecommender.classic.action": "동작",
+  "musicRecommender.classic.actualPlaybackTime": "실제 재생 시간",
+  "musicRecommender.classic.betaIndicator": "이 기능은 베타입니다. 버그를 발견한다면 알려주세요.",
+  "musicRecommender.classic.buildTeam": "덱 구성",
+  "musicRecommender.classic.getResult": "결과 확인",
+  "musicRecommender.classic.highScore": "최고점",
+  "musicRecommender.classic.lowScore": "최하점",
+  "musicRecommender.classic.modeSelect": "모드 선택",
+  "musicRecommender.classic.modeSelectDesc": "추천하는 작업 모드를 선택하세요.",
+  "musicRecommender.classic.musicName": "악곡 이름",
+  "musicRecommender.classic.next": "다음",
+  "musicRecommender.classic.noteCount": "노트 수",
+  "musicRecommender.classic.result": "획득 포인트",
+  "musicRecommender.classic.search": "검색"
+}

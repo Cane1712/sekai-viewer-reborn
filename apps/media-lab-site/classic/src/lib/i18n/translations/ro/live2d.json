@@ -1,0 +1,21 @@
+{
+  "l2d.apply": "Aplică",
+  "l2d.betaIndicator": "Această funcţiune este în beta. Comunicarea erorilor este binevenită.",
+  "l2d.load_progress.display_model": "Se pregăteşte afişarea modelului...",
+  "l2d.load_progress.model_metadata": "Se încarcă metadatele modelului...",
+  "l2d.load_progress.model_moc3": "Se încarcă scheletul modelului...",
+  "l2d.load_progress.model_physics": "Se încarcă fizionomia modelului...",
+  "l2d.load_progress.model_texture": "Se încarcă texturele modelului...",
+  "l2d.pack_progress.download_moc3": "Descarcă scheletul",
+  "l2d.pack_progress.download_motions": "Descarcă mişcările si expresiile {done}/{total}",
+  "l2d.pack_progress.download_physics": "Descarcă fizionomia",
+  "l2d.pack_progress.download_texture": "Descarcă textura",
+  "l2d.pack_progress.generate_metadata": "Generează metadate",
+  "l2d.pack_progress.generate_zip": "Generează fişier zip",
+  "l2d.select.expressions": "Expresii",
+  "l2d.select.motions": "Mişcări",
+  "l2d.show": "Arată",
+  "l2d.tooltip.download": "Descarcă",
+  "l2d.tooltip.fullscreen": "Comutare pe tot ecranul",
+  "l2d.tooltip.shot": "Salvează imaginea"
+}

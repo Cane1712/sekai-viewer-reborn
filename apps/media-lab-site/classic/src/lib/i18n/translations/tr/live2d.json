@@ -1,0 +1,22 @@
+{
+  "l2d.load_progress.display_model": "Model yüklenmeye hazırlanılıyor...",
+  "l2d.load_progress.model_metadata": "Model özverisi yükleniyor...",
+  "l2d.load_progress.model_moc3": "Model iskeleti yükleniyor...",
+  "l2d.load_progress.model_physics": "Model fiziği yükleniyor...",
+  "l2d.load_progress.model_texture": "Model texture'leri yükleniyor...",
+  "l2d.pack_progress.download_moc3": "İskeleti indir",
+  "l2d.pack_progress.download_motions": "Animasyonları ve duyguları indir {done}/{total}",
+  "l2d.pack_progress.download_physics": "Fiziği indir",
+  "l2d.pack_progress.download_texture": "Texture'u indir",
+  "l2d.pack_progress.generate_metadata": "Özveri üret",
+  "l2d.pack_progress.generate_zip": "ZIP dosyası üret",
+  "l2d.select.expressions": "Duygular",
+  "l2d.select.idle_animation": "Pasifken ki animasyon",
+  "l2d.select.model": "Modeli",
+  "l2d.select.motions": "Animasyonlar",
+  "l2d.select.parameters": "Parametreler",
+  "l2d.tooltip.download": "İndir",
+  "l2d.tooltip.fullscreen": "Tam ekranı aç/kapat",
+  "l2d.tooltip.reset": "Modeli yeniden yükle",
+  "l2d.tooltip.shot": "Resmi kaydet"
+}

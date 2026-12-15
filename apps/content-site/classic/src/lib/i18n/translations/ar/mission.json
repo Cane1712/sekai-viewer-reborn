@@ -1,0 +1,13 @@
+{
+  "mission.field.description": "الوصف",
+  "mission.field.level": "مستوى",
+  "mission.field.missionType": "نوع المهَمة",
+  "mission.field.rarity": "النُدرة",
+  "mission.field.title": "العناوين",
+  "mission.filter.missionType": "نوع المهَمة",
+  "mission.type.area_item": "اغراض المنطقة",
+  "mission.type.character_rank": "مستوى الشخصية",
+  "mission.type.login": "تسجيل الدخول",
+  "mission.type.skill_level": "مستوى المهارة",
+  "mission.type.virtual_live": "البث الافتراضي"
+}

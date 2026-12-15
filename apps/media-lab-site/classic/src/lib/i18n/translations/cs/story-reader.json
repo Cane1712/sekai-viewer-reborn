@@ -1,0 +1,20 @@
+{
+  "settings.llm.targetLanguage": "Zaměřit na jazyk",
+  "storyReader.classic.download": "Stáhnout",
+  "storyReader.classic.introduction": "Úvod",
+  "storyReader.classic.releaseCondition": "Podmínka k uvolnění",
+  "storyReader.filter.ascending": "Vzestupně",
+  "storyReader.filter.descending": "Sestupně",
+  "storyReader.filter.rarityBirthday": "Narozeniny",
+  "storyReader.filter.reset": "Resetovat",
+  "storyReader.filter.search": "Hledat",
+  "storyReader.filter.skill.judgment_up": "Hodnocení a Vysílení skore",
+  "storyReader.filter.skill.life_recovery": "Zotavení života a vysílení skore",
+  "storyReader.filter.skill.life_score_up": "Vysílení skore s životní podmínkou",
+  "storyReader.filter.skill.perfect_score_up": "Vysílení skore když PERFECT",
+  "storyReader.filter.skill.score_up": "Vysílení skore",
+  "storyReader.filter.sort": "Seřadit",
+  "storyReader.live2d.loadButton.loading": "Načítání...",
+  "storyReader.mysekai.fixtureFilter.all": "Všechno",
+  "storyReader.textOnly.preview.open": "Náhled"
+}

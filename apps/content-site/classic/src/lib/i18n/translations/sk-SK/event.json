@@ -1,0 +1,23 @@
+{
+  "event.detail.all": "Všetko",
+  "event.detail.attribute": "Atribút",
+  "event.detail.bgmFormat": "Formát súboru",
+  "event.detail.card": "Karta",
+  "event.detail.character": "Postava",
+  "event.detail.rarity": "Vzácnosť",
+  "event.detail.rarityBirthday": "Narodeniny",
+  "event.detail.storyReader": "Čítačka príbehov",
+  "event.detail.tab.background": "Pozadie",
+  "event.detail.tab.character": "Postava",
+  "event.detail.type": "Typ",
+  "event.detail.virtualLiveType.beginner": "Začiatočná",
+  "event.detail.virtualLiveType.normal": "Normálna",
+  "event.detail.virtualLiveType.streaming": "Streamovanie",
+  "event.filter.both": "Všetko",
+  "event.filter.startAt": "Dostupné od",
+  "event.filter.supportUnit": "Podporná skupina",
+  "event.filter.title": "Titul",
+  "event.filter.type": "Typ",
+  "event.filter.unit": "Skupina",
+  "event.sort.name": "Meno"
+}

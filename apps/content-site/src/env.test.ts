@@ -21,6 +21,7 @@ testAppEnvironment(
     ],
     public: [
       "PUBLIC_CF_WEB_ANALYTICS_TOKEN",
+      "PUBLIC_CLASSIC_SITE_BASE_URL",
       "PUBLIC_KOFI_URL",
       "PUBLIC_MEDIA_LAB_SITE_BASE_URL",
       "PUBLIC_PATREON_URL",
@@ -33,7 +34,7 @@ testAppEnvironment(
     hostnames: ["PUBLIC_SHARED_COOKIE_DOMAIN"],
     tokens: ["PUBLIC_CF_WEB_ANALYTICS_TOKEN"],
     flags: ["PAGE_CACHE", "ROBOTS_NOINDEX"],
-    paths: ["PUBLIC_REMOTE_ASSET_BASE_URL"],
+    paths: ["PUBLIC_CLASSIC_SITE_BASE_URL", "PUBLIC_REMOTE_ASSET_BASE_URL"],
     unvalidated: ["PUBLIC_KOFI_URL", "PUBLIC_PATREON_URL"],
     requiredAtRuntime: ["PUBLIC_REMOTE_ASSET_BASE_URL"]
   },
@@ -54,3 +55,13 @@ it.each(["ROBOTS_NOINDEX", "PAGE_CACHE"] as const)(
     }
   }
 );
+
+it("rejects a classic skin base URL the switch cannot append a page path to", () => {
+  const validate = (input: string) =>
+    variables.PUBLIC_CLASSIC_SITE_BASE_URL.schema["~standard"].validate(input);
+
+  expect(validate("/classic/")).toEqual({ value: "/classic/" });
+  for (const input of ["/classic?preview=1", "https://classic.test/#top", "/", " / "]) {
+    expect(validate(input), input).toHaveProperty("issues");
+  }
+});

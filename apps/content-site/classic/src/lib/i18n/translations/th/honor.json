@@ -1,0 +1,21 @@
+{
+  "honor.bonds.rankLoading": "กำลังประมวลผล...",
+  "honor.documentTitle": "ฉายา",
+  "honor.field.bondsRank": "ระดับคิซึนะ",
+  "honor.field.description": "คำอธิบาย",
+  "honor.field.group": "กลุ่มของฉายา",
+  "honor.field.id": "หมายเลข",
+  "honor.field.level": "เลเวล",
+  "honor.field.rarity": "ระดับความหายาก",
+  "honor.field.rewards": "รางวัลการปลดเนื้อเรื่อง",
+  "honor.field.sequence": "ลำดับ",
+  "honor.field.title": "ฉายา",
+  "honor.filter.notSet": "ไม่ได้ตั้งค่า",
+  "honor.filter.type": "ประเภทฉายา",
+  "honor.pageTitle": "ฉายา",
+  "honor.resource.honor": "ฉายา",
+  "honor.type.achievement": "รางวัลความสำเร็จ",
+  "honor.type.birthday": "วันเกิด",
+  "honor.type.character": "ตัวละคร",
+  "honor.type.event": "กิจกรรม"
+}

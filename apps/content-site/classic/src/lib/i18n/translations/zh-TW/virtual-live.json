@@ -1,0 +1,18 @@
+{
+  "virtualLive.field.characters": "角色",
+  "virtualLive.field.endAt": "結束於",
+  "virtualLive.field.id": "編號",
+  "virtualLive.field.rewards": "獎勵",
+  "virtualLive.field.startAt": "開放於",
+  "virtualLive.field.title": "標題",
+  "virtualLive.field.type": "類型",
+  "virtualLive.field.vocal": "演唱者",
+  "virtualLive.information": "資訊",
+  "virtualLive.mc.unspawn": "角色消失",
+  "virtualLive.resource.honor": "稱號目標",
+  "virtualLive.scenario": "劇本",
+  "virtualLive.schedule.end": "結束",
+  "virtualLive.schedule.start": "開始",
+  "virtualLive.schedules": "時間表",
+  "virtualLive.step.music": "演唱樂曲"
+}

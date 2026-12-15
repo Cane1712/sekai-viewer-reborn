@@ -1,0 +1,19 @@
+{
+  "mission.field.characterName": "Charaktername",
+  "mission.field.description": "Beschreibung",
+  "mission.field.group": "Titel-Gruppe",
+  "mission.field.missionType": "Missions-Art",
+  "mission.field.rarity": "Seltenheit",
+  "mission.field.sequence": "Reihenfolge",
+  "mission.field.title": "Titel",
+  "mission.filter.missionType": "Missions-Art",
+  "mission.rarity.high": "Hoch",
+  "mission.rarity.highest": "Höchster",
+  "mission.rarity.low": "Niedrig",
+  "mission.rarity.middle": "Mittel",
+  "mission.type.achieve": "Errungenschaft",
+  "mission.type.character_rank": "Charakter-Rang",
+  "mission.type.login": "Anmelden",
+  "mission.type.master_rank": "Meisterrang",
+  "mission.type.virtual_live": "Virtuelle Liveshow"
+}

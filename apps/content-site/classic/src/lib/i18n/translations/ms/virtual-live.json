@@ -1,0 +1,19 @@
+{
+  "virtualLive.field.characters": "Watak",
+  "virtualLive.field.endAt": "Tersedia Sehingga",
+  "virtualLive.field.rewards": "Ganjaran",
+  "virtualLive.field.startAt": "Tersedia Mulai",
+  "virtualLive.field.title": "Tajuk",
+  "virtualLive.field.type": "Jenis",
+  "virtualLive.field.vocal": "Vokal",
+  "virtualLive.information": "Maklumat",
+  "virtualLive.mc.unspawn": "Watak Hilang",
+  "virtualLive.resource.honor": "Plak Gelaran",
+  "virtualLive.scenario": "Senario",
+  "virtualLive.schedule.end": "Tamat",
+  "virtualLive.schedule.start": "Mula",
+  "virtualLive.schedules": "Jadual",
+  "virtualLive.step.mc": "Pengacaraan Majlis",
+  "virtualLive.step.mc_timeline": "Pengacaraan Majlis",
+  "virtualLive.step.music": "Persembahan Muzik"
+}

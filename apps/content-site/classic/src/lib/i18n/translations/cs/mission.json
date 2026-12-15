@@ -1,0 +1,20 @@
+{
+  "mission.field.description": "Popis",
+  "mission.field.group": "Skupina Titilů",
+  "mission.field.missionType": "Typ Mise",
+  "mission.field.rarity": "Rarita",
+  "mission.field.sequence": "Sekvence",
+  "mission.field.title": "Titul",
+  "mission.filter.missionType": "Typ Mise",
+  "mission.rarity.high": "Vysoká",
+  "mission.rarity.highest": "Nejvyšší",
+  "mission.rarity.low": "Nízká",
+  "mission.rarity.middle": "Střední",
+  "mission.type.achieve": "Úspěch",
+  "mission.type.area_item": "Oblastní Věc",
+  "mission.type.character_rank": "Rank postavy",
+  "mission.type.login": "Přihlásit se",
+  "mission.type.master_rank": "Mistrovská Hodnost",
+  "mission.type.skill_level": "Level Dovednosti",
+  "mission.type.virtual_live": "Virtuální Koncert"
+}

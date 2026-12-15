@@ -1,0 +1,14 @@
+{
+  "musicRecommender.classic.action": "Acció",
+  "musicRecommender.classic.actualPlaybackTime": "Duració total",
+  "musicRecommender.classic.betaIndicator": "Aquesta funció està en beta. S'agraeix l'inform i notificació d'errors.",
+  "musicRecommender.classic.buildTeam": "Crear equip",
+  "musicRecommender.classic.getResult": "Obtenir resultat",
+  "musicRecommender.classic.modeSelect": "Selecció de mode",
+  "musicRecommender.classic.modeSelectDesc": "Selecció el mode per al recomanador.",
+  "musicRecommender.classic.musicName": "Nom de la cançó",
+  "musicRecommender.classic.next": "Següent",
+  "musicRecommender.classic.noteCount": "Nombre de notes",
+  "musicRecommender.classic.result": "Resultat",
+  "musicRecommender.classic.search": "Cercar"
+}

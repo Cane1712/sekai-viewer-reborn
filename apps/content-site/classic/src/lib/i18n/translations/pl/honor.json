@@ -1,0 +1,23 @@
+{
+  "honor.bonds.rankLoading": "Ładowanie...",
+  "honor.documentTitle": "Tytuły",
+  "honor.field.availableWords": "Dostępne Słowa",
+  "honor.field.description": "Opis",
+  "honor.field.group": "Grupa tytułu",
+  "honor.field.level": "Poziom",
+  "honor.field.rarity": "Rzadkość",
+  "honor.field.rewards": "Nagrody",
+  "honor.field.sequence": "Sekwencja",
+  "honor.field.title": "Tytuły",
+  "honor.filter.groupOnce": "Pokaż po jednym w każdej grupie",
+  "honor.filter.notSet": "Nieokreślono",
+  "honor.filter.type": "Rodzaj tytułu",
+  "honor.pageTitle": "Tytuły",
+  "honor.resource.honor": "Tytuły",
+  "honor.type.achievement": "Osiągnięcie",
+  "honor.type.birthday": "Urodziny",
+  "honor.type.character": "Postać",
+  "honor.type.event": "Wydarzenie",
+  "honor.type.limitevent": "Limitowane Wydarzenie",
+  "honor.type.rank_match": "Gra Rankingowa"
+}

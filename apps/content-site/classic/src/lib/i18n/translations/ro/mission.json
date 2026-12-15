@@ -1,0 +1,20 @@
+{
+  "mission.field.description": "Descriere",
+  "mission.field.group": "Titlul grupului",
+  "mission.field.level": "Nivel",
+  "mission.field.missionType": "Tipul misiunii",
+  "mission.field.rarity": "Raritate",
+  "mission.field.sequence": "Secvenţă",
+  "mission.field.title": "Titlu",
+  "mission.filter.missionType": "Tipul misiunii",
+  "mission.rarity.high": "Ridicat",
+  "mission.rarity.highest": "Cea mai ridicată",
+  "mission.rarity.low": "Redus",
+  "mission.rarity.middle": "Mediu",
+  "mission.type.achieve": "Realizare",
+  "mission.type.area_item": "Element de zonă",
+  "mission.type.login": "Autentificare",
+  "mission.type.master_rank": "Măiestria",
+  "mission.type.skill_level": "Nivelul abilităţii",
+  "mission.type.virtual_live": "Live virtual"
+}

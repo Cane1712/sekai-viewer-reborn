@@ -1,6 +1,7 @@
 import { defineEnvVars } from "@sveltejs/kit/env";
 import { envUrl } from "@platform/ui-shell/env-url";
 import { envCookieDomain } from "@platform/ui-shell/shared-settings";
+import { envSkinBaseUrl } from "@platform/ui-shell/skin-switch";
 import { envWebAnalyticsToken } from "@platform/ui-shell/web-analytics";
 
 const optionalUrl = envUrl();
@@ -15,6 +16,9 @@ export const variables = defineEnvVars({
   SEKAI_MASTER_API_BASE_URL: { schema: optionalUrl },
   SEKAI_API_BASE_URL: { schema: optionalUrl },
   PUBLIC_SEKAI_I18N_BASE_URL: { public: true, schema: optionalUrl },
+  // base URL of this site's classic skin build (see docs/classic-skin); set, the top bar shows
+  // the Classic | Reborn switch, unset hides it
+  PUBLIC_CLASSIC_SITE_BASE_URL: { public: true, schema: envSkinBaseUrl },
   // parent domain shared by the sites (e.g. sekai.best); unset keeps settings cookies host-only
   PUBLIC_SHARED_COOKIE_DOMAIN: { public: true, schema: envCookieDomain },
   // Cloudflare Web Analytics site token of this site; unset loads no analytics

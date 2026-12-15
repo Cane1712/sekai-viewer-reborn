@@ -1,0 +1,22 @@
+{
+  "l2d.apply": "Anwenden",
+  "l2d.betaIndicator": "Diese Funktion ist eine Beta. Fehlermeldungen sind willkommen.",
+  "l2d.load_progress.display_model": "Bereite Modellansicht vor...",
+  "l2d.load_progress.model_metadata": "Lade Modell-Metadaten...",
+  "l2d.load_progress.model_moc3": "Lade Modell-Skelett...",
+  "l2d.load_progress.model_physics": "Lade Modell-Physiken...",
+  "l2d.load_progress.model_texture": "Lade Modell-Texturen...",
+  "l2d.pack_progress.download_moc3": "Skelett herunterladen",
+  "l2d.pack_progress.download_motions": "Herunterladen von Bewegungen und Ausdrücken {done}/{total}",
+  "l2d.pack_progress.download_physics": "Physiken herunterladen",
+  "l2d.pack_progress.download_texture": "Texturen herunterladen",
+  "l2d.pack_progress.generate_metadata": "Generiere Metadaten",
+  "l2d.pack_progress.generate_zip": "Generiere zip-Datei",
+  "l2d.select.expressions": "Gesichtsausdrücke",
+  "l2d.select.model": "Modell",
+  "l2d.select.motions": "Animationen",
+  "l2d.show": "Zeigen",
+  "l2d.tooltip.download": "Herunterladen",
+  "l2d.tooltip.fullscreen": "Vollbildschirm",
+  "l2d.tooltip.shot": "Bild speichern"
+}

@@ -1,0 +1,10 @@
+{
+  "mission.field.description": "Popisok",
+  "mission.field.level": "Úroveň",
+  "mission.field.rarity": "Vzácnosť",
+  "mission.field.sequence": "Sekvencia",
+  "mission.field.title": "Titul",
+  "mission.type.login": "Prihlásiť sa",
+  "mission.type.master_rank": "Majstrovská hodnosť",
+  "mission.type.skill_level": "Level zručnosti"
+}

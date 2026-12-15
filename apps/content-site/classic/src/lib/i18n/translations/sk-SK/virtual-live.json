@@ -1,0 +1,16 @@
+{
+  "virtualLive.field.characters": "Postavy",
+  "virtualLive.field.rewards": "Odmeny",
+  "virtualLive.field.startAt": "Dostupné od",
+  "virtualLive.field.title": "Titul",
+  "virtualLive.field.type": "Typ",
+  "virtualLive.field.vocal": "Vokál",
+  "virtualLive.information": "Informácia",
+  "virtualLive.mc.unspawn": "Zmiznutie postavy",
+  "virtualLive.resource.honor": "Titul",
+  "virtualLive.scenario": "Scenár",
+  "virtualLive.schedule.end": "Koniec",
+  "virtualLive.schedule.start": "Začiatok",
+  "virtualLive.schedules": "Rozvrhy",
+  "virtualLive.step.music": "Hudba naživo"
+}

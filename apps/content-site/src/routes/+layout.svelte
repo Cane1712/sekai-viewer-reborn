@@ -2,7 +2,11 @@
   import "../app.css";
   import "#lib/icons/mdi.js";
   import { version as clientVersion } from "$app/env";
-  import { PUBLIC_CF_WEB_ANALYTICS_TOKEN, PUBLIC_SHARED_COOKIE_DOMAIN } from "$app/env/public";
+  import {
+    PUBLIC_CF_WEB_ANALYTICS_TOKEN,
+    PUBLIC_CLASSIC_SITE_BASE_URL,
+    PUBLIC_SHARED_COOKIE_DOMAIN
+  } from "$app/env/public";
   import { asset, resolve } from "$app/paths";
   import { beforeNavigate, goto, invalidate } from "$app/navigation";
   import { navigating, page, updated } from "$app/state";
@@ -41,6 +45,7 @@
     LanguagePickerDialog,
     MOBILE_SETTINGS_PANEL_CLASS,
     SegmentedControl,
+    SkinToggle,
     SETTINGS_ROWS_CLASS,
     SettingsRow,
     ThemeControls,
@@ -1742,6 +1747,20 @@
   {/snippet}
 
   {#snippet navActions()}
+    {#snippet skinToggle(className = "")}
+      <SkinToggle
+        classicBaseUrl={PUBLIC_CLASSIC_SITE_BASE_URL}
+        location={page.url}
+        labels={{
+          group: layoutTranslate("shared.shell.skinLabel"),
+          classic: layoutTranslate("shared.shell.skinClassic"),
+          reborn: layoutTranslate("shared.shell.skinReborn")
+        }}
+        class={className}
+      />
+    {/snippet}
+    <!-- Below sm the header has no room for it; the settings panel shows it instead. -->
+    {#if PUBLIC_CLASSIC_SITE_BASE_URL?.trim()}{@render skinToggle("max-sm:hidden")}{/if}
     <div class="relative z-120 hidden items-center gap-2 sm:flex">
       <div
         class="dropdown dropdown-end"
@@ -2041,6 +2060,11 @@
                   <span class="block px-1 pb-1 text-xs opacity-70">{loadingLanguagePackLabel}</span>
                 {/if}
               </div>
+              {#if PUBLIC_CLASSIC_SITE_BASE_URL?.trim()}
+                <SettingsRow label={layoutTranslate("shared.shell.skinLabel")}>
+                  {#snippet control()}{@render skinToggle()}{/snippet}
+                </SettingsRow>
+              {/if}
               <div class="py-1">
                 <button
                   type="button"

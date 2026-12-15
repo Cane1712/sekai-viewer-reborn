@@ -1,0 +1,16 @@
+{
+  "musicRecommender.classic.action": "ดำเนินการ",
+  "musicRecommender.classic.actualPlaybackTime": "ระยะเวลาเพลง",
+  "musicRecommender.classic.betaIndicator": "เครื่องมือนี้ยังอยู่ในระหว่างการทดลอง หากพบข้อผิดพลาดใดๆ คุณสามารถแจ้งเข้ามาได้",
+  "musicRecommender.classic.buildTeam": "เลือกทีม",
+  "musicRecommender.classic.getResult": "แสดงผล",
+  "musicRecommender.classic.highScore": "คะแนนสูงสุด",
+  "musicRecommender.classic.lowScore": "คะแนนต่ำสุด",
+  "musicRecommender.classic.modeSelect": "เลือกรูปแบบ",
+  "musicRecommender.classic.modeSelectDesc": "เลือกรูปแบบการทำงานที่แนะนำ",
+  "musicRecommender.classic.musicName": "ชื่อเพลง",
+  "musicRecommender.classic.next": "ไปต่อ",
+  "musicRecommender.classic.noteCount": "จำนวนโน๊ตเพลง",
+  "musicRecommender.classic.result": "ผลลัพธ์",
+  "musicRecommender.classic.search": "ค้นหา"
+}

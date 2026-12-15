@@ -1,0 +1,21 @@
+{
+  "l2d.apply": "Applica",
+  "l2d.betaIndicator": "Questa è una funzione beta. Saremmo felici se ci segnalaste gli errori.",
+  "l2d.load_progress.display_model": "Display del modello in preparazione...",
+  "l2d.load_progress.model_metadata": "Caricamento metadati del modello...",
+  "l2d.load_progress.model_moc3": "Caricamento scheletro del modello...",
+  "l2d.load_progress.model_physics": "Caricamento fisica del modello...",
+  "l2d.load_progress.model_texture": "Caricamento textures del modello...",
+  "l2d.pack_progress.download_moc3": "Download scheletro",
+  "l2d.pack_progress.download_motions": "Download movimenti ed espressioni {done}/{total}",
+  "l2d.pack_progress.download_physics": "Download fisica",
+  "l2d.pack_progress.generate_metadata": "Generazione dei metadati",
+  "l2d.pack_progress.generate_zip": "Generazione file zip",
+  "l2d.select.expressions": "Espressioni",
+  "l2d.select.model": "Modello",
+  "l2d.select.motions": "Movimenti",
+  "l2d.show": "Mostra",
+  "l2d.tooltip.fullscreen": "Attiva modalità schermo intero",
+  "l2d.tooltip.reset": "Ricarica modello",
+  "l2d.tooltip.shot": "Salva immagine"
+}

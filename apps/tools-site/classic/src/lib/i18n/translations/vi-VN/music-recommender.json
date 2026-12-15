@@ -1,0 +1,16 @@
+{
+  "musicRecommender.classic.action": "Xem",
+  "musicRecommender.classic.actualPlaybackTime": "Thời lượng phát thực tế",
+  "musicRecommender.classic.betaIndicator": "Tính năng này hiện trong giai đoạn beta. Bạn có thể báo lỗi.",
+  "musicRecommender.classic.buildTeam": "Xây dựng nhóm",
+  "musicRecommender.classic.getResult": "Nhận kết quả",
+  "musicRecommender.classic.highScore": "Điểm cao nhất",
+  "musicRecommender.classic.lowScore": "Điểm thấp nhất",
+  "musicRecommender.classic.modeSelect": "Chọn chế độ",
+  "musicRecommender.classic.modeSelectDesc": "Chọn chế độ chơi",
+  "musicRecommender.classic.musicName": "Tên bài hát",
+  "musicRecommender.classic.next": "TIếp tục",
+  "musicRecommender.classic.noteCount": "Số nốt",
+  "musicRecommender.classic.result": "Kết quả",
+  "musicRecommender.classic.search": "Tìm kiếm"
+}

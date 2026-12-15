@@ -1,0 +1,15 @@
+{
+  "l2d.apply": "Použiť",
+  "l2d.load_progress.display_model": "Pripravujem zobrazenie modelu...",
+  "l2d.load_progress.model_metadata": "Načítavam metadáta modelu...",
+  "l2d.load_progress.model_moc3": "Načítavam kostru modelu...",
+  "l2d.load_progress.model_physics": "Načítavam fyziku modelu...",
+  "l2d.load_progress.model_texture": "Načítavam textúry modelu...",
+  "l2d.pack_progress.generate_metadata": "Generovať metadáta",
+  "l2d.pack_progress.generate_zip": "Generovať zip súbor",
+  "l2d.select.expressions": "Výrazy",
+  "l2d.select.motions": "Pohyby",
+  "l2d.select.parameters": "Parametre",
+  "l2d.tooltip.reset": "Obnoviť model",
+  "l2d.tooltip.shot": "Uložiť obrázok"
+}

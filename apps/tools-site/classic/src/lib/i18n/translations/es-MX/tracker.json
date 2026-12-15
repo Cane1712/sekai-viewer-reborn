@@ -1,0 +1,23 @@
+{
+  "tracker.classic.alreadyEnded": "El evento ha terminado",
+  "tracker.classic.countdownDay": "Días",
+  "tracker.classic.countdownHour": "Horas",
+  "tracker.classic.countdownMinute": "Minutos",
+  "tracker.classic.countdownSecond": "Segundos",
+  "tracker.classic.currentEvent": "Evento Actual",
+  "tracker.classic.dataGraph": "Gráfica de Puntos de Evento",
+  "tracker.classic.eventName": "Nombre del evento",
+  "tracker.classic.nextFetch": "Siguiente busqueda",
+  "tracker.classic.noEnoughData": "Datos insuficientes.",
+  "tracker.classic.prediction": "Preducción",
+  "tracker.classic.predictionAt": "Predicción calculada a las",
+  "tracker.classic.predictionNote": "Predicción solo está disponible después de 24 horas de cuando se empieza el evento",
+  "tracker.classic.realtime": "Datos en tiempo real en",
+  "tracker.classic.score": "Punto(s)",
+  "tracker.classic.showAllRank": "Mostrar todos los rankings",
+  "tracker.classic.speedAllTime": "Histórico (por hora)",
+  "tracker.classic.speedLast1h": "Hace 1 hora (por hora)",
+  "tracker.classic.speedLast24h": "Últimas 24 horas (por hora)",
+  "tracker.classic.speedPerHour": "Velocidad promedio (/h)",
+  "tracker.classic.timeTravel": "Viajar en el tiempo"
+}

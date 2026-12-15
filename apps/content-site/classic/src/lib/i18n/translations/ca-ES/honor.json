@@ -1,0 +1,20 @@
+{
+  "honor.bonds.rankLoading": "Carregant...",
+  "honor.documentTitle": "Títols",
+  "honor.field.description": "Descripció",
+  "honor.field.group": "Grup de títol",
+  "honor.field.id": "Identificació",
+  "honor.field.level": "Nivell",
+  "honor.field.rarity": "Raresa",
+  "honor.field.rewards": "Recompenses",
+  "honor.field.title": "Títol",
+  "honor.filter.groupOnce": "Mostrar només un de cada grup",
+  "honor.filter.notSet": "Sense definir",
+  "honor.filter.type": "Tipus de títol",
+  "honor.pageTitle": "Títols",
+  "honor.resource.honor": "Títol",
+  "honor.type.achievement": "Assoliment",
+  "honor.type.birthday": "Aniversari",
+  "honor.type.character": "Personatge",
+  "honor.type.event": "Esdeveniment"
+}

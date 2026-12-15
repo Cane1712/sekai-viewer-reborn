@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#298a7b" />
+    <link rel="icon" href="%sveltekit.assets%/favicon.ico" />
+    <link rel="apple-touch-icon" href="%sveltekit.assets%/images/icons/icon-192x192.png" />
+    <script>
+      (() => {
+        // Saved settings the server never reads, applied before first paint: pages are the
+        // same for every visitor so the edge can cache them, and each visitor still sees
+        // their own light or dark mode and drawer at once.
+        const root = document.documentElement;
+        const readCookie = (name) => {
+          try {
+            const prefix = name + "=";
+            const part = document.cookie
+              .split(";")
+              .map((entry) => entry.trim())
+              .find((entry) => entry.startsWith(prefix));
+            return part === undefined ? null : decodeURIComponent(part.slice(prefix.length));
+          } catch {
+            return null;
+          }
+        };
+        const readStorage = (key) => {
+          try {
+            return localStorage.getItem(key);
+          } catch {
+            return null;
+          }
+        };
+        // Light or dark mode: the cookie shared by every site (`SHARED_THEME_MODE_COOKIE_NAME`,
+        // @platform/ui-shell/shared-settings) wins, then this site's older localStorage key,
+        // then auto, which follows the system preference.
+        const modes = ["auto", "light", "dark"];
+        let mode = readCookie("sekai_theme_mode");
+        if (!modes.includes(mode)) mode = readStorage("media_lab_site_theme_mode");
+        if (!modes.includes(mode)) mode = "auto";
+        let dark = mode === "dark";
+        if (mode === "auto") {
+          try {
+            dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+          } catch {
+            dark = false;
+          }
+        }
+        root.classList.toggle("dark", dark);
+
+        // The desktop drawer: the shared cookie ("0" folded) wins, then this site's older
+        // collapsed cookie ("1" folded), as in `readClassicShellState`
+        // (packages/ui-classic/src/shell-state.ts); keep the two in step. A folded drawer keeps
+        // the rail width through the mark on the root, which the layout removes once it has
+        // rendered that state; if the layout never mounts, the mark goes after ten seconds.
+        const open = readCookie("sekai_drawer_open");
+        const folded =
+          open === null ? readCookie("media_lab_site_sidebar_collapsed") === "1" : open === "0";
+        if (folded) {
+          root.setAttribute("data-cv-drawer-rail", "");
+          setTimeout(() => root.removeAttribute("data-cv-drawer-rail"), 10000);
+        }
+      })();
+    </script>
+    <!-- %sekai.i18n.head-script% -->
+    %sveltekit.head%
+  </head>
+  <body data-sveltekit-preload-data="hover">
+    <div style="display: contents">%sveltekit.body%</div>
+  </body>
+</html>

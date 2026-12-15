@@ -1,0 +1,18 @@
+{
+  "virtualLive.field.characters": "Personagens",
+  "virtualLive.field.endAt": "Disponível até",
+  "virtualLive.field.rewards": "Recompensas",
+  "virtualLive.field.startAt": "Disponível a partir de",
+  "virtualLive.field.title": "Título",
+  "virtualLive.field.type": "Tipo",
+  "virtualLive.information": "Informação",
+  "virtualLive.mc.unspawn": "Desaparecimento da personagem",
+  "virtualLive.resource.honor": "Título",
+  "virtualLive.scenario": "Cenário",
+  "virtualLive.schedule.end": "Fim",
+  "virtualLive.schedule.start": "Início",
+  "virtualLive.schedules": "Horários",
+  "virtualLive.step.mc": "Personagem Principal",
+  "virtualLive.step.mc_timeline": "Personagem Principal",
+  "virtualLive.step.music": "Live musical"
+}

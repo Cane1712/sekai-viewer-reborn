@@ -1,0 +1,20 @@
+{
+  "virtualLive.field.characters": "角色",
+  "virtualLive.field.endAt": "结束时间",
+  "virtualLive.field.id": "编号",
+  "virtualLive.field.rewards": "奖励",
+  "virtualLive.field.startAt": "开放时间",
+  "virtualLive.field.title": "标题",
+  "virtualLive.field.type": "类型",
+  "virtualLive.field.vocal": "演唱者",
+  "virtualLive.information": "信息",
+  "virtualLive.mc.unspawn": "角色消失",
+  "virtualLive.resource.honor": "称号",
+  "virtualLive.scenario": "剧本",
+  "virtualLive.schedule.end": "结束",
+  "virtualLive.schedule.start": "开始",
+  "virtualLive.schedules": "时间表",
+  "virtualLive.step.mc": "串场",
+  "virtualLive.step.mc_timeline": "串场",
+  "virtualLive.step.music": "演唱会"
+}

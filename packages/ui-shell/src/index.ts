@@ -22,6 +22,9 @@ export { default as DateTimeFormatSettings } from "./date-time-format-settings.s
 export { default as SettingsRow } from "./settings-row.svelte";
 export { default as SegmentedControl } from "./segmented-control.svelte";
 export type { SegmentedControlOption } from "./segmented-control.types";
+export { default as SkinToggle } from "./skin-toggle.svelte";
+export { buildSkinSwitchHref, withSearchParam } from "./skin-switch";
+export type { Skin, SkinSwitchLocation } from "./skin-switch";
 export { MOBILE_SETTINGS_PANEL_CLASS, SETTINGS_ROWS_CLASS } from "./settings-panel";
 export { default as LanguagePicker } from "./language-picker.svelte";
 export { default as LanguagePickerDialog } from "./language-picker-dialog.svelte";

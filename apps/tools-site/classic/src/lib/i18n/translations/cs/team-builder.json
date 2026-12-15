@@ -1,0 +1,20 @@
+{
+  "teamBuilder.cardLevel": "Level karty",
+  "teamBuilder.delete": "Smazat",
+  "teamBuilder.filter.all": "Všechno",
+  "teamBuilder.load": "Načíst",
+  "teamBuilder.masterRank": "Mistrovská Hodnost",
+  "teamBuilder.replace": "Nahradit",
+  "teamBuilder.save": "Uložit",
+  "teamBuilder.search": "Hledat",
+  "teamBuilder.sideStory1Unlocked": "Vedlejší příběh 1 odemčený",
+  "teamBuilder.sideStory2Unlocked": "Vedlejší příběh 2 odemčený",
+  "teamBuilder.skill.judgment_up": "Hodnocení a Vysílení skore",
+  "teamBuilder.skill.life_recovery": "Zotavení života a vysílení skore",
+  "teamBuilder.skill.life_score_up": "Vysílení skore s životní podmínkou",
+  "teamBuilder.skill.perfect_score_up": "Vysílení skore když PERFECT",
+  "teamBuilder.skill.score_up": "Vysílení skore",
+  "teamBuilder.skillLevel": "Level Dovednosti",
+  "teamBuilder.skillName": "Název Dovednosti",
+  "teamBuilder.trained": "Cvičený"
+}

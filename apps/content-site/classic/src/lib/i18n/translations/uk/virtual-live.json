@@ -1,0 +1,19 @@
+{
+  "virtualLive.field.characters": "Персонажі",
+  "virtualLive.field.endAt": "Доступно до",
+  "virtualLive.field.rewards": "Нагороди",
+  "virtualLive.field.startAt": "Доступний з",
+  "virtualLive.field.title": "Заголовок",
+  "virtualLive.field.type": "Тип",
+  "virtualLive.field.vocal": "Вокал",
+  "virtualLive.information": "Інформація",
+  "virtualLive.mc.unspawn": "Персонаж зникає",
+  "virtualLive.resource.honor": "Заголовок",
+  "virtualLive.scenario": "Сценарій",
+  "virtualLive.schedule.end": "Кінець",
+  "virtualLive.schedule.start": "Початок",
+  "virtualLive.schedules": "Розклад",
+  "virtualLive.step.mc": "Ведучі",
+  "virtualLive.step.mc_timeline": "Ведучі",
+  "virtualLive.step.music": "Живий виступ"
+}

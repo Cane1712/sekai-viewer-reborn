@@ -1,0 +1,21 @@
+{
+  "l2d.apply": "Terapkan",
+  "l2d.betaIndicator": "Fungsi ini dalam versi beta. Melaporkan bug akan membantu kami.",
+  "l2d.load_progress.display_model": "Mempersiapkan tampilan model...",
+  "l2d.load_progress.model_metadata": "Memuat metadata model...",
+  "l2d.load_progress.model_moc3": "Memuat kerangka model...",
+  "l2d.load_progress.model_physics": "Memuat fisik model...",
+  "l2d.load_progress.model_texture": "Memuat tekstur model...",
+  "l2d.pack_progress.download_moc3": "Unduh kerangka",
+  "l2d.pack_progress.download_motions": "Unduh gerakan dan ekspresi {done}/{total}",
+  "l2d.pack_progress.download_physics": "Unduh fisik",
+  "l2d.pack_progress.download_texture": "Unduh tekstur",
+  "l2d.pack_progress.generate_metadata": "Hasilkan metadata",
+  "l2d.pack_progress.generate_zip": "Buat file zip",
+  "l2d.select.expressions": "Ekspresi",
+  "l2d.select.motions": "Gerakan",
+  "l2d.show": "Lihat",
+  "l2d.tooltip.download": "Unduh",
+  "l2d.tooltip.fullscreen": "Beralih ke layar penuh",
+  "l2d.tooltip.shot": "Simpan gambar"
+}

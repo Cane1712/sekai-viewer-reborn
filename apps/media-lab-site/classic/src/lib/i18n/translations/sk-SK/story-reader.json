@@ -1,0 +1,21 @@
+{
+  "settings.llm.apiKey": "API kľúč",
+  "settings.llm.apiKeyDescription": "API kľúč pre LLM poskytovateľa.",
+  "settings.llm.displayOptions": "Nastavenie zobrazenia",
+  "settings.llm.displayOptionsDescription": "Zobraziť pôvodný text",
+  "settings.llm.enable": "Povoliť LLM",
+  "settings.llm.enableDescription": "Povoliť LLM pre preklad príbehov (iba v čítačke príbehov Live2D)",
+  "settings.llm.model": "LLM model",
+  "settings.llm.modelDescription": "Model pre prekladanie",
+  "settings.llm.provider": "LLM poskytovateľ",
+  "settings.llm.targetLanguage": "Cieľový jazyk",
+  "settings.llm.targetLanguageDescription": "Jazyk, do ktorého sa má príbeh preložiť.",
+  "settings.llm.title": "Nastavenia LLM",
+  "storyReader.classic.introduction": "Úvod",
+  "storyReader.filter.rarityBirthday": "Narodeniny",
+  "storyReader.filter.reset": "Resetovať",
+  "storyReader.filter.search": "Hľadať",
+  "storyReader.live2d.loadButton.loading": "Načítava sa...",
+  "storyReader.mysekai.fixtureFilter.all": "Všetko",
+  "storyReader.textOnly.preview.open": "Ukážka"
+}

@@ -1,0 +1,21 @@
+{
+  "honor.bonds.rankLoading": "Lädt...",
+  "honor.documentTitle": "Titel",
+  "honor.field.bondsRank": "Kizuna-Rang",
+  "honor.field.description": "Beschreibung",
+  "honor.field.group": "Titel-Gruppe",
+  "honor.field.rarity": "Seltenheit",
+  "honor.field.rewards": "Belohnungen",
+  "honor.field.sequence": "Reihenfolge",
+  "honor.field.title": "Titel",
+  "honor.filter.groupOnce": "Zeige nur einen aus jeder Gruppe",
+  "honor.filter.notSet": "Nicht ausgewählt",
+  "honor.filter.type": "Titel-Art",
+  "honor.pageTitle": "Titel",
+  "honor.resource.honor": "Titel",
+  "honor.type.achievement": "Errungenschaft",
+  "honor.type.birthday": "Geburtstag",
+  "honor.type.character": "Charakter",
+  "honor.type.limitevent": "Limitiertes Event",
+  "honor.type.rank_match": "Ranglisten-Spiel"
+}

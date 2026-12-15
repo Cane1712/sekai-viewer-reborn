@@ -1,0 +1,22 @@
+{
+  "l2d.apply": "Gunakan",
+  "l2d.betaIndicator": "Fungsi ini dalam beta. Pelaporan pepijat dialu-alukan.",
+  "l2d.load_progress.display_model": "Menyediakan paparan model...",
+  "l2d.load_progress.model_metadata": "Memuatkan metadata model...",
+  "l2d.load_progress.model_moc3": "Memuatkan kerangka model...",
+  "l2d.load_progress.model_physics": "Muatkan fizik model...",
+  "l2d.load_progress.model_texture": "Memuatkan tekstur model...",
+  "l2d.pack_progress.download_moc3": "Muat turun kerangka",
+  "l2d.pack_progress.download_motions": "Muat turun gerakan dan penyataan {done}/{total}",
+  "l2d.pack_progress.download_physics": "Muat turun fizik",
+  "l2d.pack_progress.download_texture": "Muat turun tekstur",
+  "l2d.pack_progress.generate_metadata": "Jana metadata",
+  "l2d.pack_progress.generate_zip": "Jana fail zip",
+  "l2d.select.expressions": "Penyataan",
+  "l2d.select.motions": "Gerakan",
+  "l2d.show": "Tunjukkan",
+  "l2d.tooltip.download": "Muat turun",
+  "l2d.tooltip.fullscreen": "Togol skrin penuh",
+  "l2d.tooltip.reset": "Muat semula model",
+  "l2d.tooltip.shot": "Simpan imej"
+}

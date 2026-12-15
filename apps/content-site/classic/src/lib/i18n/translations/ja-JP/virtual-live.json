@@ -1,0 +1,19 @@
+{
+  "virtualLive.field.characters": "キャラクター",
+  "virtualLive.field.endAt": "終了時間",
+  "virtualLive.field.rewards": "報酬",
+  "virtualLive.field.startAt": "解放時間",
+  "virtualLive.field.title": "タイトル",
+  "virtualLive.field.type": "タイプ",
+  "virtualLive.field.vocal": "ボーカル",
+  "virtualLive.information": "情報",
+  "virtualLive.mc.unspawn": "キャラクターが退場",
+  "virtualLive.resource.honor": "称号",
+  "virtualLive.scenario": "あらすじ",
+  "virtualLive.schedule.end": "終了",
+  "virtualLive.schedule.start": "開始",
+  "virtualLive.schedules": "開催予定",
+  "virtualLive.step.mc": "キャスト",
+  "virtualLive.step.mc_timeline": "キャスト",
+  "virtualLive.step.music": "音楽ライブ"
+}

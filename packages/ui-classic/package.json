@@ -1,0 +1,68 @@
+{
+  "name": "@platform/ui-classic",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "vitest run --config ./vitest.config.ts",
+    "lint": "eslint src --ext .ts,.svelte",
+    "check": "svelte-check --tsconfig ./tsconfig.json --tsgo"
+  },
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "svelte": "./src/index.ts",
+      "default": "./src/index.ts"
+    },
+    "./nav": {
+      "types": "./src/nav.ts",
+      "default": "./src/nav.ts"
+    },
+    "./icons": {
+      "types": "./src/icons.ts",
+      "default": "./src/icons.ts"
+    },
+    "./paths": {
+      "types": "./src/paths.ts",
+      "default": "./src/paths.ts"
+    },
+    "./server/reborn-load": {
+      "types": "./src/server/reborn-load.ts",
+      "default": "./src/server/reborn-load.ts"
+    },
+    "./server/swr-cache": {
+      "types": "./src/server/swr-cache.ts",
+      "default": "./src/server/swr-cache.ts"
+    },
+    "./content-translation": {
+      "types": "./src/content-translation.ts",
+      "default": "./src/content-translation.ts"
+    },
+    "./content-translation-state": {
+      "types": "./src/content-translation.svelte.ts",
+      "svelte": "./src/content-translation.svelte.ts",
+      "default": "./src/content-translation.svelte.ts"
+    },
+    "./llm-endpoint": {
+      "types": "./src/llm-endpoint.ts",
+      "default": "./src/llm-endpoint.ts"
+    },
+    "./classic.css": "./src/classic.css"
+  },
+  "dependencies": {
+    "@iconify/svelte": "^5.2.1"
+  },
+  "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "^7.2.0",
+    "@testing-library/svelte": "^5.4.2",
+    "@types/node": "^26.0.0",
+    "jsdom": "^30.0.1",
+    "svelte": "^5.56.2",
+    "svelte-check": "^4.6.0",
+    "vite": "8.4.0",
+    "vitest": "^5.0.0"
+  },
+  "peerDependencies": {
+    "svelte": "^5.0.0"
+  }
+}

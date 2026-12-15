@@ -1,0 +1,20 @@
+{
+  "settings.llm.targetLanguage": "Limba ţintă",
+  "storyReader.classic.download": "Descarcă",
+  "storyReader.classic.introduction": "Introducere",
+  "storyReader.classic.releaseCondition": "Condiție pentru a obține",
+  "storyReader.filter.ascending": "Crescător",
+  "storyReader.filter.descending": "Descrescător",
+  "storyReader.filter.rarityBirthday": "Zi de Naştere",
+  "storyReader.filter.reset": "Resetează",
+  "storyReader.filter.search": "Căutare",
+  "storyReader.filter.skill.judgment_up": "Perfect lock şi creşterea scorului",
+  "storyReader.filter.skill.life_recovery": "Recuperarea vieţii si creşterea scorului",
+  "storyReader.filter.skill.life_score_up": "Creşterea scorului cu condiţie de nivelul vieţii",
+  "storyReader.filter.skill.perfect_score_up": "Creşterea scorului pe timp de PERFECT",
+  "storyReader.filter.skill.score_up": "Creșterea scorului",
+  "storyReader.filter.sort": "Sortează",
+  "storyReader.live2d.loadButton.loading": "Se încarcă...",
+  "storyReader.mysekai.fixtureFilter.all": "Tot",
+  "storyReader.textOnly.preview.open": "Previzualizare"
+}

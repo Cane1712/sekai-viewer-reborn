@@ -1,0 +1,17 @@
+{
+  "virtualLive.field.characters": "ตัวละคร",
+  "virtualLive.field.endAt": "จบวันที่",
+  "virtualLive.field.id": "หมายเลข",
+  "virtualLive.field.rewards": "รางวัล",
+  "virtualLive.field.startAt": "เข้าเกมวันที่",
+  "virtualLive.field.title": "ชื่อ",
+  "virtualLive.field.type": "ประเภท",
+  "virtualLive.field.vocal": "นักร้อง",
+  "virtualLive.information": "ข้อมูล",
+  "virtualLive.mc.unspawn": "ตัวละครหายไป",
+  "virtualLive.resource.honor": "ฉายา",
+  "virtualLive.scenario": "แผนงานทั้งหมด",
+  "virtualLive.schedule.end": "จบ",
+  "virtualLive.schedule.start": "เริ่ม",
+  "virtualLive.schedules": "กำหนดการ"
+}

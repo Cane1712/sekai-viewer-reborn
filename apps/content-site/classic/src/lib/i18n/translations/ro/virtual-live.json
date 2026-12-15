@@ -1,0 +1,17 @@
+{
+  "virtualLive.field.characters": "Personaje",
+  "virtualLive.field.endAt": "Disponibil până la",
+  "virtualLive.field.rewards": "Recompense",
+  "virtualLive.field.startAt": "Disponibil de la",
+  "virtualLive.field.title": "Titlu",
+  "virtualLive.field.type": "Tip",
+  "virtualLive.field.vocal": "Voce",
+  "virtualLive.information": "Informaţii",
+  "virtualLive.mc.unspawn": "Personajele părăsesc scena",
+  "virtualLive.resource.honor": "Titlu",
+  "virtualLive.scenario": "Scenariu",
+  "virtualLive.schedule.end": "Sfârşit",
+  "virtualLive.schedule.start": "Început",
+  "virtualLive.schedules": "Oraruri",
+  "virtualLive.step.music": "Muzica pe scenă"
+}

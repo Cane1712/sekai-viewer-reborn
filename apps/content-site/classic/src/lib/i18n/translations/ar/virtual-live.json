@@ -1,0 +1,19 @@
+{
+  "virtualLive.field.characters": "شخصيات",
+  "virtualLive.field.endAt": "متوفرة حتى",
+  "virtualLive.field.rewards": "مكافآت",
+  "virtualLive.field.startAt": "متوفرة منذ",
+  "virtualLive.field.title": "العنوان",
+  "virtualLive.field.type": "النوعية",
+  "virtualLive.field.vocal": "المغني",
+  "virtualLive.information": "البيانات",
+  "virtualLive.mc.unspawn": "تختفي الشخصية",
+  "virtualLive.resource.honor": "العناوين",
+  "virtualLive.scenario": "سيناريو",
+  "virtualLive.schedule.end": "نهاية",
+  "virtualLive.schedule.start": "بداية",
+  "virtualLive.schedules": "جداول",
+  "virtualLive.step.mc": "إم سي",
+  "virtualLive.step.mc_timeline": "إم سي",
+  "virtualLive.step.music": "العرض الحي"
+}

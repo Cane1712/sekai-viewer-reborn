@@ -1,0 +1,12 @@
+{
+  "home.regionsOverviewTitle": "Current events in all regions",
+  "eventAnalyzer.mode": "Mode",
+  "eventAnalyzer.notAvailable": "The Event Analyzer is not available yet.",
+  "shell.region.cn": "Simplified Chinese",
+  "shell.region.en": "English (Global)",
+  "shell.region.jp": "Japanese",
+  "shell.region.kr": "Korean",
+  "shell.region.tw": "Traditional Chinese",
+  "shell.serverRegion": "Server Region",
+  "home.tool.planner.description": "Plan an event: estimate the points, plays and time a target needs with your team."
+}

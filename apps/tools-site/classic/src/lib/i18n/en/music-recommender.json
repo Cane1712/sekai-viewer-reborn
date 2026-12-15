@@ -1,0 +1,21 @@
+{
+  "musicRecommender.classic.betaIndicator": "This function is in beta. Reporting bugs is welcomed.",
+  "musicRecommender.classic.buildTeam": "Build Team",
+  "musicRecommender.classic.buildTeamDesc": "Enter your team for Song Recommender.",
+  "musicRecommender.classic.modeSelect": "Mode Select",
+  "musicRecommender.classic.modeSelectDesc": "Select recommender work mode.",
+  "musicRecommender.classic.result": "Result",
+  "musicRecommender.classic.getResult": "Get Result",
+  "musicRecommender.classic.next": "Next",
+  "musicRecommender.classic.assumption": "Assumption: all perfect, with the team, deck bonus and boost multiplier entered in Build Team.",
+  "musicRecommender.classic.multiEstimate": "Multiplayer results are estimates that have not been checked against the game.",
+  "musicRecommender.classic.songName": "Song Name",
+  "musicRecommender.classic.search": "Search",
+  "musicRecommender.classic.musicName": "Music Name",
+  "musicRecommender.classic.actualPlaybackTime": "Actual Playback Time",
+  "musicRecommender.classic.action": "Action",
+  "musicRecommender.classic.noteCount": "Note Count",
+  "musicRecommender.classic.lowScore": "Lowest Score",
+  "musicRecommender.classic.highScore": "Highest Score",
+  "musicRecommender.classic.rowRange": "{from}–{to} of {count}"
+}

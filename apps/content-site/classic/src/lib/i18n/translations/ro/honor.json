@@ -1,0 +1,20 @@
+{
+  "honor.bonds.rankLoading": "Se încarcă...",
+  "honor.documentTitle": "Titlu",
+  "honor.field.description": "Descriere",
+  "honor.field.group": "Titlul grupului",
+  "honor.field.level": "Nivel",
+  "honor.field.rarity": "Raritate",
+  "honor.field.rewards": "Recompense",
+  "honor.field.sequence": "Secvenţă",
+  "honor.field.title": "Titlu",
+  "honor.filter.groupOnce": "Doar un show în fiecare grup",
+  "honor.filter.notSet": "Nesetat",
+  "honor.filter.type": "Tipul titlului",
+  "honor.pageTitle": "Titlu",
+  "honor.resource.honor": "Titlu",
+  "honor.type.achievement": "Realizare",
+  "honor.type.birthday": "Zi de Naştere",
+  "honor.type.character": "Personaj",
+  "honor.type.event": "Eveniment"
+}

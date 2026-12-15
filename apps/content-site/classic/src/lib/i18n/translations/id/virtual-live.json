@@ -1,0 +1,19 @@
+{
+  "virtualLive.field.characters": "Karakter",
+  "virtualLive.field.endAt": "Tersedia Hingga",
+  "virtualLive.field.rewards": "Hadiah",
+  "virtualLive.field.startAt": "Tersedia Dari",
+  "virtualLive.field.title": "Judul",
+  "virtualLive.field.type": "Tipe",
+  "virtualLive.field.vocal": "Vokal",
+  "virtualLive.information": "Informasi",
+  "virtualLive.mc.unspawn": "Karakter Menghilang",
+  "virtualLive.resource.honor": "Judul",
+  "virtualLive.scenario": "Skenario",
+  "virtualLive.schedule.end": "Selesai",
+  "virtualLive.schedule.start": "Mulai",
+  "virtualLive.schedules": "Jadwal",
+  "virtualLive.step.mc": "Pembawa Acara",
+  "virtualLive.step.mc_timeline": "Pembawa Acara",
+  "virtualLive.step.music": "Musik Konser"
+}

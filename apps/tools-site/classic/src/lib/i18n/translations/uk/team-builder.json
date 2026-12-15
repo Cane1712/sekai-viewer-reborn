@@ -1,0 +1,20 @@
+{
+  "teamBuilder.cardLevel": "Рівень картки",
+  "teamBuilder.delete": "Видалити",
+  "teamBuilder.filter.all": "Все",
+  "teamBuilder.load": "Завантажити",
+  "teamBuilder.masterRank": "Ранг майстерності",
+  "teamBuilder.replace": "Замінити",
+  "teamBuilder.save": "Зберегти",
+  "teamBuilder.search": "Пошук",
+  "teamBuilder.sideStory1Unlocked": "Розблокована Побічна Історія 1",
+  "teamBuilder.sideStory2Unlocked": "Розблокована Побічна Історія 2",
+  "teamBuilder.skill.judgment_up": "Покращення точності та підсилення рахунку",
+  "teamBuilder.skill.life_recovery": "Відновлення здоров'я та підсилення рахунку",
+  "teamBuilder.skill.life_score_up": "Підвищення рахунку залежно від HP",
+  "teamBuilder.skill.perfect_score_up": "Підвищення рахунку за PERFECT",
+  "teamBuilder.skill.score_up": "Підсилення рахунку",
+  "teamBuilder.skillLevel": "Рівень уміння",
+  "teamBuilder.skillName": "Назва уміння",
+  "teamBuilder.trained": "Пробуджена"
+}

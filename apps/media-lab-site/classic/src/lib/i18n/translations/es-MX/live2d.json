@@ -1,0 +1,23 @@
+{
+  "l2d.apply": "Aplicar",
+  "l2d.betaIndicator": "La función está en desarrollo. El reporte de bugs es bienvenido",
+  "l2d.load_progress.display_model": "preparando modelo de exhibición...",
+  "l2d.load_progress.model_metadata": "Cargando metadata del modelo...",
+  "l2d.load_progress.model_moc3": "Cargando Esqueleto del Modelo...",
+  "l2d.load_progress.model_physics": "Descargando Físicas del modelo...",
+  "l2d.load_progress.model_texture": "Cargando texturas del Modelo...",
+  "l2d.pack_progress.download_moc3": "Descargar Esqueleto",
+  "l2d.pack_progress.download_motions": "Descargar movimientos y expresiones {done}/{total}",
+  "l2d.pack_progress.download_physics": "Descargar Físicas",
+  "l2d.pack_progress.download_texture": "Descargar Textura",
+  "l2d.pack_progress.generate_metadata": "Generando Metadata",
+  "l2d.pack_progress.generate_zip": "Generar archivo .zip",
+  "l2d.select.expressions": "Expresiones",
+  "l2d.select.model": "Modelo",
+  "l2d.select.motions": "Movimientos",
+  "l2d.show": "Mostrar",
+  "l2d.tooltip.download": "Descargar",
+  "l2d.tooltip.fullscreen": "Alternar pantalla completa",
+  "l2d.tooltip.reset": "Volver a cargar Modelo",
+  "l2d.tooltip.shot": "Guardar Imagen"
+}

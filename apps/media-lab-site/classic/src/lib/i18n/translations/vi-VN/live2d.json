@@ -1,0 +1,22 @@
+{
+  "l2d.apply": "Áp dụng",
+  "l2d.betaIndicator": "Tính năng này hiện trong giai đoạn beta. Bạn có thể báo lỗi.",
+  "l2d.load_progress.display_model": "Chuẩn bị hiển thị mô hình...",
+  "l2d.load_progress.model_metadata": "Đang tải dữ liệu mô hình...",
+  "l2d.load_progress.model_moc3": "Đang tải khung mô hình...",
+  "l2d.load_progress.model_physics": "Đang tải vật lý của mô hình...",
+  "l2d.load_progress.model_texture": "Đang tải vân bề mặt mô hình...",
+  "l2d.pack_progress.download_moc3": "Tải xuống khung",
+  "l2d.pack_progress.download_motions": "Đang tải chuyển động và biểu cảm {done}/{total}",
+  "l2d.pack_progress.download_physics": "Tải xuống vật lý",
+  "l2d.pack_progress.download_texture": "Tải xuống vân bề mặt",
+  "l2d.pack_progress.generate_metadata": "Tạo metadata",
+  "l2d.pack_progress.generate_zip": "Tạo file zip",
+  "l2d.select.expressions": "Biểu cảm",
+  "l2d.select.model": "Mô hình",
+  "l2d.select.motions": "Chuyển động",
+  "l2d.show": "Hiển thị",
+  "l2d.tooltip.download": "Tải xuống",
+  "l2d.tooltip.fullscreen": "Toàn màn hình",
+  "l2d.tooltip.shot": "Lưu ảnh"
+}

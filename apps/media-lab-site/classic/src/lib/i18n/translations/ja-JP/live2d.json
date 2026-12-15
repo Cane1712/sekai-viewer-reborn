@@ -1,0 +1,23 @@
+{
+  "l2d.apply": "適用",
+  "l2d.betaIndicator": "この機能はベータ版です。バグがあれば報告をお願いします。",
+  "l2d.load_progress.display_model": "モデルディスプレーを立ち上げています……",
+  "l2d.load_progress.model_metadata": "モデルのデータを読み込んでいます...",
+  "l2d.load_progress.model_moc3": "モデルの骨格を読み込んでいます...",
+  "l2d.load_progress.model_physics": "モデルの物理演算データを読み込んでいます...",
+  "l2d.load_progress.model_texture": "モデルのテクスチャデータを読み込んでいます...",
+  "l2d.pack_progress.download_moc3": "骨格をダウンロード",
+  "l2d.pack_progress.download_motions": "モーションと表情のデータをダウンロード中です...  {total}件中の{done}件ダウンロード済み",
+  "l2d.pack_progress.download_physics": "物理演算をダウンロード",
+  "l2d.pack_progress.download_texture": "テクスチャをダウンロード",
+  "l2d.pack_progress.generate_metadata": "内部データを作成",
+  "l2d.pack_progress.generate_zip": "zipファイルを作成",
+  "l2d.select.expressions": "表情",
+  "l2d.select.model": "モデル",
+  "l2d.select.motions": "モーション",
+  "l2d.show": "表示",
+  "l2d.tooltip.download": "ダウンロード",
+  "l2d.tooltip.fullscreen": "フルスクリーンにする",
+  "l2d.tooltip.reset": "モデルを再読み込み",
+  "l2d.tooltip.shot": "画像を保存する"
+}

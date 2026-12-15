@@ -1,0 +1,20 @@
+{
+  "honor.bonds.rankLoading": "A carregar...",
+  "honor.documentTitle": "Títulos",
+  "honor.field.description": "Descrição",
+  "honor.field.group": "Grupo de Títulos",
+  "honor.field.level": "Nível",
+  "honor.field.rarity": "Raridade",
+  "honor.field.rewards": "Recompensas",
+  "honor.field.sequence": "Sequência",
+  "honor.field.title": "Título",
+  "honor.filter.groupOnce": "Apenas um espetáculo em cada grupo",
+  "honor.filter.notSet": "Não definida",
+  "honor.filter.type": "Tipo de título",
+  "honor.pageTitle": "Títulos",
+  "honor.resource.honor": "Título",
+  "honor.type.achievement": "Conquista",
+  "honor.type.birthday": "Aniversário",
+  "honor.type.character": "Personagem",
+  "honor.type.event": "Evento"
+}

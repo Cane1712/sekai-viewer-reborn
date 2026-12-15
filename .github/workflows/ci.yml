@@ -64,6 +64,35 @@ jobs:
       - name: Verify
         run: pnpm verify:ci
 
+  validate-classic:
+    name: Classic skin
+    runs-on: ubuntu-26.04
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup mise tools
+        uses: jdx/mise-action@236a21c3b91f5db6d4e174b348674a0f0caac06d # v5.2.9
+        with:
+          experimental: true
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile --ignore-scripts
+
+      - name: Rebuild esbuild
+        run: pnpm rebuild esbuild
+
+      - name: Configure content-site environment
+        run: cp apps/content-site/.env.example apps/content-site/.env
+
+      - name: Verify classic skin
+        run: pnpm classic:verify
+        env:
+          SYNCKIT_TIMEOUT: "120000"
+
   e2e-media-lab-site:
     name: e2e (media-lab-site)
     if: github.event_name == 'pull_request'

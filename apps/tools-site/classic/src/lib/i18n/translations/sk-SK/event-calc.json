@@ -1,0 +1,15 @@
+{
+  "eventCalc.actualPlaybackTime": "Pravý čas prehrávania",
+  "eventCalc.getResult": "Získať výsledok",
+  "eventCalc.mode": "Režim",
+  "eventCalc.next": "Ďalej",
+  "eventCalc.result.label": "Výsledok",
+  "eventCalc.result.musicName": "Názov piesne",
+  "eventCalc.result.perHour": "Za hodinu",
+  "eventCalc.songMode.label": "Výber piesne",
+  "eventCalc.step.result": "Výsledok",
+  "eventCalc.step.songSelect": "Výber piesne",
+  "eventCalc.step.team": "Postaviť tím",
+  "eventCalc.team.teamPower": "Sila tímu",
+  "eventCalc.type": "Typ"
+}

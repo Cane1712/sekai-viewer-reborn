@@ -1,0 +1,18 @@
+{
+  "virtualLive.field.characters": "캐릭터",
+  "virtualLive.field.endAt": "개방 종료 시간",
+  "virtualLive.field.id": "번호",
+  "virtualLive.field.rewards": "보상",
+  "virtualLive.field.startAt": "개방 개시 시간",
+  "virtualLive.field.title": "제목",
+  "virtualLive.field.type": "타입",
+  "virtualLive.field.vocal": "보컬",
+  "virtualLive.information": "정보",
+  "virtualLive.mc.unspawn": "캐릭터 퇴장",
+  "virtualLive.resource.honor": "칭호",
+  "virtualLive.scenario": "시나리오",
+  "virtualLive.schedule.end": "종료",
+  "virtualLive.schedule.start": "개시",
+  "virtualLive.schedules": "일정",
+  "virtualLive.step.music": "음악 라이브"
+}

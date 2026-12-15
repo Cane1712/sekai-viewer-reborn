@@ -1,0 +1,16 @@
+{
+  "musicRecommender.classic.action": "Acción",
+  "musicRecommender.classic.actualPlaybackTime": "Tiempo real de reproducción",
+  "musicRecommender.classic.betaIndicator": "Esta función está en beta. El reporte de bugs es bienvenido.",
+  "musicRecommender.classic.buildTeam": "Formar Equipo",
+  "musicRecommender.classic.getResult": "Obtener Resultado",
+  "musicRecommender.classic.highScore": "Puntuación más alta",
+  "musicRecommender.classic.lowScore": "Puntuación más baja",
+  "musicRecommender.classic.modeSelect": "Seleccionar Modo",
+  "musicRecommender.classic.modeSelectDesc": "Selecciona el modo de trabajo del recomendador.",
+  "musicRecommender.classic.musicName": "Nombre de la Música",
+  "musicRecommender.classic.next": "Siguiente",
+  "musicRecommender.classic.noteCount": "Número de notas",
+  "musicRecommender.classic.result": "Resultado",
+  "musicRecommender.classic.search": "Buscar"
+}

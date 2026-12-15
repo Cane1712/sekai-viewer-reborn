@@ -1,0 +1,20 @@
+{
+  "virtualLive.field.characters": "Personatges",
+  "virtualLive.field.endAt": "Disponible fins",
+  "virtualLive.field.id": "Identificació",
+  "virtualLive.field.rewards": "Recompenses",
+  "virtualLive.field.startAt": "Disponible des de",
+  "virtualLive.field.title": "Títol",
+  "virtualLive.field.type": "Tipus",
+  "virtualLive.field.vocal": "Vocalista",
+  "virtualLive.information": "Informació",
+  "virtualLive.mc.unspawn": "Personatge desapareix",
+  "virtualLive.resource.honor": "Títol",
+  "virtualLive.scenario": "Escenari",
+  "virtualLive.schedule.end": "Finalització",
+  "virtualLive.schedule.start": "Començament",
+  "virtualLive.schedules": "Horaris",
+  "virtualLive.step.mc": "Conversació",
+  "virtualLive.step.mc_timeline": "Conversació",
+  "virtualLive.step.music": "Actuació en directe"
+}

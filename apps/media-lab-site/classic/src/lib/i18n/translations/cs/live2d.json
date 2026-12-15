@@ -1,0 +1,21 @@
+{
+  "l2d.apply": "Aplikovat",
+  "l2d.betaIndicator": "Tahle funkce je beta. Hlášení chyb je vítáno.",
+  "l2d.load_progress.display_model": "Připravuji zobrazení modelu",
+  "l2d.load_progress.model_metadata": "Načítám metadata modelu...",
+  "l2d.load_progress.model_moc3": "Načítám model kostry...",
+  "l2d.load_progress.model_physics": "Načítám fyziku modelu",
+  "l2d.load_progress.model_texture": "Načítám textury modelu...",
+  "l2d.pack_progress.download_moc3": "Stáhnout kostru",
+  "l2d.pack_progress.download_motions": "Stáhnout pohyby a obličeje {done}/{total}",
+  "l2d.pack_progress.download_physics": "Stáhnout fyziku",
+  "l2d.pack_progress.download_texture": "Stáhnout texturu",
+  "l2d.pack_progress.generate_metadata": "Generovat metadata",
+  "l2d.pack_progress.generate_zip": "Generovat zip soubor",
+  "l2d.select.expressions": "Obličeje",
+  "l2d.select.motions": "Pohyby",
+  "l2d.show": "Ukázat",
+  "l2d.tooltip.download": "Stáhnout",
+  "l2d.tooltip.fullscreen": "Přepnout na celou obrazovku",
+  "l2d.tooltip.shot": "Uložit obrázek"
+}

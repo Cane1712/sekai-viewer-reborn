@@ -1,0 +1,20 @@
+{
+  "card.cardLevel": "Kart Seviyesi",
+  "card.gachaPhrase": "Gacha Sözü",
+  "card.power": "Güç",
+  "card.resource.honor": "Başlık",
+  "card.sideStory": "Yan Hikaye",
+  "card.sideStory.plural": "Yan Hikayeler",
+  "card.sideStory1Unlocked": "1. Yan Hikaye Açılmış",
+  "card.sideStory2Unlocked": "2. Yan Hikaye Açılmış",
+  "card.skill": "Beceri",
+  "card.skillEffect": "Beceri Etkisi",
+  "card.skillLevel": "Beceri Seviyesi",
+  "card.skillName": "Beceri İsmi",
+  "card.stats": "İstatistikler",
+  "card.tab.normal": "Normal Resmi",
+  "card.tab.normalTrim": "Normal Kesilmiş Resmi",
+  "card.tab.trained": "Eğitim Sonrası Resmi",
+  "card.tab.trainedTrim": "Eğitim Sonrası Kesilmiş Resmi",
+  "card.trained": "Eğitilmiş"
+}

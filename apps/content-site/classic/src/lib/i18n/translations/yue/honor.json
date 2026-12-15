@@ -1,0 +1,22 @@
+{
+  "honor.bonds.rankLoading": "載入中...",
+  "honor.documentTitle": "稱號",
+  "honor.field.description": "描述",
+  "honor.field.group": "稱號組別",
+  "honor.field.id": "編號",
+  "honor.field.level": "等級",
+  "honor.field.rarity": "稀有度",
+  "honor.field.rewards": "獎勵",
+  "honor.field.sequence": "排序",
+  "honor.field.title": "稱號目標",
+  "honor.filter.groupOnce": "每組只顯示一個",
+  "honor.filter.notSet": "沒有設定",
+  "honor.filter.type": "稱號類型",
+  "honor.pageTitle": "稱號",
+  "honor.resource.honor": "稱號目標",
+  "honor.type.achievement": "目標",
+  "honor.type.birthday": "生日",
+  "honor.type.character": "角色",
+  "honor.type.event": "活動",
+  "honor.type.limitevent": "限定活動"
+}

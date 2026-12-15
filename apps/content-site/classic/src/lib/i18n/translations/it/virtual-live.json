@@ -1,0 +1,17 @@
+{
+  "virtualLive.field.characters": "Personaggi",
+  "virtualLive.field.endAt": "Disponibile fino a",
+  "virtualLive.field.rewards": "Ricompense",
+  "virtualLive.field.startAt": "Disponibile da",
+  "virtualLive.field.title": "Titolo",
+  "virtualLive.field.type": "Tipo",
+  "virtualLive.field.vocal": "Vocalist",
+  "virtualLive.information": "Informazioni",
+  "virtualLive.mc.unspawn": "Il personaggio esce dalla scena",
+  "virtualLive.resource.honor": "Titolo",
+  "virtualLive.scenario": "Sceneggiatura",
+  "virtualLive.schedule.end": "Fine",
+  "virtualLive.schedule.start": "Inizio",
+  "virtualLive.schedules": "Programmazione",
+  "virtualLive.step.music": "Live Musicale"
+}

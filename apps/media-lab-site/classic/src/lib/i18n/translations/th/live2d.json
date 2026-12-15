@@ -1,0 +1,23 @@
+{
+  "l2d.apply": "ตกลง",
+  "l2d.betaIndicator": "เครื่องมือนี้ยังอยู่ในระหว่างการทดลอง หากพบข้อผิดพลาดใดๆ คุณสามารถแจ้งเข้ามาได้",
+  "l2d.load_progress.display_model": "กำลังจัดเตรียมการแสดงผลของโมเดล ...",
+  "l2d.load_progress.model_metadata": "กำลังดาวน์โหลดโมเดล metadata ...",
+  "l2d.load_progress.model_moc3": "กำลังดาวน์โหลด Skeleton Model 2D",
+  "l2d.load_progress.model_physics": "กำลังดาวน์โหลด physics ของโมเดล ...",
+  "l2d.load_progress.model_texture": "กำลังดาวน์โหลดองค์ประกอบของโมเดล ...",
+  "l2d.pack_progress.download_moc3": "ดาวน์โหลด Skeleton Model 2D",
+  "l2d.pack_progress.download_physics": "ดาวน์โหลด physics",
+  "l2d.pack_progress.download_texture": "ดาวน์โหลดองค์ประกอบ",
+  "l2d.pack_progress.generate_metadata": "สร้างข้อมูล metadata",
+  "l2d.pack_progress.generate_zip": "สร้างข้อมูลไฟล์ zip",
+  "l2d.select.expressions": "แสดงความคิดเห็น",
+  "l2d.select.idle_animation": "อนิเมชั่นท่าหยุดนิ่ง",
+  "l2d.select.model": "โมเดล",
+  "l2d.select.motions": "การเคลื่อนไหว",
+  "l2d.show": "การแสดง",
+  "l2d.tooltip.download": "ดาวน์โหลด",
+  "l2d.tooltip.fullscreen": "สลับไปโหมดเต็มหน้าจอ",
+  "l2d.tooltip.reset": "โหลดโมเดลใหม่",
+  "l2d.tooltip.shot": "เซฟรูปภาพ"
+}

@@ -10,7 +10,12 @@
     "test": "vitest run --config ./vitest.config.ts",
     "test:coverage": "pnpm --filter '@apps/*' exec svelte-kit sync && vitest run --config ./vitest.config.ts --coverage && node ../../scripts/lcov/normalize-lcov.mjs coverage/lcov.info apps/tools-site",
     "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
-    "lint": "eslint src --ext .ts,.svelte"
+    "lint": "eslint src --ext .ts,.svelte",
+    "dev:classic": "vite dev --config classic/vite.config.ts --port 4112",
+    "build:classic": "vite build --config classic/vite.config.ts",
+    "check:classic": "svelte-kit sync && svelte-kit sync --config classic/vite.config.ts && svelte-check --workspace classic --tsconfig ./tsconfig.json",
+    "lint:classic": "eslint classic/src --ext .ts,.svelte",
+    "test:classic": "vitest run --config ./classic/vitest.config.ts"
   },
   "dependencies": {
     "@iconify/svelte": "^5.2.1",
@@ -19,6 +24,7 @@
     "@platform/i18n-source": "workspace:*",
     "@platform/sekai-api-sdk": "workspace:*",
     "@platform/sekai-master-api-sdk": "workspace:*",
+    "@platform/ui-classic": "workspace:*",
     "@platform/ui-shell": "workspace:*",
     "@platform/ui-tokens": "workspace:*",
     "layerchart": "^2.2.0",
@@ -46,6 +52,9 @@
   },
   "imports": {
     "#lib": "./src/lib/index.js",
-    "#lib/*": "./src/lib/*"
+    "#lib/*": "./src/lib/*",
+    "#classic/*": "./classic/src/lib/*",
+    "#reborn-routes/*": "./src/routes/*",
+    "#reborn-types/*": "./.svelte-kit/types/src/routes/*"
   }
 }

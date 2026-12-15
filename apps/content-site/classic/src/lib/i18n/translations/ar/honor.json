@@ -1,0 +1,15 @@
+{
+  "honor.bonds.rankLoading": "تحميل...",
+  "honor.field.description": "الوصف",
+  "honor.field.level": "مستوى",
+  "honor.field.rarity": "النُدرة",
+  "honor.field.rewards": "المكافآت",
+  "honor.field.title": "العناوين",
+  "honor.filter.groupOnce": "اظهر واحد فقط بكل مجموعة",
+  "honor.filter.notSet": "غير محدد",
+  "honor.filter.type": "نوع العنوان",
+  "honor.resource.honor": "العناوين",
+  "honor.type.birthday": "يوم الميلاد",
+  "honor.type.character": "الشخصيات",
+  "honor.type.event": "الأحداث"
+}

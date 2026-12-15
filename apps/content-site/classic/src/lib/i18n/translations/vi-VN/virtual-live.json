@@ -1,0 +1,16 @@
+{
+  "virtualLive.field.characters": "Nhân vật",
+  "virtualLive.field.endAt": "Khả dụng đến",
+  "virtualLive.field.rewards": "Phần thưởng",
+  "virtualLive.field.startAt": "Khả dụng từ",
+  "virtualLive.field.title": "Tên",
+  "virtualLive.field.type": "Loại",
+  "virtualLive.field.vocal": "Giọng",
+  "virtualLive.information": "Thông tin",
+  "virtualLive.mc.unspawn": "Nhân vật biến mất",
+  "virtualLive.resource.honor": "Danh hiệu",
+  "virtualLive.scenario": "Phân cảnh",
+  "virtualLive.schedule.end": "Kết thúc",
+  "virtualLive.schedule.start": "Bắt đầu",
+  "virtualLive.schedules": "Lịch diễn"
+}

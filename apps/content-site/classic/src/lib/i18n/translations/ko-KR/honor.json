@@ -1,0 +1,22 @@
+{
+  "honor.bonds.rankLoading": "로드 중...",
+  "honor.documentTitle": "칭호",
+  "honor.field.description": "설명",
+  "honor.field.group": "칭호 그룹",
+  "honor.field.id": "번호",
+  "honor.field.level": "레벨",
+  "honor.field.rarity": "레어도",
+  "honor.field.rewards": "보상",
+  "honor.field.sequence": "순서",
+  "honor.field.title": "칭호",
+  "honor.filter.groupOnce": "같은 그룹의 칭호를 하나로 표시",
+  "honor.filter.notSet": "미설정",
+  "honor.filter.type": "칭호 분류",
+  "honor.pageTitle": "칭호",
+  "honor.resource.honor": "칭호",
+  "honor.type.achievement": "업적",
+  "honor.type.birthday": "생일",
+  "honor.type.character": "캐릭터",
+  "honor.type.event": "이벤트",
+  "honor.type.rank_match": "랭크 매치"
+}

@@ -1,0 +1,20 @@
+{
+  "honor.bonds.rankLoading": "Chargement…",
+  "honor.documentTitle": "Titre",
+  "honor.field.bondsRank": "Rang Kizuna",
+  "honor.field.group": "Titre du groupe",
+  "honor.field.level": "Niveau",
+  "honor.field.rarity": "Rareté",
+  "honor.field.rewards": "Récompenses",
+  "honor.field.sequence": "Séquence",
+  "honor.field.title": "Titres",
+  "honor.filter.groupOnce": "Afficher seulement un de chaque groupe",
+  "honor.filter.notSet": "Non défini",
+  "honor.filter.type": "Type de titre",
+  "honor.pageTitle": "Titre",
+  "honor.resource.honor": "Titres",
+  "honor.type.achievement": "Objectif",
+  "honor.type.birthday": "Anniversaire",
+  "honor.type.character": "Personnage",
+  "honor.type.event": "Événement"
+}

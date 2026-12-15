@@ -1,0 +1,39 @@
+import { describe, expect, it } from "vitest";
+import { isBareListUrl, restoredListHref } from "./list-query-memory.js";
+
+const MUSIC_PARAMS = ["sort_by", "sort_order", "music_tag", "composer"];
+const url = (search: string) => new URL(`https://example.test/classic/musics/jp${search}`);
+
+describe("restoredListHref", () => {
+  it("opens the saved query when the list is entered without search criteria", () => {
+    expect(restoredListHref(url(""), "composer=A&sort_by=id", MUSIC_PARAMS)).toBe(
+      "/classic/musics/jp?composer=A&sort_by=id"
+    );
+  });
+
+  it("leaves an explicit search and its page alone, remembered parameters or not", () => {
+    expect(restoredListHref(url("?name=Love&page=3"), "composer=A", MUSIC_PARAMS)).toBeNull();
+    expect(restoredListHref(url("?page=2"), "composer=A", MUSIC_PARAMS)).toBeNull();
+    expect(restoredListHref(url("?composer=B"), "composer=A", MUSIC_PARAMS)).toBeNull();
+  });
+
+  it("keeps the list's identity, presentation and display-setting parameters", () => {
+    expect(
+      restoredListHref(url("?view=agenda&spoiler=true"), "composer=A", MUSIC_PARAMS, ["view"])
+    ).toBe("/classic/musics/jp?composer=A&view=agenda&spoiler=true");
+    expect(restoredListHref(url("?view=agenda"), "composer=A", MUSIC_PARAMS)).toBeNull();
+  });
+
+  it("restores nothing when nothing is saved", () => {
+    expect(restoredListHref(url(""), null, MUSIC_PARAMS)).toBeNull();
+    expect(restoredListHref(url(""), "", MUSIC_PARAMS)).toBeNull();
+  });
+});
+
+describe("isBareListUrl", () => {
+  it("counts every parameter outside the context as a search criterion", () => {
+    expect(isBareListUrl(url("?family=storyMissions"), ["family"])).toBe(true);
+    expect(isBareListUrl(url("?family=storyMissions&character=21"), ["family"])).toBe(false);
+    expect(isBareListUrl(url("?ongoing_first=false"), [])).toBe(true);
+  });
+});

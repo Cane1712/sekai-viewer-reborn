@@ -1,0 +1,16 @@
+{
+  "musicRecommender.classic.action": "Действие",
+  "musicRecommender.classic.actualPlaybackTime": "Время воспроизведения",
+  "musicRecommender.classic.betaIndicator": "Эта функция в бета-тестировании. Сообщения о багах приветствуются.",
+  "musicRecommender.classic.buildTeam": "Составить команду",
+  "musicRecommender.classic.getResult": "Узнать результат",
+  "musicRecommender.classic.highScore": "Лучший результат",
+  "musicRecommender.classic.lowScore": "Худший результат",
+  "musicRecommender.classic.modeSelect": "Выбор режима",
+  "musicRecommender.classic.modeSelectDesc": "Выберите рекомендованный режим работы.",
+  "musicRecommender.classic.musicName": "Название песни",
+  "musicRecommender.classic.next": "Вперёд",
+  "musicRecommender.classic.noteCount": "Всего нот",
+  "musicRecommender.classic.result": "Результат",
+  "musicRecommender.classic.search": "Поиск"
+}

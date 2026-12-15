@@ -1,0 +1,16 @@
+{
+  "musicRecommender.classic.action": "跳至樂曲頁面",
+  "musicRecommender.classic.actualPlaybackTime": "實際播放時長",
+  "musicRecommender.classic.betaIndicator": "此功能目前處於測試階段，若發現 bug 歡迎回報給我們。",
+  "musicRecommender.classic.buildTeam": "輸入隊伍",
+  "musicRecommender.classic.getResult": "取得結果",
+  "musicRecommender.classic.highScore": "最高分",
+  "musicRecommender.classic.lowScore": "最低分",
+  "musicRecommender.classic.modeSelect": "選擇模式",
+  "musicRecommender.classic.modeSelectDesc": "選擇歌曲推薦器運行模式",
+  "musicRecommender.classic.musicName": "樂曲名稱",
+  "musicRecommender.classic.next": "下一步",
+  "musicRecommender.classic.noteCount": "音符數量",
+  "musicRecommender.classic.result": "結果",
+  "musicRecommender.classic.search": "搜尋"
+}

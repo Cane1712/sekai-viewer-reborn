@@ -45,6 +45,10 @@
       "types": "./src/shared-settings.ts",
       "default": "./src/shared-settings.ts"
     },
+    "./skin-switch": {
+      "types": "./src/skin-switch.ts",
+      "default": "./src/skin-switch.ts"
+    },
     "./web-analytics": {
       "types": "./src/web-analytics.ts",
       "default": "./src/web-analytics.ts"

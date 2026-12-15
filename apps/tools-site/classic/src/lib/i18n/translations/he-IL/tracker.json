@@ -1,0 +1,16 @@
+{
+  "tracker.classic.alreadyEnded": "האיבנט נגמר",
+  "tracker.classic.countdownDay": "ימים",
+  "tracker.classic.countdownHour": "שעות",
+  "tracker.classic.countdownMinute": "דקות",
+  "tracker.classic.countdownSecond": "שניות",
+  "tracker.classic.currentEvent": "האירוע הנוכחי",
+  "tracker.classic.eventName": "שם האיבנט",
+  "tracker.classic.noEnoughData": "אין מספיק נתונים.",
+  "tracker.classic.ranking": "דירוג",
+  "tracker.classic.score": "נקודה(ות)",
+  "tracker.classic.speedAllTime": "כל הזמן (לשעה)",
+  "tracker.classic.speedLast1h": "שעה 1 אחרונה (לשעה)",
+  "tracker.classic.speedLast24h": "24 שעות אחרונות (לשעה)",
+  "tracker.classic.timeTravel": "מסע בזמן"
+}

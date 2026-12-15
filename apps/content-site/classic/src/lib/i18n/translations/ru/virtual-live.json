@@ -1,0 +1,19 @@
+{
+  "virtualLive.field.characters": "Участники",
+  "virtualLive.field.endAt": "Доступно до",
+  "virtualLive.field.rewards": "Награды",
+  "virtualLive.field.startAt": "Доступно с",
+  "virtualLive.field.title": "Название",
+  "virtualLive.field.type": "Тип",
+  "virtualLive.field.vocal": "Вокалист",
+  "virtualLive.information": "Информация",
+  "virtualLive.mc.unspawn": "Уход",
+  "virtualLive.resource.honor": "Титул",
+  "virtualLive.scenario": "Содержание",
+  "virtualLive.schedule.end": "Конец",
+  "virtualLive.schedule.start": "Начало",
+  "virtualLive.schedules": "Расписание",
+  "virtualLive.step.mc": "Сценарий",
+  "virtualLive.step.mc_timeline": "Сценарий",
+  "virtualLive.step.music": "Песни"
+}

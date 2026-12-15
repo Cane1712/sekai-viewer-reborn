@@ -1,0 +1,23 @@
+{
+  "honor.bonds.rankLoading": "Cargando...",
+  "honor.documentTitle": "Títulos",
+  "honor.field.availableWords": "Palabras Disponibles",
+  "honor.field.description": "Descripción",
+  "honor.field.group": "Título de grupo",
+  "honor.field.level": "Nivel",
+  "honor.field.rarity": "Rareza",
+  "honor.field.rewards": "Recompensas",
+  "honor.field.sequence": "Secuencia",
+  "honor.field.title": "Título",
+  "honor.filter.groupOnce": "Muestra solo uno en cada grupo",
+  "honor.filter.notSet": "No establecido",
+  "honor.filter.type": "Tipo de título",
+  "honor.pageTitle": "Títulos",
+  "honor.resource.honor": "Título",
+  "honor.type.achievement": "Logro",
+  "honor.type.birthday": "Cumpleaños",
+  "honor.type.character": "Personaje",
+  "honor.type.event": "Evento",
+  "honor.type.limitevent": "Evento Limitado",
+  "honor.type.rank_match": "Partida Clasificatoria"
+}

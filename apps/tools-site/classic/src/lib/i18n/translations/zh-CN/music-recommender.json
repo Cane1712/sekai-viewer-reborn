@@ -1,0 +1,16 @@
+{
+  "musicRecommender.classic.action": "动作",
+  "musicRecommender.classic.actualPlaybackTime": "实际播放时长",
+  "musicRecommender.classic.betaIndicator": "这个功能在测试中。欢迎反馈问题。",
+  "musicRecommender.classic.buildTeam": "组建队伍",
+  "musicRecommender.classic.getResult": "获取结果",
+  "musicRecommender.classic.highScore": "最高分数",
+  "musicRecommender.classic.lowScore": "最低分数",
+  "musicRecommender.classic.modeSelect": "模式选择",
+  "musicRecommender.classic.modeSelectDesc": "选择推荐器工作模式。",
+  "musicRecommender.classic.musicName": "乐曲名称",
+  "musicRecommender.classic.next": "下一个",
+  "musicRecommender.classic.noteCount": "音符数量",
+  "musicRecommender.classic.result": "结果",
+  "musicRecommender.classic.search": "搜索"
+}

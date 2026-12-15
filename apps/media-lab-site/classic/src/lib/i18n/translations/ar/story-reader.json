@@ -1,0 +1,13 @@
+{
+  "settings.llm.targetLanguage": "اللغة المستهدفة",
+  "storyReader.classic.introduction": "مقدمة ذاتية",
+  "storyReader.classic.releaseCondition": "شروط فتح القصة",
+  "storyReader.filter.ascending": "من الأعلى",
+  "storyReader.filter.descending": "من الأسفل",
+  "storyReader.filter.rarityBirthday": "يوم الميلاد",
+  "storyReader.filter.reset": "إعادة تعيين",
+  "storyReader.filter.search": "بحث",
+  "storyReader.live2d.loadButton.loading": "تحميل...",
+  "storyReader.mysekai.fixtureFilter.all": "الكل",
+  "storyReader.textOnly.preview.open": "معاينة"
+}

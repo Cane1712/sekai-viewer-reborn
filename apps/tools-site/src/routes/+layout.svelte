@@ -3,6 +3,7 @@
   import "#lib/icons/mdi.js";
   import {
     PUBLIC_CF_WEB_ANALYTICS_TOKEN,
+    PUBLIC_CLASSIC_SITE_BASE_URL,
     PUBLIC_SHARED_COOKIE_DOMAIN,
     PUBLIC_SUPPORT_PAGE_URL
   } from "$app/env/public";
@@ -18,6 +19,7 @@
     LanguagePickerDialog,
     MOBILE_SETTINGS_PANEL_CLASS,
     SegmentedControl,
+    SkinToggle,
     SETTINGS_ROWS_CLASS,
     SettingsRow,
     ThemeControls,
@@ -404,6 +406,20 @@
   showTitle={false}
 >
   {#snippet navActions()}
+    {#snippet skinToggle(className = "")}
+      <SkinToggle
+        classicBaseUrl={PUBLIC_CLASSIC_SITE_BASE_URL}
+        location={page.url}
+        labels={{
+          group: translate("shared.shell.skinLabel"),
+          classic: translate("shared.shell.skinClassic"),
+          reborn: translate("shared.shell.skinReborn")
+        }}
+        class={className}
+      />
+    {/snippet}
+    <!-- Below sm the header has no room for it; the settings panel shows it instead. -->
+    {#if PUBLIC_CLASSIC_SITE_BASE_URL?.trim()}{@render skinToggle("max-sm:hidden")}{/if}
     <div class="relative z-120 hidden items-center gap-2 sm:flex">
       <div
         class="dropdown dropdown-end"
@@ -597,6 +613,11 @@
                   >
                 {/snippet}
               </SettingsRow>
+              {#if PUBLIC_CLASSIC_SITE_BASE_URL?.trim()}
+                <SettingsRow label={translate("shared.shell.skinLabel")}>
+                  {#snippet control()}{@render skinToggle()}{/snippet}
+                </SettingsRow>
+              {/if}
             </div>
           </div>
         {/if}

@@ -257,6 +257,9 @@ export const sharedKeyMap = {
     tools("common", "notification.opensInNewWindow"),
     media("common", "notification.opensInNewWindow")
   ],
+  "shared.shell.skinClassic": [],
+  "shared.shell.skinLabel": [],
+  "shared.shell.skinReborn": [],
   "shared.shell.skipToMain": [
     content("common", "aria.skipToMainContent"),
     tools("common", "navigation.skipToMain"),

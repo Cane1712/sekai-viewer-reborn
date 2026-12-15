@@ -1,0 +1,16 @@
+{
+  "virtualLive.field.characters": "Postavy",
+  "virtualLive.field.endAt": "K dispozici do",
+  "virtualLive.field.rewards": "Odměny",
+  "virtualLive.field.startAt": "K dispozici od",
+  "virtualLive.field.title": "Titul",
+  "virtualLive.field.type": "Typ",
+  "virtualLive.field.vocal": "Zpěv",
+  "virtualLive.information": "Informace",
+  "virtualLive.mc.unspawn": "Postava zmizne",
+  "virtualLive.resource.honor": "Titul",
+  "virtualLive.scenario": "Scénář",
+  "virtualLive.schedule.end": "Konec",
+  "virtualLive.schedules": "Plány",
+  "virtualLive.step.music": "Koncert"
+}
