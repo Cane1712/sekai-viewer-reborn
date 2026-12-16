@@ -1,5 +1,15 @@
 # @apps/tools-site
 
+## 0.11.4
+
+### Patch Changes
+
+- Updated dependencies [0b0194b]
+- Updated dependencies [6808167]
+  - @platform/i18n-runtime@0.7.2
+  - @platform/i18n-source@0.5.10
+  - @platform/ui-shell@0.16.2
+
 ## 0.11.3
 
 ### Patch Changes

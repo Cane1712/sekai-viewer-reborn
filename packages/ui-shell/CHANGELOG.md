@@ -1,5 +1,12 @@
 # @platform/ui-shell
 
+## 0.16.2
+
+### Patch Changes
+
+- Updated dependencies [26b1b7e]
+  - @platform/image-composer@0.3.1
+
 ## 0.16.1
 
 ### Patch Changes

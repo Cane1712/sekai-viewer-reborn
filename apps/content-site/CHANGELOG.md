@@ -1,5 +1,19 @@
 # @apps/content-site
 
+## 0.13.2
+
+### Patch Changes
+
+- 26b1b7e: Composed pictures under `/img/` draw each bundled layer (frame, icons, stars, level glyphs, master rank) once and keep it for later pictures instead of drawing it for every picture, with the same bytes as before, and report where each render's time went in a `Server-Timing` header. The renderer's draw and read limits can be set with `COMPOSED_IMAGE_MAX_CONCURRENT_RENDERS` and `COMPOSED_IMAGE_MAX_CONCURRENT_READS`.
+- 6808167: Add the 0.13.2 entry to the update log.
+- Updated dependencies [0b0194b]
+- Updated dependencies [26b1b7e]
+- Updated dependencies [6808167]
+  - @platform/i18n-runtime@0.7.2
+  - @platform/image-composer@0.3.1
+  - @platform/i18n-source@0.5.10
+  - @platform/ui-shell@0.16.2
+
 ## 0.13.1
 
 ### Patch Changes

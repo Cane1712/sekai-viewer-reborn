@@ -1,5 +1,17 @@
 # @apps/classic-site
 
+## 0.1.4
+
+### Patch Changes
+
+- 0b0194b: On a slow first load, the classic site switches to the visitor's language once its own translations finish downloading instead of staying in English until a reload. `@platform/i18n-runtime` exports `announceLateI18nMessages` for dictionary parts a site loads itself.
+- 26b1b7e: Composed pictures under `/img/` draw each bundled layer (frame, icons, stars, level glyphs, master rank) once and keep it for later pictures instead of drawing it for every picture, with the same bytes as before, and report where each render's time went in a `Server-Timing` header. The renderer's draw and read limits can be set with `COMPOSED_IMAGE_MAX_CONCURRENT_RENDERS` and `COMPOSED_IMAGE_MAX_CONCURRENT_READS`.
+- Updated dependencies [0b0194b]
+- Updated dependencies [6808167]
+  - @platform/i18n-runtime@0.7.2
+  - @platform/i18n-source@0.5.10
+  - @platform/ui-shell@0.16.2
+
 ## 0.1.3
 
 ### Patch Changes

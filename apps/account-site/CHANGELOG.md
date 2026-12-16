@@ -1,5 +1,11 @@
 # @apps/account-site
 
+## 0.4.4
+
+### Patch Changes
+
+- @platform/ui-shell@0.16.2
+
 ## 0.4.3
 
 ### Patch Changes

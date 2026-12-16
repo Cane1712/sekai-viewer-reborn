@@ -1,5 +1,11 @@
 # @platform/i18n-runtime
 
+## 0.7.2
+
+### Patch Changes
+
+- 0b0194b: On a slow first load, the classic site switches to the visitor's language once its own translations finish downloading instead of staying in English until a reload. `@platform/i18n-runtime` exports `announceLateI18nMessages` for dictionary parts a site loads itself.
+
 ## 0.7.1
 
 ### Patch Changes
