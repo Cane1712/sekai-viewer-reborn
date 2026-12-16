@@ -1,7 +1,11 @@
 // The classic skin's own strings. English is bundled; translations load on demand as separate
 // chunks, so a visitor downloads only their own language. Classic strings stay out of
 // packages/i18n-source so Reborn's keys keep resolving from Reborn's dictionaries.
-import type { I18nMessages } from "@platform/i18n-runtime";
+import {
+  announceLateI18nMessages,
+  I18N_PENDING_TIMEOUT_MS,
+  type I18nMessages
+} from "@platform/i18n-runtime";
 import { getRouteI18nNamespaces } from "#content/lib/i18n/route-namespaces.js";
 import { mediaLabI18nNamespaces } from "#media-lab/lib/i18n/runtime.js";
 import { layoutI18nNamespaces as toolsI18nNamespaces } from "#tools/lib/i18n/runtime.js";
@@ -92,11 +96,46 @@ export const loadClassicTranslations = async (
   namespaces: readonly string[]
 ): Promise<I18nMessages> => {
   if (locale === "en") return {};
-  const files = await Promise.all(
-    namespaces.map((namespace) => {
-      const load = translationModules[`./translations/${locale}/${namespace}.json`];
-      return load ? load().catch(() => ({})) : Promise.resolve({});
-    })
+  const files = await announceLateArrival(
+    Promise.all(
+      namespaces.map((namespace) => {
+        const load = translationModules[`./translations/${locale}/${namespace}.json`];
+        return load ? load().catch(() => ({})) : Promise.resolve({});
+      })
+    )
   );
   return Object.assign({}, ...files);
+};
+
+/** How long after the request a late translation may still switch the page to it. */
+export const CLASSIC_TRANSLATION_DOWNLOAD_LIMIT_MS = 15_000;
+
+/**
+ * Passes `loading` through. When it resolves after the first-paint budget (the page fell back
+ * to English) but within `CLASSIC_TRANSLATION_DOWNLOAD_LIMIT_MS`, it announces the late
+ * arrival, as the remote loader does for a Reborn dictionary, so the layout loads again and
+ * reads the now cached chunk.
+ */
+export const announceLateArrival = <T>(
+  loading: Promise<T>,
+  deadlineMs = I18N_PENDING_TIMEOUT_MS,
+  limitMs = CLASSIC_TRANSLATION_DOWNLOAD_LIMIT_MS
+): Promise<T> => {
+  let missedDeadline = false;
+  let expired = false;
+  const deadline = setTimeout(() => {
+    missedDeadline = true;
+  }, deadlineMs);
+  const limit = setTimeout(() => {
+    expired = true;
+  }, limitMs);
+  const settle = (): void => {
+    clearTimeout(deadline);
+    clearTimeout(limit);
+  };
+  loading.then(() => {
+    settle();
+    if (missedDeadline && !expired) announceLateI18nMessages();
+  }, settle);
+  return loading;
 };

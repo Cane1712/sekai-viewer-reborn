@@ -63,6 +63,15 @@ export const onLateI18nMessages = (listener: () => void): (() => void) => {
   };
 };
 
+/**
+ * Tells the `onLateI18nMessages` listeners that messages which missed their callers' deadline
+ * are now cached. The remote loader calls it for its dictionary files; a site that loads more
+ * of its dictionary another way calls it when that part arrives late.
+ */
+export const announceLateI18nMessages = (): void => {
+  for (const listener of lateMessageListeners) listener();
+};
+
 const unrefTimeout = (timeout: ReturnType<typeof setTimeout>): void => {
   if (
     typeof timeout === "object" &&
@@ -286,9 +295,7 @@ export const createRemoteI18nRuntime = (options: RemoteI18nRuntimeOptions) => {
     void download.messages.then((messages) => {
       if (limit !== undefined) clearTimeout(limit);
       // Announced once cached, so a listener that loads again gets these messages at once.
-      if (messages !== null && download.missedDeadline) {
-        for (const listener of lateMessageListeners) listener();
-      }
+      if (messages !== null && download.missedDeadline) announceLateI18nMessages();
     });
     return download;
   };

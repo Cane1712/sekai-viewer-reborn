@@ -12,10 +12,12 @@ import toolsCommon from "@platform/i18n-source/tools-site/common.json";
 import toolsMusicRecommender from "@platform/i18n-source/tools-site/music-recommender.json";
 import toolsServer from "@platform/i18n-source/tools-site/server.json";
 import toolsTracker from "@platform/i18n-source/tools-site/tracker.json";
-import { describe, expect, it } from "vitest";
+import { onLateI18nMessages } from "@platform/i18n-runtime";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { createClassicHeadScript } from "./head-script";
 import { isClassicLocale, listOfferedLocales, matchClassicLocale, rebornLocales } from "./locales";
 import {
+  announceLateArrival,
   classicEnglishByNamespace,
   getClassicRouteNamespaces,
   loadClassicTranslations,
@@ -228,5 +230,64 @@ describe("classic translations", () => {
       classicEnglishByNamespace.shared?.["shared.nav.drawerTitle"]
     );
     expect(await loadClassicTranslations("en", ["shared"])).toEqual({});
+  });
+});
+
+describe("a late classic translation", () => {
+  let unsubscribe: (() => void) | undefined;
+
+  afterEach(() => {
+    unsubscribe?.();
+    unsubscribe = undefined;
+    vi.useRealTimers();
+  });
+
+  const watch = () => {
+    vi.useFakeTimers();
+    const late = vi.fn();
+    unsubscribe = onLateI18nMessages(late);
+    let resolve!: (messages: Record<string, string>) => void;
+    let reject!: (error: Error) => void;
+    const loading = new Promise<Record<string, string>>((res, rej) => {
+      resolve = res;
+      reject = rej;
+    });
+    const passed = announceLateArrival(loading, 100, 1_000);
+    return { late, loading, passed, resolve, reject };
+  };
+
+  it("is announced when it arrives after the first-paint budget", async () => {
+    const { late, loading, passed, resolve } = watch();
+    expect(passed).toBe(loading);
+    await vi.advanceTimersByTimeAsync(100);
+    expect(late).not.toHaveBeenCalled();
+
+    resolve({ "shared.nav.drawerTitle": "Menü" });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(late).toHaveBeenCalledTimes(1);
+  });
+
+  it("is not announced when it arrives in time", async () => {
+    const { late, resolve } = watch();
+    await vi.advanceTimersByTimeAsync(50);
+    resolve({});
+    await vi.advanceTimersByTimeAsync(2_000);
+    expect(late).not.toHaveBeenCalled();
+  });
+
+  it("is not announced past the download limit or after a failure", async () => {
+    const tooLate = watch();
+    await vi.advanceTimersByTimeAsync(1_000);
+    tooLate.resolve({});
+    await vi.advanceTimersByTimeAsync(0);
+    expect(tooLate.late).not.toHaveBeenCalled();
+    unsubscribe?.();
+
+    const failed = watch();
+    void failed.passed.catch(() => undefined);
+    await vi.advanceTimersByTimeAsync(100);
+    failed.reject(new Error("chunk failed"));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(failed.late).not.toHaveBeenCalled();
   });
 });
