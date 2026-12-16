@@ -1,5 +1,11 @@
 # @platform/i18n-source
 
+## 0.5.9
+
+### Patch Changes
+
+- d582c41: Add the 0.13.1 entry to the update log.
+
 ## 0.5.8
 
 ### Patch Changes
