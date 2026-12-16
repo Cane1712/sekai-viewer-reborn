@@ -1,5 +1,27 @@
 # @apps/content-site
 
+## 0.13.0
+
+### Minor Changes
+
+- c5f8157: Titles (honors) now follow the game's layout more closely: the level medal sits at the very top left and is drawn under the level stars, bonds titles can show a medal, and a bonds title's level stars in a sub slot are full size. Content-site's `/img/` endpoint can also serve a title as one composed picture (regular, event, birthday, Live MASTER, Rank Match and bonds titles, main or sub slot), behind the same `PUBLIC_COMPOSED_CARD_THUMBNAILS` switch; pages still draw titles in layers. A composed title drawn without its medal or Live MASTER scroll (missing from the asset bucket) is cached for five minutes only, so it updates once the file appears, and a composed picture that is not ready within 10 seconds is given up instead of holding the request.
+- 586ea62: Landscape card art (the card list grid and the home latest cards) now places its attribute icon, rarity stars and frame where the game does: the larger attribute icon at the top right and game-sized stars in the bottom-left column, with an optional master rank diamond. Content-site's `/img/` endpoint can also serve the in-game landscape card as one composed picture, behind the same `PUBLIC_COMPOSED_CARD_THUMBNAILS` switch. Square card thumbnails now follow the game's layout too: a smaller attribute icon and game-sized stars near the bottom, without drop shadows, with an optional level bar and master rank diamond (no page passes either yet; composed thumbnail URLs move to `v=2`, and `v=1` URLs answer 404). It can also serve the in-game deck card (with an optional level bar and master rank), the slim deck card and the gacha result card. A master rank of 0 now draws no diamond, as in the game. The level text of composed pictures is drawn from bundled glyph sprites, so the server no longer needs a font or a writable temporary directory.
+
+### Patch Changes
+
+- f9b5b2b: Composed card thumbnails wait their turn when a page asks for many at once, instead of most of them being refused and drawn the old way.
+- a374610: On a slow connection the interface language now arrives late instead of not at all. A dictionary file that misses the 2.5 s first-paint budget still shows English first, but it keeps downloading for up to 15 s; once it arrives, every site reloads its interface text in the visitor's language without a page reload. A file that fails is not announced and is fetched again on the next load, as before.
+- 7707d53: Add the 0.13.0 entry to the update log.
+- Updated dependencies [c5f8157]
+- Updated dependencies [586ea62]
+- Updated dependencies [f9b5b2b]
+- Updated dependencies [a374610]
+- Updated dependencies [7707d53]
+  - @platform/image-composer@0.2.0
+  - @platform/ui-shell@0.16.0
+  - @platform/i18n-runtime@0.7.1
+  - @platform/i18n-source@0.5.8
+
 ## 0.12.0
 
 ### Minor Changes
