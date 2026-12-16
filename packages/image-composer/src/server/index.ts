@@ -22,6 +22,17 @@ export {
   type HttpLayerFetcherOptions
 } from "./http-layer-fetcher";
 
+/**
+ * Milliseconds one render spent in each stage (`createPictureRenderer`): waiting for a read place,
+ * reading the remote layers, waiting for a draw place, and drawing and encoding.
+ */
+export type PictureRenderTiming = Readonly<{
+  waitMs: number;
+  readMs: number;
+  queueMs: number;
+  drawMs: number;
+}>;
+
 export type RenderedPicture = Readonly<{
   body: Uint8Array<ArrayBuffer>;
   /**
@@ -35,6 +46,8 @@ export type RenderedPicture = Readonly<{
    * out: the picture is right for now, but may change once the layer appears.
    */
   complete: boolean;
+  /** Where the render's time went; requests that shared one render get the same object. */
+  timing: PictureRenderTiming;
 }>;
 
 /**
@@ -122,8 +135,10 @@ const createPlaces = (limit: number) => {
 };
 
 /**
- * Renders pictures. Concurrent requests for the same picture share one render; nothing is kept
- * once it has been answered, so caching is left to HTTP (the browser and the edge). A render has
+ * Renders pictures. Concurrent requests for the same picture share one render; no picture and no
+ * remote layer is kept once it has been answered, so caching is left to HTTP (the browser and the
+ * edge). Only bundled layers are kept as drawn, a bounded few hundred shared by every picture
+ * (`composePicture`). Each picture reports its `timing`. A render has
  * two stages, each with its own places, handed over first come first served: it reads the
  * picture's remote layers (`loadRemoteLayers`) in one of `maxConcurrentReads` read places, frees
  * it, then decodes, draws and encodes them (`composePicture`) in one of `maxConcurrentRenders`
@@ -165,6 +180,10 @@ export const createPictureRenderer = ({
     new Promise<RenderedPicture>((resolve, reject) => {
       const layout = getPictureLayout(spec);
       const controller = new AbortController();
+      /** When the render arrived, then when each stage started: read, queue, draw. */
+      const arrived = performance.now();
+      let readStart = arrived;
+      let queueStart = arrived;
       /** Set while the render waits for a place: withdraws it from that queue. */
       let withdraw: (() => void) | null = null;
       const deadline = setTimeout(() => {
@@ -178,6 +197,7 @@ export const createPictureRenderer = ({
       }, renderTimeoutMs);
       const draw = (remoteLayers: LoadedRemoteLayers): void => {
         withdraw = null;
+        const drawStart = performance.now();
         composePicture(layout, remoteLayers)
           .then(
             ({ body, complete }) =>
@@ -185,7 +205,13 @@ export const createPictureRenderer = ({
                 body,
                 etag: complete ? getPictureEtag(spec) : createPartialEtag(body),
                 contentType: "image/webp",
-                complete
+                complete,
+                timing: {
+                  waitMs: readStart - arrived,
+                  readMs: queueStart - readStart,
+                  queueMs: drawStart - queueStart,
+                  drawMs: performance.now() - drawStart
+                }
               }),
             reject
           )
@@ -197,8 +223,10 @@ export const createPictureRenderer = ({
       };
       const read = (): void => {
         withdraw = null;
+        readStart = performance.now();
         loadRemoteLayers(layout, fetchRemoteLayer, { signal: controller.signal }).then(
           (remoteLayers) => {
+            queueStart = performance.now();
             readPlaces.release();
             withdraw = drawPlaces.take(() => draw(remoteLayers));
           },

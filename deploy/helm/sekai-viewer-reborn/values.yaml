@@ -106,7 +106,11 @@ apps:
     # over the loading placeholder, has an approved exception: a composed
     # picture shows them only once it has loaded. COMPOSED_IMAGE_ALLOWED_REFERERS is optional: a comma-
     # separated list of host names (".example.com" for subdomains) whose pages
-    # may embed /img/ pictures; empty checks nothing. See
+    # may embed /img/ pictures; empty checks nothing.
+    # COMPOSED_IMAGE_MAX_CONCURRENT_RENDERS and COMPOSED_IMAGE_MAX_CONCURRENT_READS
+    # are optional: how many /img/ pictures one pod draws (default 4) and reads
+    # the art of (default 8) at once; raise them with the pod's CPU limit. Empty
+    # or anything but a positive whole number keeps the default. See
     # docs/viewer-implementation/helm-deployments.md.
     env:
       SEKAI_MASTER_API_BASE_URL: ""
@@ -125,6 +129,8 @@ apps:
       PAGE_CACHE: ""
       PUBLIC_COMPOSED_CARD_THUMBNAILS: ""
       COMPOSED_IMAGE_ALLOWED_REFERERS: ""
+      COMPOSED_IMAGE_MAX_CONCURRENT_RENDERS: ""
+      COMPOSED_IMAGE_MAX_CONCURRENT_READS: ""
     envFrom: []
     extraEnv: []
     ingress:

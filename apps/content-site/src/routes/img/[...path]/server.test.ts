@@ -69,7 +69,8 @@ const picture: RenderedPicture = {
   body: new Uint8Array([82, 73, 70, 70]),
   etag: '"picture-etag"',
   contentType: "image/webp",
-  complete: true
+  complete: true,
+  timing: { waitMs: 12.34, readMs: 4.06, queueMs: 0, drawMs: 35.25 }
 };
 
 /** A renderer of `picture`, tagged as the real one tags a complete picture. */
@@ -323,9 +324,25 @@ describe("composed image answers", () => {
       "cache-control": IMAGE_BROWSER_CACHE_CONTROL,
       "content-length": "4",
       "content-type": "image/webp",
-      etag: etagOf(`${PATH}${QUERY}`)
+      etag: etagOf(`${PATH}${QUERY}`),
+      "server-timing": "wait;dur=12.3, read;dur=4.1, queue;dur=0.0, draw;dur=35.3"
     });
     expect(new Uint8Array(await response.arrayBuffer())).toEqual(picture.body);
+  });
+
+  it("sends Server-Timing with a rendered picture only", async () => {
+    const rendered = await answer(`${PATH}${QUERY}`, { headers: { "if-none-match": "*" } });
+    expect(rendered.status).toBe(304);
+    const failing = fakeRenderer(async () => {
+      throw new PictureRendererBusyError();
+    });
+    const busy = await answer(`${PATH}${QUERY}`, { renderer: failing });
+    expect(busy.status).toBe(503);
+    const malformed = await answer(`${PATH}?a=cool&r=4&v=3`);
+    expect(malformed.status).toBe(400);
+    for (const response of [rendered, busy, malformed]) {
+      expect(response.headers.get("server-timing")).toBeNull();
+    }
   });
 
   it.each([

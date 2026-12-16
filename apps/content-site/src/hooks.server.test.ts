@@ -402,7 +402,8 @@ describe("content-site PAGE_CACHE switch", () => {
           body: new Uint8Array([1, 2, 3]),
           etag: '"etag"',
           contentType: "image/webp",
-          complete: true
+          complete: true,
+          timing: { waitMs: 0, readMs: 0, queueMs: 0, drawMs: 0 }
         })
       },
       allowedReferers: "example.test",
@@ -430,7 +431,8 @@ describe("content-site PAGE_CACHE switch", () => {
         "cloudflare-cdn-cache-control": "max-age=2592000, stale-while-revalidate=31536000",
         "content-length": "3",
         "content-type": "image/webp",
-        etag: '"etag"'
+        etag: '"etag"',
+        "server-timing": "wait;dur=0.0, read;dur=0.0, queue;dur=0.0, draw;dur=0.0"
       });
       // Versioned pictures are left out of the post-deploy purge by tag.
       expect(response.headers.has("cache-tag")).toBe(false);

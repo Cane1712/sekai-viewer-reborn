@@ -37,6 +37,10 @@ export const variables = defineEnvVars({
   COMPOSED_IMAGE_ALLOWED_REFERERS: {
     schema: (input) => parseRefererAllowlist(input).join(",")
   },
+  // pictures the /img renderer draws and reads at once (see src/lib/server/composed-image.ts):
+  // a positive whole number; unset, blank or anything else keeps the defaults (4 draws, 8 reads)
+  COMPOSED_IMAGE_MAX_CONCURRENT_RENDERS: { schema: (input) => input?.trim() ?? "" },
+  COMPOSED_IMAGE_MAX_CONCURRENT_READS: { schema: (input) => input?.trim() ?? "" },
   PUBLIC_SUPPORT_PAGE_URL: { public: true, schema: optionalUrl },
   // the /support page shows only HTTPS Patreon or Ko-fi URLs and hides anything else
   PUBLIC_PATREON_URL: { public: true, schema: (input) => input ?? "" },

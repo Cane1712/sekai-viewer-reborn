@@ -78,12 +78,11 @@ export type LoadedRemoteLayers = ReadonlyMap<string, Uint8Array | null>;
 const getRemoteSourceId = (source: Extract<LayerSource, { kind: "remote" }>): string =>
   `${source.optional === true ? "?" : ""}${source.regions.join(",")}|${source.key}`;
 
-/** The source's bytes, or null for an `optional` remote layer that no region has. */
+/** The remote source's bytes, or null for an `optional` one that no region has. */
 const readSource = async (
-  source: Extract<LayerSource, { kind: "static" | "remote" }>,
+  source: Extract<LayerSource, { kind: "remote" }>,
   readRemote: RemoteReader
 ): Promise<Uint8Array | null> => {
-  if (source.kind === "static") return readStaticLayer(source.name);
   const bytes = await readRemote(source);
   if (bytes !== null || source.optional === true) return bytes;
   throw new PictureSourceMissingError(source.key);
@@ -264,7 +263,75 @@ const drawSource = async (
   };
 };
 
-/** The layer's image at its place, or null for a missing `optional` layer. */
+/** Drawn bundled layers and mask planes one process keeps (`createDrawCache`). */
+export const MAX_CACHED_DRAWINGS = 1024;
+
+/**
+ * At most `maxEntries` drawings by key, the one unused longest dropped first. A drawing is kept as
+ * its promise, so concurrent first uses share one draw; a rejected one is dropped. A kept drawing is
+ * shared by every render that uses it, so it must only be read, never written.
+ */
+export const createDrawCache = <T>(maxEntries: number) => {
+  const entries = new Map<string, Promise<T>>();
+  return {
+    get size(): number {
+      return entries.size;
+    },
+    get: (key: string, draw: () => Promise<T>): Promise<T> => {
+      const kept = entries.get(key);
+      if (kept !== undefined) {
+        // Moved to the end: the first entry is always the one unused longest.
+        entries.delete(key);
+        entries.set(key, kept);
+        return kept;
+      }
+      const drawing = draw();
+      entries.set(key, drawing);
+      if (entries.size > maxEntries) entries.delete(entries.keys().next().value!);
+      drawing.catch(() => {
+        if (entries.get(key) === drawing) entries.delete(key);
+      });
+      return drawing;
+    }
+  };
+};
+
+/**
+ * Bundled layers as drawn by `drawSource`: the same sprite in the same box is the same pixels in
+ * every picture, so each is decoded and fitted once while it is kept. The box is part of the key and
+ * a bonds honor's backgrounds are tinted per unit, so the pictures together use several hundred
+ * drawings, most of them a thumbnail's size or smaller; past the cap the ones unused longest are
+ * drawn again when next needed.
+ */
+export const staticDrawings = createDrawCache<PlacedImage>(MAX_CACHED_DRAWINGS);
+
+/** A bundled sprite in its box: a layer or a mask. */
+type StaticDrawing = Parameters<typeof drawSource>[0] & {
+  source: Extract<LayerSource, { kind: "static" }>;
+};
+
+/** Every value that decides the pixels `drawSource` draws a bundled sprite with. */
+const getStaticDrawingKey = (layer: StaticDrawing): string =>
+  JSON.stringify([
+    layer.source.name,
+    layer.x,
+    layer.y,
+    layer.width,
+    layer.height,
+    layer.fit,
+    layer.slice,
+    layer.rotate,
+    layer.tint,
+    layer.nativeOffsets
+  ]);
+
+/** `drawSource` of a bundled sprite, kept in `staticDrawings`: shared, so read only. */
+const drawStaticSource = (layer: StaticDrawing): Promise<PlacedImage> =>
+  staticDrawings.get(getStaticDrawingKey(layer), () =>
+    drawSource(layer, readStaticLayer(layer.source.name))
+  );
+
+/** The layer's image at its place, or null for a missing `optional` layer; shared when bundled. */
 const drawLayerImage = async (
   layer: PictureLayer,
   readRemote: RemoteReader
@@ -292,36 +359,45 @@ const drawLayerImage = async (
     );
     return { image, left: layer.x, top: layer.y };
   }
+  if (source.kind === "static") return drawStaticSource({ ...layer, source });
   const bytes = await readSource(source, readRemote);
   return bytes === null ? null : drawSource(layer, bytes);
 };
 
-/** The opacity the layer's masks leave at each canvas pixel, row by row. */
-const drawMaskAlpha = async (
+/** Mask planes by masks and canvas size (`drawMaskAlpha`): shared, so read only. */
+export const maskAlphaPlanes = createDrawCache<Float32Array>(MAX_CACHED_DRAWINGS);
+
+/** The opacity the layer's masks leave at each canvas pixel, row by row; shared, so read only. */
+const drawMaskAlpha = (
   masks: readonly LayerMask[],
   width: number,
   height: number
-): Promise<Float32Array> => {
-  const alpha = new Float32Array(width * height).fill(1);
-  for (const mask of masks) {
-    const placed = await drawSource(mask, readStaticLayer(mask.source.name));
-    const plane = blankImage(width, height);
-    copyInto(plane, placed.image, placed.left, placed.top);
-    for (let index = 0; index < alpha.length; index++) {
-      alpha[index]! *= plane.data[index * CHANNELS + CHANNELS - 1]! / 255;
+): Promise<Float32Array> =>
+  maskAlphaPlanes.get(JSON.stringify([masks, width, height]), async () => {
+    const alpha = new Float32Array(width * height).fill(1);
+    for (const mask of masks) {
+      const placed = await drawStaticSource(mask);
+      const plane = blankImage(width, height);
+      copyInto(plane, placed.image, placed.left, placed.top);
+      for (let index = 0; index < alpha.length; index++) {
+        alpha[index]! *= plane.data[index * CHANNELS + CHANNELS - 1]! / 255;
+      }
     }
-  }
-  return alpha;
-};
+    return alpha;
+  });
 
-/** Multiplies the image's alpha by the masks'; outside the canvas nothing shows. */
+/**
+ * A copy of the image with its alpha multiplied by the masks'; outside the canvas nothing shows.
+ * The placed image may be a shared drawing (`staticDrawings`), so it is left as it is.
+ */
 const applyMasks = (
   placed: PlacedImage,
   alpha: Float32Array,
   canvasWidth: number,
   canvasHeight: number
-): void => {
-  const { image, left, top } = placed;
+): PlacedImage => {
+  const { left, top } = placed;
+  const image = { ...placed.image, data: Buffer.from(placed.image.data) };
   for (let y = 0; y < image.height; y++) {
     for (let x = 0; x < image.width; x++) {
       const canvasX = left + x;
@@ -334,6 +410,7 @@ const applyMasks = (
         : 0;
     }
   }
+  return { image, left, top };
 };
 
 /** The part of a placed image inside `width`×`height` from the origin, or null when none is. */
@@ -365,10 +442,10 @@ const drawLayer = async (
   layout: PictureLayout,
   readRemote: RemoteReader
 ): Promise<OverlayOptions | null | "omitted"> => {
-  const drawn = await drawLayerImage(layer, readRemote);
+  let drawn = await drawLayerImage(layer, readRemote);
   if (drawn === null) return "omitted";
   if (layer.masks !== undefined && layer.masks.length > 0) {
-    applyMasks(
+    drawn = applyMasks(
       drawn,
       await drawMaskAlpha(layer.masks, layout.width, layout.height),
       layout.width,
@@ -441,8 +518,9 @@ export const loadRemoteLayers = async (
 /**
  * Draws a layout from its remote layers already read, bottom layer first, and encodes it as lossy
  * WebP, with alpha unless the layout is `opaque` (then any pixel not fully opaque is flattened onto
- * `OPAQUE_BACKGROUND`). Layers are resized concurrently. `complete` is false when an optional layer
- * was left out.
+ * `OPAQUE_BACKGROUND`). Layers are resized concurrently; bundled layers and mask planes are drawn
+ * once and shared (`staticDrawings`, `maskAlphaPlanes`), remote layers every time. `complete` is
+ * false when an optional layer was left out.
  */
 export const composePicture = async (
   layout: PictureLayout,

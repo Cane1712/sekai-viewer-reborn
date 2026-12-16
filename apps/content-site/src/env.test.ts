@@ -14,6 +14,8 @@ testAppEnvironment(
   {
     private: [
       "COMPOSED_IMAGE_ALLOWED_REFERERS",
+      "COMPOSED_IMAGE_MAX_CONCURRENT_READS",
+      "COMPOSED_IMAGE_MAX_CONCURRENT_RENDERS",
       "PAGE_CACHE",
       "ROBOTS_NOINDEX",
       "SEKAI_API_BASE_URL",
@@ -37,7 +39,12 @@ testAppEnvironment(
     tokens: ["PUBLIC_CF_WEB_ANALYTICS_TOKEN"],
     flags: ["PAGE_CACHE", "PUBLIC_COMPOSED_CARD_THUMBNAILS", "ROBOTS_NOINDEX"],
     paths: ["PUBLIC_CLASSIC_SITE_BASE_URL", "PUBLIC_REMOTE_ASSET_BASE_URL"],
-    unvalidated: ["PUBLIC_KOFI_URL", "PUBLIC_PATREON_URL"],
+    unvalidated: [
+      "COMPOSED_IMAGE_MAX_CONCURRENT_READS",
+      "COMPOSED_IMAGE_MAX_CONCURRENT_RENDERS",
+      "PUBLIC_KOFI_URL",
+      "PUBLIC_PATREON_URL"
+    ],
     requiredAtRuntime: ["PUBLIC_REMOTE_ASSET_BASE_URL"]
   },
   (building) => {

@@ -220,6 +220,37 @@ describe("createPictureRenderer stages", () => {
     await expect(Promise.all([...renders, fifth])).resolves.toHaveLength(5);
   });
 
+  it("times each stage of a render, the same timing for requests that share it", async () => {
+    const { fetchRemoteLayer, answer } = gatedReads();
+    const { finish } = gatedDraws();
+    const renderer = createPictureRenderer({
+      fetchRemoteLayer,
+      maxConcurrentReads: 1,
+      maxConcurrentRenders: 1
+    });
+
+    const first = renderer.render(picture(0));
+    const second = renderer.render(picture(1));
+    const shared = renderer.render(picture(1));
+    // The first reads until 10 ms and draws until 60; the second waits for the read place until
+    // 10, reads until 50, waits for the draw place until 60 and draws until 90.
+    await vi.advanceTimersByTimeAsync(10);
+    answer(0);
+    await vi.advanceTimersByTimeAsync(40);
+    answer(1);
+    await vi.advanceTimersByTimeAsync(10);
+    finish(0);
+    await vi.advanceTimersByTimeAsync(30);
+    finish(1);
+
+    await expect(first).resolves.toMatchObject({
+      timing: { waitMs: 0, readMs: 10, queueMs: 0, drawMs: 50 }
+    });
+    const [picture1, picture1Again] = await Promise.all([second, shared]);
+    expect(picture1.timing).toEqual({ waitMs: 10, readMs: 40, queueMs: 10, drawMs: 30 });
+    expect(picture1Again.timing).toBe(picture1.timing);
+  });
+
   it("shares one read and one draw between requests for the same picture", async () => {
     const { fetchRemoteLayer, answer } = gatedReads();
     const { started, finish } = gatedDraws();

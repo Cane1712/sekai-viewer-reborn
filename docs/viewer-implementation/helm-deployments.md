@@ -68,8 +68,9 @@ instead of draining every pod.
 - `PUBLIC_CF_WEB_ANALYTICS_TOKEN`: empty and optional; see below
 - `ROBOTS_NOINDEX`: empty and optional; see below
 - `PAGE_CACHE`: empty and optional; see below
-- `PUBLIC_COMPOSED_CARD_THUMBNAILS`, `COMPOSED_IMAGE_ALLOWED_REFERERS`: empty
-  and optional; see [Composed card pictures](#composed-card-pictures)
+- `PUBLIC_COMPOSED_CARD_THUMBNAILS`, `COMPOSED_IMAGE_ALLOWED_REFERERS`,
+  `COMPOSED_IMAGE_MAX_CONCURRENT_RENDERS`, `COMPOSED_IMAGE_MAX_CONCURRENT_READS`:
+  empty and optional; see [Composed card pictures](#composed-card-pictures)
 
 Every app (`content-site`, `tools-site`, `media-lab-site`, `account-site`)
 declares an empty `SEKAI_API_BASE_URL` default for server-side dynamic
@@ -481,6 +482,20 @@ a comma- or space-separated list of lower-case host names, each either exact
 is another host, malformed or not `http(s)` answers 403. Empty, as by default,
 checks nothing. Any other entry makes the server refuse to start.
 
+`COMPOSED_IMAGE_MAX_CONCURRENT_RENDERS` and `COMPOSED_IMAGE_MAX_CONCURRENT_READS`
+set how many pictures one pod draws (compose and encode, CPU work) and reads
+the art of (network) at once: by default 4 and 8. Raise the draw limit with the
+pod's CPU limit, and keep reads at about twice the draws. A value that is not a
+positive whole number, or none, keeps the default; the server still starts.
+Each picture answered 200 carries a `Server-Timing` header with the
+milliseconds its render spent waiting for a read place (`wait`), reading its art
+(`read`), waiting for a draw place (`queue`) and drawing (`draw`), for example
+`Server-Timing: wait;dur=0.4, read;dur=21.7, queue;dur=80.0, draw;dur=35.2`. It
+is cached at the edge with the picture, so a cached copy shows the timing of the
+one render that produced it. To measure the origin, request a picture the edge
+does not hold yet (one never asked for, or after a purge), for example
+`curl -sI "https://viewer.example.com/img/…" | grep -i server-timing`.
+
 The origin check only sees requests the edge forwards: once Cloudflare holds a
 picture it serves it to any `Referer`. With an allow list on a host behind
 Cloudflare, add a WAF custom rule (or Hotlink Protection) for the same hosts
@@ -544,25 +559,27 @@ A set `PUBLIC_CF_WEB_ANALYTICS_TOKEN` must be 32 hex digits, and a set
 `ROBOTS_NOINDEX`, `PAGE_CACHE` or `PUBLIC_COMPOSED_CARD_THUMBNAILS` must be `true` or `false`,
 and a set `COMPOSED_IMAGE_ALLOWED_REFERERS` must list lower-case host names, or the server exits the same way.
 
-| Variable                          | Apps                                 | Scope   | When unset or empty                                                                                      |
-| --------------------------------- | ------------------------------------ | ------- | -------------------------------------------------------------------------------------------------------- |
-| `SEKAI_MASTER_API_BASE_URL`       | content, tools, media-lab            | private | Master-data loads and endpoints return 500 and log the variable name; media-lab Live2D names are omitted |
-| `SEKAI_API_BASE_URL`              | all                                  | private | Global notices are hidden; tools-site tracker pages return 500 and log the variable name                 |
-| `SEKAI_REMOTE_ASSET_BASE_URL`     | content, media-lab                   | private | Server-side asset fetches use the public asset origin (see below)                                        |
-| `PUBLIC_REMOTE_ASSET_BASE_URL`    | content (required), tools, media-lab | public  | content: startup fails; tools: event banners are hidden; media-lab: `https://storage.sekai.best`         |
-| `PUBLIC_SEKAI_I18N_BASE_URL`      | content, tools, media-lab            | public  | `https://sekai-world.github.io/sekai-i18n-reborn`                                                        |
-| `PUBLIC_TOOLS_SITE_BASE_URL`      | content                              | public  | Event Tracker and Music Recommender links are hidden                                                     |
-| `PUBLIC_MEDIA_LAB_SITE_BASE_URL`  | content                              | public  | Story Reader, Live2D, and Chibi links are hidden                                                         |
-| `PUBLIC_CONTENT_SITE_BASE_URL`    | tools, media-lab                     | public  | Links back to the content site are hidden                                                                |
-| `PUBLIC_SUPPORT_PAGE_URL`         | all                                  | public  | content links to its own `/support`; the other apps hide the support link                                |
-| `PUBLIC_PATREON_URL`              | content                              | public  | Button hidden                                                                                            |
-| `PUBLIC_KOFI_URL`                 | content                              | public  | Button hidden                                                                                            |
-| `PUBLIC_SHARED_COOKIE_DOMAIN`     | content, tools, media-lab            | public  | Settings cookies are host-only, so they are not shared between hosts                                     |
-| `PUBLIC_CF_WEB_ANALYTICS_TOKEN`   | content, tools, media-lab            | public  | No analytics script is loaded                                                                            |
-| `ROBOTS_NOINDEX`                  | content                              | private | No `X-Robots-Tag` header is sent, so the host can be indexed                                             |
-| `PAGE_CACHE`                      | content                              | private | No cache headers change, so Cloudflare does not cache pages or data; the render stays visitor-neutral    |
-| `PUBLIC_COMPOSED_CARD_THUMBNAILS` | content                              | public  | Card thumbnails keep their layered frame and icons                                                       |
-| `COMPOSED_IMAGE_ALLOWED_REFERERS` | content                              | private | `/img/` pictures answer any `Referer`                                                                    |
+| Variable                                | Apps                                 | Scope   | When unset or empty                                                                                      |
+| --------------------------------------- | ------------------------------------ | ------- | -------------------------------------------------------------------------------------------------------- |
+| `SEKAI_MASTER_API_BASE_URL`             | content, tools, media-lab            | private | Master-data loads and endpoints return 500 and log the variable name; media-lab Live2D names are omitted |
+| `SEKAI_API_BASE_URL`                    | all                                  | private | Global notices are hidden; tools-site tracker pages return 500 and log the variable name                 |
+| `SEKAI_REMOTE_ASSET_BASE_URL`           | content, media-lab                   | private | Server-side asset fetches use the public asset origin (see below)                                        |
+| `PUBLIC_REMOTE_ASSET_BASE_URL`          | content (required), tools, media-lab | public  | content: startup fails; tools: event banners are hidden; media-lab: `https://storage.sekai.best`         |
+| `PUBLIC_SEKAI_I18N_BASE_URL`            | content, tools, media-lab            | public  | `https://sekai-world.github.io/sekai-i18n-reborn`                                                        |
+| `PUBLIC_TOOLS_SITE_BASE_URL`            | content                              | public  | Event Tracker and Music Recommender links are hidden                                                     |
+| `PUBLIC_MEDIA_LAB_SITE_BASE_URL`        | content                              | public  | Story Reader, Live2D, and Chibi links are hidden                                                         |
+| `PUBLIC_CONTENT_SITE_BASE_URL`          | tools, media-lab                     | public  | Links back to the content site are hidden                                                                |
+| `PUBLIC_SUPPORT_PAGE_URL`               | all                                  | public  | content links to its own `/support`; the other apps hide the support link                                |
+| `PUBLIC_PATREON_URL`                    | content                              | public  | Button hidden                                                                                            |
+| `PUBLIC_KOFI_URL`                       | content                              | public  | Button hidden                                                                                            |
+| `PUBLIC_SHARED_COOKIE_DOMAIN`           | content, tools, media-lab            | public  | Settings cookies are host-only, so they are not shared between hosts                                     |
+| `PUBLIC_CF_WEB_ANALYTICS_TOKEN`         | content, tools, media-lab            | public  | No analytics script is loaded                                                                            |
+| `ROBOTS_NOINDEX`                        | content                              | private | No `X-Robots-Tag` header is sent, so the host can be indexed                                             |
+| `PAGE_CACHE`                            | content                              | private | No cache headers change, so Cloudflare does not cache pages or data; the render stays visitor-neutral    |
+| `PUBLIC_COMPOSED_CARD_THUMBNAILS`       | content                              | public  | Card thumbnails keep their layered frame and icons                                                       |
+| `COMPOSED_IMAGE_ALLOWED_REFERERS`       | content                              | private | `/img/` pictures answer any `Referer`                                                                    |
+| `COMPOSED_IMAGE_MAX_CONCURRENT_RENDERS` | content                              | private | One pod draws 4 `/img/` pictures at once                                                                 |
+| `COMPOSED_IMAGE_MAX_CONCURRENT_READS`   | content                              | private | One pod reads the art of 8 `/img/` pictures at once                                                      |
 
 `SEKAI_REMOTE_ASSET_BASE_URL` is an internal asset origin with the public host's
 `{base}/{bucket}/{key}` layout, used only for server-side fetches; URLs sent to

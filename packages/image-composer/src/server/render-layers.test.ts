@@ -3,7 +3,12 @@ import { describe, expect, it, vi } from "vitest";
 import { getHonorLayout, type HonorBondsSpec } from "../honor";
 import type { LayerMask, PictureLayer, PictureLayout } from "../layout";
 import { PictureSourceMissingError, renderPicture } from "./index";
-import type { RemoteLayerFetcher } from "./render";
+import {
+  createDrawCache,
+  MAX_CACHED_DRAWINGS,
+  staticDrawings,
+  type RemoteLayerFetcher
+} from "./render";
 import { readStaticLayer } from "./static-layers";
 
 /** The encoded picture alone. */
@@ -315,5 +320,118 @@ describe("renderPicture of an honor", () => {
     const [r2, , b2] = picture.at(205, 30);
     expect(r1).toBeGreaterThan(b1);
     expect(b2).toBeGreaterThan(r2);
+  });
+});
+
+describe("bundled layer drawings", () => {
+  const box = { x: 0, y: 0, width: 26, height: 20 };
+  const sprite: PictureLayer = {
+    source: { kind: "static", name: "honor/bonds/degree_bgColor.png" },
+    ...box,
+    fit: "fill"
+  };
+  const mask: LayerMask = {
+    source: { kind: "static", name: "honor/bonds/mask_degree_sub.png" },
+    ...box,
+    fit: "fill"
+  };
+  const noRemote = vi.fn<RemoteLayerFetcher>(async () => null);
+
+  it("draws the same layout to the same bytes again", async () => {
+    const layout = getHonorLayout({
+      kind: "honor-bonds",
+      region: "en",
+      slot: "sub",
+      left: 9,
+      right: 12,
+      word: null,
+      rarity: 3,
+      level: 3,
+      medal: null
+    });
+    const character = vi.fn<RemoteLayerFetcher>(async () => plain(GREEN, 160, 136));
+    const first = await renderBody(layout, character);
+    expect(await renderBody(layout, character)).toEqual(first);
+  });
+
+  it("masks a copy of a kept sprite, never the sprite itself", async () => {
+    const unmasked = await renderBody({ width: 26, height: 20, layers: [sprite] }, noRemote);
+    const masked = { width: 26, height: 20, layers: [{ ...sprite, masks: [mask] }] };
+    const once = await renderBody(masked, noRemote);
+    expect(once).not.toEqual(unmasked);
+    expect(await renderBody(masked, noRemote)).toEqual(once);
+    expect(await renderBody({ width: 26, height: 20, layers: [sprite] }, noRemote)).toEqual(
+      unmasked
+    );
+    expect(noRemote).not.toHaveBeenCalled();
+    expect(staticDrawings.size).toBeGreaterThan(0);
+    expect(staticDrawings.size).toBeLessThanOrEqual(MAX_CACHED_DRAWINGS);
+  });
+
+  it("keeps at most its limit, dropping the one unused longest first", async () => {
+    const cache = createDrawCache<string>(2);
+    const draw = vi.fn(async () => "drawn");
+    for (const key of ["a", "b", "c"]) await cache.get(key, draw);
+    expect(cache.size).toBe(2);
+    await cache.get("b", draw);
+    expect(draw).toHaveBeenCalledTimes(3);
+    await cache.get("a", draw);
+    expect(draw).toHaveBeenCalledTimes(4);
+    expect(cache.size).toBe(2);
+    // "b" was used after "c", so "a" took the place of "c".
+    await cache.get("b", draw);
+    expect(draw).toHaveBeenCalledTimes(4);
+    await cache.get("c", draw);
+    expect(draw).toHaveBeenCalledTimes(5);
+  });
+
+  it("keeps drawings that differ in tint, turn or place apart", async () => {
+    const draw = (extra: Partial<PictureLayer>) =>
+      renderBody({ width: 26, height: 20, layers: [{ ...sprite, ...extra }] }, noRemote);
+    const bodies = await Promise.all([
+      draw({}),
+      draw({ tint: { ...RED, alpha: 1 } }),
+      draw({ tint: { ...GREEN, alpha: 1 } }),
+      draw({ rotate: 180 }),
+      draw({ x: sprite.x + 0.5 }),
+      draw({ y: sprite.y + 1 }),
+      draw({ width: sprite.width - 2 })
+    ]);
+    expect(new Set(bodies.map((body) => Buffer.from(body).toString("base64"))).size).toBe(
+      bodies.length
+    );
+  });
+
+  it("shares a first draw between concurrent uses and forgets a failed one", async () => {
+    const cache = createDrawCache<string>(2);
+    const draw = vi.fn(async () => "drawn");
+    const first = cache.get("a", draw);
+    expect(cache.get("a", draw)).toBe(first);
+    await first;
+    expect(draw).toHaveBeenCalledOnce();
+
+    const failing = vi.fn(async () => {
+      throw new Error("broken");
+    });
+    await expect(cache.get("b", failing)).rejects.toThrow("broken");
+    await expect(cache.get("b", draw)).resolves.toBe("drawn");
+    expect(failing).toHaveBeenCalledOnce();
+  });
+
+  it("keeps a newer draw when an evicted one of the same key fails", async () => {
+    const cache = createDrawCache<string>(1);
+    let fail: (error: Error) => void = () => undefined;
+    const stale = cache.get(
+      "a",
+      () =>
+        new Promise<string>((_, reject) => {
+          fail = reject;
+        })
+    );
+    await cache.get("b", async () => "b");
+    const fresh = cache.get("a", async () => "fresh");
+    fail(new Error("late"));
+    await expect(stale).rejects.toThrow("late");
+    expect(cache.get("a", async () => "again")).toBe(fresh);
   });
 });
