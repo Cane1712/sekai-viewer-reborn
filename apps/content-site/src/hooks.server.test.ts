@@ -408,7 +408,7 @@ describe("content-site PAGE_CACHE switch", () => {
       allowedReferers: "example.test",
       isEnabled: () => true
     });
-    const path = "/img/card/thumbnail/jp/res001_no001_normal.webp?r=4&a=cool&v=2";
+    const path = "/img/card/thumbnail/jp/res001_no001_normal.webp?r=4&a=cool&v=3";
     const resolveImage: HandleInput["resolve"] = vi.fn(async (event, options) => {
       expect(options?.transformPageChunk?.({ html: "<p>", done: true })).toBe("<p>");
       return imageHandler({

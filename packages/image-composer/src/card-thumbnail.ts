@@ -2,7 +2,6 @@ import type { CardMasterRank } from "./card-landscape";
 import {
   isPictureRegion,
   spriteLayer,
-  toPixelBox,
   type LayerColor,
   type PictureLayer,
   type PictureLayout,
@@ -30,23 +29,25 @@ export const CARD_THUMBNAIL_ATTR_ICON = Object.freeze({ x: 2, y: 0, width: 34.23
 
 /**
  * Measured on the bundled `cardFrame_S_*` sprites: their opaque bottom band is the last 6 rows.
- * The layout keeps the text and the stars clear of it.
+ * The star row keeps clear of it when there is no bar.
  */
 export const CARD_THUMBNAIL_FRAME_BOTTOM_BAND = 6;
 
 /**
- * The parameter bar. Game: 152×32 along the thumbnail's bottom edge, under the frame. Site
- * choice: its look, the deck card's (black at 60 %; no game sprite is bundled), and its text,
- * `Lv.{level}` in white Roboto Bold (pre-drawn glyphs, `src/level-text.ts`), 16 px to the em
- * (about the deck card's text to bar ratio), 6 from the left edge, its `L` centred on the bar's
- * height above the frame's bottom band.
+ * The parameter bar. Game: 152×32 along the thumbnail's bottom edge, under the frame, an opaque
+ * `#444466` rectangle. Its text, `Lv.{level}` in white FOT-RodinNTLG Pro EB 24 (pre-drawn glyphs,
+ * `src/level-text.ts`), fills a box from x 9.5 to 111.5, 6.12 to 33.12 above the bottom edge,
+ * left- and bottom-aligned. The pen starts at the box's left edge, and the baseline, 9 above the
+ * bottom edge, is computed from TextMeshPro's alignment rules (the box's bottom plus the font's
+ * 4.2 descent at 35 points, scaled to 24), not measured from a screenshot.
  */
 export const CARD_THUMBNAIL_LEVEL_BAR = Object.freeze({
   y: CARD_THUMBNAIL_SIZE - 32,
   height: 32,
-  color: Object.freeze({ r: 0, g: 0, b: 0, alpha: 0.6 }) satisfies LayerColor,
-  textX: 6,
-  textSize: 16
+  color: Object.freeze({ r: 0x44, g: 0x44, b: 0x66, alpha: 1 }) satisfies LayerColor,
+  textX: 9.5,
+  baseline: CARD_THUMBNAIL_SIZE - 9,
+  textSize: 24
 });
 
 /**
@@ -164,12 +165,10 @@ export const getStarLayerName = (rarity: CardRarity, trained: boolean): StaticLa
 export const getStarCount = (rarity: CardRarity): number => (rarity === "bd" ? 1 : Number(rarity));
 
 const levelLayers = (level: number): PictureLayer[] => {
-  const { y, height, color, textX, textSize } = CARD_THUMBNAIL_LEVEL_BAR;
-  const bar = toPixelBox(0, y, CARD_THUMBNAIL_SIZE, height);
-  const textBottom = CARD_THUMBNAIL_SIZE - CARD_THUMBNAIL_FRAME_BOTTOM_BAND;
+  const { y, height, color, textX, baseline, textSize } = CARD_THUMBNAIL_LEVEL_BAR;
   return [
-    { source: { kind: "solid", color }, ...bar, fit: "fill" },
-    ...getLevelTextLayers(level, textX, bar.y, textBottom - bar.y, textSize)
+    { source: { kind: "solid", color }, x: 0, y, width: CARD_THUMBNAIL_SIZE, height, fit: "fill" },
+    ...getLevelTextLayers(`Lv.${level}`, textX, baseline, textSize)
   ];
 };
 

@@ -24,11 +24,11 @@ describe("getComposedCardThumbnailURL", () => {
   it("builds the canonical picture URL under /img", () => {
     expect(COMPOSED_IMAGE_BASE).toBe("/img");
     expect(getComposedCardThumbnailURL(card, "tw", true)).toBe(
-      "/img/card/thumbnail/tw/res021_no035_after_training.webp?r=bd&a=pure&v=2"
+      "/img/card/thumbnail/tw/res021_no035_after_training.webp?r=bd&a=pure&v=3"
     );
     expect(
       getComposedCardThumbnailURL({ ...card, rarityType: "rarity_2", attr: "cute" }, "jp", false)
-    ).toBe("/img/card/thumbnail/jp/res021_no035_normal.webp?r=2&a=cute&v=2");
+    ).toBe("/img/card/thumbnail/jp/res021_no035_normal.webp?r=2&a=cute&v=3");
   });
 
   it.each(["", "false"])("keeps the layered thumbnail while the switch is %j", (value) => {

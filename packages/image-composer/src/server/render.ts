@@ -270,6 +270,15 @@ const drawLayerImage = async (
   readRemote: RemoteReader
 ): Promise<PlacedImage | null> => {
   const { source } = layer;
+  if (source.kind === "solid" && !isPixelBox(layer)) {
+    // A fractional box: one pixel of the colour stretched over it, drawn like a sprite.
+    const pixel = await sharp({
+      create: { width: 1, height: 1, channels: CHANNELS, background: source.color }
+    })
+      .png()
+      .toBuffer();
+    return drawSource({ ...layer, fit: "fill" }, pixel);
+  }
   if (source.kind === "solid") {
     const image = await toRawImage(
       sharp({

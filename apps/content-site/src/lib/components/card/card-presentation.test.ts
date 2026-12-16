@@ -133,7 +133,7 @@ describe("card training presentation", () => {
         fallbackSrc:
           "https://assets.example.test/sekai-en-assets/thumbnail/chara/res001_no001_after_training.webp",
         trained: true,
-        composedSrc: "/img/card/thumbnail/en/res001_no001_after_training.webp?r=4&a=cool&v=2"
+        composedSrc: "/img/card/thumbnail/en/res001_no001_after_training.webp?r=4&a=cool&v=3"
       });
     } finally {
       publicEnv.PUBLIC_COMPOSED_CARD_THUMBNAILS = "";

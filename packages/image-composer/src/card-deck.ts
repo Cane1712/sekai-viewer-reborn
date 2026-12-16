@@ -7,7 +7,6 @@ import {
 } from "./card-thumbnail";
 import {
   spriteLayer,
-  toPixelBox,
   type LayerColor,
   type PictureLayer,
   type PictureLayout,
@@ -40,21 +39,25 @@ export const CARD_DECK_ATTR_ICON = Object.freeze({ x: 8, y: 0, width: 64, height
 
 /**
  * Measured on the bundled `cardFrame_M_*` and `cardFrame_MSlim_*` sprites: their opaque bottom
- * band is the last 8 rows. The layout keeps the text and the bottom row of icons clear of it.
+ * band is the last 8 rows. The bottom row of icons keeps clear of it when there is no bar.
  */
 export const CARD_DECK_FRAME_BOTTOM_BAND = 8;
 
 /**
- * The parameter bar. Game: 310×56.39 along the card's bottom edge, under the frame. Site choice:
- * its look (black at 60 %; no game sprite is bundled) and its text, `Lv.{level}` in white Roboto
- * Bold (pre-drawn glyphs, `src/level-text.ts`), 28 px to the em, 16 from the left edge, its `L`
- * centred on the bar's height above the frame's bottom band.
+ * The parameter bar. Game: 310×56.39 along the card's bottom edge, under the frame, an opaque
+ * `#444466` rectangle. Its text, `Lv.{level}` in white FOT-RodinNTLG Pro EB 28 (pre-drawn glyphs,
+ * `src/level-text.ts`), fills a box from x 12.9 to 130.66, 46.82 tall and centred 28.895 above
+ * the bottom edge, left-aligned and middle-aligned. The pen starts at the box's left edge, and
+ * the baseline, 18.255 above the bottom edge, is computed from TextMeshPro's alignment rules (the
+ * box's centre less half of the font's ascent less its descent, 30.8 − 4.2 at 35 points, scaled
+ * to 28), not measured from a screenshot.
  */
 export const CARD_DECK_LEVEL_BAR = Object.freeze({
   y: CARD_DECK_HEIGHT - 56.39,
   height: 56.39,
-  color: Object.freeze({ r: 0, g: 0, b: 0, alpha: 0.6 }) satisfies LayerColor,
-  textX: 16,
+  color: Object.freeze({ r: 0x44, g: 0x44, b: 0x66, alpha: 1 }) satisfies LayerColor,
+  textX: 12.9,
+  baseline: CARD_DECK_HEIGHT - 18.255,
   textSize: 28
 });
 
@@ -140,22 +143,15 @@ const attrLayer = (attr: CardAttribute): PictureLayer =>
     CARD_DECK_ATTR_ICON.height
   );
 
+/** Game: the deck card's level text, with two spaces before a one-digit level (`Lv.  7`). */
+const getLevelText = (level: number): string => (level <= 9 ? `Lv.  ${level}` : `Lv.${level}`);
+
 const levelLayers = (level: number): PictureLayer[] => {
-  const bar = toPixelBox(0, CARD_DECK_LEVEL_BAR.y, CARD_DECK_WIDTH, CARD_DECK_LEVEL_BAR.height);
-  const textBottom = CARD_DECK_HEIGHT - CARD_DECK_FRAME_BOTTOM_BAND;
+  const { y, height, color, textX, baseline, textSize } = CARD_DECK_LEVEL_BAR;
   return [
-    {
-      source: { kind: "solid", color: CARD_DECK_LEVEL_BAR.color },
-      ...bar,
-      fit: "fill"
-    },
-    ...getLevelTextLayers(
-      level,
-      CARD_DECK_LEVEL_BAR.textX,
-      bar.y,
-      textBottom - bar.y,
-      CARD_DECK_LEVEL_BAR.textSize
-    )
+    // The bar's exact fractional box.
+    { source: { kind: "solid", color }, x: 0, y, width: CARD_DECK_WIDTH, height, fit: "fill" },
+    ...getLevelTextLayers(getLevelText(level), textX, baseline, textSize)
   ];
 };
 

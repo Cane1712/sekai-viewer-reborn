@@ -46,11 +46,11 @@ vi.mock("$app/env/public", async (importOriginal) => ({
 import { GET } from "./+server";
 
 const PATH = "/img/card/thumbnail/en/res001_no001_normal.webp";
-const QUERY = "?r=4&a=cool&v=2";
+const QUERY = "?r=4&a=cool&v=3";
 const LANDSCAPE_PATH = "/img/card/landscape/en/res001_no001_normal.webp";
 const LANDSCAPE_QUERY = "?r=4&a=cool&m=2&v=1";
 const DECK_PATH = "/img/card/deck/en/res001_no004_normal.webp";
-const DECK_QUERY = "?r=4&a=cool&m=2&lv=60&v=1";
+const DECK_QUERY = "?r=4&a=cool&m=2&lv=60&v=2";
 const SLIM_PATH = "/img/card/deck-slim/en/res001_no004_normal.webp";
 const GACHA_RESULT_PATH = "/img/card/gacha-result/en/res001_no001_normal.webp";
 const HONOR_PATH = "/img/honor/regular/en/main.webp";
@@ -136,7 +136,8 @@ describe("composed image validation", () => {
   it.each([
     ["the canonical URL", `${PATH}${QUERY}`, 200],
     ["the first thumbnail version", `${PATH}?r=4&a=cool&v=1`, 404],
-    ["another composition version", `${PATH}?r=4&a=cool&v=3`, 404],
+    ["the second thumbnail version", `${PATH}?r=4&a=cool&lv=60&v=2`, 404],
+    ["another composition version", `${PATH}?r=4&a=cool&v=4`, 404],
     ["an unknown picture kind", `/img/card/banner/en/res001_no001_normal.webp${QUERY}`, 404],
     ["a path outside a picture", `/img${QUERY}`, 404],
     ["an unknown region", `/img/card/thumbnail/xx/res001_no001_normal.webp${QUERY}`, 400],
@@ -152,14 +153,14 @@ describe("composed image validation", () => {
     ["a missing query", PATH, 400],
     ["a missing parameter", `${PATH}?r=4&a=cool`, 400],
     ["an unknown parameter", `${PATH}${QUERY}&w=100`, 400],
-    ["a repeated parameter", `${PATH}?r=4&r=4&a=cool&v=2`, 400],
-    ["an unknown rarity", `${PATH}?r=5&a=cool&v=2`, 400],
-    ["an unknown attribute", `${PATH}?r=4&a=fire&v=2`, 400],
-    ["another parameter order", `${PATH}?a=cool&r=4&v=2`, 400],
-    ["a fragment-like value", `${PATH}?r=4&a=cool%23x&v=2`, 400],
-    ["a thumbnail with a master rank and a level", `${PATH}?r=4&a=cool&m=2&lv=60&v=2`, 200],
-    ["a thumbnail master rank over 5", `${PATH}?r=4&a=cool&m=6&v=2`, 400],
-    ["a thumbnail level before its master rank", `${PATH}?r=4&a=cool&lv=60&m=2&v=2`, 400],
+    ["a repeated parameter", `${PATH}?r=4&r=4&a=cool&v=3`, 400],
+    ["an unknown rarity", `${PATH}?r=5&a=cool&v=3`, 400],
+    ["an unknown attribute", `${PATH}?r=4&a=fire&v=3`, 400],
+    ["another parameter order", `${PATH}?a=cool&r=4&v=3`, 400],
+    ["a fragment-like value", `${PATH}?r=4&a=cool%23x&v=3`, 400],
+    ["a thumbnail with a master rank and a level", `${PATH}?r=4&a=cool&m=2&lv=60&v=3`, 200],
+    ["a thumbnail master rank over 5", `${PATH}?r=4&a=cool&m=6&v=3`, 400],
+    ["a thumbnail level before its master rank", `${PATH}?r=4&a=cool&lv=60&m=2&v=3`, 400],
     ["the canonical landscape URL", `${LANDSCAPE_PATH}${LANDSCAPE_QUERY}`, 200],
     ["a landscape URL without a master rank", `${LANDSCAPE_PATH}?r=4&a=cool&v=1`, 200],
     ["another landscape version", `${LANDSCAPE_PATH}?r=4&a=cool&m=2&v=2`, 404],
@@ -168,10 +169,11 @@ describe("composed image validation", () => {
     ["a repeated master rank", `${LANDSCAPE_PATH}?r=4&a=cool&m=2&m=2&v=1`, 400],
     ["landscape master rank 0", `${LANDSCAPE_PATH}?r=4&a=cool&m=0&v=1`, 400],
     ["the canonical deck card URL", `${DECK_PATH}${DECK_QUERY}`, 200],
-    ["a deck card without a level or rank", `${DECK_PATH}?r=4&a=cool&v=1`, 200],
-    ["a deck card level over 60", `${DECK_PATH}?r=4&a=cool&lv=61&v=1`, 400],
-    ["a deck card level before the rank", `${DECK_PATH}?r=4&a=cool&lv=60&m=2&v=1`, 400],
-    ["another deck card version", `${DECK_PATH}?r=4&a=cool&v=2`, 404],
+    ["a deck card without a level or rank", `${DECK_PATH}?r=4&a=cool&v=2`, 200],
+    ["a deck card level over 60", `${DECK_PATH}?r=4&a=cool&lv=61&v=2`, 400],
+    ["a deck card level before the rank", `${DECK_PATH}?r=4&a=cool&lv=60&m=2&v=2`, 400],
+    ["the first deck card version", `${DECK_PATH}?r=4&a=cool&lv=60&v=1`, 404],
+    ["another deck card version", `${DECK_PATH}?r=4&a=cool&v=3`, 404],
     ["the canonical slim deck card URL", `${SLIM_PATH}?r=4&a=cool&v=1`, 200],
     ["a level on a slim deck card", `${SLIM_PATH}?r=4&a=cool&lv=60&v=1`, 400],
     ["the canonical gacha result URL", `${GACHA_RESULT_PATH}?r=4&a=cool&m=2&v=1`, 200],
@@ -213,7 +215,7 @@ describe("composed image validation", () => {
 
   it("renders the spec the URL names", async () => {
     const renderer = fakeRenderer();
-    await answer(`/img/card/thumbnail/kr/res021_no035_after_training.webp?r=bd&a=pure&lv=7&v=2`, {
+    await answer(`/img/card/thumbnail/kr/res021_no035_after_training.webp?r=bd&a=pure&lv=7&v=3`, {
       renderer
     });
     expect(renderer.render).toHaveBeenCalledWith({
@@ -246,7 +248,7 @@ describe("composed image validation", () => {
 
   it("renders the deck card spec the URL names", async () => {
     const renderer = fakeRenderer();
-    await answer(`/img/card/deck/tw/res021_no035_after_training.webp?r=bd&a=cute&lv=45&v=1`, {
+    await answer(`/img/card/deck/tw/res021_no035_after_training.webp?r=bd&a=cute&lv=45&v=2`, {
       renderer
     });
     expect(renderer.render).toHaveBeenCalledWith({
@@ -352,7 +354,7 @@ describe("composed image answers", () => {
 
   it("tells the complete ETag of each URL apart", async () => {
     const renderer = fakeRenderer();
-    const response = await answer(`${PATH}?r=4&a=pure&v=2`, {
+    const response = await answer(`${PATH}?r=4&a=pure&v=3`, {
       renderer,
       headers: { "if-none-match": etagOf(`${PATH}${QUERY}`) }
     });
@@ -396,9 +398,9 @@ describe("composed image answers", () => {
     });
     expect(refused.status).toBe(403);
     for (const [target, status] of [
-      [`${PATH}?a=cool&r=4&v=2`, 400],
+      [`${PATH}?a=cool&r=4&v=3`, 400],
       [`${PATH}${QUERY}&w=1`, 400],
-      [`${PATH}?r=4&a=cool&v=3`, 404],
+      [`${PATH}?r=4&a=cool&v=4`, 404],
       [`/img/card/banner/en/res001_no001_normal.webp${QUERY}`, 404]
     ] as const) {
       const response = await answer(target, { renderer, headers: ifNoneMatch });

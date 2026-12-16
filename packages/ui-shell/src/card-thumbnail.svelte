@@ -4,7 +4,6 @@
   import { getCardAttrIconUrl } from "./card-attr-icons";
   import {
     CARD_THUMBNAIL_ATTR_ICON,
-    CARD_THUMBNAIL_FRAME_BOTTOM_BAND,
     CARD_THUMBNAIL_LEVEL_BAR,
     CARD_THUMBNAIL_MASTER_RANK,
     CARD_THUMBNAIL_ROW_BOTTOM,
@@ -215,16 +214,14 @@
   );
   const viewBox = `0 0 ${CARD_THUMBNAIL_SIZE} ${CARD_THUMBNAIL_SIZE}`;
   const masterRankOrigin = CARD_THUMBNAIL_SIZE - CARD_THUMBNAIL_MASTER_RANK.size;
-  // The composed picture's glyph layers of `Lv.{level}`, between the bar's top and the frame's
-  // bottom band.
+  // The composed picture's glyph layers of `Lv.{level}`, on the bar's baseline.
   const levelGlyphs = $derived(
     level == null
       ? []
       : getLevelTextLayers(
-          level,
+          `Lv.${level}`,
           CARD_THUMBNAIL_LEVEL_BAR.textX,
-          CARD_THUMBNAIL_LEVEL_BAR.y,
-          CARD_THUMBNAIL_SIZE - CARD_THUMBNAIL_FRAME_BOTTOM_BAND - CARD_THUMBNAIL_LEVEL_BAR.y,
+          CARD_THUMBNAIL_LEVEL_BAR.baseline,
           CARD_THUMBNAIL_LEVEL_BAR.textSize
         )
   );

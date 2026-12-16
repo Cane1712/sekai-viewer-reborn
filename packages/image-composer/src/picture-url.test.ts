@@ -49,7 +49,7 @@ const deck: CardDeckSpec = {
 };
 
 const DECK_PATH = "card/deck/cn/res001_no004_after_training.webp";
-const DECK_QUERY = "?r=4&a=cute&m=2&lv=55&v=1";
+const DECK_QUERY = "?r=4&a=cute&m=2&lv=55&v=2";
 
 const slim: CardDeckSlimSpec = {
   kind: "card-deck-slim",
@@ -84,9 +84,9 @@ const parseBuilt = (url: string) => {
 describe("buildPictureUrl", () => {
   it("builds the canonical URL under the mount point", () => {
     expect(COMPOSITION_VERSIONS).toEqual({
-      "card-thumbnail": 2,
+      "card-thumbnail": 3,
       "card-landscape": 1,
-      "card-deck": 1,
+      "card-deck": 2,
       "card-deck-slim": 1,
       "card-gacha-result": 1,
       "honor-regular": 1,
@@ -99,7 +99,7 @@ describe("buildPictureUrl", () => {
     expect(buildPictureUrl(spec, "/img")).toBe(`/img/${CANONICAL_PATH}${CANONICAL_QUERY}`);
     expect(buildPictureUrl(spec, "/img/")).toBe(`/img/${CANONICAL_PATH}${CANONICAL_QUERY}`);
     expect(buildPictureUrl({ ...spec, trained: false, rarity: "2", attr: "cute" }, "")).toBe(
-      "/card/thumbnail/kr/res005_no012_normal.webp?r=2&a=cute&v=2"
+      "/card/thumbnail/kr/res005_no012_normal.webp?r=2&a=cute&v=3"
     );
   });
 
@@ -116,10 +116,10 @@ describe("buildPictureUrl", () => {
 
   it("builds thumbnail URLs with the master rank, then the level, before the version", () => {
     expect(buildPictureUrl({ ...spec, masterRank: 4, level: 60 }, "/img")).toBe(
-      `/img/${CANONICAL_PATH}?r=bd&a=happy&m=4&lv=60&v=2`
+      `/img/${CANONICAL_PATH}?r=bd&a=happy&m=4&lv=60&v=3`
     );
     expect(buildPictureUrl({ ...spec, level: 1 }, "/img")).toBe(
-      `/img/${CANONICAL_PATH}?r=bd&a=happy&lv=1&v=2`
+      `/img/${CANONICAL_PATH}?r=bd&a=happy&lv=1&v=3`
     );
     for (const masterRank of [null, 1, 5] as const) {
       for (const level of [null, 1, 60]) {
@@ -158,13 +158,13 @@ describe("buildPictureUrl", () => {
   it("builds the canonical deck card URL, with the master rank, then the level, before the version", () => {
     expect(buildPictureUrl(deck, "/img")).toBe(`/img/${DECK_PATH}${DECK_QUERY}`);
     expect(buildPictureUrl({ ...deck, masterRank: null }, "/img")).toBe(
-      `/img/${DECK_PATH}?r=4&a=cute&lv=55&v=1`
+      `/img/${DECK_PATH}?r=4&a=cute&lv=55&v=2`
     );
     expect(buildPictureUrl({ ...deck, level: null }, "/img")).toBe(
-      `/img/${DECK_PATH}?r=4&a=cute&m=2&v=1`
+      `/img/${DECK_PATH}?r=4&a=cute&m=2&v=2`
     );
     expect(buildPictureUrl({ ...deck, masterRank: null, level: null }, "/img")).toBe(
-      `/img/${DECK_PATH}?r=4&a=cute&v=1`
+      `/img/${DECK_PATH}?r=4&a=cute&v=2`
     );
   });
 
@@ -224,20 +224,21 @@ describe("parsePictureUrl", () => {
     ["no query", CANONICAL_PATH, "", 400],
     ["a missing parameter", CANONICAL_PATH, "?r=bd&a=happy", 400],
     ["an unknown parameter", CANONICAL_PATH, `${CANONICAL_QUERY}&x=1`, 400],
-    ["a repeated parameter", CANONICAL_PATH, `${CANONICAL_QUERY}&v=2`, 400],
-    ["an unknown rarity", CANONICAL_PATH, "?r=5&a=happy&v=2", 400],
-    ["an unknown attribute", CANONICAL_PATH, "?r=bd&a=fire&v=2", 400],
+    ["a repeated parameter", CANONICAL_PATH, `${CANONICAL_QUERY}&v=3`, 400],
+    ["an unknown rarity", CANONICAL_PATH, "?r=5&a=happy&v=3", 400],
+    ["an unknown attribute", CANONICAL_PATH, "?r=bd&a=fire&v=3", 400],
     ["a malformed version", CANONICAL_PATH, "?r=bd&a=happy&v=02", 400],
     ["a non-numeric version", CANONICAL_PATH, "?r=bd&a=happy&v=two", 400],
-    ["another parameter order", CANONICAL_PATH, "?a=happy&r=bd&v=2", 400],
-    ["an encoded value", CANONICAL_PATH, "?r=b%64&a=happy&v=2", 400],
+    ["another parameter order", CANONICAL_PATH, "?a=happy&r=bd&v=3", 400],
+    ["an encoded value", CANONICAL_PATH, "?r=b%64&a=happy&v=3", 400],
     ["a trailing ampersand", CANONICAL_PATH, `${CANONICAL_QUERY}&`, 400],
     ["the first version", CANONICAL_PATH, "?r=bd&a=happy&v=1", 404],
     ["the first version with a master rank", CANONICAL_PATH, "?r=bd&a=happy&m=3&v=1", 404],
-    ["a later version", CANONICAL_PATH, "?r=bd&a=happy&v=3", 404],
-    ["a thumbnail master rank over 5", CANONICAL_PATH, "?r=bd&a=happy&m=6&v=2", 400],
-    ["a thumbnail level 61", CANONICAL_PATH, "?r=bd&a=happy&lv=61&v=2", 400],
-    ["a thumbnail level before its master rank", CANONICAL_PATH, "?r=bd&a=happy&lv=5&m=3&v=2", 400]
+    ["the second version", CANONICAL_PATH, "?r=bd&a=happy&lv=60&v=2", 404],
+    ["a later version", CANONICAL_PATH, "?r=bd&a=happy&v=4", 404],
+    ["a thumbnail master rank over 5", CANONICAL_PATH, "?r=bd&a=happy&m=6&v=3", 400],
+    ["a thumbnail level 61", CANONICAL_PATH, "?r=bd&a=happy&lv=61&v=3", 400],
+    ["a thumbnail level before its master rank", CANONICAL_PATH, "?r=bd&a=happy&lv=5&m=3&v=3", 400]
   ])("rejects %s", (_label, path, search, status) => {
     expect(parsePictureUrl(path, search)).toMatchObject({ ok: false, status });
   });
@@ -282,25 +283,26 @@ describe("parsePictureUrl for deck cards", () => {
     ["a missing segment", "card/deck/res001_no004_after_training.webp", DECK_QUERY, 404],
     ["an unknown region", "card/deck/xx/res001_no004_after_training.webp", DECK_QUERY, 400],
     ["no query", DECK_PATH, "", 400],
-    ["a repeated level", DECK_PATH, "?r=4&a=cute&m=2&lv=55&lv=55&v=1", 400],
-    ["level 0", DECK_PATH, "?r=4&a=cute&m=2&lv=0&v=1", 400],
-    ["level 61", DECK_PATH, "?r=4&a=cute&m=2&lv=61&v=1", 400],
-    ["a padded level", DECK_PATH, "?r=4&a=cute&m=2&lv=055&v=1", 400],
-    ["a fractional level", DECK_PATH, "?r=4&a=cute&m=2&lv=5.5&v=1", 400],
-    ["a negative level", DECK_PATH, "?r=4&a=cute&m=2&lv=-5&v=1", 400],
-    ["an empty level", DECK_PATH, "?r=4&a=cute&m=2&lv=&v=1", 400],
-    ["an encoded level", DECK_PATH, "?r=4&a=cute&m=2&lv=%355&v=1", 400],
-    ["the level before the master rank", DECK_PATH, "?r=4&a=cute&lv=55&m=2&v=1", 400],
-    ["the level after the version", DECK_PATH, "?r=4&a=cute&m=2&v=1&lv=55", 400],
-    ["master rank 0", DECK_PATH, "?r=4&a=cute&m=0&lv=55&v=1", 400],
+    ["a repeated level", DECK_PATH, "?r=4&a=cute&m=2&lv=55&lv=55&v=2", 400],
+    ["level 0", DECK_PATH, "?r=4&a=cute&m=2&lv=0&v=2", 400],
+    ["level 61", DECK_PATH, "?r=4&a=cute&m=2&lv=61&v=2", 400],
+    ["a padded level", DECK_PATH, "?r=4&a=cute&m=2&lv=055&v=2", 400],
+    ["a fractional level", DECK_PATH, "?r=4&a=cute&m=2&lv=5.5&v=2", 400],
+    ["a negative level", DECK_PATH, "?r=4&a=cute&m=2&lv=-5&v=2", 400],
+    ["an empty level", DECK_PATH, "?r=4&a=cute&m=2&lv=&v=2", 400],
+    ["an encoded level", DECK_PATH, "?r=4&a=cute&m=2&lv=%355&v=2", 400],
+    ["the level before the master rank", DECK_PATH, "?r=4&a=cute&lv=55&m=2&v=2", 400],
+    ["the level after the version", DECK_PATH, "?r=4&a=cute&m=2&v=2&lv=55", 400],
+    ["master rank 0", DECK_PATH, "?r=4&a=cute&m=0&lv=55&v=2", 400],
     ["an unknown parameter", DECK_PATH, `${DECK_QUERY}&x=1`, 400],
-    ["another version", DECK_PATH, "?r=4&a=cute&m=2&lv=55&v=2", 404]
+    ["the first version", DECK_PATH, "?r=4&a=cute&m=2&lv=55&v=1", 404],
+    ["another version", DECK_PATH, "?r=4&a=cute&m=2&lv=55&v=3", 404]
   ])("rejects %s", (_label, path, search, status) => {
     expect(parsePictureUrl(path, search)).toMatchObject({ ok: false, status });
   });
 
   it("reads a deck card without a level or master rank", () => {
-    expect(parsePictureUrl(DECK_PATH, "?r=4&a=cute&v=1")).toEqual({
+    expect(parsePictureUrl(DECK_PATH, "?r=4&a=cute&v=2")).toEqual({
       ok: true,
       spec: { ...deck, masterRank: null, level: null }
     });

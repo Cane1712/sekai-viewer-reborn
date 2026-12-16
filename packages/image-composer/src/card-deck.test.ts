@@ -58,6 +58,10 @@ describe("deck card geometry", () => {
     expect(CARD_DECK_ATTR_ICON).toEqual({ x: 8, y: 0, width: 64, height: 68 });
     expect(CARD_DECK_LEVEL_BAR.height).toBe(56.39);
     expect(CARD_DECK_LEVEL_BAR.y).toBeCloseTo(455.61, 6);
+    expect(CARD_DECK_LEVEL_BAR.color).toEqual({ r: 0x44, g: 0x44, b: 0x66, alpha: 1 });
+    expect(CARD_DECK_LEVEL_BAR.textX).toBe(12.9);
+    expect(CARD_DECK_LEVEL_BAR.baseline).toBeCloseTo(493.745, 6);
+    expect(CARD_DECK_LEVEL_BAR.textSize).toBe(28);
     expect(CARD_DECK_MASTER_RANK.size).toBeCloseTo(83.6, 6);
   });
 
@@ -112,16 +116,17 @@ describe("deck card layout", () => {
     const layout = getCardDeckLayout(spec({ level: 60, trained: true, region: "jp" }));
     expect(layout.layers).toEqual([
       art("character/member_cutout/res001_no004/after_training.webp", 310, ["jp"]),
+      // The bar's exact fractional box, opaque.
       {
-        source: { kind: "solid", color: { r: 0, g: 0, b: 0, alpha: 0.6 } },
+        source: { kind: "solid", color: { r: 0x44, g: 0x44, b: 0x66, alpha: 1 } },
         x: 0,
-        y: 456,
+        y: CARD_DECK_LEVEL_BAR.y,
         width: 310,
-        height: 56,
+        height: 56.39,
         fit: "fill"
       },
       // The text as `getLevelTextLayers` lays it out (its exact boxes are tested there).
-      ...getLevelTextLayers(60, 16, 456, 48, 28),
+      ...getLevelTextLayers("Lv.60", 12.9, CARD_DECK_LEVEL_BAR.baseline, 28),
       frame("4"),
       sprite("card-icons/icon_attribute_cool_64.png", 8, 0, 64, 68),
       ...starRow("card-icons/rarity_star_afterTraining.png", 4, 412)
@@ -141,6 +146,17 @@ describe("deck card layout", () => {
         name: `level-glyphs/glyph_${name}.png`
       }))
     );
+  });
+
+  it("puts two spaces before a one-digit level, as the game does", () => {
+    const baseline = CARD_DECK_LEVEL_BAR.baseline;
+    const textOf = (level: number) =>
+      getCardDeckLayout(spec({ level })).layers.filter(
+        ({ source }) => source.kind === "static" && source.name.startsWith("level-glyphs/")
+      );
+    expect(textOf(7)).toEqual(getLevelTextLayers("Lv.  7", 12.9, baseline, 28));
+    expect(textOf(9)).toEqual(getLevelTextLayers("Lv.  9", 12.9, baseline, 28));
+    expect(textOf(10)).toEqual(getLevelTextLayers("Lv.10", 12.9, baseline, 28));
   });
 
   it("draws the birthday frame and one birthday icon", () => {

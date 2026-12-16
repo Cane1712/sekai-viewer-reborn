@@ -10,12 +10,12 @@ vi.mock("@platform/image-composer", async (importOriginal) => ({
   CARD_THUMBNAIL_ATTR_ICON: { x: 3, y: 5, width: 31, height: 33 },
   CARD_THUMBNAIL_STAR: { x: 7, step: 23, size: 19 },
   CARD_THUMBNAIL_ROW_BOTTOM: { withLevel: 150, withoutLevel: 180 },
-  CARD_THUMBNAIL_FRAME_BOTTOM_BAND: 10,
   CARD_THUMBNAIL_LEVEL_BAR: {
     y: 160,
     height: 40,
     color: { r: 1, g: 2, b: 3, alpha: 0.5 },
     textX: 9,
+    baseline: 187,
     textSize: 21
   },
   CARD_THUMBNAIL_MASTER_RANK: { size: 60 }
@@ -66,11 +66,10 @@ describe("CardThumbnail layered geometry", () => {
     expect(bar!.getAttribute("class")).not.toContain("z-");
     expect(box(bar!.querySelector("rect")!)).toEqual(["0", "160", "200", "40"]);
     expect(bar!.querySelector("rect")!.getAttribute("fill")).toBe("rgb(1 2 3 / 0.5)");
-    // The composed picture's glyph sprites of "Lv.42", between the bar's top and the frame's
-    // bottom band.
+    // The composed picture's glyph sprites of "Lv.42", on the bar's baseline.
     const glyphs = Array.from(bar!.querySelectorAll("image"));
     expect(glyphs.map(box)).toEqual(
-      getLevelTextLayers(42, 9, 160, 30, 21).map((layer) =>
+      getLevelTextLayers("Lv.42", 9, 187, 21).map((layer) =>
         [layer.x, layer.y, layer.width, layer.height].map(String)
       )
     );

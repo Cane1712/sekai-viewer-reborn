@@ -194,11 +194,11 @@ describe("renderPicture", () => {
         fetcherWith(await solidArt(GREEN))
       )
     );
-    // Black at 60 % over the green art, right of the text and left of the rank.
-    expectClose(at(80, 140), [0, 102, 0, 255]);
-    // The stem of the L sprite, drawn in its 8.29×14.86 box at (6, 127.14).
+    // The opaque #444466 bar, right of the text and left of the rank.
+    expectClose(at(80, 140), [0x44, 0x44, 0x66, 255]);
+    // The stem of the L sprite, drawn in its 12.69×18.86 box at (11.56, 124.14).
     expect(
-      at(7, 132)
+      at(13, 135)
         .slice(0, 3)
         .every((channel) => channel > 200)
     ).toBe(true);
@@ -441,14 +441,21 @@ describe("renderPicture of deck cards", () => {
     expect(whitePixels(plain)).toBe(0);
 
     const withLevel = await render(getCardDeckLayout(deck({ rarity: "1", level: 60 })));
-    // Black at 60 % over the green art.
-    expectClose(withLevel.at(300, 470), [0, 102, 0, 255]);
-    // "Lv.60" from x 16: its digits reach past x 50.
+    // The opaque #444466 bar; its top edge at 455.61 is smoothed over the rows around it.
+    expectClose(withLevel.at(300, 470), [0x44, 0x44, 0x66, 255]);
+    expectClose(withLevel.at(300, 457), [0x44, 0x44, 0x66, 255]);
+    const [red, green] = withLevel.at(300, 455);
+    expect(red).toBeGreaterThan(8);
+    expect(red).toBeLessThan(0x44 - 8);
+    expect(green).toBeGreaterThan(0x44 + 8);
+    expect(green).toBeLessThan(255 - 8);
+    expectClose(withLevel.at(300, 452), [0, 255, 0, 255]);
+    // "Lv.60" from x 12.9: its digits reach past x 50.
     expect(whitePixels(withLevel)).toBeGreaterThan(50);
-    // The stem of the L sprite, drawn in its 14.5×26 box at (16, 469.75).
+    // The stem of the L sprite, drawn in its 14.8×22 box at (15.3, 471.745).
     expect(
       withLevel
-        .at(17, 480)
+        .at(17, 485)
         .slice(0, 3)
         .every((channel) => channel > 200)
     ).toBe(true);

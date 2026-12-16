@@ -31,9 +31,9 @@ const isHonorSpec = (spec: PictureSpec): spec is HonorPictureSpec => spec.kind.s
  * look. Each kind has its own, so changing one kind leaves the others' cached pictures alone.
  */
 export const COMPOSITION_VERSIONS: Readonly<Record<PictureSpec["kind"], number>> = Object.freeze({
-  "card-thumbnail": 2,
+  "card-thumbnail": 3,
   "card-landscape": 1,
-  "card-deck": 1,
+  "card-deck": 2,
   "card-deck-slim": 1,
   "card-gacha-result": 1,
   "honor-regular": 1,

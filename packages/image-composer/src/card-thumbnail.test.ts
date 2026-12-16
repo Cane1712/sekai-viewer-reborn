@@ -64,7 +64,14 @@ describe("card thumbnail geometry", () => {
     expect(CARD_THUMBNAIL_SIZE).toBe(152);
     expect(CARD_THUMBNAIL_ATTR_ICON).toEqual({ x: 2, y: 0, width: 34.23, height: 36.36 });
     expect(CARD_THUMBNAIL_STAR).toEqual({ x: 4.34, size: 22, step: 22 });
-    expect(CARD_THUMBNAIL_LEVEL_BAR).toMatchObject({ y: 120, height: 32 });
+    expect(CARD_THUMBNAIL_LEVEL_BAR).toEqual({
+      y: 120,
+      height: 32,
+      color: { r: 0x44, g: 0x44, b: 0x66, alpha: 1 },
+      textX: 9.5,
+      baseline: 143,
+      textSize: 24
+    });
     expect(CARD_THUMBNAIL_MASTER_RANK).toEqual({ size: 54 });
   });
 
@@ -94,7 +101,7 @@ describe("card thumbnail layout", () => {
     expect(layout.layers).toEqual([
       art("thumbnail/chara/res001_no001_after_training.webp", ["jp"]),
       {
-        source: { kind: "solid", color: { r: 0, g: 0, b: 0, alpha: 0.6 } },
+        source: { kind: "solid", color: { r: 0x44, g: 0x44, b: 0x66, alpha: 1 } },
         x: 0,
         y: 120,
         width: 152,
@@ -102,7 +109,7 @@ describe("card thumbnail layout", () => {
         fit: "fill"
       },
       // The text as `getLevelTextLayers` lays it out (its exact boxes are tested there).
-      ...getLevelTextLayers(60, 6, 120, 26, 16),
+      ...getLevelTextLayers("Lv.60", 9.5, 143, 24),
       frame("4"),
       attrIcon("cool"),
       ...starRow("card-icons/rarity_star_afterTraining.png", 4, 96)
@@ -122,6 +129,13 @@ describe("card thumbnail layout", () => {
         name: `level-glyphs/glyph_${name}.png`
       }))
     );
+  });
+
+  it("puts a one-digit level straight after the dot", () => {
+    const layers = getCardThumbnailLayout(spec({ level: 7 })).layers.filter(
+      ({ source }) => source.kind === "static" && source.name.startsWith("level-glyphs/")
+    );
+    expect(layers).toEqual(getLevelTextLayers("Lv.7", 9.5, 143, 24));
   });
 
   it("reads JP art only for the JP region", () => {
