@@ -309,6 +309,9 @@
   "updates.release.0.13.1.change.levelText": "A card thumbnail that shows a level, such as a card given as a reward, draws the level in the game's lettering on a solid bar, in place of the earlier see-through bar.",
   "updates.release.0.13.1.summary": "The level on a card thumbnail now looks as it does in the game.",
   "updates.release.0.13.1.title": "Card levels in the game's lettering",
+  "updates.release.0.13.2.change.fasterPictures": "A card thumbnail that nobody has opened before takes less time to prepare, so a page full of new thumbnails fills in sooner.",
+  "updates.release.0.13.2.summary": "Card thumbnails appear sooner the first time they are shown.",
+  "updates.release.0.13.2.title": "Faster card thumbnails",
   "updates.title": "Update log",
   "updates.versionLabel": "Version"
 }
