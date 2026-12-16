@@ -24,8 +24,7 @@ const sprite = (name: string, x: number, y: number, width: number, height: numbe
   y,
   width,
   height,
-  fit: "contain",
-  shadows: []
+  fit: "contain"
 });
 
 describe("card gacha result layout", () => {
@@ -48,8 +47,7 @@ describe("card gacha result layout", () => {
         y: 0,
         width: 320,
         height: 180,
-        fit: "cover",
-        shadows: []
+        fit: "cover"
       },
       {
         source: { kind: "static", name: "card-frames/cardFrame_L_4.png" },
@@ -57,8 +55,7 @@ describe("card gacha result layout", () => {
         y: 0,
         width: 320,
         height: 180,
-        fit: "fill",
-        shadows: []
+        fit: "fill"
       }
     ]);
     expect(layout.layers.slice(2)).toEqual([

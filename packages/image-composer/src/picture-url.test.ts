@@ -88,7 +88,13 @@ describe("buildPictureUrl", () => {
       "card-landscape": 1,
       "card-deck": 1,
       "card-deck-slim": 1,
-      "card-gacha-result": 1
+      "card-gacha-result": 1,
+      "honor-regular": 1,
+      "honor-event": 1,
+      "honor-birthday": 1,
+      "honor-live-master": 1,
+      "honor-rank-match": 1,
+      "honor-bonds": 1
     });
     expect(buildPictureUrl(spec, "/img")).toBe(`/img/${CANONICAL_PATH}${CANONICAL_QUERY}`);
     expect(buildPictureUrl(spec, "/img/")).toBe(`/img/${CANONICAL_PATH}${CANONICAL_QUERY}`);

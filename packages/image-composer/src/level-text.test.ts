@@ -3,15 +3,24 @@ import { LEVEL_GLYPH_EM, LEVEL_GLYPH_HEIGHT, LEVEL_GLYPHS } from "./assets/level
 import { getLevelTextLayers } from "./level-text";
 import { STATIC_LAYER_NAMES } from "./layout";
 
-const glyph = (name: string, x: number, y: number, width: number, height: number) => ({
-  source: { kind: "static", name: `level-glyphs/glyph_${name}.png` },
-  x,
-  y,
-  width,
-  height,
-  fit: "fill",
-  shadows: []
-});
+type GlyphBox = readonly [name: string, x: number, y: number, width: number, height: number];
+
+/** The layers are the glyph sprites at exactly these fractional boxes, stretched to fill them. */
+const expectGlyphs = (
+  layers: ReturnType<typeof getLevelTextLayers>,
+  expected: readonly GlyphBox[]
+): void => {
+  expect(layers).toHaveLength(expected.length);
+  layers.forEach((layer, index) => {
+    const [name, x, y, width, height] = expected[index]!;
+    expect(layer.source).toEqual({ kind: "static", name: `level-glyphs/glyph_${name}.png` });
+    expect(layer.fit).toBe("fill");
+    expect(layer.x).toBeCloseTo(x, 4);
+    expect(layer.y).toBeCloseTo(y, 4);
+    expect(layer.width).toBeCloseTo(width, 4);
+    expect(layer.height).toBeCloseTo(height, 4);
+  });
+};
 
 describe("level glyphs", () => {
   it("bundles a sprite for every glyph of a level", () => {
@@ -29,32 +38,34 @@ describe("level glyphs", () => {
 
 describe("getLevelTextLayers", () => {
   it("lays the deck card's Lv.60 out from x 16, its L centred on the box", () => {
-    expect(getLevelTextLayers(60, 16, 456, 48, 28)).toEqual([
-      glyph("L", 16, 470, 15, 26),
-      glyph("v", 31, 470, 16, 26),
-      glyph("dot", 46, 470, 5, 26),
-      glyph("6", 53, 470, 14, 26),
-      glyph("0", 68, 470, 15, 26)
+    // Half the sprites' 56-pixel em: each box is the sprite's size times 0.5, unrounded.
+    expectGlyphs(getLevelTextLayers(60, 16, 456, 48, 28), [
+      ["L", 16, 469.75, 14.5, 26],
+      ["v", 31.1, 469.75, 15.5, 26],
+      ["dot", 46.1, 469.75, 4.5, 26],
+      ["6", 52.9, 469.75, 14.5, 26],
+      ["0", 68.45, 469.75, 14.5, 26]
     ]);
   });
 
   it("keeps every level on one baseline", () => {
     expect(getLevelTextLayers(1, 16, 456, 48, 28).map((layer) => layer.y)).toEqual(
-      Array(4).fill(470)
+      Array(4).fill(469.75)
     );
   });
 
-  it("scales the glyphs to the thumbnail's 16 pixels and kerns 11", () => {
-    expect(getLevelTextLayers(37, 6, 120, 26, 16)).toEqual([
-      glyph("L", 6, 127, 8, 15),
-      glyph("v", 15, 127, 8, 15),
-      glyph("dot", 23, 127, 3, 15),
-      glyph("3", 27, 127, 8, 15),
-      glyph("7", 36, 127, 8, 15)
+  it("scales the glyphs to the thumbnail's 16 pixels and kerns 11, keeping their shape", () => {
+    const scale = 16 / 56;
+    expectGlyphs(getLevelTextLayers(37, 6, 120, 26, 16), [
+      ["L", 6, 127.142857, 29 * scale, 52 * scale],
+      ["v", 14.628571, 127.142857, 31 * scale, 52 * scale],
+      ["dot", 23.2, 127.142857, 9 * scale, 52 * scale],
+      ["3", 27.085714, 127.142857, 28 * scale, 52 * scale],
+      ["7", 35.971429, 127.142857, 29 * scale, 52 * scale]
     ]);
-    expect(getLevelTextLayers(11, 6, 120, 26, 16).slice(3)).toEqual([
-      glyph("1", 28, 127, 5, 15),
-      glyph("1", 36, 127, 5, 15)
+    expectGlyphs(getLevelTextLayers(11, 6, 120, 26, 16).slice(3), [
+      ["1", 27.657143, 127.142857, 19 * scale, 52 * scale],
+      ["1", 35.685714, 127.142857, 19 * scale, 52 * scale]
     ]);
   });
 

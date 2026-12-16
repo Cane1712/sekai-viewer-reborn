@@ -109,7 +109,8 @@ const call = (
 
 const cacheHeaders = (response: Response) => ({
   "cache-control": response.headers.get("cache-control"),
-  "cloudflare-cdn-cache-control": response.headers.get("cloudflare-cdn-cache-control")
+  "cloudflare-cdn-cache-control": response.headers.get("cloudflare-cdn-cache-control"),
+  "cache-tag": response.headers.get("cache-tag")
 });
 
 const listPage = { items: [{ id: 1 }], pagination: { page: 1, pageSize: 24, total: 1 } };

@@ -40,12 +40,28 @@ export const IMAGE_EDGE_CACHE_CONTROL = "max-age=2592000, stale-while-revalidate
 /** `cache-control` of a composed image: the versioned URL never changes its look. */
 export const IMAGE_BROWSER_CACHE_CONTROL = "public, max-age=31536000, immutable";
 
-/** The headers of a response the edge may keep under `profile`. */
+/**
+ * `cache-control`, and with `PAGE_CACHE` on `Cloudflare-CDN-Cache-Control`, of a composed image
+ * drawn without an optional layer (an honor's medal or Live MASTER scroll missing from its
+ * bucket): right for now, but it changes once the layer appears, so it is kept five minutes.
+ */
+export const IMAGE_PARTIAL_BROWSER_CACHE_CONTROL = "public, max-age=300";
+export const IMAGE_PARTIAL_EDGE_CACHE_CONTROL = "max-age=300";
+
+/**
+ * The `Cache-Tag` of every page, `__data.json` and endpoint answer the edge may keep, so a deploy
+ * can purge them by tag and leave the composed images (`/img/…`, untagged) cached: their URLs
+ * are versioned and never need a purge.
+ */
+export const PAGE_CACHE_TAG = "site-pages";
+
+/** The headers of a response the edge may keep under `profile`, tagged `PAGE_CACHE_TAG`. */
 export const getEdgeCacheHeaders = (
   profile: keyof typeof EDGE_CACHE_CONTROL
 ): Record<string, string> => ({
   "cache-control": EDGE_CACHED_BROWSER_CONTROL,
-  [CDN_CACHE_CONTROL_HEADER]: EDGE_CACHE_CONTROL[profile]
+  [CDN_CACHE_CONTROL_HEADER]: EDGE_CACHE_CONTROL[profile],
+  "cache-tag": PAGE_CACHE_TAG
 });
 
 /**
@@ -200,6 +216,18 @@ export const getImageCacheHeaders = (): Record<string, string> =>
         [CDN_CACHE_CONTROL_HEADER]: IMAGE_EDGE_CACHE_CONTROL
       }
     : { "cache-control": IMAGE_BROWSER_CACHE_CONTROL };
+
+/**
+ * The cache headers of a composed image's 200 and 304 answers when it left an optional layer
+ * out: the `IMAGE_PARTIAL_*` short lifetimes in place of `getImageCacheHeaders`'s year.
+ */
+export const getPartialImageCacheHeaders = (): Record<string, string> =>
+  isPageCacheEnabled()
+    ? {
+        "cache-control": IMAGE_PARTIAL_BROWSER_CACHE_CONTROL,
+        [CDN_CACHE_CONTROL_HEADER]: IMAGE_PARTIAL_EDGE_CACHE_CONTROL
+      }
+    : { "cache-control": IMAGE_PARTIAL_BROWSER_CACHE_CONTROL };
 
 /** The parts of a request that decide whether its response may be cached at all. */
 export type PageCacheEligibilityEvent = {

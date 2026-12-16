@@ -82,6 +82,8 @@ export interface BondsHonorDegree {
   readonly word?: HonorDegreeAsset | null;
   /** The reverse view swaps which unit sits on which side; it does not mirror. */
   readonly reverse?: boolean;
+  /** The level medal (`honor_medal/medal`), as on regular honors (jp-7.0.0). */
+  readonly medal?: HonorDegreeAsset | null;
 }
 
 export type HonorDegreeInput =

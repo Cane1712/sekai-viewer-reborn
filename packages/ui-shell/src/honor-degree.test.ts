@@ -25,6 +25,40 @@ const normal = {
 } satisfies HonorDegreeInput;
 
 describe("HonorDegree", () => {
+  it.each<HonorDegreeSlot>(["main", "sub1"])(
+    "draws the medal at the top left over the word and under the level stars in %s",
+    (slot) => {
+      const main = slot === "main";
+      const layout = buildHonorDegreeLayout(
+        {
+          ...normal,
+          level: 12,
+          characterStyle: {
+            background: { bundlePath: "honor_background/style", resourceName: "degree_main.png" },
+            word: { bundlePath: "honor_word", resourceName: "word_01" }
+          },
+          medal: { bundlePath: "honor_medal/medal", resourceName: "icon_degree_medal1" }
+        },
+        resolveAsset,
+        slot
+      );
+      expect(layout.layers.map((layer) => layer.name)).toEqual([
+        "body",
+        "frame",
+        ...(main ? ["word"] : []),
+        "medal",
+        "level-0",
+        "level-1"
+      ]);
+      expect(layout.layers.find((layer) => layer.name === "medal")).toMatchObject({
+        x: 0,
+        y: 0,
+        width: main ? 64 : 52,
+        height: main ? 72 : 58
+      });
+    }
+  );
+
   it.each<HonorDegreeSlot>(["main", "sub1", "sub2"])(
     "uses independent %s geometry and resources",
     (slot) => {
@@ -522,9 +556,10 @@ describe("HonorDegree", () => {
         .filter(({ name }) => name.startsWith("level-"))
         .map(({ x, width }) => [x, width])
     ).toEqual([
-      [50, 14],
-      [64, 14],
-      [78, 14]
+      // The game's levels row is 16×16 icons 16 apart in every slot.
+      [50, 16],
+      [66, 16],
+      [82, 16]
     ]);
     const [left, right] = layout.bonds?.characters ?? [];
 
@@ -595,6 +630,35 @@ describe("HonorDegree", () => {
     const secondIds = [...second.container.querySelectorAll("mask")].map((mask) => mask.id);
     expect(secondIds).not.toContain(masks[0]?.id);
   });
+
+  it.each<HonorDegreeSlot>(["main", "sub1"])(
+    "draws a Bonds medal at the top left between the word and the levels in %s",
+    (slot) => {
+      const main = slot === "main";
+      const layout = buildHonorDegreeLayout(
+        {
+          ...bondsHonor,
+          medal: { bundlePath: "honor_medal/medal", resourceName: "icon_degree_medal1" }
+        },
+        resolveAsset,
+        slot
+      );
+      expect(layout.layers.map((layer) => layer.name)).toEqual([
+        "frame",
+        ...(main ? ["word"] : []),
+        "medal",
+        "level-0",
+        "level-1",
+        "level-2"
+      ]);
+      expect(layout.layers.find((layer) => layer.name === "medal")).toMatchObject({
+        x: 0,
+        y: 0,
+        width: main ? 64 : 52,
+        height: main ? 72 : 58
+      });
+    }
+  );
 
   it("omits unresolved Bonds assets and falls back to white halves", () => {
     const layout = buildHonorDegreeLayout(

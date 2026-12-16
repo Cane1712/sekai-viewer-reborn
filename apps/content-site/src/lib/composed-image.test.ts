@@ -1,7 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { supportedRegions } from "#lib/domain/regions.js";
 import { PICTURE_REGIONS } from "@platform/image-composer";
-import { COMPOSED_IMAGE_BASE, getComposedCardThumbnailURL } from "./composed-image";
+import {
+  COMPOSED_IMAGE_BASE,
+  getComposedCardThumbnailURL,
+  getComposedHonorURL
+} from "./composed-image";
 
 const publicEnv = vi.hoisted(() => ({ PUBLIC_COMPOSED_CARD_THUMBNAILS: "true" }));
 vi.mock("$app/env/public", () => ({
@@ -42,5 +46,34 @@ describe("getComposedCardThumbnailURL", () => {
 
   it("names every region the site supports", () => {
     expect([...PICTURE_REGIONS]).toEqual([...supportedRegions]);
+  });
+});
+
+describe("getComposedHonorURL", () => {
+  afterEach(() => {
+    publicEnv.PUBLIC_COMPOSED_CARD_THUMBNAILS = "true";
+  });
+
+  const honor = {
+    kind: "normal",
+    honorType: "event",
+    assetBundleName: "honor_bg_event_0001",
+    group: { frameName: null },
+    frameBundlePath: "local/honor",
+    rarity: 3,
+    level: 1,
+    rankAsset: { bundlePath: "honor/honor_top_000001", resourceName: "rank_sub.png" }
+  } as const;
+
+  it("builds the canonical honor URL under /img for the slot", () => {
+    expect(getComposedHonorURL(honor, "tw", "sub2")).toBe(
+      "/img/honor/event/tw/sub.webp?b=honor_bg_event_0001&rk=honor_top_000001&r=4&v=1"
+    );
+  });
+
+  it("keeps the layered honor while the switch is off and for an empty slot", () => {
+    expect(getComposedHonorURL({ kind: "empty" }, "jp")).toBeNull();
+    publicEnv.PUBLIC_COMPOSED_CARD_THUMBNAILS = "false";
+    expect(getComposedHonorURL(honor, "jp")).toBeNull();
   });
 });

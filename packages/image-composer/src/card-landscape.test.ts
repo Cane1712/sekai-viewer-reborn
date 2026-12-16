@@ -29,8 +29,7 @@ const sprite = (name: string, x: number, y: number, width: number, height = widt
   y,
   width,
   height,
-  fit: "contain",
-  shadows: []
+  fit: "contain"
 });
 
 describe("card landscape geometry", () => {
@@ -76,8 +75,7 @@ describe("card landscape layout", () => {
           y: 0,
           width: 940,
           height: 530,
-          fit: "cover",
-          shadows: []
+          fit: "cover"
         },
         {
           source: { kind: "static", name: "card-frames/cardFrame_L_4.png" },
@@ -85,8 +83,7 @@ describe("card landscape layout", () => {
           y: 0,
           width: 940,
           height: 530,
-          fit: "fill",
-          shadows: []
+          fit: "fill"
         },
         sprite("card-icons/icon_attribute_cool_88.png", 812, 0, 88, 92),
         ...[446, 398, 350, 302].map((y) => sprite("card-icons/rarity_star_normal.png", 24, y, 56))

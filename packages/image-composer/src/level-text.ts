@@ -4,7 +4,7 @@ import {
   LEVEL_GLYPH_KERNING,
   LEVEL_GLYPHS
 } from "./assets/level-glyphs/metrics";
-import { toPixelBox, type PictureLayer } from "./layout";
+import type { PictureLayer } from "./layout";
 
 type LevelGlyph = keyof typeof LEVEL_GLYPHS;
 
@@ -38,14 +38,12 @@ export const getLevelTextLayers = (
   const glyphTop = top + (height - (inkBottom - inkTop) * scale) / 2 - inkTop * scale;
   return glyphs.map((glyph, index) => ({
     source: { kind: "static", name: glyph.name },
-    ...toPixelBox(
-      x + (lefts[index]! - inkLeft) * scale,
-      glyphTop,
-      glyph.width * scale,
-      LEVEL_GLYPH_HEIGHT * scale
-    ),
-    // The box keeps the sprite's shape to within the rounding of its edges.
-    fit: "fill",
-    shadows: []
+    // The exact fractional box: the sprite keeps its shape and the text its spacing, drawn at
+    // its sub-pixel place (rounding each box to whole pixels distorted 8-pixel glyphs by 1).
+    x: x + (lefts[index]! - inkLeft) * scale,
+    y: glyphTop,
+    width: glyph.width * scale,
+    height: LEVEL_GLYPH_HEIGHT * scale,
+    fit: "fill"
   }));
 };

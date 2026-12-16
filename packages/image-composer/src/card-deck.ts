@@ -128,8 +128,7 @@ const artLayer = (spec: DeckCardFields, width: number): PictureLayer => ({
   width,
   height: CARD_DECK_HEIGHT,
   // Site choice: the art is cropped to the card around its centre.
-  fit: "cover",
-  shadows: []
+  fit: "cover"
 });
 
 const attrLayer = (attr: CardAttribute): PictureLayer =>
@@ -148,8 +147,7 @@ const levelLayers = (level: number): PictureLayer[] => {
     {
       source: { kind: "solid", color: CARD_DECK_LEVEL_BAR.color },
       ...bar,
-      fit: "fill",
-      shadows: []
+      fit: "fill"
     },
     ...getLevelTextLayers(
       level,
@@ -206,8 +204,7 @@ export const getCardDeckLayout = (spec: CardDeckSpec): PictureLayout => {
         // Site choice: the sprite is 312×512 and the card 310×512. `cover` keeps the sprite at
         // its size and crops one column from each side, which only shortens the top and bottom
         // bands by a pixel, so the frame's thin lines are not resampled.
-        fit: "cover",
-        shadows: []
+        fit: "cover"
       },
       attrLayer(spec.attr),
       ...stars,
@@ -228,8 +225,7 @@ export const getCardDeckSlimLayout = (spec: CardDeckSlimSpec): PictureLayout => 
       y: 0,
       width: CARD_DECK_SLIM_WIDTH,
       height: CARD_DECK_HEIGHT,
-      fit: "fill",
-      shadows: []
+      fit: "fill"
     },
     attrLayer(spec.attr)
   ]

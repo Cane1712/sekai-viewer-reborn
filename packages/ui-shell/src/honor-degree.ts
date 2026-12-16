@@ -1,3 +1,24 @@
+import {
+  HONOR_BONDS_LEVEL_X,
+  HONOR_BONDS_SLICES,
+  HONOR_LEVEL_X,
+  getBondsCharacterRects,
+  getBondsColorRect,
+  getBondsSubWindowRects,
+  getHonorEventRankRect,
+  getHonorLevelIconCounts,
+  getHonorLevelIconRect,
+  getHonorMedalRect,
+  getHonorRankMatchTierRect,
+  getHonorSliceColumns,
+  getHonorUniqueLevelRects,
+  getHonorWidth,
+  getLiveMasterDigitRects,
+  getLiveMasterScrollRect,
+  getLiveMasterStarCount,
+  getLiveMasterStarRects,
+  type HonorSliceSource
+} from "@platform/image-composer";
 import type {
   HonorDegreeAsset,
   HonorDegreeAssetResolver,
@@ -98,25 +119,15 @@ function addHonorDegreePart(
 }
 
 /**
- * `main_rank` (180×78) is anchored to the right edge's middle; `sub_rank` (158×40) to
- * the bottom centre of the 180×80 sub root (jp-6.7.0 UIPartsRankLiveHonorImage).
- */
-function getRankMatchOverlayRect(main: boolean): HonorDegreeRect {
-  if (main) return { x: 200, y: 1, width: 180, height: 78 };
-  return { x: 11, y: 40, width: 158, height: 40 };
-}
-
-/**
- * `UpdateRankView` moves the centre-anchored `rank` node by sprite width: the 150×78
- * `rank_main` to (75, 0) in the 380×80 root, the 120×38 `rank_sub` to (0, −21) in the
- * 180×80 sub root (`GetSlotSize`), which puts it at the bottom centre.
+ * The event rank box for the game's texture sizes: the 150×78 `rank_main` in the main slot,
+ * the 120×38 `rank_sub` in a sub slot (`UpdateRankView`). The SVG cannot read a texture's
+ * size first; the composed picture places other sizes as the game does.
  */
 function getEventRankOverlayRect(main: boolean): HonorDegreeRect {
-  if (main) return { x: 190, y: 1, width: 150, height: 78 };
-  return { x: 30, y: 42, width: 120, height: 38 };
+  return main ? getHonorEventRankRect(true, 150, 78) : getHonorEventRankRect(false, 120, 38);
 }
 
-function getChapterRankAssetBundleName(honor: NormalHonorDegreeInput): string | null {
+export function getChapterRankAssetBundleName(honor: NormalHonorDegreeInput): string | null {
   if (hasName(honor.assetBundleName) && /_cp\d+$/.test(honor.assetBundleName)) {
     return honor.assetBundleName;
   }
@@ -158,12 +169,12 @@ function addRankMatchHonorDegreeLayers(
         bundlePath: `rank_live/honor/${honor.assetBundleName}`,
         resourceName: `${variant}.png`
       },
-      getRankMatchOverlayRect(main)
+      getHonorRankMatchTierRect(main)
     );
   }
 }
 
-function getNormalHonorFrameBundlePath(honor: NormalHonorDegreeInput): string | null {
+export function getNormalHonorFrameBundlePath(honor: NormalHonorDegreeInput): string | null {
   const rarity = normalizeHonorDegreeRarity(honor.rarity);
   const isChapterHonor = getChapterRankAssetBundleName(honor) !== null;
 
@@ -190,16 +201,16 @@ function addBirthdayHonorDegreeLevelLayers(
 ): void {
   if (rarity === null || !frameBundlePath) return;
 
-  for (let index = 0; index < Math.min(5, level); index++) {
+  getHonorUniqueLevelRects(main, level).forEach((rect, index) => {
     add(
       `birthday-level-${index}`,
       {
         bundlePath: frameBundlePath,
         resourceName: `frame_degree_level_${rarity + 1}`
       },
-      { x: (main ? 150 : 50) + 16 * index, y: 64, width: 16, height: 16 }
+      rect
     );
-  }
+  });
 }
 
 function getBirthdayHonorFrameBundlePath(
@@ -217,30 +228,24 @@ function addHonorDegreeLevelIcons(
   resourceName: string,
   count: number,
   x: number,
-  iconSize: number,
   add: HonorDegreeLayerAdder
 ): void {
   for (let index = 0; index < count; index++) {
     add(
       `${name}-${index}`,
       { bundlePath: honorDegreeLevelIconResources.bundlePath, resourceName },
-      { x: x + iconSize * index, y: 64, width: iconSize, height: iconSize }
+      getHonorLevelIconRect(x, index)
     );
   }
 }
 
-// The star row is anchored at (59, 8) from the bottom-left in both the 380-wide main
-// and the independent 180-wide sub root; star i is centred at 59 + 16i, so its
-// 16×16 rect starts at 51 + 16i (jp-6.7.0 honor SVG templates, §3.1).
-const REGULAR_LEVEL_X = 51;
-
+/** The level star row: 16×16 icons from x 51 (bonds honors 50), the same in every slot. */
 function addRegularHonorDegreeLevelLayers(
   level: number,
   add: HonorDegreeLayerAdder,
-  x = REGULAR_LEVEL_X,
-  iconSize = 16
+  x = HONOR_LEVEL_X
 ): void {
-  const iconCounts = getHonorDegreeLevelIconCounts(level);
+  const iconCounts = getHonorLevelIconCounts(level);
   if (!iconCounts) return;
 
   addHonorDegreeLevelIcons(
@@ -248,7 +253,6 @@ function addRegularHonorDegreeLevelLayers(
     honorDegreeLevelIconResources.regular,
     iconCounts.regular,
     x,
-    iconSize,
     add
   );
   addHonorDegreeLevelIcons(
@@ -256,7 +260,6 @@ function addRegularHonorDegreeLevelLayers(
     honorDegreeLevelIconResources.upgraded,
     iconCounts.upgraded,
     x,
-    iconSize,
     add
   );
 }
@@ -283,6 +286,26 @@ function addNormalHonorLevelLayers(
   }
 }
 
+function addEventRankLayer(
+  honor: NormalHonorDegreeInput,
+  main: boolean,
+  add: HonorDegreeLayerAdder
+): void {
+  const chapterBundleName = getChapterRankAssetBundleName(honor);
+  if (chapterBundleName) {
+    add(
+      "rank",
+      honor.rankAsset ?? {
+        bundlePath: `honor/${chapterBundleName}`,
+        resourceName: `rank_${main ? "main" : "sub"}.png`
+      }
+    );
+  } else {
+    add("rank", honor.rankAsset, getEventRankOverlayRect(main));
+  }
+}
+
+/** Levels, then the Live MASTER parts: the game's `levels`, `uniqueLevels`, `liveMasterParts`. */
 function addNormalHonorDetailLayers(
   honor: NormalHonorDegreeInput,
   main: boolean,
@@ -291,20 +314,7 @@ function addNormalHonorDetailLayers(
   add: HonorDegreeLayerAdder,
   addPart: (name: string, part: HonorDegreePart | null | undefined) => void
 ): void {
-  if (honor.honorType === "event") {
-    const chapterBundleName = getChapterRankAssetBundleName(honor);
-    if (chapterBundleName) {
-      add(
-        "rank",
-        honor.rankAsset ?? {
-          bundlePath: `honor/${chapterBundleName}`,
-          resourceName: `rank_${main ? "main" : "sub"}.png`
-        }
-      );
-    } else {
-      add("rank", honor.rankAsset, getEventRankOverlayRect(main));
-    }
-  } else {
+  if (honor.honorType !== "event") {
     addNormalHonorLevelLayers(honor, main, rarity, frameBundlePath, add);
   }
 
@@ -314,70 +324,21 @@ function addNormalHonorDetailLayers(
   }
 }
 
-// UIPartsLiveMasterHonorLevel (jp-6.7.0 prefab 267c4c67…, SVG templates §3.5). SetSlot
-// re-parents the 100×78 part group onto liveMasterMainPosition (78.2, 1) or
-// liveMasterSubPosition (0, 1) and zeroes its local position, so its centre is (268.2, 39)
-// in the main root and (90, 39) in the sub root.
-const LIVE_MASTER_STARS: readonly (readonly [number, number])[] = [
-  [41.93, -29.17],
-  [34.09, -17.24],
-  [26.67, -3.22],
-  [34.09, 11.3],
-  [41.93, 25.2],
-  [113.9, -29.17],
-  [121.75, -16.75],
-  [129.1, -3.22],
-  [121.75, 11.3],
-  [113.9, 25.2]
-];
-const LIVE_MASTER_STAR_SIZE = 18;
-// ClearCountNumbers: 57.35×17.95 at (0.5, −21.01) in the part group, scale 0.891; its
-// horizontal layout centres the active digits (Hundreds, Tens, Ones), top-aligned, with
-// −0.42 spacing. Digits are 16×22, except 13×22 for "1".
-const LIVE_MASTER_NUMBER = { width: 57.35, height: 17.95, scale: 0.891, spacing: -0.42 };
-
-function getLiveMasterStarCount(level: number): number {
-  return level % 10 === 0 ? 10 : level % 10;
-}
-
-/** NumberView.UpdateNumber with OutOfDigitRangeView 2: the low three digits, no leading zeros. */
-function getLiveMasterDigits(clearCount: number): number[] {
-  const digits: number[] = [];
-  let remaining = clearCount;
-  for (let index = 0; index < 3; index++) {
-    if (index > 0 && remaining === 0) break;
-    digits.unshift(remaining % 10);
-    remaining = Math.floor(remaining / 10);
-  }
-  return digits;
-}
-
+// UIPartsLiveMasterHonorLevel (jp-6.7.0 prefab 267c4c67…, SVG templates §3.5): the scroll in
+// both slots, ten stars in the main slot only, and the clear count on the scroll's ribbon.
 function addLiveMasterLayers(
   honor: NormalHonorDegreeInput,
   liveMaster: NonNullable<NormalHonorDegreeInput["liveMaster"]>,
   main: boolean,
   add: HonorDegreeLayerAdder
 ): void {
-  const centreX = main ? 268.2 : 90;
-  const centreY = 39;
-  add("live-master-scroll", liveMaster.scroll, {
-    x: centreX + 0.5 - 101 / 2,
-    y: centreY + 1 - 75 / 2,
-    width: 101,
-    height: 75
-  });
+  add("live-master-scroll", liveMaster.scroll, getLiveMasterScrollRect(main));
 
   // The main slot shows every unlit star and the lit ones over them; the sub slot hides both.
   if (main && validLevel(honor.level)) {
     const lit = getLiveMasterStarCount(honor.level);
     const { bundlePath, star1, star2 } = liveMasterLocalAssetResources;
-    LIVE_MASTER_STARS.forEach(([x, y], index) => {
-      const rect = {
-        x: 190 + x - LIVE_MASTER_STAR_SIZE / 2,
-        y: 40 - y - LIVE_MASTER_STAR_SIZE / 2,
-        width: LIVE_MASTER_STAR_SIZE,
-        height: LIVE_MASTER_STAR_SIZE
-      };
+    getLiveMasterStarRects().forEach((rect, index) => {
       add(`live-master-star-off-${index}`, { bundlePath, resourceName: star2 }, rect);
       if (index < lit)
         add(`live-master-star-on-${index}`, { bundlePath, resourceName: star1 }, rect);
@@ -388,29 +349,15 @@ function addLiveMasterLayers(
   if (typeof clearCount !== "number" || !Number.isSafeInteger(clearCount) || clearCount < 0) {
     return;
   }
-  const digits = getLiveMasterDigits(clearCount);
-  const widths = digits.map((digit) => (digit === 1 ? 13 : 16));
-  const { width, height, scale, spacing } = LIVE_MASTER_NUMBER;
-  const contentWidth =
-    widths.reduce((sum, digitWidth) => sum + digitWidth, 0) + spacing * (widths.length - 1);
-  const numberCentreX = centreX + 0.5;
-  const numberCentreY = centreY + 21.01;
-  let localX = (width - contentWidth) / 2;
-  digits.forEach((digit, index) => {
+  getLiveMasterDigitRects(main, clearCount).forEach(({ digit, rect }, index) => {
     add(
       `live-master-digit-${index}`,
       {
         bundlePath: liveMasterLocalAssetResources.bundlePath,
         resourceName: `${liveMasterLocalAssetResources.numberPrefix}${digit}`
       },
-      {
-        x: numberCentreX + (localX - width / 2) * scale,
-        y: numberCentreY - (height / 2) * scale,
-        width: widths[index] * scale,
-        height: 22 * scale
-      }
+      rect
     );
-    localX += widths[index] + spacing;
   });
 }
 
@@ -439,60 +386,31 @@ function addNormalHonorDegreeLayers(
     });
   }
 
+  // jp-7.0.0 sibling order: rank, word, medal, then the levels and Live MASTER parts.
+  if (honor.honorType === "event") addEventRankLayer(honor, main, add);
   if (main) add("word", honor.characterStyle?.word);
+  add("medal", honor.medal, getHonorMedalRect(main));
   addNormalHonorDetailLayers(honor, main, rarity, frameBundlePath, add, addPart);
-  add("medal", honor.medal, { x: 0, y: 4, width: main ? 64 : 52, height: main ? 72 : 58 });
 }
 
-type BondsSliceSource = {
-  readonly resourceName: string;
-  readonly width: number;
-  readonly height: number;
-  readonly left: number;
-  readonly right: number;
-};
+type BondsSliceSource = HonorSliceSource & { readonly resourceName: string };
 
-// Serialized sprite borders of the staged local Bonds resources (UnityPy parse of
-// jp-6.7.0 UIPartsBondsHonorImage, 29864637…); Image.type is Sliced for all four.
 const bondsBackgroundBase: BondsSliceSource = {
   resourceName: bondsHonorLocalAssetResources.backgroundBase,
-  width: 104,
-  height: 80,
-  left: 52,
-  right: 52
+  ...HONOR_BONDS_SLICES.backgroundBase
 };
 const bondsBackgroundColor: BondsSliceSource = {
   resourceName: bondsHonorLocalAssetResources.backgroundColor,
-  width: 72,
-  height: 80,
-  left: 59,
-  right: 7
+  ...HONOR_BONDS_SLICES.backgroundColor
 };
 const bondsMaskMain: BondsSliceSource = {
   resourceName: bondsHonorLocalAssetResources.maskMain,
-  width: 380,
-  height: 80,
-  left: 187,
-  right: 187
+  ...HONOR_BONDS_SLICES.maskMain
 };
 const bondsMaskSub: BondsSliceSource = {
   resourceName: bondsHonorLocalAssetResources.maskSub,
-  width: 104,
-  height: 80,
-  left: 64,
-  right: 21
+  ...HONOR_BONDS_SLICES.maskSub
 };
-
-// chr_sd canvases are 160×136. SetSlot draws them 1:1 in the main slot, anchored
-// 12 below the bottom edge, and at 0.77 on the bottom edge of the sub slot. The
-// right image sits flush to the right edge (its window is rotated 180°, and so is
-// the image, which cancels out). Verified against an in-game screenshot.
-const BONDS_CHARACTER_WIDTH = 160;
-const BONDS_CHARACTER_HEIGHT = 136;
-const BONDS_SUB_CHARACTER_SCALE = 0.77;
-const BONDS_SUB_WINDOW = { left: 0.05, width: 103.5 };
-// The Bonds level row is anchored at (58, 8), one pixel left of regular honors.
-const BONDS_LEVEL_X = 50;
 
 /**
  * Unity draws a Sliced image with its left/right borders at native width and the
@@ -504,30 +422,7 @@ function buildSlicedImage(
   source: BondsSliceSource,
   rect: HonorDegreeRect
 ): HonorDegreeSlicedImage {
-  const borderScale = Math.min(1, rect.width / (source.left + source.right));
-  const left = source.left * borderScale;
-  const right = source.right * borderScale;
-  const centre = rect.width - left - right;
-  const sourceCentre = source.width - source.left - source.right;
-  const columns = [
-    { x: rect.x, width: left, sourceX: 0, sourceWidth: source.left },
-    ...(centre > 0
-      ? [
-          {
-            x: rect.x + left,
-            width: centre,
-            sourceX: sourceCentre > 0 ? source.left : source.left - 0.5,
-            sourceWidth: sourceCentre > 0 ? sourceCentre : 1
-          }
-        ]
-      : []),
-    {
-      x: rect.x + rect.width - right,
-      width: right,
-      sourceX: source.width - source.right,
-      sourceWidth: source.right
-    }
-  ].filter((column) => column.width > 0);
+  const columns = getHonorSliceColumns(source, rect);
   return {
     href,
     sourceWidth: source.width,
@@ -567,44 +462,26 @@ function resolveHonorAsset(
 function buildBondsCharacters(
   honor: BondsHonorDegreeInput,
   main: boolean,
-  width: number,
   resolveAsset: HonorDegreeAssetResolver
 ): HonorDegreeBondsCharacter[] {
-  const scale = main ? 1 : BONDS_SUB_CHARACTER_SCALE;
-  const characterWidth = BONDS_CHARACTER_WIDTH * scale;
-  const characterHeight = BONDS_CHARACTER_HEIGHT * scale;
-  const y = main ? 92 - characterHeight : 80 - characterHeight;
   const [first, second] = honor.reverse
     ? [honor.characters[1], honor.characters[0]]
     : [honor.characters[0], honor.characters[1]];
+  const rects = getBondsCharacterRects(main);
+  const windows = getBondsSubWindowRects();
 
   const sides = [
-    { asset: first, x: main ? 0 : BONDS_SUB_WINDOW.left, windowX: BONDS_SUB_WINDOW.left },
-    {
-      asset: second,
-      x: width - characterWidth,
-      windowX: width - BONDS_SUB_WINDOW.width,
-      rotate: 180 as const
-    }
+    { asset: first, rect: rects[0], window: windows[0] },
+    { asset: second, rect: rects[1], window: windows[1], rotate: 180 as const }
   ];
   return sides.flatMap((side) => {
     const href = resolveHonorAsset(resolveAsset, side.asset);
     if (!href) return [];
-    const window = main
-      ? null
-      : resolveBondsSliced(resolveAsset, bondsMaskSub, {
-          x: side.windowX,
-          y: 0,
-          width: BONDS_SUB_WINDOW.width,
-          height: 80
-        });
+    const window = main ? null : resolveBondsSliced(resolveAsset, bondsMaskSub, side.window);
     return [
       {
         href,
-        x: side.x,
-        y,
-        width: characterWidth,
-        height: characterHeight,
+        ...side.rect,
         window: window && side.rotate ? { ...window, rotate: side.rotate } : window
       }
     ];
@@ -616,15 +493,13 @@ function buildBondsHonorDegreeBody(
   main: boolean,
   resolveAsset: HonorDegreeAssetResolver
 ): HonorDegreeBondsBody {
-  const width = main ? 380 : 180;
-  const root = { x: 0, y: 0, width, height: 80 };
+  const root = { x: 0, y: 0, width: getHonorWidth(main), height: 80 };
   const [firstColor, secondColor] = honor.reverse
     ? [honor.colors[1], honor.colors[0]]
     : [honor.colors[0], honor.colors[1]];
   const backgrounds = [
     { source: bondsBackgroundBase, rect: root, color: secondColor },
-    // The left half is half the slot plus 3 (SetSlot: sizeDelta.x * 0.5 + 3).
-    { source: bondsBackgroundColor, rect: { ...root, width: width / 2 + 3 }, color: firstColor }
+    { source: bondsBackgroundColor, rect: getBondsColorRect(main), color: firstColor }
   ].flatMap(({ source, rect, color }) => {
     const image = resolveBondsSliced(resolveAsset, source, rect);
     return image ? [{ image, color: hasName(color) ? color : "#ffffff" }] : [];
@@ -639,11 +514,11 @@ function buildBondsHonorDegreeBody(
         : bondsHonorLocalAssetResources.backgroundTextureSub
     ),
     characterMask: resolveBondsSliced(resolveAsset, bondsMaskMain, root),
-    characters: buildBondsCharacters(honor, main, width, resolveAsset)
+    characters: buildBondsCharacters(honor, main, resolveAsset)
   };
 }
 
-/** Frame, word and level icons: drawn over the Bonds body in that order. */
+/** Frame, word, medal and level icons: drawn over the Bonds body in that order (jp-7.0.0). */
 function addBondsHonorDegreeLayers(
   honor: BondsHonorDegreeInput,
   main: boolean,
@@ -654,8 +529,9 @@ function addBondsHonorDegreeLayers(
     add("frame", { bundlePath: "local/honor", resourceName: getFrameResourceName(main, rarity) });
   }
   if (main) add("word", honor.word);
+  add("medal", honor.medal, getHonorMedalRect(main));
   if (validLevel(honor.level)) {
-    addRegularHonorDegreeLevelLayers(honor.level, add, BONDS_LEVEL_X, main ? 16 : 14);
+    addRegularHonorDegreeLevelLayers(honor.level, add, HONOR_BONDS_LEVEL_X);
   }
 }
 
@@ -665,19 +541,7 @@ function addBondsHonorDegreeLayers(
  * base icons and paint over the matching positions. Higher levels repeat this
  * ten-level cycle.
  */
-export function getHonorDegreeLevelIconCounts(
-  level: number
-): { readonly regular: number; readonly upgraded: number } | null {
-  if (!validLevel(level)) {
-    return null;
-  }
-
-  const cycleLevel = ((level - 1) % 10) + 1;
-  return {
-    regular: Math.min(5, cycleLevel),
-    upgraded: Math.max(0, cycleLevel - 5)
-  };
-}
+export const getHonorDegreeLevelIconCounts = getHonorLevelIconCounts;
 
 /** Pure layout builder. All asset resolution is synchronous and caller-owned. */
 export function buildHonorDegreeLayout(
@@ -687,7 +551,7 @@ export function buildHonorDegreeLayout(
   size: HonorDegreeSize = "L"
 ): HonorDegreeLayout {
   const main = slot === "main";
-  const width = main ? 380 : 180;
+  const width = getHonorWidth(main) as 180 | 380;
   const layers: HonorDegreeLayer[] = [];
   const root = { x: 0, y: 0, width, height: 80 };
   const add: HonorDegreeLayerAdder = (name, asset, rect) => {

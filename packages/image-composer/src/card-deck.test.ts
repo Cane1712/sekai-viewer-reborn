@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { getLevelTextLayers } from "./level-text";
 import {
   CARD_DECK_ATTR_ICON,
   CARD_DECK_FRAME_BOTTOM_BAND,
@@ -36,8 +37,7 @@ const sprite = (name: string, x: number, y: number, width: number, height = widt
   y,
   width,
   height,
-  fit: "contain",
-  shadows: []
+  fit: "contain"
 });
 
 const art = (key: string, width: number, regions: readonly string[] = ["jp", "en"]) => ({
@@ -46,8 +46,7 @@ const art = (key: string, width: number, regions: readonly string[] = ["jp", "en
   y: 0,
   width,
   height: 512,
-  fit: "cover",
-  shadows: []
+  fit: "cover"
 });
 
 const starRow = (name: string, count: number, y: number) =>
@@ -92,8 +91,7 @@ describe("deck card layout", () => {
     y: 0,
     width: 310,
     height: 512,
-    fit: "cover",
-    shadows: []
+    fit: "cover"
   });
 
   it("draws the art, frame, attribute and a star row near the bottom without a bar", () => {
@@ -120,24 +118,10 @@ describe("deck card layout", () => {
         y: 456,
         width: 310,
         height: 56,
-        fit: "fill",
-        shadows: []
+        fit: "fill"
       },
-      ...[
-        ["L", 16, 15],
-        ["v", 31, 16],
-        ["dot", 46, 5],
-        ["6", 53, 14],
-        ["0", 68, 15]
-      ].map(([name, x, width]) => ({
-        source: { kind: "static", name: `level-glyphs/glyph_${name}.png` },
-        x,
-        y: 470,
-        width,
-        height: 26,
-        fit: "fill",
-        shadows: []
-      })),
+      // The text as `getLevelTextLayers` lays it out (its exact boxes are tested there).
+      ...getLevelTextLayers(60, 16, 456, 48, 28),
       frame("4"),
       sprite("card-icons/icon_attribute_cool_64.png", 8, 0, 64, 68),
       ...starRow("card-icons/rarity_star_afterTraining.png", 4, 412)
@@ -190,8 +174,7 @@ describe("slim deck card layout", () => {
           y: 0,
           width: 200,
           height: 512,
-          fit: "fill",
-          shadows: []
+          fit: "fill"
         },
         sprite("card-icons/icon_attribute_pure_64.png", 8, 0, 64, 68)
       ]

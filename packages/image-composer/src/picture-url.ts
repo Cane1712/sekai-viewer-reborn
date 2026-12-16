@@ -13,10 +13,16 @@ import {
   isCardRarity,
   type CardThumbnailSpec
 } from "./card-thumbnail";
+import { getHonorLayout, type HonorPictureSpec } from "./honor";
+import { getHonorPath, getHonorQuery, parseHonorUrl } from "./honor-url";
 import { isPictureRegion, type PictureLayout } from "./layout";
 
-export type PictureSpec =
+type CardPictureSpec =
   CardThumbnailSpec | CardLandscapeSpec | CardDeckSpec | CardDeckSlimSpec | CardGachaResultSpec;
+
+export type PictureSpec = CardPictureSpec | HonorPictureSpec;
+
+const isHonorSpec = (spec: PictureSpec): spec is HonorPictureSpec => spec.kind.startsWith("honor-");
 
 /**
  * The version of each kind's look. It is part of each URL, and a request naming another version
@@ -29,7 +35,13 @@ export const COMPOSITION_VERSIONS: Readonly<Record<PictureSpec["kind"], number>>
   "card-landscape": 1,
   "card-deck": 1,
   "card-deck-slim": 1,
-  "card-gacha-result": 1
+  "card-gacha-result": 1,
+  "honor-regular": 1,
+  "honor-event": 1,
+  "honor-birthday": 1,
+  "honor-live-master": 1,
+  "honor-rank-match": 1,
+  "honor-bonds": 1
 });
 
 export const getPictureLayout = (spec: PictureSpec): PictureLayout => {
@@ -44,10 +56,12 @@ export const getPictureLayout = (spec: PictureSpec): PictureLayout => {
       return getCardDeckSlimLayout(spec);
     case "card-gacha-result":
       return getCardGachaResultLayout(spec);
+    default:
+      return getHonorLayout(spec);
   }
 };
 
-const KIND_PATHS: Readonly<Record<PictureSpec["kind"], string>> = {
+const KIND_PATHS: Readonly<Record<CardPictureSpec["kind"], string>> = {
   "card-thumbnail": "card/thumbnail",
   "card-landscape": "card/landscape",
   "card-deck": "card/deck",
@@ -56,7 +70,7 @@ const KIND_PATHS: Readonly<Record<PictureSpec["kind"], string>> = {
 };
 
 /** The optional query parameters each kind accepts, in their canonical order. */
-const OPTIONAL_PARAMETERS: Readonly<Record<PictureSpec["kind"], readonly ("m" | "lv")[]>> = {
+const OPTIONAL_PARAMETERS: Readonly<Record<CardPictureSpec["kind"], readonly ("m" | "lv")[]>> = {
   "card-thumbnail": ["m", "lv"],
   "card-landscape": ["m"],
   "card-deck": ["m", "lv"],
@@ -70,7 +84,7 @@ const NORMAL_SUFFIX = "_normal.webp";
  * The canonical query of a picture, in its one fixed parameter order: `r`, `a`, then `m` when a
  * master rank is drawn, then `lv` when a level is drawn, then `v`.
  */
-const getPictureQuery = (spec: PictureSpec): string => {
+const getPictureQuery = (spec: CardPictureSpec): string => {
   const masterRank =
     "masterRank" in spec && spec.masterRank !== null ? `&m=${spec.masterRank}` : "";
   const level = "level" in spec && spec.level !== null ? `&lv=${spec.level}` : "";
@@ -90,14 +104,16 @@ const trimTrailingSlashes = (base: string): string => {
  * `{kind}` is `thumbnail`, `landscape`, `deck`, `deck-slim` or `gacha-result`, followed by
  * `?r={rarity}&a={attr}&v={version}`, with `&m={masterRank}` (thumbnails, landscape, deck and
  * gacha result cards with a master rank) and then `&lv={level}` (thumbnails and deck cards with a
- * level) before `v`. Every
- * value comes from a closed set or a strict pattern, so nothing needs escaping and the edge cache
- * key is stable.
+ * level) before `v`. Honors are `{base}/honor/{variant}/{region}/{main|sub}.webp?…`
+ * (`honor-url.ts`). Every value comes from a closed set or a strict pattern, so nothing needs
+ * escaping and the edge cache key is stable.
  */
 export const buildPictureUrl = (spec: PictureSpec, base: string): string =>
-  `${trimTrailingSlashes(base)}/${KIND_PATHS[spec.kind]}/${spec.region}/${spec.assetBundleName}${
-    spec.trained ? TRAINED_SUFFIX : NORMAL_SUFFIX
-  }${getPictureQuery(spec)}`;
+  isHonorSpec(spec)
+    ? `${trimTrailingSlashes(base)}/${getHonorPath(spec)}${getHonorQuery(spec, COMPOSITION_VERSIONS[spec.kind])}`
+    : `${trimTrailingSlashes(base)}/${KIND_PATHS[spec.kind]}/${spec.region}/${spec.assetBundleName}${
+        spec.trained ? TRAINED_SUFFIX : NORMAL_SUFFIX
+      }${getPictureQuery(spec)}`;
 
 export type PictureUrlParseResult =
   | { ok: true; spec: PictureSpec }
@@ -115,9 +131,9 @@ const MASTER_RANK_PATTERN = /^[1-5]$/;
 /** 1 to 60 without leading zeros (`CARD_DECK_MAX_LEVEL`). */
 const LEVEL_PATTERN = /^(?:[1-9]|[1-5]\d|60)$/;
 
-const parseKind = (path: string): PictureSpec["kind"] | null => {
+const parseKind = (path: string): CardPictureSpec["kind"] | null => {
   for (const [kind, kindPath] of Object.entries(KIND_PATHS)) {
-    if (kindPath === path) return kind as PictureSpec["kind"];
+    if (kindPath === path) return kind as CardPictureSpec["kind"];
   }
   return null;
 };
@@ -160,6 +176,13 @@ const readQuery = (
  * normalising it, so no second URL can reach the same picture.
  */
 export const parsePictureUrl = (path: string, search: string): PictureUrlParseResult => {
+  if (path.startsWith("honor/")) {
+    const honor = parseHonorUrl(path, search);
+    if (!honor.ok) return honor;
+    return honor.version === COMPOSITION_VERSIONS[honor.spec.kind]
+      ? { ok: true, spec: honor.spec }
+      : reject(404, "another composition version");
+  }
   const segments = path.split("/");
   const kind = segments.length === 4 ? parseKind(`${segments[0]}/${segments[1]}`) : null;
   if (kind === null) return reject(404, "unknown picture");
@@ -202,7 +225,7 @@ export const parsePictureUrl = (path: string, search: string): PictureUrlParseRe
   const rank = masterRankValue === undefined ? null : Number(masterRankValue);
   const masterRank = rank !== null && isCardMasterRank(rank) ? rank : null;
   const level = levelValue === undefined ? null : Number(levelValue);
-  let spec: PictureSpec;
+  let spec: CardPictureSpec;
   switch (kind) {
     case "card-landscape":
     case "card-gacha-result":

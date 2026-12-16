@@ -2,11 +2,13 @@
 import sharp from "sharp";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  getPictureEtag,
   PictureRendererBusyError,
+  PictureRenderTimeoutError,
   PictureSourceMissingError,
   type RenderedPicture
 } from "@platform/image-composer/server";
-import type { PictureSpec } from "@platform/image-composer";
+import { parsePictureUrl, type PictureSpec } from "@platform/image-composer";
 import {
   createComposedImageHandler,
   type ComposedImageRenderer
@@ -14,6 +16,8 @@ import {
 import {
   IMAGE_BROWSER_CACHE_CONTROL,
   IMAGE_EDGE_CACHE_CONTROL,
+  IMAGE_PARTIAL_BROWSER_CACHE_CONTROL,
+  IMAGE_PARTIAL_EDGE_CACHE_CONTROL,
   NO_STORE_CONTROL
 } from "#lib/server/page-cache.js";
 
@@ -49,14 +53,32 @@ const DECK_PATH = "/img/card/deck/en/res001_no004_normal.webp";
 const DECK_QUERY = "?r=4&a=cool&m=2&lv=60&v=1";
 const SLIM_PATH = "/img/card/deck-slim/en/res001_no004_normal.webp";
 const GACHA_RESULT_PATH = "/img/card/gacha-result/en/res001_no001_normal.webp";
+const HONOR_PATH = "/img/honor/regular/en/main.webp";
+const BONDS_PATH = "/img/honor/bonds/en/main.webp";
+const BONDS_QUERY = "?u1=21&u2=26&w=honorname_2126_01_03&r=3&lv=2&v=1";
+
+/** The complete-picture ETag of a canonical `/img/…` URL. */
+const etagOf = (target: string): string => {
+  const url = new URL(target, "https://site.example.test");
+  const parsed = parsePictureUrl(url.pathname.slice("/img/".length), url.search);
+  if (!parsed.ok) throw new Error(`not a picture URL: ${target}`);
+  return getPictureEtag(parsed.spec);
+};
 
 const picture: RenderedPicture = {
   body: new Uint8Array([82, 73, 70, 70]),
   etag: '"picture-etag"',
-  contentType: "image/webp"
+  contentType: "image/webp",
+  complete: true
 };
 
-const fakeRenderer = (render: ComposedImageRenderer["render"] = async () => picture) => ({
+/** A renderer of `picture`, tagged as the real one tags a complete picture. */
+const fakeRenderer = (
+  render: ComposedImageRenderer["render"] = async (spec) => ({
+    ...picture,
+    etag: getPictureEtag(spec)
+  })
+) => ({
   render: vi.fn(render)
 });
 
@@ -79,7 +101,8 @@ const answer = (
 ) =>
   createComposedImageHandler({ renderer, allowedReferers })({
     ...request(target, headers),
-    cacheHeaders: { "cache-control": IMAGE_BROWSER_CACHE_CONTROL }
+    cacheHeaders: { "cache-control": IMAGE_BROWSER_CACHE_CONTROL },
+    partialCacheHeaders: { "cache-control": IMAGE_PARTIAL_BROWSER_CACHE_CONTROL }
   });
 
 afterEach(() => {
@@ -152,7 +175,31 @@ describe("composed image validation", () => {
     ["the canonical slim deck card URL", `${SLIM_PATH}?r=4&a=cool&v=1`, 200],
     ["a level on a slim deck card", `${SLIM_PATH}?r=4&a=cool&lv=60&v=1`, 400],
     ["the canonical gacha result URL", `${GACHA_RESULT_PATH}?r=4&a=cool&m=2&v=1`, 200],
-    ["a level on a gacha result", `${GACHA_RESULT_PATH}?r=4&a=cool&lv=60&v=1`, 400]
+    ["a level on a gacha result", `${GACHA_RESULT_PATH}?r=4&a=cool&lv=60&v=1`, 400],
+    ["the canonical honor URL", `${HONOR_PATH}?b=honor_0001&r=3&lv=7&v=1`, 200],
+    ["another honor version", `${HONOR_PATH}?b=honor_0001&r=3&v=2`, 404],
+    ["an unknown honor variant", `/img/honor/medal/en/main.webp?b=honor_0001&r=3&v=1`, 404],
+    [
+      "an honor in a numbered sub slot",
+      `/img/honor/regular/en/sub1.webp?b=honor_0001&r=3&v=1`,
+      400
+    ],
+    ["an honor name with a slash", `${HONOR_PATH}?b=honor%2F0001&r=3&v=1`, 400],
+    ["an honor word in a sub slot", `/img/honor/regular/en/sub.webp?b=a&r=3&w=b&v=1`, 400],
+    ["honor parameters out of order", `${HONOR_PATH}?r=3&b=honor_0001&v=1`, 400],
+    ["the canonical bonds honor URL", `${BONDS_PATH}${BONDS_QUERY}`, 200],
+    [
+      "free bonds colours",
+      `${BONDS_PATH}?c1=33ccbb&ch1=chr_sd_21_01&c2=3366cc&ch2=chr_sd_26_01&r=3&v=1`,
+      400
+    ],
+    ["a character unit outside the colour table", `${BONDS_PATH}?u1=21&u2=57&r=3&v=1`, 400],
+    ["an honor level drawn as a lower one", `${HONOR_PATH}?b=honor_0001&r=3&lv=17&v=1`, 400],
+    [
+      "a clear count drawn as a lower one",
+      `/img/honor/live-master/en/main.webp?b=honor_3009_100&r=4&cc=2105&v=1`,
+      400
+    ]
   ])("answers %s with %i", async (_label, target, status) => {
     const renderer = fakeRenderer();
     const response = await answer(target, { renderer });
@@ -215,6 +262,24 @@ describe("composed image validation", () => {
   });
 });
 
+describe("composed honor validation", () => {
+  it("renders the honor spec the URL names", async () => {
+    const renderer = fakeRenderer();
+    await answer(`/img/honor/live-master/kr/sub.webp?b=honor_3009_100&r=4&cc=105&v=1`, {
+      renderer
+    });
+    expect(renderer.render).toHaveBeenCalledWith({
+      kind: "honor-live-master",
+      region: "kr",
+      slot: "sub",
+      body: "honor_3009_100",
+      rarity: 4,
+      level: null,
+      clearCount: 105
+    } satisfies PictureSpec);
+  });
+});
+
 describe("composed image Referer policy", () => {
   const allowedReferers = "site.example.test,.example.org";
 
@@ -256,27 +321,130 @@ describe("composed image answers", () => {
       "cache-control": IMAGE_BROWSER_CACHE_CONTROL,
       "content-length": "4",
       "content-type": "image/webp",
-      etag: '"picture-etag"'
+      etag: etagOf(`${PATH}${QUERY}`)
     });
     expect(new Uint8Array(await response.arrayBuffer())).toEqual(picture.body);
   });
 
-  it.each(['"picture-etag"', 'W/"picture-etag"', '"other", "picture-etag"', "*"])(
-    "answers If-None-Match %s with 304 and the cache headers",
-    async (ifNoneMatch) => {
+  it.each([
+    ["the ETag", (etag: string) => etag],
+    ["the weak ETag", (etag: string) => `W/${etag}`],
+    ["a list with the ETag", (etag: string) => `"other", ${etag}`],
+    ["the ETag and *", (etag: string) => `*, ${etag}`]
+  ])(
+    "answers If-None-Match naming %s of the complete picture with 304, without a render",
+    async (_label, ifNoneMatch) => {
+      const etag = etagOf(`${PATH}${QUERY}`);
+      const renderer = fakeRenderer();
       const response = await answer(`${PATH}${QUERY}`, {
-        headers: { "if-none-match": ifNoneMatch }
+        renderer,
+        headers: { "if-none-match": ifNoneMatch(etag) }
       });
       expect(response.status).toBe(304);
       expect(await response.text()).toBe("");
-      expect(response.headers.get("etag")).toBe('"picture-etag"');
-      expect(response.headers.get("cache-control")).toBe(IMAGE_BROWSER_CACHE_CONTROL);
+      expect(Object.fromEntries(response.headers)).toEqual({
+        "cache-control": IMAGE_BROWSER_CACHE_CONTROL,
+        etag
+      });
+      expect(renderer.render).not.toHaveBeenCalled();
     }
   );
+
+  it("tells the complete ETag of each URL apart", async () => {
+    const renderer = fakeRenderer();
+    const response = await answer(`${PATH}?r=4&a=pure&v=2`, {
+      renderer,
+      headers: { "if-none-match": etagOf(`${PATH}${QUERY}`) }
+    });
+    expect(response.status).toBe(200);
+    expect(renderer.render).toHaveBeenCalledOnce();
+  });
+
+  // RFC 9110: `*` is false only when a current representation exists, which only a render tells.
+  it("renders for If-None-Match *: 304 for a picture that exists, 404 for one that does not", async () => {
+    const renderer = fakeRenderer();
+    const response = await answer(`${PATH}${QUERY}`, {
+      renderer,
+      headers: { "if-none-match": "*" }
+    });
+    expect(response.status).toBe(304);
+    expect(response.headers.get("etag")).toBe(etagOf(`${PATH}${QUERY}`));
+    expect(renderer.render).toHaveBeenCalledOnce();
+
+    const missing = fakeRenderer(async () => {
+      throw new PictureSourceMissingError("thumbnail/chara/res001_no001_normal.webp");
+    });
+    const absent = await answer(`${PATH}${QUERY}`, {
+      renderer: missing,
+      headers: { "if-none-match": "*" }
+    });
+    expect(absent.status).toBe(404);
+    expect(absent.headers.get("etag")).toBeNull();
+    expect(missing.render).toHaveBeenCalledOnce();
+  });
+
+  it("checks the gates before the ETag shortcut", async () => {
+    const ifNoneMatch = { "if-none-match": `*, ${etagOf(`${PATH}${QUERY}`)}` };
+    const renderer = fakeRenderer();
+    publicEnv.PUBLIC_COMPOSED_CARD_THUMBNAILS = "false";
+    expect((await answer(`${PATH}${QUERY}`, { renderer, headers: ifNoneMatch })).status).toBe(404);
+    publicEnv.PUBLIC_COMPOSED_CARD_THUMBNAILS = "true";
+    const refused = await answer(`${PATH}${QUERY}`, {
+      renderer,
+      allowedReferers: "site.example.test",
+      headers: { ...ifNoneMatch, referer: "https://hotlinker.test/" }
+    });
+    expect(refused.status).toBe(403);
+    for (const [target, status] of [
+      [`${PATH}?a=cool&r=4&v=2`, 400],
+      [`${PATH}${QUERY}&w=1`, 400],
+      [`${PATH}?r=4&a=cool&v=3`, 404],
+      [`/img/card/banner/en/res001_no001_normal.webp${QUERY}`, 404]
+    ] as const) {
+      const response = await answer(target, { renderer, headers: ifNoneMatch });
+      expect(response.status, target).toBe(status);
+      expect(response.headers.get("cache-control")).toBe(NO_STORE_CONTROL);
+      expect(response.headers.get("etag")).toBeNull();
+    }
+    expect(renderer.render).not.toHaveBeenCalled();
+  });
 
   it("sends the picture for another ETag", async () => {
     const response = await answer(`${PATH}${QUERY}`, { headers: { "if-none-match": '"old"' } });
     expect(response.status).toBe(200);
+  });
+
+  it("keeps a picture drawn without an optional layer briefly, 200 and 304 alike", async () => {
+    const renderer = fakeRenderer(async () => ({
+      ...picture,
+      etag: '"partial-picture"',
+      complete: false
+    }));
+    const response = await answer(`${PATH}${QUERY}`, { renderer });
+    expect(response.status).toBe(200);
+    expect(response.headers.get("cache-control")).toBe(IMAGE_PARTIAL_BROWSER_CACHE_CONTROL);
+    expect(response.headers.get("cache-control")).not.toContain("immutable");
+    expect(response.headers.get("etag")).toBe('"partial-picture"');
+    // Its ETag is not the complete one, so its revalidation renders again.
+    const revalidation = await answer(`${PATH}${QUERY}`, {
+      renderer,
+      headers: { "if-none-match": '"partial-picture"' }
+    });
+    expect(revalidation.status).toBe(304);
+    expect(revalidation.headers.get("cache-control")).toBe(IMAGE_PARTIAL_BROWSER_CACHE_CONTROL);
+    expect(renderer.render).toHaveBeenCalledTimes(2);
+  });
+
+  it("answers a render past its deadline with 502", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const renderer = fakeRenderer(async () => {
+      throw new PictureRenderTimeoutError(10_000);
+    });
+    const response = await answer(`${PATH}${QUERY}`, { renderer });
+    expect(response.status).toBe(502);
+    expect(response.headers.get("cache-control")).toBe(NO_STORE_CONTROL);
+    expect(response.headers.get("etag")).toBeNull();
+    expect(error).toHaveBeenCalled();
   });
 
   it("answers art missing from every bucket with 404", async () => {
@@ -416,6 +584,88 @@ describe("GET /img/[...path]", () => {
     expect(metadata).toMatchObject({ format: "webp", width: 320, height: 180, hasAlpha: false });
   });
 
+  it("composes an honor from its region's and the JP bucket, bonds art with ?v=2", async () => {
+    const png = (width: number, height: number) =>
+      sharp({ create: { width, height, channels: 4, background: "#ffffff" } })
+        .png()
+        .toBuffer();
+    const files: Record<string, Buffer> = {
+      "sekai-jp-assets/honor_background/honor_bg_style_01_21/degree_main.webp": await png(380, 80),
+      "sekai-jp-assets/honor_medal/medal/icon_degree_medal1.webp": await png(64, 72),
+      "sekai-en-assets/bonds_honor/character/chr_sd_21_01.webp?v=2": await png(160, 136),
+      "sekai-en-assets/bonds_honor/character/chr_sd_26_01.webp?v=2": await png(160, 136),
+      "sekai-en-assets/bonds_honor/word/honorname_2126_01_03.webp?v=2": await png(380, 80)
+    };
+    const fetch = vi.fn(async (input: RequestInfo | URL) => {
+      const key = String(input).replace("https://internal-assets.example.test/", "");
+      const bytes = files[key];
+      return bytes ? new Response(new Uint8Array(bytes)) : new Response("missing", { status: 404 });
+    });
+    vi.stubGlobal("fetch", fetch);
+
+    const regular = await get(
+      "/img/honor/regular/en/main.webp?bg=honor_bg_style_01_21&r=4&lv=2&md=1&v=1"
+    );
+    expect(regular.status).toBe(200);
+    expect(fetch.mock.calls.map(([input]) => String(input)).sort()).toEqual([
+      "https://internal-assets.example.test/sekai-jp-assets/honor_background/honor_bg_style_01_21/degree_main.webp",
+      "https://internal-assets.example.test/sekai-jp-assets/honor_medal/medal/icon_degree_medal1.webp"
+    ]);
+    expect(await sharp(new Uint8Array(await regular.arrayBuffer())).metadata()).toMatchObject({
+      format: "webp",
+      width: 380,
+      height: 80
+    });
+
+    fetch.mockClear();
+    const bonds = await get(`${BONDS_PATH}${BONDS_QUERY}`);
+    expect(bonds.status).toBe(200);
+    expect(fetch.mock.calls.map(([input]) => String(input)).sort()).toEqual([
+      "https://internal-assets.example.test/sekai-en-assets/bonds_honor/character/chr_sd_21_01.webp?v=2",
+      "https://internal-assets.example.test/sekai-en-assets/bonds_honor/character/chr_sd_26_01.webp?v=2",
+      "https://internal-assets.example.test/sekai-en-assets/bonds_honor/word/honorname_2126_01_03.webp?v=2"
+    ]);
+
+    // A body missing from its bucket is a missing picture.
+    expect((await get(`${HONOR_PATH}?b=honor_9999&r=3&v=1`)).status).toBe(404);
+  });
+
+  it("serves an honor without its missing medal briefly, and fails on a refused medal", async () => {
+    privateEnv.PAGE_CACHE = "true";
+    const body = await sharp({
+      create: { width: 380, height: 80, channels: 4, background: "#ffffff" }
+    })
+      .png()
+      .toBuffer();
+    const medalStatus = { value: 404 };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) =>
+        String(input).includes("/honor_medal/")
+          ? new Response("medal", { status: medalStatus.value })
+          : new Response(new Uint8Array(body))
+      )
+    );
+    const target = `${HONOR_PATH}?b=honor_0001&r=3&lv=2&md=1&v=1`;
+
+    const partial = await get(target);
+    expect(partial.status).toBe(200);
+    expect(partial.headers.get("etag")).toMatch(/^"partial-[\w-]{43}"$/);
+    expect(partial.headers.get("etag")).not.toBe(etagOf(target));
+    expect(partial.headers.get("cache-control")).toBe(IMAGE_PARTIAL_BROWSER_CACHE_CONTROL);
+    expect(partial.headers.get("cloudflare-cdn-cache-control")).toBe(
+      IMAGE_PARTIAL_EDGE_CACHE_CONTROL
+    );
+
+    // A 403 may mean the origin refuses this server, so the medal is not left out silently.
+    const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    medalStatus.value = 403;
+    const refused = await get(target);
+    expect(refused.status).toBe(502);
+    expect(refused.headers.get("cache-control")).toBe(NO_STORE_CONTROL);
+    expect(error).toHaveBeenCalled();
+  });
+
   it("answers HEAD with the headers of the picture and no body", async () => {
     const bytes = await art();
     vi.stubGlobal(
@@ -463,12 +713,16 @@ describe("GET /img/[...path]", () => {
     const response = await get(`${PATH}${QUERY}`);
     expect(response.headers.get("cache-control")).toBe(IMAGE_BROWSER_CACHE_CONTROL);
     expect(response.headers.get("cloudflare-cdn-cache-control")).toBe(IMAGE_EDGE_CACHE_CONTROL);
+    expect(response.headers.get("etag")).toBe(etagOf(`${PATH}${QUERY}`));
 
+    vi.mocked(fetch).mockClear();
     const revalidation = await get(`${PATH}${QUERY}`, {
       "if-none-match": response.headers.get("etag")!
     });
     expect(revalidation.status).toBe(304);
     expect(revalidation.headers.get("cloudflare-cdn-cache-control")).toBe(IMAGE_EDGE_CACHE_CONTROL);
+    // Answered from the URL alone: no art was read.
+    expect(fetch).not.toHaveBeenCalled();
   });
 
   it("answers art missing from both buckets with 404 no-store", async () => {

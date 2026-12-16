@@ -45,6 +45,42 @@ describe("createHttpLayerFetcher", () => {
     expect(await fetchLayer(request)).toBeNull();
   });
 
+  it.each([404, 410])("answers null for a %i of an optional layer", async (status) => {
+    const fetchLayer = createHttpLayerFetcher({
+      resolveUrl,
+      fetch: async () => new Response("missing", { status })
+    });
+    expect(await fetchLayer({ ...request, optional: true })).toBeNull();
+  });
+
+  it("fails on a 403 of an optional layer instead of leaving the layer out", async () => {
+    const warn = vi.fn();
+    const fetchLayer = createHttpLayerFetcher({
+      resolveUrl,
+      fetch: async () => new Response("forbidden", { status: 403 }),
+      warn
+    });
+    await expect(fetchLayer({ ...request, optional: true })).rejects.toThrow(
+      new PictureSourceError("The jp layer answered 403.")
+    );
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it("aborts the request with the caller's signal", async () => {
+    const controller = new AbortController();
+    const fetch = vi.fn(
+      (_input: RequestInfo | URL, init?: RequestInit) =>
+        new Promise<Response>((_resolve, reject) => {
+          init?.signal?.addEventListener("abort", () => reject(init.signal?.reason));
+        })
+    );
+    const fetchLayer = createHttpLayerFetcher({ resolveUrl, fetch });
+    const read = fetchLayer({ ...request, signal: controller.signal });
+    controller.abort();
+    await expect(read).rejects.toBeInstanceOf(PictureSourceError);
+    expect(fetch.mock.calls[0]![1]?.signal?.aborted).toBe(true);
+  });
+
   it("warns once about a 403, without the URL", async () => {
     const warn = vi.fn();
     const fetchLayer = createHttpLayerFetcher({

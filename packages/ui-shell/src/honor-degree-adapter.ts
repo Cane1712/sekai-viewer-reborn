@@ -7,6 +7,8 @@
 import { normalizeHonorDegreeRarity } from "./honor-degree";
 import type { HonorDegreeInput } from "./honor-degree.types";
 
+export { toHonorPictureSpec } from "./honor-degree-picture";
+
 export type HonorGroupMetadata = {
   id: number | null;
   name: string | null;

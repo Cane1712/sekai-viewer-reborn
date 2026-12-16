@@ -65,6 +65,7 @@ export {
   liveMasterLocalAssetResources,
   normalizeHonorDegreeRarity
 } from "./honor-degree";
+export { toHonorPictureSpec } from "./honor-degree-picture";
 export type {
   BondsHonorDegree,
   HonorDegreeAsset,

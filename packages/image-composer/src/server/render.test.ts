@@ -1,5 +1,5 @@
 import sharp from "sharp";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { getCardThumbnailLayout, type CardThumbnailSpec } from "../card-thumbnail";
 import { getCardLandscapeLayout, type CardLandscapeSpec } from "../card-landscape";
 import {
@@ -12,14 +12,22 @@ import { getCardGachaResultLayout } from "../card-gacha-result";
 import { STATIC_LAYER_NAMES, type PictureLayout, type StaticLayerName } from "../layout";
 import {
   createPictureRenderer,
+  DEFAULT_MAX_CONCURRENT_READS,
   DEFAULT_MAX_CONCURRENT_RENDERS,
   DEFAULT_MAX_QUEUED_RENDERS,
+  DEFAULT_RENDER_TIMEOUT_MS,
+  getPictureEtag,
   PictureRendererBusyError,
+  PictureRenderTimeoutError,
   PictureSourceMissingError,
   renderPicture
 } from "./index";
 import type { RemoteLayerFetcher } from "./render";
 import { readStaticLayer } from "./static-layers";
+
+/** The encoded picture alone. */
+const renderBody = async (...args: Parameters<typeof renderPicture>) =>
+  (await renderPicture(...args)).body;
 
 type Rgba = readonly [number, number, number, number];
 
@@ -112,7 +120,7 @@ describe("renderPicture", () => {
       ])
       .webp({ lossless: true })
       .toBuffer();
-    const body = await renderPicture(getCardThumbnailLayout(spec()), fetcherWith(art));
+    const body = await renderBody(getCardThumbnailLayout(spec()), fetcherWith(art));
     const metadata = await sharp(body).metadata();
     expect(metadata).toMatchObject({ format: "webp", width: 152, height: 152, hasAlpha: true });
     const riff = Buffer.from(body).toString("latin1");
@@ -134,18 +142,17 @@ describe("renderPicture", () => {
           y: 0,
           width: 10,
           height: 10,
-          fit: "contain",
-          shadows: []
+          fit: "contain"
         }
       ]
     };
-    const { at } = await decode(await renderPicture(layout, fetcherWith(null)));
+    const { at } = await decode(await renderBody(layout, fetcherWith(null)));
     expect(at(19, 19)[3]).toBe(0);
   });
 
   it("draws the art under the frame and the icons", async () => {
     const { at } = await decode(
-      await renderPicture(getCardThumbnailLayout(spec()), fetcherWith(await solidArt(GREEN)))
+      await renderBody(getCardThumbnailLayout(spec()), fetcherWith(await solidArt(GREEN)))
     );
     // The middle of the card shows the art.
     expectClose(at(76, 76), [0, 255, 0, 255]);
@@ -171,7 +178,7 @@ describe("renderPicture", () => {
     expect(star[3]).toBe(255);
     const art = await solidArt(GREEN);
     const two = await decode(
-      await renderPicture(getCardThumbnailLayout(spec({ rarity: "2" })), fetcherWith(art))
+      await renderBody(getCardThumbnailLayout(spec({ rarity: "2" })), fetcherWith(art))
     );
     expectClose(two.at(starCentre(0).x, starCentre(0).y), star);
     expectClose(two.at(starCentre(1).x, starCentre(1).y), star);
@@ -182,14 +189,14 @@ describe("renderPicture", () => {
     const rank = await layerPixel("master-rank/masterRank_S_3.png", 54, 27, 27, "contain");
     expect(rank[3]).toBe(255);
     const { at } = await decode(
-      await renderPicture(
+      await renderBody(
         getCardThumbnailLayout(spec({ masterRank: 3, level: 60 })),
         fetcherWith(await solidArt(GREEN))
       )
     );
     // Black at 60 % over the green art, right of the text and left of the rank.
     expectClose(at(80, 140), [0, 102, 0, 255]);
-    // The stem of the L sprite, drawn in its 8×15 box at (6, 127).
+    // The stem of the L sprite, drawn in its 8.29×14.86 box at (6, 127.14).
     expect(
       at(7, 132)
         .slice(0, 3)
@@ -211,7 +218,7 @@ describe("renderPicture", () => {
       "contain"
     );
     const { at } = await decode(
-      await renderPicture(
+      await renderBody(
         getCardThumbnailLayout(spec({ rarity: "4", trained: true })),
         fetcherWith(await solidArt(GREEN))
       )
@@ -225,7 +232,7 @@ describe("renderPicture", () => {
     const birthday = await layerPixel("card-icons/rarity_birthday.png", 22, 11, 11, "contain");
     const frame = await layerPixel("card-frames/cardFrame_S_bd.png", 152, 76, 1, "fill");
     const { at } = await decode(
-      await renderPicture(
+      await renderBody(
         getCardThumbnailLayout(spec({ rarity: "bd", trained: true })),
         fetcherWith(await solidArt(GREEN))
       )
@@ -235,46 +242,12 @@ describe("renderPicture", () => {
     expectClose(at(76, 1), frame);
   });
 
-  it("darkens the art just below an icon with its drop shadow", async () => {
-    const white = await solidArt({ r: 255, g: 255, b: 255 });
-    const layout = (shadows: boolean): PictureLayout => ({
-      width: 40,
-      height: 40,
-      layers: [
-        {
-          source: { kind: "remote", key: "art", regions: ["jp"] },
-          x: 0,
-          y: 0,
-          width: 40,
-          height: 40,
-          fit: "cover",
-          shadows: []
-        },
-        {
-          source: { kind: "static", name: "card-icons/rarity_star_normal.png" },
-          x: 4,
-          y: 4,
-          width: 20,
-          height: 20,
-          fit: "contain",
-          shadows: shadows ? [{ dx: 0, dy: 3, sigma: 1, opacity: 1 }] : []
-        }
-      ]
-    });
-    const plain = await decode(await renderPicture(layout(false), fetcherWith(white)));
-    const shaded = await decode(await renderPicture(layout(true), fetcherWith(white)));
-    const darkest = (image: typeof plain) =>
-      Math.min(...Array.from({ length: 20 }, (_, index) => image.at(4 + index, 25)[0]));
-    expect(darkest(plain)).toBeGreaterThan(240);
-    expect(darkest(shaded)).toBeLessThan(200);
-  });
-
   it("reads the art from JP first, then from the page's region", async () => {
     const art = await solidArt(GREEN);
     const fetchRemoteLayer = vi.fn<RemoteLayerFetcher>(async ({ region }) =>
       region === "en" ? art : null
     );
-    await renderPicture(getCardThumbnailLayout(spec({ region: "en" })), fetchRemoteLayer);
+    await renderBody(getCardThumbnailLayout(spec({ region: "en" })), fetchRemoteLayer);
     expect(fetchRemoteLayer.mock.calls.map(([request]) => request)).toEqual([
       { key: "thumbnail/chara/res001_no001_normal.webp", region: "jp" },
       { key: "thumbnail/chara/res001_no001_normal.webp", region: "en" }
@@ -283,7 +256,7 @@ describe("renderPicture", () => {
 
   it("stops at the JP art when JP has it", async () => {
     const fetchRemoteLayer = fetcherWith(await solidArt(GREEN));
-    await renderPicture(getCardThumbnailLayout(spec({ region: "tw" })), fetchRemoteLayer);
+    await renderBody(getCardThumbnailLayout(spec({ region: "tw" })), fetchRemoteLayer);
     expect(fetchRemoteLayer).toHaveBeenCalledTimes(1);
     expect(fetchRemoteLayer).toHaveBeenCalledWith({
       key: "thumbnail/chara/res001_no001_normal.webp",
@@ -294,7 +267,7 @@ describe("renderPicture", () => {
   it("reports art missing from every region", async () => {
     const fetchRemoteLayer = fetcherWith(null);
     await expect(
-      renderPicture(getCardThumbnailLayout(spec({ region: "kr" })), fetchRemoteLayer)
+      renderBody(getCardThumbnailLayout(spec({ region: "kr" })), fetchRemoteLayer)
     ).rejects.toBeInstanceOf(PictureSourceMissingError);
     expect(fetchRemoteLayer).toHaveBeenCalledTimes(2);
   });
@@ -305,14 +278,14 @@ describe("renderPicture", () => {
     })
       .webp()
       .toBuffer();
-    await expect(renderPicture(getCardThumbnailLayout(spec()), fetcherWith(huge))).rejects.toThrow(
+    await expect(renderBody(getCardThumbnailLayout(spec()), fetcherWith(huge))).rejects.toThrow(
       /pixel limit/i
     );
   });
 
   it("rejects art that is not an image", async () => {
     await expect(
-      renderPicture(getCardThumbnailLayout(spec()), fetcherWith(new Uint8Array([1, 2, 3])))
+      renderBody(getCardThumbnailLayout(spec()), fetcherWith(new Uint8Array([1, 2, 3])))
     ).rejects.toThrow();
   });
 });
@@ -336,10 +309,10 @@ describe("renderPicture of a landscape card", () => {
       .toBuffer();
 
   const render = async (spec: CardLandscapeSpec) =>
-    decode(await renderPicture(getCardLandscapeLayout(spec), fetcherWith(await wideArt())));
+    decode(await renderBody(getCardLandscapeLayout(spec), fetcherWith(await wideArt())));
 
   it("encodes a 940×530 lossy WebP without alpha", async () => {
-    const body = await renderPicture(
+    const body = await renderBody(
       getCardLandscapeLayout(landscape()),
       fetcherWith(await wideArt())
     );
@@ -391,7 +364,7 @@ describe("renderPicture of a landscape card", () => {
     const fetchRemoteLayer = vi.fn<RemoteLayerFetcher>(async ({ region }) =>
       region === "en" ? art : null
     );
-    await renderPicture(getCardLandscapeLayout(landscape({ trained: true })), fetchRemoteLayer);
+    await renderBody(getCardLandscapeLayout(landscape({ trained: true })), fetchRemoteLayer);
     expect(fetchRemoteLayer.mock.calls.map(([request]) => request)).toEqual([
       { key: "character/member_small/res001_no001/card_after_training.webp", region: "jp" },
       { key: "character/member_small/res001_no001/card_after_training.webp", region: "en" }
@@ -419,7 +392,7 @@ describe("renderPicture of deck cards", () => {
       .toBuffer();
 
   const render = async (layout: PictureLayout) =>
-    decode(await renderPicture(layout, fetcherWith(await cutoutArt())));
+    decode(await renderBody(layout, fetcherWith(await cutoutArt())));
 
   /**
    * Nearly white pixels in the level text's box, right of a one-star row (x 8 to 48), which
@@ -437,7 +410,7 @@ describe("renderPicture of deck cards", () => {
   };
 
   it("encodes a 310×512 lossy WebP without alpha", async () => {
-    const body = await renderPicture(getCardDeckLayout(deck()), fetcherWith(await cutoutArt()));
+    const body = await renderBody(getCardDeckLayout(deck()), fetcherWith(await cutoutArt()));
     expect(await sharp(body).metadata()).toMatchObject({
       format: "webp",
       width: 310,
@@ -472,7 +445,7 @@ describe("renderPicture of deck cards", () => {
     expectClose(withLevel.at(300, 470), [0, 102, 0, 255]);
     // "Lv.60" from x 16: its digits reach past x 50.
     expect(whitePixels(withLevel)).toBeGreaterThan(50);
-    // The stem of the L sprite, drawn in its 15×26 box at (16, 470).
+    // The stem of the L sprite, drawn in its 14.5×26 box at (16, 469.75).
     expect(
       withLevel
         .at(17, 480)
@@ -495,7 +468,7 @@ describe("renderPicture of deck cards", () => {
     const fetchRemoteLayer = vi.fn<RemoteLayerFetcher>(async ({ region }) =>
       region === "tw" ? art : null
     );
-    await renderPicture(getCardDeckLayout(deck({ region: "tw", trained: true })), fetchRemoteLayer);
+    await renderBody(getCardDeckLayout(deck({ region: "tw", trained: true })), fetchRemoteLayer);
     expect(fetchRemoteLayer.mock.calls.map(([request]) => request)).toEqual([
       { key: "character/member_cutout/res001_no004/after_training.webp", region: "jp" },
       { key: "character/member_cutout/res001_no004/after_training.webp", region: "tw" }
@@ -527,7 +500,7 @@ describe("renderPicture of deck cards", () => {
   });
 
   it("encodes the gacha result card at 320×180 without alpha", async () => {
-    const body = await renderPicture(
+    const body = await renderBody(
       getCardGachaResultLayout({
         kind: "card-gacha-result",
         region: "jp",
@@ -549,6 +522,66 @@ describe("renderPicture of deck cards", () => {
       height: 180,
       hasAlpha: false
     });
+  });
+});
+
+describe("renderPicture of opaque layouts", () => {
+  const card = {
+    region: "jp",
+    assetBundleName: "res001_no004",
+    trained: false,
+    rarity: "4",
+    attr: "cool",
+    masterRank: 5
+  } as const;
+
+  /** Opaque art of `width`×`height`, so only the layout decides what is covered. */
+  const opaqueArt = (width: number, height: number) =>
+    sharp({ create: { width, height, channels: 3, background: GREEN } })
+      .webp({ lossless: true })
+      .toBuffer();
+
+  it.each([
+    ["landscape", getCardLandscapeLayout({ ...card, kind: "card-landscape" }), [1024, 578]],
+    ["deck", getCardDeckLayout({ ...card, kind: "card-deck", level: 60 }), [600, 576]],
+    [
+      "deck without a level",
+      getCardDeckLayout({ ...card, kind: "card-deck", level: null }),
+      [600, 576]
+    ],
+    ["slim deck", getCardDeckSlimLayout({ ...card, kind: "card-deck-slim" }), [600, 576]],
+    ["gacha result", getCardGachaResultLayout({ ...card, kind: "card-gacha-result" }), [940, 530]]
+  ] as const)(
+    "the %s card covers every pixel with opaque content",
+    async (_label, layout, size) => {
+      expect(layout.opaque).toBe(true);
+      // Drawn keeping its alpha (lossless at alpha quality 100), every pixel is opaque. libwebp
+      // drops an alpha plane in which no pixel is transparent, so three channels mean the same.
+      const body = await renderBody(
+        { ...layout, opaque: false },
+        fetcherWith(await opaqueArt(size[0], size[1]))
+      );
+      const { channels } = await sharp(body).stats();
+      expect(channels.length === 3 || channels[3]!.min === 255).toBe(true);
+    }
+  );
+
+  it("flattens nearly opaque art onto white, not black", async () => {
+    // `member_cutout` art may be RGBA with alpha 235: such a pixel is lifted 20/255 toward white.
+    const art = await sharp({
+      create: {
+        width: 600,
+        height: 576,
+        channels: 4,
+        background: { r: 0, g: 128, b: 0, alpha: 235 / 255 }
+      }
+    })
+      .webp({ lossless: true })
+      .toBuffer();
+    const layout = getCardDeckLayout({ ...card, kind: "card-deck", level: null });
+    const { at } = await decode(await renderBody(layout, fetcherWith(art)));
+    // 128 × 235/255 + 255 × 20/255 = 138; 0 × 235/255 + 20 = 20.
+    expectClose(at(155, 256), [20, 138, 20, 255], 6);
   });
 });
 
@@ -575,6 +608,7 @@ describe("createPictureRenderer", () => {
     expect(b).toBe(a);
     expect(a.contentType).toBe("image/webp");
     expect(a.etag).toMatch(/^"[\w-]{43}"$/);
+    expect(a.etag).toBe(getPictureEtag(spec({ region: "jp" })));
 
     // Nothing is kept once answered: the next request renders again, to the same bytes.
     const again = await renderer.render(spec({ region: "jp" }));
@@ -595,7 +629,8 @@ describe("createPictureRenderer", () => {
     expect(fetchRemoteLayer).toHaveBeenCalledTimes(2);
   });
 
-  it("renders a few different pictures at once, queues a bounded number more and refuses the rest", async () => {
+  it("reads a few different pictures at once, queues a bounded number more and refuses the rest", async () => {
+    expect(DEFAULT_MAX_CONCURRENT_READS).toBe(8);
     expect(DEFAULT_MAX_CONCURRENT_RENDERS).toBe(4);
     expect(DEFAULT_MAX_QUEUED_RENDERS).toBe(64);
     const art = await solidArt(GREEN);
@@ -609,7 +644,7 @@ describe("createPictureRenderer", () => {
     });
     const renderer = createPictureRenderer({
       fetchRemoteLayer,
-      maxConcurrentRenders: 2,
+      maxConcurrentReads: 2,
       maxQueuedRenders: 1
     });
 
@@ -632,5 +667,117 @@ describe("createPictureRenderer", () => {
     await expect(renderer.render(spec({ region: "jp", rarity: "3" }))).resolves.toMatchObject({
       contentType: "image/webp"
     });
+  });
+});
+
+describe("createPictureRenderer deadline", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  /** A fetcher that answers only once `release` is called, ignoring its signal. */
+  const gatedFetcher = (art: Uint8Array) => {
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const fetchRemoteLayer = vi.fn<RemoteLayerFetcher>(async () => {
+      await gate;
+      return art;
+    });
+    return { fetchRemoteLayer, release: () => release() };
+  };
+
+  it("defaults to 10 seconds and clears the deadline of a finished render", async () => {
+    expect(DEFAULT_RENDER_TIMEOUT_MS).toBe(10_000);
+    const art = await solidArt(GREEN);
+    vi.useFakeTimers();
+    const renderer = createPictureRenderer({ fetchRemoteLayer: fetcherWith(art) });
+    await expect(renderer.render(spec({ region: "jp" }))).resolves.toMatchObject({
+      complete: true
+    });
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("gives up a queued request at its deadline and frees its place in the queue", async () => {
+    const art = await solidArt(GREEN);
+    vi.useFakeTimers();
+    const { fetchRemoteLayer, release } = gatedFetcher(art);
+    const renderer = createPictureRenderer({
+      fetchRemoteLayer,
+      maxConcurrentReads: 1,
+      maxQueuedRenders: 1,
+      renderTimeoutMs: 1000
+    });
+
+    const first = renderer.render(spec({ region: "jp", rarity: "1" })).catch((error) => error);
+    await vi.advanceTimersByTimeAsync(100);
+    const queued = renderer.render(spec({ region: "jp", rarity: "2" })).catch((error) => error);
+    await expect(renderer.render(spec({ region: "jp", rarity: "3" }))).rejects.toBeInstanceOf(
+      PictureRendererBusyError
+    );
+
+    // The running render passes its deadline: its caller is released, but the render, which
+    // ignores the abort, keeps its place until it settles.
+    await vi.advanceTimersByTimeAsync(900);
+    expect(await first).toBeInstanceOf(PictureRenderTimeoutError);
+    // The queued request passes its own deadline without having started.
+    await vi.advanceTimersByTimeAsync(100);
+    expect(await queued).toBeInstanceOf(PictureRendererBusyError);
+    expect(fetchRemoteLayer).toHaveBeenCalledTimes(1);
+
+    // Its place in the queue is free again; the new request starts once the first render settles.
+    const next = renderer.render(spec({ region: "jp", rarity: "4" }));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(fetchRemoteLayer).toHaveBeenCalledTimes(1);
+    release();
+    await expect(next).resolves.toMatchObject({ contentType: "image/webp", complete: true });
+    expect(fetchRemoteLayer).toHaveBeenCalledTimes(2);
+  });
+
+  it("aborts the reads of a render past its deadline and frees its place exactly once", async () => {
+    vi.useFakeTimers();
+    const signals: AbortSignal[] = [];
+    const fetchRemoteLayer = vi.fn<RemoteLayerFetcher>(
+      ({ signal }) =>
+        new Promise<Uint8Array | null>((_resolve, reject) => {
+          signals.push(signal!);
+          signal!.addEventListener("abort", () => reject(signal!.reason));
+        })
+    );
+    const renderer = createPictureRenderer({
+      fetchRemoteLayer,
+      maxConcurrentReads: 1,
+      maxQueuedRenders: 4,
+      renderTimeoutMs: 1000
+    });
+
+    const first = renderer.render(spec({ region: "jp", rarity: "1" })).catch((error) => error);
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(await first).toBeInstanceOf(PictureRenderTimeoutError);
+    expect(signals).toHaveLength(1);
+    expect(signals[0]!.aborted).toBe(true);
+
+    // The aborted render settled and freed its one place: one new render runs, the next waits.
+    const second = renderer.render(spec({ region: "jp", rarity: "2" })).catch((error) => error);
+    const third = renderer.render(spec({ region: "jp", rarity: "3" })).catch((error) => error);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(fetchRemoteLayer).toHaveBeenCalledTimes(2);
+
+    // Both reach their deadline together: the running one is aborted first and, once settled,
+    // hands its place to the waiting one, which then runs past the same deadline.
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(await second).toBeInstanceOf(PictureRenderTimeoutError);
+    expect(await third).toBeInstanceOf(PictureRenderTimeoutError);
+    expect(fetchRemoteLayer).toHaveBeenCalledTimes(3);
+    expect(signals.every((signal) => signal.aborted)).toBe(true);
+
+    // Still exactly one place: one more render starts at once, a second one waits.
+    void renderer.render(spec({ region: "jp", rarity: "4" })).catch(() => undefined);
+    void renderer.render(spec({ region: "jp", rarity: "bd" })).catch(() => undefined);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(fetchRemoteLayer).toHaveBeenCalledTimes(4);
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(vi.getTimerCount()).toBe(0);
   });
 });

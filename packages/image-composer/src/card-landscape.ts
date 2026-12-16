@@ -136,14 +136,12 @@ export const getScaledCardLandscapeLayout = (
           regions
         },
         ...full,
-        fit: "cover",
-        shadows: []
+        fit: "cover"
       },
       {
         source: { kind: "static", name: `card-frames/cardFrame_L_${spec.rarity}.png` },
         ...full,
-        fit: "fill",
-        shadows: []
+        fit: "fill"
       },
       // The 88 sprite is drawn into the game's 88×92 box with `contain`, so a sprite of another
       // aspect ratio is centred in it instead of being distorted.

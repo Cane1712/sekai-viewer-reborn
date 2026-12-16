@@ -57,6 +57,34 @@ import masterRankS2 from "../assets/master-rank/masterRank_S_2.png?inline";
 import masterRankS3 from "../assets/master-rank/masterRank_S_3.png?inline";
 import masterRankS4 from "../assets/master-rank/masterRank_S_4.png?inline";
 import masterRankS5 from "../assets/master-rank/masterRank_S_5.png?inline";
+import honorFrameDegreeM1 from "../assets/honor/frame_degree_m_1.png?inline";
+import honorFrameDegreeM2 from "../assets/honor/frame_degree_m_2.png?inline";
+import honorFrameDegreeM3 from "../assets/honor/frame_degree_m_3.png?inline";
+import honorFrameDegreeM4 from "../assets/honor/frame_degree_m_4.png?inline";
+import honorFrameDegreeS1 from "../assets/honor/frame_degree_s_1.png?inline";
+import honorFrameDegreeS2 from "../assets/honor/frame_degree_s_2.png?inline";
+import honorFrameDegreeS3 from "../assets/honor/frame_degree_s_3.png?inline";
+import honorFrameDegreeS4 from "../assets/honor/frame_degree_s_4.png?inline";
+import honorIconDegreeLv from "../assets/honor/icon_degreeLv.png?inline";
+import honorIconDegreeLv6 from "../assets/honor/icon_degreeLv6.png?inline";
+import honorBondsDegreeBgBase from "../assets/honor/bonds/degree_bgBase.png?inline";
+import honorBondsDegreeBgColor from "../assets/honor/bonds/degree_bgColor.png?inline";
+import honorBondsDegreeBgTextureMain from "../assets/honor/bonds/degree_bgTexture_main.png?inline";
+import honorBondsDegreeBgTextureSub from "../assets/honor/bonds/degree_bgTexture_sub.png?inline";
+import honorBondsMaskDegreeMain from "../assets/honor/bonds/mask_degree_main.png?inline";
+import honorBondsMaskDegreeSub from "../assets/honor/bonds/mask_degree_sub.png?inline";
+import honorLiveMasterLiveMasterHonorStar1 from "../assets/honor/live-master/live_master_honor_star_1.png?inline";
+import honorLiveMasterLiveMasterHonorStar2 from "../assets/honor/live-master/live_master_honor_star_2.png?inline";
+import honorLiveMasterNumber0 from "../assets/honor/live-master/number_0.png?inline";
+import honorLiveMasterNumber1 from "../assets/honor/live-master/number_1.png?inline";
+import honorLiveMasterNumber2 from "../assets/honor/live-master/number_2.png?inline";
+import honorLiveMasterNumber3 from "../assets/honor/live-master/number_3.png?inline";
+import honorLiveMasterNumber4 from "../assets/honor/live-master/number_4.png?inline";
+import honorLiveMasterNumber5 from "../assets/honor/live-master/number_5.png?inline";
+import honorLiveMasterNumber6 from "../assets/honor/live-master/number_6.png?inline";
+import honorLiveMasterNumber7 from "../assets/honor/live-master/number_7.png?inline";
+import honorLiveMasterNumber8 from "../assets/honor/live-master/number_8.png?inline";
+import honorLiveMasterNumber9 from "../assets/honor/live-master/number_9.png?inline";
 
 const STATIC_LAYER_DATA_URLS: Readonly<Record<StaticLayerName, string>> = {
   "card-frames/cardFrame_L_1.png": frameL1,
@@ -114,7 +142,35 @@ const STATIC_LAYER_DATA_URLS: Readonly<Record<StaticLayerName, string>> = {
   "master-rank/masterRank_S_2.png": masterRankS2,
   "master-rank/masterRank_S_3.png": masterRankS3,
   "master-rank/masterRank_S_4.png": masterRankS4,
-  "master-rank/masterRank_S_5.png": masterRankS5
+  "master-rank/masterRank_S_5.png": masterRankS5,
+  "honor/frame_degree_m_1.png": honorFrameDegreeM1,
+  "honor/frame_degree_m_2.png": honorFrameDegreeM2,
+  "honor/frame_degree_m_3.png": honorFrameDegreeM3,
+  "honor/frame_degree_m_4.png": honorFrameDegreeM4,
+  "honor/frame_degree_s_1.png": honorFrameDegreeS1,
+  "honor/frame_degree_s_2.png": honorFrameDegreeS2,
+  "honor/frame_degree_s_3.png": honorFrameDegreeS3,
+  "honor/frame_degree_s_4.png": honorFrameDegreeS4,
+  "honor/icon_degreeLv.png": honorIconDegreeLv,
+  "honor/icon_degreeLv6.png": honorIconDegreeLv6,
+  "honor/bonds/degree_bgBase.png": honorBondsDegreeBgBase,
+  "honor/bonds/degree_bgColor.png": honorBondsDegreeBgColor,
+  "honor/bonds/degree_bgTexture_main.png": honorBondsDegreeBgTextureMain,
+  "honor/bonds/degree_bgTexture_sub.png": honorBondsDegreeBgTextureSub,
+  "honor/bonds/mask_degree_main.png": honorBondsMaskDegreeMain,
+  "honor/bonds/mask_degree_sub.png": honorBondsMaskDegreeSub,
+  "honor/live-master/live_master_honor_star_1.png": honorLiveMasterLiveMasterHonorStar1,
+  "honor/live-master/live_master_honor_star_2.png": honorLiveMasterLiveMasterHonorStar2,
+  "honor/live-master/number_0.png": honorLiveMasterNumber0,
+  "honor/live-master/number_1.png": honorLiveMasterNumber1,
+  "honor/live-master/number_2.png": honorLiveMasterNumber2,
+  "honor/live-master/number_3.png": honorLiveMasterNumber3,
+  "honor/live-master/number_4.png": honorLiveMasterNumber4,
+  "honor/live-master/number_5.png": honorLiveMasterNumber5,
+  "honor/live-master/number_6.png": honorLiveMasterNumber6,
+  "honor/live-master/number_7.png": honorLiveMasterNumber7,
+  "honor/live-master/number_8.png": honorLiveMasterNumber8,
+  "honor/live-master/number_9.png": honorLiveMasterNumber9
 };
 
 const PNG_DATA_URL_PREFIX = "data:image/png;base64,";

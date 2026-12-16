@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { getLevelTextLayers } from "./level-text";
 import {
   CARD_THUMBNAIL_ATTR_ICON,
   CARD_THUMBNAIL_FRAME_BOTTOM_BAND,
@@ -31,8 +32,7 @@ const sprite = (name: string, x: number, y: number, width: number, height = widt
   y,
   width,
   height,
-  fit: "contain",
-  shadows: []
+  fit: "contain"
 });
 
 const art = (key: string, regions: readonly string[] = ["jp", "en"]) => ({
@@ -41,8 +41,7 @@ const art = (key: string, regions: readonly string[] = ["jp", "en"]) => ({
   y: 0,
   width: 152,
   height: 152,
-  fit: "cover",
-  shadows: []
+  fit: "cover"
 });
 
 const frame = (rarity: string) => ({
@@ -51,8 +50,7 @@ const frame = (rarity: string) => ({
   y: 0,
   width: 152,
   height: 152,
-  fit: "fill",
-  shadows: []
+  fit: "fill"
 });
 
 const attrIcon = (attr: string) => sprite(`card-icons/icon_attribute_${attr}_64.png`, 2, 0, 34, 36);
@@ -101,24 +99,10 @@ describe("card thumbnail layout", () => {
         y: 120,
         width: 152,
         height: 32,
-        fit: "fill",
-        shadows: []
+        fit: "fill"
       },
-      ...[
-        ["L", 6, 8],
-        ["v", 15, 8],
-        ["dot", 23, 3],
-        ["6", 27, 8],
-        ["0", 36, 8]
-      ].map(([name, x, width]) => ({
-        source: { kind: "static", name: `level-glyphs/glyph_${name}.png` },
-        x,
-        y: 127,
-        width,
-        height: 15,
-        fit: "fill",
-        shadows: []
-      })),
+      // The text as `getLevelTextLayers` lays it out (its exact boxes are tested there).
+      ...getLevelTextLayers(60, 6, 120, 26, 16),
       frame("4"),
       attrIcon("cool"),
       ...starRow("card-icons/rarity_star_afterTraining.png", 4, 96)

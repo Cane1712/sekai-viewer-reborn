@@ -168,7 +168,7 @@ const levelLayers = (level: number): PictureLayer[] => {
   const bar = toPixelBox(0, y, CARD_THUMBNAIL_SIZE, height);
   const textBottom = CARD_THUMBNAIL_SIZE - CARD_THUMBNAIL_FRAME_BOTTOM_BAND;
   return [
-    { source: { kind: "solid", color }, ...bar, fit: "fill", shadows: [] },
+    { source: { kind: "solid", color }, ...bar, fit: "fill" },
     ...getLevelTextLayers(level, textX, bar.y, textBottom - bar.y, textSize)
   ];
 };
@@ -216,16 +216,14 @@ export const getCardThumbnailLayout = (spec: CardThumbnailSpec): PictureLayout =
           regions
         },
         ...full,
-        fit: "cover",
-        shadows: []
+        fit: "cover"
       },
       // In the game the bar is under the frame.
       ...(spec.level === null ? [] : levelLayers(spec.level)),
       {
         source: { kind: "static", name: `card-frames/cardFrame_S_${spec.rarity}.png` },
         ...full,
-        fit: "fill",
-        shadows: []
+        fit: "fill"
       },
       spriteLayer(`card-icons/icon_attribute_${spec.attr}_64.png`, x, y, width, height),
       ...stars,
