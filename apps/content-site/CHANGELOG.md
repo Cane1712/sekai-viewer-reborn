@@ -1,5 +1,39 @@
 # @apps/content-site
 
+## 0.13.3
+
+### Patch Changes
+
+- 62b6f78: A composed card thumbnail that fails to load is now asked for again at the same address, so a busy renderer no longer drops the card to the layered thumbnail. Local development: the content site's dev server no longer fails every request.
+- 9f76c51: Regenerate the master API SDK for the new admin edge-cache purge endpoint and the Sekai Viewer Neo list filters (virtual live `character`, event `attr`, gacha `card_id`, and `endAt` on card gacha banners). No site uses them yet; nothing changes for visitors.
+- aafeff4: Regenerate the master API SDK for the master rank stat bonus list (`getMasterLessonsByRegionList`). No site here uses it yet; nothing changes for visitors.
+- aafeff4: Regenerate the master API SDK for the music list's `masterLevel` and `appendLevel` sorts (`sort_by` is now a list of the fields it takes) and the cross-language search (`getSearchByRegion`). No site here uses them yet; nothing changes for visitors.
+- 5314325: Add the 0.13.3 entry to the update log.
+- Updated dependencies [62b6f78]
+- Updated dependencies [aafeff4]
+- Updated dependencies [9f76c51]
+- Updated dependencies [aafeff4]
+- Updated dependencies [aafeff4]
+- Updated dependencies [aafeff4]
+- Updated dependencies [aafeff4]
+- Updated dependencies [aafeff4]
+- Updated dependencies [aafeff4]
+- Updated dependencies [aafeff4]
+- Updated dependencies [aafeff4]
+- Updated dependencies [aafeff4]
+- Updated dependencies [aafeff4]
+- Updated dependencies [aafeff4]
+- Updated dependencies [aafeff4]
+- Updated dependencies [aafeff4]
+- Updated dependencies [aafeff4]
+- Updated dependencies [aafeff4]
+- Updated dependencies [aafeff4]
+- Updated dependencies [5314325]
+  - @platform/ui-shell@0.16.3
+  - @platform/i18n-runtime@0.7.3
+  - @platform/sekai-master-api-sdk@1.1.5
+  - @platform/i18n-source@0.5.11
+
 ## 0.13.2
 
 ### Patch Changes

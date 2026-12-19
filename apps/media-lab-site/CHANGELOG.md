@@ -1,5 +1,51 @@
 # @apps/media-lab-site
 
+## 0.10.5
+
+### Patch Changes
+
+- 62b6f78: A composed card thumbnail that fails to load is now asked for again at the same address, so a busy renderer no longer drops the card to the layered thumbnail. Local development: the content site's dev server no longer fails every request.
+- aafeff4: Jumping to a line replays the story silently without playing out character motions, fades and delays, so the stage reaches the chosen line in about a second instead of minutes; a silent replay no longer waits a frame for each motion either, so skipping a whole chapter takes a fraction of a second. Sekai Viewer Neo's stage also keeps playing when a background picture is missing from the asset host. Characters now move at the speed the scenario asks for: the move speed values had Normal and Slow swapped against the game's. On a line without voice whose lip sync is set to follow the text (as the game's humming lines are), the speaker's mouth now moves as the text types.
+- aafeff4: The story stage now follows the game client's own timings and rules:
+
+  - **Characters**: the game's side positions (including the off-screen and below-screen sides), move speeds, 0.1 s appear and hide fades, hide delays, depth locks (talkers, movers and appearing characters come to the front), character shakes, and the smaller scale when three characters share the stage.
+  - **Talk**: 0.06 s per character, the window fades open over 0.2 s before its text and only closes where the scenario asks, talk motions start with the text or the voice time, and the mouth follows the voice (or, on lines set to follow the text, the game's mouth pattern).
+  - **Flow**: Auto waits as the game does (2.0 s after the text, or the voice and the stage's motions and 0.5 s more); a choice with fewer than two answers no longer stops playback; a motion no longer holds up its snippet; skip mode (fast-forward) and skip-to-end are available to hosts.
+  - **Effects and sound**: the game's fades, colour filters, blur, camera moves, dolly zoom, side fades, full-screen text, ambient colours, background cross-fades, BGM fades and delayed sound effects. Effects no longer hide the talk window, and leaving a story fades music out over 1.0 s.
+
+- aafeff4: The stage no longer downloads the models a second time after loading reaches 100%: the preload now keeps the moc, physics, texture and motion files it downloads, and building the models reads them from memory. On a phone this could add half a minute before the story started.
+- 9f76c51: Regenerate the master API SDK for the new admin edge-cache purge endpoint and the Sekai Viewer Neo list filters (virtual live `character`, event `attr`, gacha `card_id`, and `endAt` on card gacha banners). No site uses them yet; nothing changes for visitors.
+- aafeff4: Regenerate the master API SDK for the master rank stat bonus list (`getMasterLessonsByRegionList`). No site here uses it yet; nothing changes for visitors.
+- aafeff4: Regenerate the master API SDK for the music list's `masterLevel` and `appendLevel` sorts (`sort_by` is now a list of the fields it takes) and the cross-language search (`getSearchByRegion`). No site here uses them yet; nothing changes for visitors.
+- Updated dependencies [62b6f78]
+- Updated dependencies [aafeff4]
+- Updated dependencies [aafeff4]
+- Updated dependencies [aafeff4]
+- Updated dependencies [aafeff4]
+- Updated dependencies [9f76c51]
+- Updated dependencies [aafeff4]
+- Updated dependencies [aafeff4]
+- Updated dependencies [aafeff4]
+- Updated dependencies [aafeff4]
+- Updated dependencies [aafeff4]
+- Updated dependencies [aafeff4]
+- Updated dependencies [aafeff4]
+- Updated dependencies [aafeff4]
+- Updated dependencies [aafeff4]
+- Updated dependencies [aafeff4]
+- Updated dependencies [aafeff4]
+- Updated dependencies [aafeff4]
+- Updated dependencies [aafeff4]
+- Updated dependencies [aafeff4]
+- Updated dependencies [aafeff4]
+- Updated dependencies [aafeff4]
+- Updated dependencies [5314325]
+  - @platform/ui-shell@0.16.3
+  - @platform/i18n-runtime@0.7.3
+  - @platform/live2d-story-player@0.1.0
+  - @platform/sekai-master-api-sdk@1.1.5
+  - @platform/i18n-source@0.5.11
+
 ## 0.10.4
 
 ### Patch Changes

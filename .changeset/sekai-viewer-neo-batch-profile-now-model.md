@@ -1,6 +1,0 @@
----
-"@apps/sekai-viewer-neo": patch
-"@platform/sekai-domain": patch
----
-
-Characters open on a Profile tab with the full profile, and their banner is painted in the character's color; the model viewer picks motions and expressions from a sheet on phones, shows when a choice is still downloading, and gives chibi playback controls and face and body sliders; Now shows the current event's logo, opens the event from anywhere on its bar, and lists what has not started yet, birthdays linking to the character; event art keeps the characters' faces in view; the event Ranking lists the Top 100 ten at a time, every border, a chart of up to five ranks with Clear and a forecast from earlier events; cards list their gacha phrase, event, pick-up gachas and Virtual Live, and show the game's total power and skill-type icons; cards, events and gachas end with a Gallery of their images in a full-window viewer; a Virtual Singer's other units are called Support units and a character's unit opens its unit page; the header's server code follows the region of what is in view; gachas show their background, cost icons and NEW on cards you don't have in a trial pull; card thumbnails keep one size in every grid; light theme colors keep their color with dark text; and closing a layer no longer lets the tap reach the header.

@@ -1,5 +1,35 @@
 # @platform/i18n-source
 
+## 0.5.11
+
+### Patch Changes
+
+- aafeff4: The card layer drops its Live2D · Chibi button (cards have no model of their own) and the strip of the character's other cards of that rarity, and its actions are one row of matching chips with short labels: Owned, Compare, Favorite and the character's cards.
+- aafeff4: Where a character's full name does not fit beside their avatar, their given name shows before the avatar is left alone (event bonus characters, gacha pick-ups, oshi tabs and every other character tag or list).
+- aafeff4: Characters show with their avatar everywhere they are named: with the name where it fits and the avatar alone where it does not (an event's bonus characters, birthdays, a gacha's oshi, cast and costume lists, card rows and tables, and Now's oshi tabs).
+- aafeff4: The event page shows the time left once, in its header: Overview drops the Type and Remaining tiles and shows the day above the progress bar.
+- aafeff4: The Standard motion level plays the launch animation on every load, as the loading screen; the Max level, now the same as Standard, is gone and a saved Max reads as Standard.
+- aafeff4: Drop most explanatory lines from Neo's pages, settings and layers; the empty oshi box on Now opens the oshi picker.
+- aafeff4: Hide the account placeholders until accounts exist; the song pick keeps each row's difficulty badge until the new difficulty's rows arrive; Me no longer shows the previous server's cards after a server change; a story line's voice shows a loading bar while it buffers.
+- aafeff4: Me keeps more of the visitor's game, now in IndexedDB (with a schema version; what localStorage held moves over once): Your copy on an owned card (level, training, master rank, skill level, side stories, with its power and event bonus; thumbnails show the level and master rank), Want on cards with a Want tab that gives the chance of pulling them in running gachas with your crystals, clear marks (Clear, FC, AP) in the song layer and a Clears tab, a band on Now when a running gacha picks up a card you want, and on Now's oshi block the cards and 4★ owned, the 4★ missing, card stories not read and a player for favorite songs. Card power now also reads the TW, KR and CN power tables, so the card layer shows stats on those servers.
+- aafeff4: The model viewer fills the window in three columns on wide screens and as a full-screen stage over a control panel on phones, with motions, expressions and chibi animations grouped and named readably, costumes named from their asset words, pinch zoom and full screen; a model whose motions repeat a name no longer breaks the page. The story stage grows to the window, adds a log of the lines so far and a full screen that turns sideways on an upright phone, and shows whole loading percentages. The model viewer also has a Live2D parameter panel (sliders by body part that hold a value over the motions) and a character picker in its header.
+- aafeff4: Spoiler settings are one switch, "Hide what isn't out on your server yet": it now also folds JP content your server doesn't have yet, which had its own switch before.
+- aafeff4: Me › My oshi: "+" opens a character picker over Me instead of leaving for the characters page, and each oshi has a remove button that asks once.
+- aafeff4: Build out Sekai Viewer Neo's pages with real data:
+
+  - **Now**: the current or latest event with countdown, what is on at the same time (gachas, the next virtual live, the newest song), your oshi, upcoming events and birthdays, and on desktops a week timeline.
+  - **Find**: cards, events and songs by character, attribute, rarity and text, with the query in the URL.
+  - **Characters**: each character's cards, songs, stories and events, birthday and oshi switch.
+  - **Library**: cards, songs, events, gachas, virtual lives, costumes, titles, stamps and comics, as lists on phones and sortable tables on desktops, with a compare list.
+  - **Me**: oshi, favorites, owned cards (with bulk add), compare, history, and backup export and restore. Settings gain spoilers, time zone, story text size, local data, account and about.
+  - Layers with their own URLs for events (overview, ranking borders, bonus, song pick and goal planner, story), songs (preview, difficulties, vocals), gachas (rates, pulls needed, a trial pull) and their card pools, virtual lives (schedule, setlist, reminders), the story reader and the Live2D and chibi model viewer.
+
+  `@platform/sekai-domain` gains the event point and planner formulas, gacha rates and pull odds, virtual live schedules, songs, stories and collections.
+
+- aafeff4: Add Sekai Viewer Neo (`@apps/sekai-viewer-neo`), the single-site redesign, as a new app with its own design contract (`apps/sekai-viewer-neo/DESIGN.md`). This first version is the shell: the five entries (Now, Find, Characters, Library, Me) with a bottom dock on phones and a header and side navigation on desktops, layers that stack over the page and close with Back, Esc or a downward drag, direction-aware page transitions, keyboard shortcuts, game-style motion (a launch animation, a page-change wipe, tap hits, falling notes), and settings for server, language, color mode, a theme color from any of the 26 characters or a custom color, the accent, and animation levels with per-effect switches and a speed. The pages themselves are not built yet. `@platform/i18n-source` gains Neo's English source strings, and `@platform/ui-shell` exports its character colors on their own (`@platform/ui-shell/character-colors`) for Neo's theme colors.
+- aafeff4: Every tap in Neo shows at once: content layers open immediately with the page-change loading effect inside them, filters show as chosen while their results load, a loading bar runs from the start of any data reload, held controls fade at every animation level, and "Show more", Save as image and song previews show when they are busy.
+- 5314325: Add the 0.13.3 entry to the update log.
+
 ## 0.5.10
 
 ### Patch Changes

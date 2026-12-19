@@ -1,5 +1,11 @@
 # @platform/i18n-runtime
 
+## 0.7.3
+
+### Patch Changes
+
+- aafeff4: Format a key the locale has no translation for, which falls back to its English source message, with English plural rules: under a locale with one plural form, "1 ticket" no longer reads "1 tickets".
+
 ## 0.7.2
 
 ### Patch Changes

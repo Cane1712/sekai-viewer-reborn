@@ -1,5 +1,12 @@
 # @platform/ui-shell
 
+## 0.16.3
+
+### Patch Changes
+
+- 62b6f78: A composed card thumbnail that fails to load is now asked for again at the same address, so a busy renderer no longer drops the card to the layered thumbnail. Local development: the content site's dev server no longer fails every request.
+- aafeff4: Add Sekai Viewer Neo (`@apps/sekai-viewer-neo`), the single-site redesign, as a new app with its own design contract (`apps/sekai-viewer-neo/DESIGN.md`). This first version is the shell: the five entries (Now, Find, Characters, Library, Me) with a bottom dock on phones and a header and side navigation on desktops, layers that stack over the page and close with Back, Esc or a downward drag, direction-aware page transitions, keyboard shortcuts, game-style motion (a launch animation, a page-change wipe, tap hits, falling notes), and settings for server, language, color mode, a theme color from any of the 26 characters or a custom color, the accent, and animation levels with per-effect switches and a speed. The pages themselves are not built yet. `@platform/i18n-source` gains Neo's English source strings, and `@platform/ui-shell` exports its character colors on their own (`@platform/ui-shell/character-colors`) for Neo's theme colors.
+
 ## 0.16.2
 
 ### Patch Changes

@@ -1,0 +1,139 @@
+# @apps/sekai-viewer-neo
+
+## 0.1.0
+
+### Minor Changes
+
+- aafeff4: Add `@platform/sekai-domain`, game-data logic shared by the viewer apps with no UI: regions, asset URLs for a configured storage base, a small master API client with an injected `fetch`, card shaping with power and skill descriptions, and characters, units and birthdays. Sekai Viewer Neo is its first consumer and now shows real data: cards open as layers with their own URLs (`/card/<region>/<id>`), which also render as full pages, and the visitor's oshi, favorites, owned cards and compare list are kept on the device.
+- aafeff4: Let visitors choose how dates read (the interface language's way, or Y/M/D, M/D/Y, D/M/Y, D.M.Y, Y.M.D, Y年M月D日, Y-M-D) and the clock (Auto, 24-hour, 12-hour) in Settings › Time; every date and time on the site follows them. Time and Reminders are now separate settings sections, and the animation level hints are shorter.
+- aafeff4: Narrow events by their bonus attribute in the Library and in All (All no longer drops events when an attribute is chosen), and list a unit's newest virtual lives on its page.
+- aafeff4: Add event start reminders, remind of every event rather than only viewed ones, and let visitors choose which servers reminders cover. The schedule behind reminders now holds the running and next events and cards on servers whose data runs months ahead.
+- aafeff4: My card power now counts what each master rank adds, and its bar runs to the power at master rank 5.
+- aafeff4: Build out Sekai Viewer Neo's pages with real data:
+
+  - **Now**: the current or latest event with countdown, what is on at the same time (gachas, the next virtual live, the newest song), your oshi, upcoming events and birthdays, and on desktops a week timeline.
+  - **Find**: cards, events and songs by character, attribute, rarity and text, with the query in the URL.
+  - **Characters**: each character's cards, songs, stories and events, birthday and oshi switch.
+  - **Library**: cards, songs, events, gachas, virtual lives, costumes, titles, stamps and comics, as lists on phones and sortable tables on desktops, with a compare list.
+  - **Me**: oshi, favorites, owned cards (with bulk add), compare, history, and backup export and restore. Settings gain spoilers, time zone, story text size, local data, account and about.
+  - Layers with their own URLs for events (overview, ranking borders, bonus, song pick and goal planner, story), songs (preview, difficulties, vocals), gachas (rates, pulls needed, a trial pull) and their card pools, virtual lives (schedule, setlist, reminders), the story reader and the Live2D and chibi model viewer.
+
+  `@platform/sekai-domain` gains the event point and planner formulas, gacha rates and pull odds, virtual live schedules, songs, stories and collections.
+
+- aafeff4: Add Sekai Viewer Neo (`@apps/sekai-viewer-neo`), the single-site redesign, as a new app with its own design contract (`apps/sekai-viewer-neo/DESIGN.md`). This first version is the shell: the five entries (Now, Find, Characters, Library, Me) with a bottom dock on phones and a header and side navigation on desktops, layers that stack over the page and close with Back, Esc or a downward drag, direction-aware page transitions, keyboard shortcuts, game-style motion (a launch animation, a page-change wipe, tap hits, falling notes), and settings for server, language, color mode, a theme color from any of the 26 characters or a custom color, the accent, and animation levels with per-effect switches and a speed. The pages themselves are not built yet. `@platform/i18n-source` gains Neo's English source strings, and `@platform/ui-shell` exports its character colors on their own (`@platform/ui-shell/character-colors`) for Neo's theme colors.
+- aafeff4: Finish the reader, the model viewer and settings:
+
+  - **Story reader**: a Stage mode plays the chapter with Live2D, and desktops can show the text and the stage side by side; choosing a line plays the stage from it. As in the game, the stage can skip to the end of the chapter, fast-forward, hide its text box, replay a line's voice from the log and go on to the next chapter, and a tap while Auto or Fast is on stops it.
+  - **Model viewer**: desktops can show the Live2D model and the chibi side by side and save both as one picture.
+  - **Settings**: on desktops, a section list with "Restore defaults" and a live preview. Unreleased cards, songs, costumes and events show only their release date; on other servers, Japan-first pages fold until you choose to see them. Four browser reminders: an event ending, your oshi's birthday, your oshi's new card and virtual live shows.
+
+- aafeff4: Show units as their game icons: the unit filter is one row of icon chips, and song and event rows show the unit icon (its name too on wider screens). Attribute filters show the attribute icon, event type filters fit one row on phones, characters are picked by avatar instead of a dropdown, and birthday labels read "BD".
+- aafeff4: Show a unit's newest events and cards and its unit story on the unit page, beside its members and songs, each list linking to the Library's list of the unit.
+- aafeff4: Leave unreleased cards, songs, costumes and events out of lists by default. Settings › Spoilers now has an opt-in switch, "Show what isn't out on your server yet"; when it is on, those items show in full with a "Not out yet" badge. Drop "pick several" from Library › All's character label.
+
+### Patch Changes
+
+- aafeff4: Jumping to a line replays the story silently without playing out character motions, fades and delays, so the stage reaches the chosen line in about a second instead of minutes; a silent replay no longer waits a frame for each motion either, so skipping a whole chapter takes a fraction of a second. Sekai Viewer Neo's stage also keeps playing when a background picture is missing from the asset host. Characters now move at the speed the scenario asks for: the move speed values had Normal and Slow swapped against the game's. On a line without voice whose lip sync is set to follow the text (as the game's humming lines are), the speaker's mouth now moves as the text types.
+- aafeff4: The story stage now follows the game client's own timings and rules:
+
+  - **Characters**: the game's side positions (including the off-screen and below-screen sides), move speeds, 0.1 s appear and hide fades, hide delays, depth locks (talkers, movers and appearing characters come to the front), character shakes, and the smaller scale when three characters share the stage.
+  - **Talk**: 0.06 s per character, the window fades open over 0.2 s before its text and only closes where the scenario asks, talk motions start with the text or the voice time, and the mouth follows the voice (or, on lines set to follow the text, the game's mouth pattern).
+  - **Flow**: Auto waits as the game does (2.0 s after the text, or the voice and the stage's motions and 0.5 s more); a choice with fewer than two answers no longer stops playback; a motion no longer holds up its snippet; skip mode (fast-forward) and skip-to-end are available to hosts.
+  - **Effects and sound**: the game's fades, colour filters, blur, camera moves, dolly zoom, side fades, full-screen text, ambient colours, background cross-fades, BGM fades and delayed sound effects. Effects no longer hide the talk window, and leaving a story fades music out over 1.0 s.
+
+- aafeff4: The stage no longer downloads the models a second time after loading reaches 100%: the preload now keeps the moc, physics, texture and motion files it downloads, and building the models reads them from memory. On a phone this could add half a minute before the story started.
+- aafeff4: Library › All shows four cards, one row on phones.
+- aafeff4: A character avatar that changes to another character, such as the Characters banner's, clears the old picture at once and shows the new character's color until their picture loads.
+- aafeff4: Characters open on a Profile tab with the full profile, and their banner is painted in the character's color; the model viewer picks motions and expressions from a sheet on phones, shows when a choice is still downloading, and gives chibi playback controls and face and body sliders; Now shows the current event's logo, opens the event from anywhere on its bar, and lists what has not started yet, birthdays linking to the character; event art keeps the characters' faces in view; the event Ranking lists the Top 100 ten at a time, every border, a chart of up to five ranks with Clear and a forecast from earlier events; cards list their gacha phrase, event, pick-up gachas and Virtual Live, and show the game's total power and skill-type icons; cards, events and gachas end with a Gallery of their images in a full-window viewer; a Virtual Singer's other units are called Support units and a character's unit opens its unit page; the header's server code follows the region of what is in view; gachas show their background, cost icons and NEW on cards you don't have in a trial pull; card thumbnails keep one size in every grid; light theme colors keep their color with dark text; and closing a layer no longer lets the tap reach the header.
+- aafeff4: Fit the character page's birthday line on one row on phones, with a cake icon in place of the word, and drop "Out" before the date on not-yet-public rows.
+- aafeff4: The card layer drops its Live2D · Chibi button (cards have no model of their own) and the strip of the character's other cards of that rarity, and its actions are one row of matching chips with short labels: Owned, Compare, Favorite and the character's cards.
+- aafeff4: Neo: the card layer lists every other gacha the card can be pulled from ("Also in N gachas"), newest first, 10 at a time with "Show more", under the gachas that pick it up.
+- aafeff4: Show card rows on phones with the character's avatar and the attribute and skill icons in place of their names, add the icons beside the names in the desktop card table, and show lists 20 items at a time.
+- aafeff4: Card lists show 24 cards at a time on every page (the library, search, a character's cards, a gacha pool and your owned cards), with "Show more" for the next 24.
+- aafeff4: Outlined chamfered buttons, chips and switches now show their outline along the cut corners too.
+- aafeff4: The character page's Oshi, Model and Library buttons fit one row on phones.
+- aafeff4: The character page takes the character's own color for its tabs, chips and links, so it no longer mixes the site theme with the banner; the profile shows the unit and support units as the game's unit logos.
+- aafeff4: Where a character's full name does not fit beside their avatar, their given name shows before the avatar is left alone (event bonus characters, gacha pick-ups, oshi tabs and every other character tag or list).
+- aafeff4: Choosing another character on Characters shows that their page is loading: a ring runs around the avatar tapped and the banner, tabs and content dim until it is in.
+- aafeff4: Characters show with their avatar everywhere they are named: with the name where it fits and the avatar alone where it does not (an event's bonus characters, birthdays, a gacha's oshi, cast and costume lists, card rows and tables, and Now's oshi tabs).
+- aafeff4: Neo: a comic opens in the image viewer instead of the raw image file, stepping through the comics shown.
+- aafeff4: Neo: putting a card into Compare shows a compare tray on every page (above the dock on phones, bottom right on desktops) with the cards in it, "Compare n/3" and a clear button; tapping a card in the tray takes it out.
+- aafeff4: Neo: with `PUBLIC_COMPOSED_CARD_THUMBNAILS=true`, card thumbnails load one server-composed picture (`/img`, art with frame, stars and attribute), falling back to the layered drawing; the card layer gains Share, and its share picture and link preview use the composed landscape card.
+- aafeff4: Event countdowns no longer pulse in size each second or burst a ring in the last 10 minutes; their digits still slide, and the last hour's draining bar and stripes stay.
+- aafeff4: Neo: song, card and event names match in every server's language with any other condition and sort (All, the Songs, Cards and Events tabs, and Play all); Play all follows the Songs tab's search and sort.
+- aafeff4: The phone dock drops its search row (Find is its own entry), and the page-change wipe now covers the whole content area: content scrolled under the dock or the desktop header no longer shows over them while the page changes.
+- aafeff4: Let Cloudflare answer almost every request: pages, layer data, endpoints and the old site's
+  redirects carry edge cache headers when `PAGE_CACHE` is on, the server and spoiler setting
+  travel in the URL instead of cookies, and the server image now bundles the QR code library.
+- aafeff4: The event page shows the time left once, in its header: Overview drops the Type and Remaining tiles and shows the day above the progress bar.
+- aafeff4: Fixtures: the filters are chips, unit icons and the avatar picker instead of dropdowns, folding behind the Filter button on phones; fixture and material grids fill the phone's width.
+- aafeff4: Photo frames open in the image viewer at full size, with zoom and swiping through every frame.
+- aafeff4: Keep the Now hero readable on phones: neither the event logo nor the playfield is drawn behind the text.
+- aafeff4: The Standard motion level plays the launch animation on every load, as the loading screen; the Max level, now the same as Standard, is gone and a saved Max reads as Standard.
+- aafeff4: Play the layer transitions again: layers rise from the bottom on phones and slide in from the right on desktops, and the gallery viewer fades in and out.
+- aafeff4: Drop most explanatory lines from Neo's pages, settings and layers; the empty oshi box on Now opens the oshi picker.
+- aafeff4: On phones the Library's tab strip scrolls the current tab into view on arrival and on every switch.
+- aafeff4: Find and the Library are one entry: the Library opens with the search field and an All tab (Find's cross-category results and conditions) before the categories; typing searches the tab in view, costumes and stamps can be searched by name, All shows a few of every kind with Show more into each category and a My oshi choice, the attribute narrows cards only, and old `/find` links lead to the Library. The navigation has four entries (keys 1–4).
+- aafeff4: Library tabs keep the chosen characters, attribute, unit and search text when switching, and each tab remembers its own filters and sort.
+- aafeff4: Neo: a running event's ranking is live: it checks for a newer snapshot every minute, shows a Live mark and the snapshot's age, slides moved players to their places with ▲/▼ marks, rolls and flashes changed scores, and extends the chart; the chart lines draw in, the newest points pulse and the forecast glows. The chart gains a time range (All, 3 days, 1 day, 6 h; 1 day on phones by default) that can be dragged sideways, with the scores scaled to what is in view.
+- aafeff4: Hide the account placeholders until accounts exist; the song pick keeps each row's difficulty badge until the new difficulty's rows arrive; Me no longer shows the previous server's cards after a server change; a story line's voice shows a loading bar while it buffers.
+- aafeff4: Me keeps more of the visitor's game, now in IndexedDB (with a schema version; what localStorage held moves over once): Your copy on an owned card (level, training, master rank, skill level, side stories, with its power and event bonus; thumbnails show the level and master rank), Want on cards with a Want tab that gives the chance of pulling them in running gachas with your crystals, clear marks (Clear, FC, AP) in the song layer and a Clears tab, a band on Now when a running gacha picks up a card you want, and on Now's oshi block the cards and 4★ owned, the 4★ missing, card stories not read and a player for favorite songs. Card power now also reads the TW, KR and CN power tables, so the card layer shows stats on those servers.
+- aafeff4: The page wipe and a layer's loading panel stay up long enough to read, even when the content is ready at once.
+- aafeff4: Character missions pick their character with the avatar picker instead of a dropdown, and every character strip starts on the chosen character.
+- aafeff4: The model viewer fills the window in three columns on wide screens and as a full-screen stage over a control panel on phones, with motions, expressions and chibi animations grouped and named readably, costumes named from their asset words, pinch zoom and full screen; a model whose motions repeat a name no longer breaks the page. The story stage grows to the window, adds a log of the lines so far and a full screen that turns sideways on an upright phone, and shows whole loading percentages. The model viewer also has a Live2D parameter panel (sliders by body part that hold a value over the motions) and a character picker in its header.
+- aafeff4: The Library gains MySekai (fixtures, materials, photo frames, the secret shop, sound tracks), Missions and News tabs, with fixture, material, costume and unit pages; the old content site's list pages redirect to the matching Library tab, keeping the region and filters, and `pnpm neo:check-routes` checks every old page has a Neo page or redirect.
+- aafeff4: News categories each have their own color: the label on every notice in Library › News and Now, and a dot on the category filters.
+- aafeff4: Now ends with the server's newest game news and every server's game versions, both streamed in after the page.
+- aafeff4: On phones, a list row's On air badge sits above its countdown or date, so the title keeps its width.
+- aafeff4: Spoiler settings are one switch, "Hide what isn't out on your server yet": it now also folds JP content your server doesn't have yet, which had its own switch before.
+- aafeff4: Me › My oshi: "+" opens a character picker over Me instead of leaving for the characters page, and each oshi has a remove button that asks once.
+- aafeff4: Neo: the Songs tab offers Play all only for a list of 100 songs or fewer.
+- aafeff4: Songs play in full from the song layer through a site-wide player with a queue, a mini-player and a `/player` page (lock-screen controls included), the Songs tab can play everything it lists, and a Virtual Live's MC parts read as stories with their voices.
+- aafeff4: On touch screens, pulling down on a layer that is scrolled to the top now drags the layer down and closes it, like pulling its header.
+- aafeff4: The ranking chart's rank labels sit in the margin to its right, level with where each line leaves the plot, instead of on the forecast lines and the NOW line.
+- aafeff4: The ranking chart draws at its own width, so its labels stay 11 px on phones instead of shrinking with the chart; date labels thin out to stay apart and the rank labels at the lines' ends no longer overlap.
+- aafeff4: On a story page, the reader's bottom bar (Auto, Fast, Voice, the next chapter) now stays in view: on phones it sits just above the navigation bar instead of at the end of the page.
+- aafeff4: `ROBOTS_NOINDEX="true"` keeps a non-production Neo host, such as staging, out of search indexes: every response the app renders carries `X-Robots-Tag: noindex, nofollow`.
+- aafeff4: Neo: the search field's placeholder no longer names stories, which it cannot search.
+- aafeff4: Neo: the search field reads character and unit names in any language (also cut short), kinds of content, attributes and rarities ("miku cards", "初音ミクのカード", "ena 4★"), applies them as the tab's filters, and offers names while typing. All no longer repeats chosen characters as chips.
+- aafeff4: Neo: Share on the song layer and the model viewer opens a share sheet: the link with Copy, X, LINE, Facebook, Reddit, Bluesky, Weibo (ordered by server), Email, the system share sheet where there is one, and a QR code of the link.
+- aafeff4: Neo: songs sort by MASTER level (MASTER ↓, MASTER ↑) from the sort menu or the table's Levels header.
+- aafeff4: Neo: song lists show every difficulty's level as coloured tiles; the song layer has one player card that switches between the full song and its preview; the seek bar's handle sits on the bar.
+- aafeff4: Neo: song titles keep their room: on phones a song row shows only its MASTER and APPEND levels, and the songs table shows the composer under the title below 1280 px and the unit as its icon below 1536 px.
+- aafeff4: Neo: a song's vocal versions are one row of chips above the player card, whose Full song / Preview switch spans it.
+- aafeff4: Figures in stat tiles are no longer cut off on phones: the card's power and debut take the width they need, and a long value wraps to a second line.
+- aafeff4: Settings › About links to a new update log and a Support page, which Me also opens from its end; Support lists the donation links, the Patreon and Ko-fi supporters by site and tier (when the deployment sets them up), and the X and GitHub links. A Virtual Live MC opens under the name Virtual Live instead of Story.
+- aafeff4: Every tap in Neo shows at once: content layers open immediately with the page-change loading effect inside them, filters show as chosen while their results load, a loading bar runs from the start of any data reload, held controls fade at every animation level, and "Show more", Save as image and song previews show when they are busy.
+- aafeff4: Cards that come already trained show only their trained art: thumbnails and the card layer use it, and the card layer offers no untrained choice.
+- aafeff4: Neo: under a day left, the event header's and the Now hero's countdown ticks in seconds and presses harder as the end nears: a beat each second under 6 h, a draining bar and sliding warning stripes under 1 h, a ring each second under 10 min and large seconds in the last minute. Settings › Animations gains a Live effects switch for this motion and the live ranking's.
+- aafeff4: The page-change wipe starts the moment a page is chosen and holds, showing that it waits, until the next page has loaded; the launch animation stays until the page is ready. Page changes without the wipe show a thin loading bar when they take a while.
+- Updated dependencies [62b6f78]
+- Updated dependencies [aafeff4]
+- Updated dependencies [aafeff4]
+- Updated dependencies [aafeff4]
+- Updated dependencies [aafeff4]
+- Updated dependencies [aafeff4]
+- Updated dependencies [aafeff4]
+- Updated dependencies [aafeff4]
+- Updated dependencies [aafeff4]
+- Updated dependencies [aafeff4]
+- Updated dependencies [aafeff4]
+- Updated dependencies [aafeff4]
+- Updated dependencies [aafeff4]
+- Updated dependencies [aafeff4]
+- Updated dependencies [aafeff4]
+- Updated dependencies [aafeff4]
+- Updated dependencies [aafeff4]
+- Updated dependencies [aafeff4]
+- Updated dependencies [aafeff4]
+- Updated dependencies [aafeff4]
+- Updated dependencies [aafeff4]
+- Updated dependencies [aafeff4]
+- Updated dependencies [aafeff4]
+- Updated dependencies [aafeff4]
+- Updated dependencies [5314325]
+  - @platform/ui-shell@0.16.3
+  - @platform/i18n-runtime@0.7.3
+  - @platform/live2d-story-player@0.1.0
+  - @platform/sekai-domain@0.1.0
+  - @platform/i18n-source@0.5.11
