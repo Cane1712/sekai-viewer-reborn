@@ -38,6 +38,7 @@
   import masterRank4Url from "@platform/image-composer/assets/master-rank/masterRank_S_4.png";
   import masterRank5Url from "@platform/image-composer/assets/master-rank/masterRank_S_5.png";
   import {
+    COMPOSED_PICTURE_RETRY_POLICY,
     ImageRetryController,
     STATIC_ASSET_RETRY_POLICY,
     type ImageRetryPolicy
@@ -77,6 +78,7 @@
     maxSize?: number | null;
     containerClass?: string;
     imageClass?: string;
+    /** How the layered art is asked for again. `composedSrc` always retries its own address. */
     retryPolicy?: ImageRetryPolicy;
     /**
      * URL of the finished picture (art, frame, attribute, stars, and the master rank and level
@@ -103,7 +105,7 @@
   );
   const getRetrySources = (): [string, string | undefined, ImageRetryPolicy] =>
     composedActive
-      ? [composedSrc ?? "", undefined, retryPolicy]
+      ? [composedSrc ?? "", undefined, COMPOSED_PICTURE_RETRY_POLICY]
       : [src ?? "", fallbackSrc ?? undefined, retryPolicy];
   const imageRetry = new ImageRetryController(...getRetrySources());
   const currentSrc = $derived(imageRetry.currentSrc);

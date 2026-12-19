@@ -47,3 +47,14 @@ export const SIGNED_GET_RETRY_POLICY: ImageRetryPolicy = Object.freeze({
   probe: "none",
   probeTimeoutMs: 1000
 });
+
+/**
+ * Composed picture policy: the picture's address is canonical and its route answers 400 for any
+ * extra query key, so a retry asks for the same address again. A failed answer is never stored,
+ * and HEAD still tells a missing picture from a busy renderer.
+ */
+export const COMPOSED_PICTURE_RETRY_POLICY: ImageRetryPolicy = Object.freeze({
+  buildRequestUrl: (canonicalUrl: string): string => canonicalUrl,
+  probe: "same-origin-head",
+  probeTimeoutMs: 1000
+});

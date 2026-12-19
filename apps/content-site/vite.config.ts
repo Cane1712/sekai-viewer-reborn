@@ -31,6 +31,10 @@ export default defineConfig(({ mode }) => {
       }),
       tailwindcss()
     ],
+    // `@platform/image-composer` is a source-only workspace package that reaches the server through
+    // `@platform/ui-shell`. Left external, Node loads its TypeScript itself and cannot resolve its
+    // extensionless imports, so every dev request fails.
+    ssr: { noExternal: ["@platform/image-composer"] },
     server: {
       host: devHost,
       strictPort: true,

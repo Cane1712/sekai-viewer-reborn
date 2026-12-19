@@ -189,6 +189,32 @@ describe("CardThumbnail with a composed picture", () => {
     expect(container.textContent).not.toContain("Unavailable");
   });
 
+  it("asks for a same-origin composed picture again at the same address when the renderer is busy", async () => {
+    vi.useFakeTimers();
+    vi.spyOn(Math, "random").mockReturnValue(0);
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue({ status: 503 } as Response);
+    const { container } = render(CardThumbnail, {
+      ...layeredProps,
+      composedSrc: COMPOSED_SRC,
+      loadMode: "immediate"
+    });
+    await flushEffects();
+    const content = () => container.querySelector("img[alt='Card art']")!;
+
+    const first = content();
+    await fireEvent.error(first);
+    await vi.advanceTimersByTimeAsync(300);
+    await flushEffects();
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledWith(
+      COMPOSED_SRC,
+      expect.objectContaining({ method: "HEAD" })
+    );
+    expect(content()).not.toBe(first);
+    expect(content().getAttribute("src")).toBe(COMPOSED_SRC);
+  });
+
   it("retries a cross-origin composed picture before falling back", async () => {
     vi.useFakeTimers();
     vi.spyOn(Math, "random").mockReturnValue(0);
@@ -202,10 +228,15 @@ describe("CardThumbnail with a composed picture", () => {
     await flushEffects();
     const content = () => container.querySelector("img[alt='Card art']")!;
 
-    await fireEvent.error(content());
+    // The picture route answers 400 for any extra query key, so the retry asks for the same address
+    // on a new element.
+    const first = content();
+    expect(first.getAttribute("src")).toBe(composedSrc);
+    await fireEvent.error(first);
     await vi.advanceTimersByTimeAsync(300);
     await flushEffects();
-    expect(content().getAttribute("src")).toContain("__image_retry=");
+    expect(content()).not.toBe(first);
+    expect(content().getAttribute("src")).toBe(composedSrc);
     await fireEvent.error(content());
     await vi.advanceTimersByTimeAsync(900);
     await flushEffects();
