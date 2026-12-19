@@ -240,7 +240,15 @@ const RELEASE_0_13_2: SiteUpdate = {
   changeKeys: ["updates.release.0.13.2.change.fasterPictures"]
 };
 
+const RELEASE_0_13_3: SiteUpdate = {
+  version: "0.13.3",
+  titleKey: "updates.release.0.13.3.title",
+  summaryKey: "updates.release.0.13.3.summary",
+  changeKeys: ["updates.release.0.13.3.change.thumbnailRetry"]
+};
+
 export const siteUpdates: readonly SiteUpdate[] = [
+  RELEASE_0_13_3,
   RELEASE_0_13_2,
   RELEASE_0_13_1,
   RELEASE_0_13_0,
