@@ -358,6 +358,9 @@ importers:
       pixi.js:
         specifier: ^7.4.3
         version: 7.4.3
+      sharp:
+        specifier: 0.35.6
+        version: 0.35.6(@types/node@26.6.11)
       taglib-wasm:
         specifier: ^2.0.0
         version: 2.5.1(typescript@6.0.3)

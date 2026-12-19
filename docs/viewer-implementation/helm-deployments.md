@@ -467,7 +467,10 @@ endpoint on for every kind and makes
 content-site's framed square thumbnails (card list agenda and comfy views, card
 detail, gacha, event and character pages) load this one picture instead of the
 art under separately drawn frame and icon layers; a picture that fails to load
-falls back to the layered thumbnail. Off, the markup is unchanged.
+falls back to the layered thumbnail. Off, the markup is unchanged. classic-site
+serves the same endpoint under its own host and uses it for its square card
+thumbnails and titles; see
+[`docs/classic-skin/README.md`](../classic-skin/README.md#deploying-the-classic-site).
 
 Keep `PUBLIC_COMPOSED_CARD_THUMBNAILS` off in production until the design rule
 in [`docs/content-site-ui-conventions.md`](../content-site-ui-conventions.md)

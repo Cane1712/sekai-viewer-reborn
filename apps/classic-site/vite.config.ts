@@ -49,6 +49,10 @@ export default defineConfig(({ mode }) => {
 
   return {
     resolve: { alias: rebornAliases },
+    // vite-plugin-svelte lists `@platform/image-composer`, a plain dependency of the Svelte
+    // package `@platform/ui-shell`, as SSR-external, so `vite dev` would have Node load its
+    // TypeScript source, whose extensionless imports Node cannot resolve. Vite compiles it.
+    ssr: { noExternal: ["@platform/image-composer"] },
     // SvelteKit 3's `$app/paths` has no `base`; `#classic/paths` reads it from here.
     define: { __CLASSIC_BASE_PATH__: JSON.stringify(basePath) },
     plugins: [

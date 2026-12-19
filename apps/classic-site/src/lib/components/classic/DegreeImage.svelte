@@ -11,7 +11,7 @@
 
 <script lang="ts">
   import { resolve } from "$app/paths";
-  import { HonorDegree } from "@platform/ui-shell";
+  import ComposedHonorDegree from "#classic/components/honor/ComposedHonorDegree.svelte";
   import RewardItem from "#content/lib/components/shared/RewardItem.svelte";
   import TitlePreviewDialog from "#content/lib/components/shared/TitlePreviewDialog.svelte";
   import type { MissionResourceBoxDetail } from "#content/lib/domain/mission.js";
@@ -103,8 +103,9 @@
     <span use:observe class="block w-full">
       {#if loaded.status === "ready"}
         <svelte:boundary>
-          <HonorDegree
+          <ComposedHonorDegree
             honor={loaded.preview.degree}
+            {region}
             {resolveAsset}
             slot="main"
             size="S"

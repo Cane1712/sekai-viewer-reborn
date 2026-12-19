@@ -44,6 +44,25 @@ describe("getComposedCardThumbnailURL", () => {
     expect(getComposedCardThumbnailURL({ ...card, ...overrides }, "jp", false)).toBeNull();
   });
 
+  it("adds the level bar and the master rank diamond when given", () => {
+    expect(getComposedCardThumbnailURL(card, "jp", false, { level: 60, masterRank: 5 })).toBe(
+      "/img/card/thumbnail/jp/res021_no035_normal.webp?r=bd&a=pure&m=5&lv=60&v=3"
+    );
+    expect(getComposedCardThumbnailURL(card, "jp", false, { level: 1 })).toBe(
+      "/img/card/thumbnail/jp/res021_no035_normal.webp?r=bd&a=pure&lv=1&v=3"
+    );
+  });
+
+  it.each([
+    ["level", { level: 61 }],
+    ["level", { level: 0 }],
+    ["level", { level: 1.5 }],
+    ["master rank", { masterRank: 0 }],
+    ["master rank", { masterRank: 6 }]
+  ])("keeps the layered thumbnail for a %s the picture cannot draw", (_label, options) => {
+    expect(getComposedCardThumbnailURL(card, "jp", false, options)).toBeNull();
+  });
+
   it("names every region the site supports", () => {
     expect([...PICTURE_REGIONS]).toEqual([...supportedRegions]);
   });

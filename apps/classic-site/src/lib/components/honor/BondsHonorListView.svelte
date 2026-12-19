@@ -245,6 +245,7 @@
   >
     {#snippet item(honor)}
       <HonorTile
+        {region}
         degree={toCatalogueBondsHonorDegree(honor)}
         label={honor.name ?? ""}
         {resolveAsset}

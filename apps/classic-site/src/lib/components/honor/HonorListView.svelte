@@ -207,6 +207,7 @@
   >
     {#snippet item(honor)}
       <HonorTile
+        {region}
         degree={toCatalogueHonorDegree(honor, honor.group ?? emptyGroup)}
         label={honor.name ?? ""}
         {resolveAsset}
@@ -230,6 +231,7 @@
     {/snippet}
   </ClassicListGrid>
   <HonorDetailDialog
+    {region}
     bind:open={dialogOpen}
     honor={selected}
     {resolveAsset}

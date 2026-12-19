@@ -1,17 +1,21 @@
 <!-- Unlike `#lib` HonorArtwork, always draws the main slot scaled to the container's full width.
      The degree is drawn once it scrolls into view. -->
 <script lang="ts">
-  import { HonorDegree, type HonorDegreeAssetResolver } from "@platform/ui-shell";
+  import type { HonorDegreeAssetResolver } from "@platform/ui-shell";
+  import type { SupportedRegion } from "#content/lib/domain/regions.js";
   import type { CatalogueHonorDegree } from "#content/lib/honor-degree.js";
+  import ComposedHonorDegree from "./ComposedHonorDegree.svelte";
 
   let {
     degree,
+    region,
     resolveAsset,
     label,
     imageUnavailableLabel,
     decorative = false
   }: {
     degree: CatalogueHonorDegree;
+    region: SupportedRegion;
     resolveAsset: HonorDegreeAssetResolver;
     label: string;
     imageUnavailableLabel: string;
@@ -54,8 +58,9 @@
   {:else if visible}
     {#key degree}
       <svelte:boundary>
-        <HonorDegree
+        <ComposedHonorDegree
           {honor}
+          {region}
           {resolveAsset}
           slot="main"
           size="S"

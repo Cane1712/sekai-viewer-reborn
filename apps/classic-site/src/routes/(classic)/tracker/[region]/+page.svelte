@@ -4,7 +4,7 @@
   import { page } from "$app/state";
   import "#classic/icons/routes/tracker.js";
   import type { SharedEventRewardRangeResponse } from "@platform/sekai-master-api-sdk";
-  import { CardThumbnail, HonorDegree, resolveCardRarityCount } from "@platform/ui-shell";
+  import { CardThumbnail, resolveCardRarityCount } from "@platform/ui-shell";
 
   import EventBanner from "#tools/lib/components/EventBanner.svelte";
   import ContentTrans from "#classic/components/classic/ContentTrans.svelte";
@@ -41,6 +41,8 @@
   import { SvelteMap, SvelteSet } from "svelte/reactivity";
   import ClassicPage from "#classic/components/classic/ClassicPage.svelte";
   import ClassicSection from "#classic/components/classic/ClassicSection.svelte";
+  import ComposedHonorDegree from "#classic/components/honor/ComposedHonorDegree.svelte";
+  import { getClassicComposedCardThumbnailURL } from "#classic/composed-image.js";
   import RegionEventsList from "#classic/components/home/RegionEventsList.svelte";
   import { getClassicText } from "#classic/i18n/text.svelte.js";
   import { withBase } from "#classic/paths.js";
@@ -1508,8 +1510,9 @@
   {@const honor = getRewardHonorMedia(reward)}
   {#if honor}
     <span class="tracker-reward-degree" aria-hidden="true">
-      <HonorDegree
+      <ComposedHonorDegree
         {honor}
+        region={data.region}
         resolveAsset={resolveHonorAsset}
         slot="main"
         size="S"
@@ -1548,6 +1551,7 @@
     <CardThumbnail
       src={getLeaderCardAssetURL("thumbnail", art.assetBundleName, leaderCard.trained, "jp")}
       fallbackSrc={getLeaderCardFallbackURL("thumbnail", art.assetBundleName, leaderCard.trained)}
+      composedSrc={getClassicComposedCardThumbnailURL(art, data.region, leaderCard.trained)}
       alt=""
       trained={leaderCard.trained}
       attr={art.attr}
@@ -1655,8 +1659,9 @@
             {:else if profileHonorStatus === "available"}
               {#each profileHonorDegrees as title (title.seq)}
                 <span class="tracker-profile-title" class:is-main={title.slot === "main"}>
-                  <HonorDegree
+                  <ComposedHonorDegree
                     honor={title.degree}
+                    region={data.region}
                     resolveAsset={resolveHonorAsset}
                     slot={title.slot}
                     size="M"

@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { HonorDegreeAssetResolver } from "@platform/ui-shell";
   import type { Snippet } from "svelte";
+  import type { SupportedRegion } from "#content/lib/domain/regions.js";
   import type { CatalogueHonorDegree } from "#content/lib/honor-degree.js";
   import HonorArtwork from "./HonorArtwork.svelte";
 
@@ -8,6 +9,7 @@
     degree: CatalogueHonorDegree | null;
     /** The title's name, the degree image's label. */
     label: string;
+    region: SupportedRegion;
     resolveAsset: HonorDegreeAssetResolver;
     imageUnavailableLabel: string;
     anchorKey: string;
@@ -15,8 +17,16 @@
     children: Snippet;
   };
 
-  let { degree, label, resolveAsset, imageUnavailableLabel, anchorKey, onclick, children }: Props =
-    $props();
+  let {
+    degree,
+    label,
+    region,
+    resolveAsset,
+    imageUnavailableLabel,
+    anchorKey,
+    onclick,
+    children
+  }: Props = $props();
 </script>
 
 <button
@@ -28,7 +38,7 @@
 >
   <span class="cv-card-content flex justify-center">
     {#if degree}
-      <HonorArtwork {degree} {resolveAsset} {label} {imageUnavailableLabel} decorative />
+      <HonorArtwork {degree} {region} {resolveAsset} {label} {imageUnavailableLabel} decorative />
     {:else}
       <span class="cv-body2 cv-text-secondary">{imageUnavailableLabel}</span>
     {/if}

@@ -246,7 +246,12 @@ apps:
     # PUBLIC_SHARED_COOKIE_DOMAIN must match the Reborn sites' value for the
     # language, theme and preferred region to carry over. The support URLs,
     # PUBLIC_CF_WEB_ANALYTICS_TOKEN, ROBOTS_NOINDEX and PAGE_CACHE work as on
-    # content-site. The base path is fixed at build time (served from the root).
+    # content-site. classic-site serves its own /img/ pictures:
+    # PUBLIC_COMPOSED_CARD_THUMBNAILS, COMPOSED_IMAGE_ALLOWED_REFERERS (list the
+    # classic host), COMPOSED_IMAGE_MAX_CONCURRENT_RENDERS and
+    # COMPOSED_IMAGE_MAX_CONCURRENT_READS work as on content-site; "true" makes
+    # its square card thumbnails and titles load one composed picture each.
+    # The base path is fixed at build time (served from the root).
     env:
       SEKAI_API_BASE_URL: ""
       SEKAI_MASTER_API_BASE_URL: ""
@@ -263,6 +268,10 @@ apps:
       PUBLIC_CF_WEB_ANALYTICS_TOKEN: ""
       ROBOTS_NOINDEX: ""
       PAGE_CACHE: ""
+      PUBLIC_COMPOSED_CARD_THUMBNAILS: ""
+      COMPOSED_IMAGE_ALLOWED_REFERERS: ""
+      COMPOSED_IMAGE_MAX_CONCURRENT_RENDERS: ""
+      COMPOSED_IMAGE_MAX_CONCURRENT_READS: ""
     envFrom: []
     extraEnv: []
     ingress:

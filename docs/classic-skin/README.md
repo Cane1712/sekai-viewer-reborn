@@ -228,6 +228,9 @@ The changes outside the classic folders are small:
   extension of the Spine runtime, which the classic multi-model scene uses;
 - `apps/media-lab-site/src/lib/live2d/catalog-route-data.ts`: two private helpers exported
   (`toLive2dRelayModel`, `toLive2dCatalogSummaryModel`);
+- `apps/content-site/src/lib/composed-image.ts`: an optional `level` and `masterRank` for
+  `getComposedCardThumbnailURL`, which the classic square thumbnail passes for its level bar
+  and master rank diamond;
 - `packages/ui-shell`: the switch component, its URL helpers and their exports;
 - `packages/i18n-source/shared/shared.json` and `scripts/i18n/shared-key-map.mjs`: the three
   labels of the switch (`shared.shell.skin*`);
@@ -281,6 +284,14 @@ disabled by default, with its variables described in `values.yaml`. To serve it:
    without it.
    Set `PUBLIC_SHARED_COOKIE_DOMAIN` to the Reborn sites' value (`sekai.best`) so the language,
    theme and preferred region carry over between them and old.sekai.best.
+   The classic site serves its own composed pictures under `/img/` (Reborn's handler, below the
+   base path) with content-site's variables: `PUBLIC_COMPOSED_CARD_THUMBNAILS` (default off)
+   makes its square card thumbnails (`CardThumb`), titles (`DegreeImage`, `HonorArtwork`) and
+   the tracker's leader thumbnails and titles load one picture each; a value the picture cannot
+   name, a power band, or a picture that fails to load keeps the layered drawing.
+   `COMPOSED_IMAGE_ALLOWED_REFERERS`, when set, must list the classic host; the two
+   `COMPOSED_IMAGE_MAX_CONCURRENT_*` limits apply per classic pod. The image ships `sharp` as
+   content-site's does.
 4. Set `PUBLIC_CLASSIC_SITE_BASE_URL` (the classic host) on each Reborn site. Until then Reborn
    shows no switch.
 

@@ -43,6 +43,26 @@ RUN taglib="$(readlink -f apps/classic-site/node_modules/taglib-wasm)" \
   && cp -RL "$msgpack" /runtime/node_modules/@msgpack/msgpack \
   && rm -rf /runtime/node_modules/taglib-wasm/node_modules \
   && chmod -R a+rX,go-w /runtime/node_modules
+# adapter-node keeps sharp (the `/img/` renderer) external too, as in content-site's image: it
+# ships with its JS dependencies and the prebuilt linux-musl x64 binding and libvips, checked here
+# so a lockfile without them fails the build instead of the first `/img/` request.
+RUN sharp="$(readlink -f apps/classic-site/node_modules/sharp)" \
+  && store="$(dirname "$sharp")" \
+  && version="$(node -p "require('$sharp/package.json').version")" \
+  && test -f "$store/@img/sharp-linuxmusl-x64/lib/sharp-linuxmusl-x64-$version.node" \
+  && test -d "$store/@img/sharp-libvips-linuxmusl-x64/lib" \
+  && mkdir -p /runtime/node_modules/@img \
+  && cp -RL "$sharp" /runtime/node_modules/sharp \
+  && for dependency in detect-libc semver; do \
+    test -f "$store/$dependency/package.json" \
+    && cp -RL "$store/$dependency" "/runtime/node_modules/$dependency"; \
+  done \
+  && for dependency in colour sharp-linuxmusl-x64 sharp-libvips-linuxmusl-x64; do \
+    test -f "$store/@img/$dependency/package.json" \
+    && cp -RL "$store/@img/$dependency" "/runtime/node_modules/@img/$dependency"; \
+  done \
+  && rm -rf /runtime/node_modules/sharp/node_modules \
+  && chmod -R a+rX,go-w /runtime/node_modules
 
 FROM node:26-alpine AS runner
 

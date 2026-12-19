@@ -174,6 +174,7 @@
     <div class="mb-2 flex justify-center">
       <HonorArtwork
         degree={toCatalogueBondsHonorDegree(honor, view, viewData)}
+        {region}
         {resolveAsset}
         label={honor.name ?? ""}
         imageUnavailableLabel={labels.imageUnavailable}

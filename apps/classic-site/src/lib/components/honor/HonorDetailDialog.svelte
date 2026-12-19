@@ -21,12 +21,14 @@
   import DetailRow from "#classic/components/classic/DetailRow.svelte";
   import GridOut from "#classic/components/classic/GridOut.svelte";
   import type { Honor, HonorGroupMetadata } from "#content/lib/domain/honor.js";
+  import type { SupportedRegion } from "#content/lib/domain/regions.js";
   import { toCatalogueHonorDegree } from "#content/lib/honor-degree.js";
   import HonorArtwork from "./HonorArtwork.svelte";
 
   type Props = {
     open: boolean;
     honor: Honor | null;
+    region: SupportedRegion;
     resolveAsset: HonorDegreeAssetResolver;
     labels: HonorDialogLabels;
     levelDetails?: boolean;
@@ -37,6 +39,7 @@
   let {
     open = $bindable(false),
     honor,
+    region,
     resolveAsset,
     labels,
     levelDetails = false,
@@ -59,6 +62,7 @@
     <div class="mb-2 flex justify-center">
       <HonorArtwork
         degree={toCatalogueHonorDegree(honor, group)}
+        {region}
         {resolveAsset}
         label={name}
         imageUnavailableLabel={labels.imageUnavailable}
@@ -97,6 +101,7 @@
             <span class="block w-1/2 min-w-40">
               <HonorArtwork
                 degree={toCatalogueHonorDegree(honor, group, level.level)}
+                {region}
                 {resolveAsset}
                 label={name}
                 imageUnavailableLabel={labels.imageUnavailable}
