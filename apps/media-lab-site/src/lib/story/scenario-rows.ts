@@ -225,8 +225,8 @@ const soundRowsOf = (sound: ScenarioSound | undefined): StoryTextRow[] => {
         kind: "se",
         name: sound.Se,
         paths: soundEffectPaths(sound.Se),
-        loop: sound.PlayMode === SoundPlayMode.LoopSe,
-        stop: sound.PlayMode === SoundPlayMode.StopSe
+        loop: sound.PlayMode === SoundPlayMode.SpecialSePlay,
+        stop: sound.PlayMode === SoundPlayMode.Stop
       }
     ];
   }

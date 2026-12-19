@@ -5,7 +5,8 @@ import type { IScenarioData } from "../../model/scenario-types.js";
 import {
   SnippetAction,
   SpecialEffectType,
-  SnippetProgressBehavior
+  SnippetProgressBehavior,
+  simpleSelectableAsks
 } from "../../model/scenario-types.js";
 
 import { Live2DAssetType, Live2DLoadProgressType } from "./player-types.js";
@@ -25,6 +26,7 @@ import { parseSimpleSelectableChoices } from "./action/special_effect/SimpleSele
 import { createHowlerStoryAudioAdapter } from "./audio-adapter.js";
 import { applyChannelVolumes } from "./audio-volume.js";
 import { fadeOutStoryAmbience } from "./action/sound.js";
+import { FULLSCREEN_TEXT_FADE_MS } from "./action/special_effect/FullScreenText.js";
 import type { PixiStoryAudioAdapter } from "./audio-adapter.js";
 
 interface CostumeState {
@@ -32,7 +34,6 @@ interface CostumeState {
   costume: string;
   motion: string;
   expression: string;
-  appear_time: number;
   /** Settles once the model's latest Appear action has fully shown it. */
   appearing: Promise<void> | null;
   animations: string[];
@@ -56,11 +57,55 @@ const snippetIsCheckpoint = (
     return (
       action_detail.EffectType === SpecialEffectType.Telop ||
       action_detail.EffectType === SpecialEffectType.FullScreenText ||
-      action_detail.EffectType === SpecialEffectType.SimpleSelectable
+      (action_detail.EffectType === SpecialEffectType.SimpleSelectable &&
+        simpleSelectableAsks(action_detail.StringVal))
     );
   }
   return false;
 };
+
+/** What the talk of the part that just played did, for Auto (`auto_advance_delay_ms`). */
+export interface PartTalk {
+  /** Its voice played. */
+  voiced: boolean;
+  /** When its text had fully shown (`Date.now()`); null while it types. */
+  text_end_at: number | null;
+  /** Its voice had already ended (or there was none) when the text finished. */
+  voice_done_at_text_end: boolean;
+}
+
+/** Auto after a line whose voice ended before its text did, or that has none (game: 2.0 s). */
+const AUTO_TEXT_NEXT_PAGE_DELAY_MS = 2000;
+/** Auto after a voiced line, once the voice and the stage have settled (game: 0.5 s). */
+const AUTO_VOICE_NEXT_PAGE_DELAY_MS = 500;
+/**
+ * Auto after a checkpoint that is no talk (a caption or full-screen text). The game's value is
+ * not known; this is the player's earlier fixed delay.
+ */
+const AUTO_OTHER_CHECKPOINT_MS = 1500;
+/** The longest the game waits for a talk voice to end (30 s). */
+const VOICE_WAIT_CAP_MS = 30_000;
+/** On a full-screen text page the game waits 10 s at most for the voice. */
+const FULLSCREEN_TEXT_VOICE_WAIT_CAP_MS = 10_000;
+/** Auto adds 1.0 s after a full-screen text page. */
+const AUTO_FULLSCREEN_TEXT_MS = 1000;
+/** Our own bound on waiting for motions to end, so a looping motion cannot stall Auto. */
+const MOTION_WAIT_CAP_MS = 10_000;
+/** After the last part the game waits this long before the story ends (0.25 s). */
+const STORY_END_WAIT_MS = 250;
+/** After a choice is taken the game waits this long before going on (0.5 s). */
+const AFTER_CHOICE_MS = 500;
+
+/** Settles when `promise` does, fulfilled or not, or after `ms`, whichever comes first. */
+const capped = (promise: Promise<unknown>, ms: number) =>
+  new Promise<void>((resolve) => {
+    const timer = setTimeout(resolve, ms);
+    const done = () => {
+      clearTimeout(timer);
+      resolve();
+    };
+    promise.then(done, done);
+  });
 
 export class Live2DController extends Live2DPlayer {
   scenarioData: IScenarioData;
@@ -76,6 +121,10 @@ export class Live2DController extends Live2DPlayer {
   model_queue: string[][];
   current_costume: CostumeState[] = [];
   private destroyed = false;
+  /** Whether `destroy` has run. */
+  get is_destroyed(): boolean {
+    return this.destroyed;
+  }
 
   step = 0;
   /**
@@ -83,11 +132,16 @@ export class Live2DController extends Live2DPlayer {
    * snippet at the current step); null at any other position.
    */
   get pending_selectable(): string[] | null {
-    const action = this.scenarioData.Snippets[this.step];
+    return this.selectable_at(this.step);
+  }
+  /** The choices of a SimpleSelectable at `step` that asks for one; null otherwise. */
+  selectable_at(step: number): string[] | null {
+    const action = this.scenarioData.Snippets[step];
     if (action?.Action !== SnippetAction.SpecialEffect) return null;
     const detail = this.scenarioData.SpecialEffectData[action.ReferenceIndex];
     if (detail?.EffectType !== SpecialEffectType.SimpleSelectable) return null;
-    return parseSimpleSelectableChoices(detail.StringVal);
+    const choices = parseSimpleSelectableChoices(detail.StringVal);
+    return choices.length > 0 ? choices : null;
   }
   /**
    * Set by step_until_checkpoint while silently replaying to a previous
@@ -102,6 +156,22 @@ export class Live2DController extends Live2DPlayer {
     se_volume: 0.8,
     text_animation: true
   };
+  /**
+   * The last talk asked for the window to snap shut when the player goes on
+   * (`WhenFinishCloseWindow`).
+   */
+  close_window_on_advance = false;
+  /** The talk of the part that played last; null when the part had none. */
+  part_talk: PartTalk | null = null;
+  /** The part that played last ends on a full-screen text page. */
+  part_fullscreen_text = false;
+  /** The motions the part's talk started, each settling once it has played out. */
+  talk_motions: Promise<void>[] = [];
+  /**
+   * Talk motions waiting for their voice time; each starts its motion at once when called, and
+   * `cancel` drops its timer.
+   */
+  pending_talk_motions: ((() => void) & { cancel?: () => void })[] = [];
 
   constructor(app: Application, stageSize: [number, number], data: ILive2DControllerData) {
     const audioAdapter = data.audioAdapter ?? createHowlerStoryAudioAdapter();
@@ -241,31 +311,38 @@ export class Live2DController extends Live2DPlayer {
     }
     return model_queue;
   };
-  step_until_checkpoint = async (step: number, opts?: { silent?: boolean }) => {
+  /**
+   * Plays on from `step` to the next checkpoint and returns it (-1 at the end of the story).
+   * `silent` replays without sound or waiting (seeking); `stop_at` ends the walk at that step
+   * even when it is no checkpoint (seeking to the snippet before a movie).
+   */
+  step_until_checkpoint = async (step: number, opts?: { silent?: boolean; stop_at?: number }) => {
     this.replay_silent = opts?.silent ?? false;
+    this.animate.instant = this.replay_silent;
     try {
       const snippets = this.scenarioData.Snippets;
+      const stop_at = opts?.stop_at;
 
       // create action list
       const action_list: number[][] = [];
       let current = step;
-      let total_delay = 0;
       if (current === 0) action_list.push([0]);
       do {
         current++;
-        // check if SnippetProgressBehavior = Now
-        if (snippets[current].ProgressBehavior === SnippetProgressBehavior.Now) {
-          // SnippetProgressBehavior = Now, push in the last list
-          action_list.at(-1)!.push(current);
+        // A Now snippet plays with the group before it; any other starts a new group.
+        const group = action_list.at(-1);
+        if (snippets[current].ProgressBehavior === SnippetProgressBehavior.Now && group) {
+          group.push(current);
         } else {
-          // SnippetProgressBehavior != Now, push a new list
           action_list.push([current]);
         }
-        // sum delay time
-        total_delay += snippets[current].Delay;
-      } while (!snippetIsCheckpoint(snippets, this.scenarioData.SpecialEffectData, current));
+      } while (
+        current !== stop_at &&
+        !snippetIsCheckpoint(snippets, this.scenarioData.SpecialEffectData, current)
+      );
       // continue if the next steps SnippetProgressBehavior = Now
       while (
+        current !== stop_at &&
         current < snippets.length - 1 &&
         snippets[current + 1].ProgressBehavior === SnippetProgressBehavior.Now
       ) {
@@ -274,19 +351,24 @@ export class Live2DController extends Live2DPlayer {
       }
       this.logger.log("Live2DController", action_list);
 
-      // clear signal
+      // The line the player leaves: its late motions start now, and its window may shut.
+      this.flush_talk_motions();
+      this.part_talk = null;
+      this.part_fullscreen_text = this.is_fullscreen_text(current);
+      this.talk_motions = [];
+      // clear signal (a tap that finished the last line must not cut what follows)
       this.animate.reset_abort();
-      // if total delay time before stop > 1 seconds, clear dialog box
-      if (total_delay > 1) {
-        // This fade intentionally overlaps action playback and must not extend
-        // the checkpoint. Observe its failure without waiting for it to finish.
-        this.layers.dialog.hide(200).catch((error: unknown) => {
-          this.logger.warn(
-            "Live2DController",
-            "Dialog hide failed during checkpoint advance:",
-            error
-          );
-        });
+      if (this.close_window_on_advance) {
+        this.close_window_on_advance = false;
+        this.layers.dialog.root.alpha = 0;
+      }
+      // The last page of a full-screen text fades out (1.0 s) as the reader leaves it.
+      const fullscreen_text = this.layers.fullscreen_text;
+      if (fullscreen_text.close_pending && !this.is_fullscreen_text(step + 1))
+        await fullscreen_text.hide(FULLSCREEN_TEXT_FADE_MS);
+      // Leaving a choice the viewer has just taken.
+      if (!this.replay_silent && !this.animate.fast && this.selectable_at(step)) {
+        await this.animate.delay(AFTER_CHOICE_MS);
       }
       // apply all actions
       let offset_ms = 0;
@@ -300,46 +382,113 @@ export class Live2DController extends Live2DPlayer {
       }
 
       // wait all talk sounds finished
-      await this.wait_talk_sounds_finished();
+      await this.wait_talk_sounds_finished(
+        this.part_fullscreen_text ? FULLSCREEN_TEXT_VOICE_WAIT_CAP_MS : VOICE_WAIT_CAP_MS
+      );
 
+      const end = current >= snippets.length - 1;
+      if (end && !this.replay_silent) await this.animate.delay(STORY_END_WAIT_MS);
       // if reach end, return -1
-      return current >= snippets.length - 1 ? -1 : current;
+      return end ? -1 : current;
     } finally {
       this.replay_silent = false;
+      this.animate.instant = false;
     }
   };
   /**
-   * Resolves once every playing talk sound has finished; aborted playback
-   * resolves immediately. Silent replays skip the wait entirely.
+   * Resolves once every playing talk sound has finished, or after the game's 30 s cap; aborted
+   * playback resolves immediately. Silent replays and skip mode do not wait.
    */
-  wait_talk_sounds_finished = async () => {
-    if (this.replay_silent) return;
+  wait_talk_sounds_finished = async (cap_ms = VOICE_WAIT_CAP_MS) => {
+    if (this.replay_silent || this.animate.fast) return;
     for (const s of this.scenarioResource.audio.filter(
       (sound) => sound.type === Live2DAssetType.Talk
     )) {
       const sound = s.data;
       if (!this.audioAdapter.isPlaying(sound)) continue;
       await new Promise<void>((resolve) => {
-        if (this.animate.abort_controller.signal.aborted) {
+        const signal = this.animate.abort_controller.signal;
+        if (signal.aborted) {
           resolve();
           return;
         }
-        this.audioAdapter.once(sound, "end", () => {
+        const finish = () => {
+          clearTimeout(cap);
+          signal.removeEventListener("abort", finish);
+          this.audioAdapter.off(sound, "end", finish);
           resolve();
-        });
-        const abort_handler = () => {
-          resolve();
-          this.animate.abort_controller.signal.removeEventListener("abort", abort_handler);
         };
-        this.animate.abort_controller.signal.addEventListener("abort", abort_handler);
+        const cap = setTimeout(finish, cap_ms);
+        this.audioAdapter.once(sound, "end", finish);
+        signal.addEventListener("abort", finish);
       });
     }
   };
   apply_action = async (step: number, delay_offset_ms = 0) => {
     const action = this.scenarioData.Snippets[step];
-    if (action.Delay > 0 && !this.replay_silent)
+    // Skip mode skips snippet delays, as a silent replay does.
+    if (action.Delay > 0 && !this.replay_silent && !this.animate.fast)
       await this.animate.delay(Math.max(action.Delay * 1000 + delay_offset_ms, 0));
     await single_action(this, action);
+  };
+  /** Whether snippet `step` is a full-screen text page. */
+  is_fullscreen_text = (step: number) => {
+    const snippet = this.scenarioData.Snippets[step];
+    return (
+      snippet?.Action === SnippetAction.SpecialEffect &&
+      this.scenarioData.SpecialEffectData[snippet.ReferenceIndex]?.EffectType ===
+        SpecialEffectType.FullScreenText
+    );
+  };
+  /** Forgets every talk motion still waiting for its voice time (rewind, teardown). */
+  drop_talk_motions = () => {
+    for (const pending of this.pending_talk_motions.splice(0)) pending.cancel?.();
+  };
+  /** Starts every talk motion still waiting for its voice time. */
+  flush_talk_motions = () => {
+    for (const start of this.pending_talk_motions.slice()) start();
+  };
+  /**
+   * The game's skip mode (fast-forward): moves and most effects run at half time
+   * (`animate.fast`), text shows at once, snippet delays are skipped and talk voices are not
+   * played; a voice playing now stops. The host goes on after every part by itself.
+   */
+  set_fast_forward = (on: boolean) => {
+    this.animate.fast = on;
+    if (on) this.stop_sounds([Live2DAssetType.Talk]);
+  };
+  /**
+   * How long Auto waits after the part that just played before it goes on, as the game does:
+   * after a line without voice, or whose voice ended before its text, 2.0 s from the end of the
+   * text; after a voiced line, once its voice (30 s at most) and the stage's motions have ended,
+   * 0.5 s. The part's layout snippets have all finished by now (`step_until_checkpoint` waits
+   * for them).
+   */
+  auto_advance_delay_ms = async (): Promise<number> => {
+    if (this.part_fullscreen_text) return AUTO_FULLSCREEN_TEXT_MS;
+    const talk = this.part_talk;
+    if (talk === null) return AUTO_OTHER_CHECKPOINT_MS;
+    if (!talk.voiced || talk.voice_done_at_text_end) {
+      const since_text = talk.text_end_at === null ? 0 : Date.now() - talk.text_end_at;
+      return Math.max(0, AUTO_TEXT_NEXT_PAGE_DELAY_MS - since_text);
+    }
+    await this.wait_talk_sounds_finished();
+    await this.wait_stage_motions();
+    return AUTO_VOICE_NEXT_PAGE_DELAY_MS;
+  };
+  /**
+   * Resolves once no shown model plays a motion: the motions the part's talk started and each
+   * visible model's latest motion (or expression) have ended. Bounded by `MOTION_WAIT_CAP_MS`.
+   */
+  wait_stage_motions = async () => {
+    const motions = [
+      ...this.talk_motions,
+      ...this.layers.live2d
+        .get_model_list()
+        .filter((model) => model.visible && model.alpha > 0)
+        .map((model) => model.live2DInfo.wait_motion)
+    ];
+    await capped(Promise.all(motions), MOTION_WAIT_CAP_MS);
   };
   /**
    * apply motions. If model is T-pose,
@@ -359,6 +508,8 @@ export class Live2DController extends Live2DPlayer {
       "Live2DController",
       `apply motion${to_last_frame ? " last frame" : ""}: ${costume}|${motion}|${expression}`
     );
+    // A silent replay (seeking) only needs where each motion ends, not to play it out.
+    const last_frame = to_last_frame || this.replay_silent;
     const model_data = this.modelData.find((n) => n.costume === costume);
     const current_model = this.current_costume.find((p) => p.costume === costume);
     const model_obj = this.layers.live2d.find(costume);
@@ -380,7 +531,7 @@ export class Live2DController extends Live2DPlayer {
           costume,
           motion,
           expression,
-          to_last_frame
+          last_frame
         )
       );
     } else {
@@ -472,7 +623,6 @@ export class Live2DController extends Live2DPlayer {
         costume: costume,
         motion: "",
         expression: "",
-        appear_time: Date.now(),
         appearing: null,
         animations: []
       });
@@ -484,10 +634,6 @@ export class Live2DController extends Live2DPlayer {
   live2d_get_costume = (cid: number) => {
     const costume_idx = this.current_costume.findIndex((p) => p.cid === cid);
     return costume_idx !== -1 ? this.current_costume[costume_idx].costume : undefined;
-  };
-  live2d_set_appear = (cid: number) => {
-    const model = this.current_costume.find((p) => p.cid === cid);
-    if (model) model.appear_time = Date.now();
   };
   /** Records the in-flight Appear so a parallel Clear can wait for it. */
   live2d_track_appear = (cid: number, appearing: Promise<void>) => {
@@ -503,17 +649,9 @@ export class Live2DController extends Live2DPlayer {
    * (the replay rebuilds them).
    */
   reset_for_replay = () => {
+    this.drop_talk_motions();
     this.reset_stage();
     this.current_costume = [];
-  };
-  live2d_stay = async (cid: number, min_time_ms: number) => {
-    // A silent replay converges the picture without waiting in real time.
-    if (this.replay_silent) return;
-    const model = this.current_costume.find((p) => p.cid === cid);
-    if (model) {
-      const duration = Date.now() - model.appear_time;
-      if (duration < min_time_ms) await this.animate.delay(min_time_ms - duration);
-    }
   };
   set_volume = (volume: { voice_volume?: number; bgm_volume?: number; se_volume?: number }) => {
     applyChannelVolumes(this.settings, volume, this.scenarioResource.audio, this.audioAdapter);
@@ -543,6 +681,7 @@ export class Live2DController extends Live2DPlayer {
   public destroy() {
     if (this.destroyed) return;
     this.destroyed = true;
+    this.drop_talk_motions();
 
     const loadedResource = this.scenarioResource as ILive2DScenarioResource & {
       dispose?: () => void;

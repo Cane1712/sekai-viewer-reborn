@@ -23,12 +23,13 @@ Create a release-scoped base name for the chart resources.
 
 {{/*
 Give each application a distinct, release-scoped Kubernetes object name. The
-48-character base leaves room for the longest application name in values.yaml.
+46-character base leaves room for the longest application name in values.yaml
+(sekai-viewer-neo, 16 characters).
 */}}
 {{- define "sekai-viewer-reborn.appName" -}}
 {{- $root := index . 0 -}}
 {{- $appName := index . 1 -}}
-{{- $baseName := include "sekai-viewer-reborn.fullname" $root | trunc 48 | trimSuffix "-" -}}
+{{- $baseName := include "sekai-viewer-reborn.fullname" $root | trunc 46 | trimSuffix "-" -}}
 {{- printf "%s-%s" $baseName $appName | trunc 63 | trimSuffix "-" }}
 {{- end }}
 

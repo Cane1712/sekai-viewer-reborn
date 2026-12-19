@@ -22,6 +22,7 @@ import { PreloadQueue } from "../../core/PreloadQueue.js";
 import { live2dRequest } from "../../core/rate-limited-fetch.js";
 import { gatherStoryMotion } from "../../core/motions.js";
 import { createBrowserMediaAdapters } from "./browser-media.js";
+import { keptModelFiles, type ReleaseModelFiles } from "./kept-model-files.js";
 import type {
   ILive2DAbortableStoryModelSource,
   ILive2DLoadedControllerData,
@@ -285,6 +286,7 @@ export async function getLive2DModelData(
  * @param controllerData - The controller data containing the models and their asset references
  * @param onProgress - Reports progress as model assets are loaded
  * @param onWarning - Reports asset-loading warnings
+ * @returns Frees the files it kept in memory for the models to read
  * @throws If any model asset fails to download
  */
 export async function preloadModels(
@@ -292,28 +294,30 @@ export async function preloadModels(
   onProgress: ILive2DLoadProgressHandler,
   onWarning?: ILive2DLoadWarningHandler,
   options?: Live2DLoadOptions
-) {
+): Promise<ReleaseModelFiles> {
   const capabilities = resolveLoadOptions(options);
+  const files = keptModelFiles();
   let count = 0;
   const total = controllerData.modelData.length * 3;
   // step 4.1 - preload model assets
   const taskList: {
-    task: (signal: AbortSignal) => Promise<Response>;
+    task: (signal: AbortSignal) => Promise<void>;
     callback: () => void;
   }[] = [];
   for (const model of controllerData.modelData) {
+    const refs = model.data.FileReferences;
     const modelAssets = [
       {
         kind: "texture",
-        path: model.data.FileReferences.Textures[0]
+        path: refs.Textures[0]
       },
       {
         kind: "moc",
-        path: model.data.FileReferences.Moc
+        path: refs.Moc
       },
       {
         kind: "physics",
-        path: model.data.FileReferences.Physics
+        path: refs.Physics
       }
     ];
     for (const asset of modelAssets) {
@@ -324,7 +328,7 @@ export async function preloadModels(
             .request(async (requestSignal) => {
               const response = await capabilities.fetch(url, { signal: requestSignal ?? signal });
               if (!response.ok) throw response;
-              return response;
+              await files.keep(url, response);
             }, signal)
             .catch((error: unknown) => {
               if (!signal.aborted) {
@@ -352,7 +356,13 @@ export async function preloadModels(
     }
   }
   const queue = new PreloadQueue(taskList, 20, 60, capabilities.signal);
-  await queue.run();
+  try {
+    await queue.run();
+  } catch (error) {
+    files.release();
+    throw error;
+  }
+  return files.release;
 }
 
 // step 3.2 - preload sound/image/video
@@ -492,8 +502,9 @@ export async function preloadModelMotion(
   onProgress: ILive2DLoadProgressHandler,
   onWarning: ILive2DLoadWarningHandler,
   options?: Live2DLoadOptions
-) {
+): Promise<ReleaseModelFiles> {
   const capabilities = resolveLoadOptions(options);
+  const files = keptModelFiles();
   // gather all motions
   const motion_list: {
     origin: string;
@@ -522,7 +533,7 @@ export async function preloadModelMotion(
   const total = unique_motion.length;
   let count = 0;
   const taskList: {
-    task: (signal: AbortSignal) => Promise<Response>;
+    task: (signal: AbortSignal) => Promise<void>;
     callback: () => void;
   }[] = [];
   for (const motion of unique_motion) {
@@ -534,7 +545,7 @@ export async function preloadModelMotion(
               signal: requestSignal ?? signal
             });
             if (!response.ok) throw response;
-            return response;
+            await files.keep(motion.url, response);
           }, signal)
           .catch((error: unknown) => {
             if (!signal.aborted) {
@@ -551,5 +562,11 @@ export async function preloadModelMotion(
     });
   }
   const queue = new PreloadQueue(taskList, 20, 60, capabilities.signal);
-  await queue.run();
+  try {
+    await queue.run();
+  } catch (error) {
+    files.release();
+    throw error;
+  }
+  return files.release;
 }

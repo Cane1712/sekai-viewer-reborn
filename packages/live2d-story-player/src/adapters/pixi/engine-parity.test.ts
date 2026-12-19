@@ -106,6 +106,7 @@ vi.mock("howler", () => ({
 }));
 
 vi.mock("@sekai-world/pixi-live2d-display-mulmotion/cubism4", () => ({
+  Live2DLoader: { middlewares: [] },
   Cubism4InternalModel: class {},
   Live2DModel: class {},
   MotionPreloadStrategy: { ALL: "all" },
@@ -290,9 +291,9 @@ const createAudioAsset = (
 
 const createLayoutData = (Character2dId: number, CostumeType: string): LayoutData => ({
   Type: CharacterLayoutType.CharacterMotion,
-  SideFrom: CharacterLayoutPosition.Unspecified,
+  SideFrom: CharacterLayoutPosition.None,
   SideFromOffsetX: 0,
-  SideTo: CharacterLayoutPosition.Unspecified,
+  SideTo: CharacterLayoutPosition.None,
   SideToOffsetX: 0,
   DepthType: CharacterLayoutDepthType.Back,
   Character2dId,
@@ -364,16 +365,16 @@ describe("Live2D engine parity", () => {
   });
 
   it.each([
-    { label: "telop", type: SpecialEffectType.Telop },
-    { label: "full-screen text", type: SpecialEffectType.FullScreenText },
-    { label: "simple selectable", type: SpecialEffectType.SimpleSelectable }
-  ])("parks at a $label checkpoint", async ({ type }) => {
+    { label: "telop", type: SpecialEffectType.Telop, value: "" },
+    { label: "full-screen text", type: SpecialEffectType.FullScreenText, value: "" },
+    { label: "simple selectable", type: SpecialEffectType.SimpleSelectable, value: "a/b" }
+  ])("parks at a $label checkpoint", async ({ type, value }) => {
     const scenarioData = createScenario([
       createSnippet(SnippetAction.None),
       createSnippet(SnippetAction.SpecialEffect, SnippetProgressBehavior.WaitUnitilFinished, 0),
       createSnippet(SnippetAction.None)
     ]);
-    scenarioData.SpecialEffectData = [createSpecialEffect(type)];
+    scenarioData.SpecialEffectData = [{ ...createSpecialEffect(type), StringVal: value }];
     const controller = createController(scenarioData);
     const groups: { modelStep: number; actionSteps: number[] }[] = [];
     controller.live2d_load_model = vi.fn(async (modelStep) => {
@@ -536,14 +537,6 @@ describe("Live2D engine parity", () => {
     expect(waited).toBe(true);
   });
 
-  it("skips the minimum stay while silently replaying", async () => {
-    const controller = createController();
-    controller.live2d_set_costume(1, "costume-a");
-    controller.replay_silent = true;
-    await controller.live2d_stay(1, 60_000);
-    expect(controller.animate.delay).not.toHaveBeenCalled();
-  });
-
   it("preserves the scene and UI layer child ordering from the player constructor", () => {
     const stage = new Container();
     const player = new Live2DPlayer(
@@ -559,8 +552,6 @@ describe("Live2D engine parity", () => {
       player.layers.background.root,
       player.layers.live2d.root,
       player.layers.scene_effect.root,
-      player.layers.memory_filter.root,
-      player.layers.flashback_filter.root,
       player.layers.telop.root,
       player.layers.sekai.root,
       player.layers.wipe.root,
@@ -705,7 +696,10 @@ describe("Live2D engine parity", () => {
     await single_action(controller, createSnippet(SnippetAction.Sound, undefined, 1));
 
     expect(bgm.fade).toHaveBeenCalledWith(0, 0.15, 1000);
-    expect(soundEffect.fade).toHaveBeenCalledWith(0, 0.4, 500);
+    // An SE plays once at its volume after a delay of Duration.
+    expect(controller.animate.delay).toHaveBeenCalledWith(500);
+    expect(soundEffect.volume).toHaveBeenCalledWith(0.4);
+    expect(soundEffect.play).toHaveBeenCalled();
   });
 
   it("routes sound, talk, fullscreen voice, and controller operations through the injected adapter", async () => {
@@ -986,6 +980,8 @@ describe("Live2D engine parity", () => {
     const mouthParameter = vi.fn();
     const attachAnalyzer = vi.fn();
     const stopSpeaking = vi.fn();
+    const onUpdate = vi.fn();
+    const offUpdate = vi.fn();
     const model = {
       visible: false,
       live2DInfo: {
@@ -1000,7 +996,9 @@ describe("Live2D engine parity", () => {
       internalModel: {
         coreModel: { setParameterValueById: mouthParameter },
         motionManager: { attachAnalyzer },
-        parallelMotionManager: []
+        parallelMotionManager: [],
+        on: onUpdate,
+        off: offUpdate
       },
       removeFromParent: vi.fn(),
       stopSpeaking
@@ -1028,7 +1026,8 @@ describe("Live2D engine parity", () => {
     expect(createAnalyser).toHaveBeenCalledOnce();
     expect(gain.connect).toHaveBeenCalledWith(analyzer);
     expect(analyzer.connect).toHaveBeenCalledWith(masterGain);
-    expect(attachAnalyzer).toHaveBeenCalledWith(analyzer);
+    expect(attachAnalyzer).not.toHaveBeenCalled();
+    expect(onUpdate).toHaveBeenCalledWith("beforeModelUpdate", expect.any(Function));
     expect(sound.volume).toHaveBeenCalledWith(0.65);
     expect(sound.play).toHaveBeenCalledOnce();
     expect(mouthParameter).toHaveBeenCalledWith("ParamMouthOpenY", 0, 1);
@@ -1040,7 +1039,8 @@ describe("Live2D engine parity", () => {
     expect(sound.off).toHaveBeenCalledWith("end");
     expect(gain.disconnect).toHaveBeenCalled();
     expect(sound.stop).toHaveBeenCalledOnce();
-    expect(stopSpeaking).toHaveBeenCalledOnce();
+    expect(offUpdate).toHaveBeenCalledWith("beforeModelUpdate", onUpdate.mock.calls[0]?.[1]);
+    expect(stopSpeaking).not.toHaveBeenCalled();
     expect(model.live2DInfo.speaking).toBe(false);
     expect(live2d.current_sound).toBeUndefined();
   });
@@ -1049,6 +1049,8 @@ describe("Live2D engine parity", () => {
     const mouthParameter = vi.fn();
     const attachAnalyzer = vi.fn();
     const stopSpeaking = vi.fn();
+    const onUpdate = vi.fn();
+    const offUpdate = vi.fn();
     const model = {
       visible: false,
       live2DInfo: {
@@ -1063,7 +1065,9 @@ describe("Live2D engine parity", () => {
       internalModel: {
         coreModel: { setParameterValueById: mouthParameter },
         motionManager: { attachAnalyzer },
-        parallelMotionManager: []
+        parallelMotionManager: [],
+        on: onUpdate,
+        off: offUpdate
       },
       removeFromParent: vi.fn(),
       stopSpeaking
@@ -1080,7 +1084,8 @@ describe("Live2D engine parity", () => {
     live2d.speak(["costume-a"], sound, 0.65);
 
     expect(audioAdapter.connectLipSync).toHaveBeenCalledWith(sound);
-    expect(attachAnalyzer).toHaveBeenCalledWith(analyser);
+    expect(attachAnalyzer).not.toHaveBeenCalled();
+    expect(onUpdate).toHaveBeenCalledWith("beforeModelUpdate", expect.any(Function));
     expect(audioAdapter.setVolume).toHaveBeenCalledWith(sound, 0.65);
     expect(audioAdapter.play).toHaveBeenCalledWith(sound);
     expect(mouthParameter).toHaveBeenCalledWith("ParamMouthOpenY", 0, 1);
@@ -1090,7 +1095,7 @@ describe("Live2D engine parity", () => {
     expect(connection.disconnect).toHaveBeenCalledOnce();
     expect(audioAdapter.off).toHaveBeenCalledWith(sound, "end");
     expect(audioAdapter.stop).toHaveBeenCalledWith(sound);
-    expect(stopSpeaking).toHaveBeenCalledOnce();
+    expect(offUpdate).toHaveBeenCalledOnce();
   });
 
   it("resets ParamMouthOpenY before applying an expression motion", async () => {
@@ -1131,6 +1136,13 @@ describe("Live2D engine parity", () => {
     expect(mouthParameter).toHaveBeenCalledWith("ParamMouthOpenY", 0, 1);
     expect(faceManager.startMotion).toHaveBeenCalledWith("Expression", 2, 3, true);
     expect(bodyManager.startMotion).not.toHaveBeenCalled();
+    // A motion set to its last frame has nothing left to play.
+    expect(wrapper).not.toHaveBeenCalled();
+
+    // A motion settles once started; only `wait_motion` follows it to its end.
+    wrapper.mockReturnValue(new Promise<void>(() => {}));
+    await live2d.update_motion("Motion", "costume-a", 1);
+    expect(bodyManager.startMotion).toHaveBeenCalledWith("Motion", 1, 3, false);
     expect(wrapper).toHaveBeenCalledOnce();
   });
 });

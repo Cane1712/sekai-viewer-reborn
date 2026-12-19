@@ -308,6 +308,43 @@ describe("Background layer", () => {
     expect(tall?.y).toBe(500);
     expect(layer.root.children[0]).toBe(tall);
   });
+
+  it("cross-fades a new image over the old one, unscaled, when given a fade time", async () => {
+    const animationController = createAnimationController();
+    const layer = new Background(createLayerData({ animation_controller: animationController }));
+    await layer.draw({ width: 1280, height: 720 } as HTMLImageElement);
+    const old = layer.structure.background;
+    const alphas: number[] = [];
+    vi.mocked(animationController.progress_wrapper).mockImplementationOnce(async (apply) => {
+      apply(0);
+      alphas.push(layer.structure.background!.alpha);
+      expect(layer.root.children).toEqual([old, layer.structure.background]);
+      apply(1);
+      alphas.push(layer.structure.background!.alpha);
+    });
+
+    await layer.draw({ width: 1280, height: 720 } as HTMLImageElement, 400);
+
+    expect(animationController.progress_wrapper).toHaveBeenLastCalledWith(
+      expect.any(Function),
+      400,
+      { unscaled: true }
+    );
+    expect(alphas).toEqual([0, 1]);
+    expect(layer.root.children).toEqual([layer.structure.background]);
+  });
+
+  it("zooms on top of the cover fit and drops the zoom on reset", async () => {
+    const layer = new Background(createLayerData({ stage_size: [1000, 1000] }));
+    await layer.draw({ width: 1000, height: 1000 } as HTMLImageElement);
+    layer.set_zoom(1.5);
+    expect(layer.structure.background?.scale.x).toBeCloseTo(1.5);
+    layer.set_style([500, 500]);
+    expect(layer.structure.background?.scale.x).toBeCloseTo(0.75);
+
+    layer.reset();
+    expect(layer.get_zoom()).toBe(1);
+  });
 });
 
 describe("Fullcolor layer", () => {
@@ -376,6 +413,45 @@ describe("Wipe layer", () => {
         200
       );
       expect(container?.alpha).toBe(0);
+    }
+  );
+
+  // The game's FadeType: an Out covers the screen from off the named edge; an In moves the
+  // cover on off the opposite edge (LeftIn ends off the right edge). OutQuad.
+  it.each([
+    ["left", "x", -1],
+    ["right", "x", 1],
+    ["top", "y", -1],
+    ["bottom", "y", 1]
+  ] as const)(
+    "slides the %s cover in from that edge and out the other way with OutQuad",
+    async (direction, axis, sign) => {
+      const animationController = createAnimationController();
+      const layer = new Wipe(
+        createLayerData({ textures, animation_controller: animationController })
+      );
+      await layer.draw();
+      const container = layer.structure.container!;
+      const positions: number[] = [];
+      vi.mocked(animationController.progress_wrapper).mockImplementation(async (apply) => {
+        for (const t of [0, 0.5, 1]) {
+          apply(t);
+          positions.push(container.position[axis]);
+        }
+      });
+      // Stage size plus the 2000 px wipe sprite scaled to the other side: 1280 + 720 or 720 + 1280.
+      const length = 2000;
+
+      await layer.animate(true, direction, 300);
+      expect(positions[0]).toBeCloseTo(sign * length);
+      expect(positions[1]).toBeCloseTo(sign * length * 0.25);
+      expect(positions[2]).toBeCloseTo(0);
+
+      positions.length = 0;
+      await layer.animate(false, direction, 300);
+      expect(positions[0]).toBeCloseTo(0);
+      expect(positions[1]).toBeCloseTo(-sign * length * 0.75);
+      expect(positions[2]).toBeCloseTo(-sign * length);
     }
   );
 });

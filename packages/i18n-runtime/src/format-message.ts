@@ -121,8 +121,19 @@ const messageFormatters = {
   getPluralRules
 };
 
-const compileMessage = (message: string, locale: string): CompiledMessage | null => {
-  const cacheKey = `${locale}\u0000${message}`;
+// Numbers keep the visitor's locale while plurals are chosen by `pluralLocale`'s rules.
+const formattersWithPlurals = (pluralLocale: string) => ({
+  ...messageFormatters,
+  getPluralRules: (_locales?: string | string[], options?: Intl.PluralRulesOptions) =>
+    getPluralRules(pluralLocale, options)
+});
+
+const compileMessage = (
+  message: string,
+  locale: string,
+  pluralLocale: string
+): CompiledMessage | null => {
+  const cacheKey = `${locale}\u0000${pluralLocale}\u0000${message}`;
   const cached = compiledMessageCache.get(cacheKey);
   if (cached !== undefined) return cached;
 
@@ -130,7 +141,7 @@ const compileMessage = (message: string, locale: string): CompiledMessage | null
   try {
     const format = new IntlMessageFormat(message, locale, undefined, {
       ignoreTag: true,
-      formatters: messageFormatters
+      formatters: pluralLocale === locale ? messageFormatters : formattersWithPlurals(pluralLocale)
     });
     const pluralArguments = [
       ...collectPluralArguments(format.getAst() as AstElement[], new Set<string>())
@@ -148,10 +159,15 @@ const compileMessage = (message: string, locale: string): CompiledMessage | null
 };
 
 /** Formats `message`, or returns `null` when it does not parse or a plural value is unusable. */
-const tryFormat = (message: string, values: I18nMessageValues, locale: string): string | null => {
+const tryFormat = (
+  message: string,
+  values: I18nMessageValues,
+  locale: string,
+  pluralLocale = locale
+): string | null => {
   if (!ICU_ARGUMENT_PATTERN.test(message)) return replacePlaceholders(message, values, locale);
 
-  const compiled = compileMessage(message, locale);
+  const compiled = compileMessage(message, locale, pluralLocale);
   if (!compiled) return null;
 
   const formatValues: Record<string, string | number> = { ...values };
@@ -252,7 +268,8 @@ const removeStrayBraces = (text: string): string =>
 const reduceFirstChoice = (
   text: string,
   values: I18nMessageValues,
-  locale: string
+  locale: string,
+  pluralLocale: string
 ): string | null => {
   const match = ICU_CHOICE_PATTERN.exec(text);
   if (!match) return null;
@@ -260,7 +277,7 @@ const reduceFirstChoice = (
   const { branches, end } = parseChoiceBranches(text, match.index + header.length);
   const value = values[name];
   const number = kind === "select" ? null : toPluralNumber(value);
-  const branch = pickBranch(branches, number, selectCategory(kind, value, number, locale));
+  const branch = pickBranch(branches, number, selectCategory(kind, value, number, pluralLocale));
   return (
     text.slice(0, match.index) + renderBranch(branch, kind, name, number, locale) + text.slice(end)
   );
@@ -270,10 +287,15 @@ const reduceFirstChoice = (
  * Last resort for a message that cannot be formatted: replaces each plural or select with
  * the branch its value selects (or `other`), so no ICU syntax reaches the page.
  */
-const reduceChoices = (message: string, values: I18nMessageValues, locale: string): string => {
+const reduceChoices = (
+  message: string,
+  values: I18nMessageValues,
+  locale: string,
+  pluralLocale = locale
+): string => {
   let text = message;
   for (let round = 0; round < MAX_REDUCED_CHOICES; round += 1) {
-    const reduced = reduceFirstChoice(text, values, locale);
+    const reduced = reduceFirstChoice(text, values, locale, pluralLocale);
     if (reduced === null) break;
     text = reduced;
   }
@@ -286,27 +308,35 @@ const reduceChoices = (message: string, values: I18nMessageValues, locale: strin
  * When the message does not parse or format (a malformed translation, a missing value, or a
  * plural value that is not a number), the English `fallbackMessage` is formatted instead;
  * if that fails too, plurals and selects are reduced to plain text. It never throws.
+ * Pass `pluralLocaleValue` to choose plurals by another locale's rules, for a message that is
+ * not in the visitor's language; numbers still follow `localeValue`.
  */
 export const formatMessage = (
   message: string,
   values: I18nMessageValues,
   localeValue: string,
-  fallbackMessage?: string
+  fallbackMessage?: string,
+  pluralLocaleValue?: string
 ): string => {
   const locale = resolveFormatLocale(localeValue);
-  const formatted = tryFormat(message, values, locale);
+  const pluralLocale =
+    pluralLocaleValue === undefined ? locale : resolveFormatLocale(pluralLocaleValue);
+  const formatted = tryFormat(message, values, locale, pluralLocale);
   if (formatted !== null) return formatted;
 
   if (fallbackMessage !== undefined && fallbackMessage !== message) {
     const fallback = tryFormat(fallbackMessage, values, FALLBACK_FORMAT_LOCALE);
     if (fallback !== null) return fallback;
   }
-  return reduceChoices(message, values, locale);
+  return reduceChoices(message, values, locale, pluralLocale);
 };
 
 /**
  * Wraps a key translator so the looked-up message is formatted for the locale. Pass the
  * English source messages so a translation that cannot be formatted falls back to English.
+ * A key the locale has no translation for comes back as its English source message, which is
+ * formatted with English plural rules ("1 ticket", not "1 tickets" under a one-form locale)
+ * and the locale's numbers.
  */
 export const createI18nFormatter =
   (
@@ -314,5 +344,10 @@ export const createI18nFormatter =
     translate: (key: string, fallback?: string) => string,
     sourceMessages?: Readonly<Record<string, string>>
   ): I18nFormatter =>
-  (key, values, fallback) =>
-    formatMessage(translate(key, fallback), values, localeValue, sourceMessages?.[key] ?? fallback);
+  (key, values, fallback) => {
+    const message = translate(key, fallback);
+    const source = sourceMessages?.[key];
+    const pluralLocale =
+      source !== undefined && message === source ? FALLBACK_FORMAT_LOCALE : undefined;
+    return formatMessage(message, values, localeValue, source ?? fallback, pluralLocale);
+  };

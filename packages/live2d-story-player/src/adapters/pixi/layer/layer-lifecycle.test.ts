@@ -48,6 +48,13 @@ const doubles = vi.hoisted(() => {
       return children[children.length - 1]!;
     }
 
+    addChildAt<T extends DisplayObject>(child: T, index: number): T {
+      child.removeFromParent();
+      child.parent = this;
+      this.children.splice(index, 0, child);
+      return child;
+    }
+
     removeChild<T extends DisplayObject>(child: T): T {
       const index = this.children.indexOf(child);
       if (index !== -1) this.children.splice(index, 1);
@@ -124,6 +131,30 @@ const doubles = vi.hoisted(() => {
     }
   }
 
+  class Graphics extends DisplayObject {
+    rects: { alpha: number; rect: number[] }[] = [];
+    private fillAlpha = 1;
+
+    clear(): this {
+      this.rects = [];
+      return this;
+    }
+
+    beginFill(_color: number, alpha = 1): this {
+      this.fillAlpha = alpha;
+      return this;
+    }
+
+    drawRect(...rect: number[]): this {
+      this.rects.push({ alpha: this.fillAlpha, rect });
+      return this;
+    }
+
+    endFill(): this {
+      return this;
+    }
+  }
+
   class Sprite extends DisplayObject {
     constructor(public texture: Texture) {
       super();
@@ -146,6 +177,13 @@ const doubles = vi.hoisted(() => {
     parallelMotionManager = [createMotionManager(), createMotionManager()];
     originalHeight = 1000;
     extendParallelMotionManager = vi.fn();
+    updateListeners = new Set<() => void>();
+    on = vi.fn((_event: string, listener: () => void) => {
+      this.updateListeners.add(listener);
+    });
+    off = vi.fn((_event: string, listener: () => void) => {
+      this.updateListeners.delete(listener);
+    });
 
     constructor() {
       internalModels.push(this);
@@ -180,6 +218,7 @@ const doubles = vi.hoisted(() => {
       ColorMatrixFilter,
       Container,
       DisplayObject,
+      Graphics,
       Sprite,
       Text,
       TextStyle,
@@ -194,6 +233,7 @@ const doubles = vi.hoisted(() => {
 
 vi.mock("pixi.js", () => doubles.Pixi);
 vi.mock("@sekai-world/pixi-live2d-display-mulmotion/cubism4", () => ({
+  Live2DLoader: { middlewares: [] },
   ...doubles.Cubism,
   MotionPreloadStrategy: { ALL: "all" },
   MotionPriority: { FORCE: 3 }
@@ -201,6 +241,8 @@ vi.mock("@sekai-world/pixi-live2d-display-mulmotion/cubism4", () => ({
 vi.mock("../animation/Hologram.js", () => ({ default: doubles.Hologram }));
 vi.mock("../animation/AnimationController.js", () => ({
   default: class {
+    abort_controller = new AbortController();
+    instant = false;
     abort = vi.fn();
     progress_wrapper = vi.fn(async (apply: (progress: number) => void) => {
       apply(0);
@@ -223,7 +265,14 @@ import Hologram from "../animation/Hologram.js";
 import BaseLayer from "./BaseLayer.js";
 import Dialog from "./Dialog.js";
 import FullScreenText from "./FullScreenText.js";
-import Live2D from "./Live2D.js";
+import Live2D, {
+  rms,
+  shake_keys,
+  shake_offset,
+  smooth_mouth,
+  voice_mouth_target
+} from "./Live2D.js";
+import { CharacterLayoutDepthType } from "../../../model/scenario-types.js";
 import Movie from "./Movie.js";
 
 afterEach(() => {
@@ -263,6 +312,9 @@ const createAnimationController = () => {
   });
   return {
     abort_controller: abortController,
+    instant: false,
+    fast: false,
+    scaled: (ms: number) => ms,
     abort: vi.fn(() => abortController.abort()),
     reset_abort: vi.fn(),
     wrapper: vi.fn(async (step: (ticker: Ticker) => void, finish: (ticker: Ticker) => boolean) => {
@@ -561,6 +613,29 @@ describe("Dialog text lifecycle", () => {
     expect(layer.structure.text_c?.text).toBe("abc");
     expect(animationController.delay).toHaveBeenCalledTimes(3);
   });
+
+  it("types at the game's 0.06 s per character and reports each count", async () => {
+    const animationController = createAnimationController();
+    const layer = new Dialog({ textures, animation_controller: animationController });
+    const counts: number[] = [];
+
+    await layer.animate("Rin", "abc", null, (count) => counts.push(count));
+
+    expect(counts).toEqual([1, 2, 3]);
+    expect(animationController.delay).toHaveBeenCalledWith(60);
+  });
+
+  it("shows the whole line at once in skip mode", async () => {
+    const animationController = { ...createAnimationController(), fast: true };
+    const layer = new Dialog({ textures, animation_controller: animationController });
+    const counts: number[] = [];
+
+    await layer.animate("Rin", "abc", null, (count) => counts.push(count));
+
+    expect(layer.structure.text_c?.text).toBe("abc");
+    expect(counts).toEqual([3]);
+    expect(animationController.delay).not.toHaveBeenCalled();
+  });
 });
 
 describe("FullScreenText lifecycle", () => {
@@ -572,7 +647,8 @@ describe("FullScreenText lifecycle", () => {
     expect(layer.structure.text_c).toBeUndefined();
     await layer.draw("Original caption", "Translated caption");
     layer.set_style([1280, 720]);
-    expect(layer.root.children).toHaveLength(2);
+    expect(layer.root.children).toEqual([layer.structure.frame, layer.structure.text_root]);
+    expect(layer.structure.text_root?.children).toHaveLength(2);
     expect(layer.structure.translated_text_c?.alpha).toBe(0.8);
     expect(layer.structure.translated_text_c?.x).toBe(640);
     expect(layer.structure.text_c?.x).toBe(640);
@@ -605,6 +681,38 @@ describe("FullScreenText lifecycle", () => {
 
     expect(layer.structure.text_c?.text).toBe("abc");
     expect(animationController.delay).toHaveBeenCalledTimes(3);
+    // The game types 0.06 s per character.
+    expect(animationController.delay).toHaveBeenCalledWith(60);
+  });
+
+  it("letterboxes with 240 base px bars over a half-dark base, then fades text and frame out", async () => {
+    const animationController = createAnimationController();
+    const layer = new FullScreenText({
+      stage_size: [1920, 1080],
+      animation_controller: animationController
+    });
+
+    await layer.show(1000);
+    await layer.draw("Page");
+    expect(animationController.progress_wrapper).toHaveBeenCalledWith(expect.any(Function), 1000);
+    const frame = layer.structure.frame as unknown as {
+      rects: { alpha: number; rect: number[] }[];
+    };
+    expect(frame.rects).toEqual([
+      { alpha: 0.5, rect: [0, 240, 1920, 600] },
+      { alpha: 1, rect: [0, 0, 1920, 240] },
+      { alpha: 1, rect: [0, 840, 1920, 240] }
+    ]);
+    // Half-sized stage: the bars scale with the stage height.
+    layer.set_style([960, 540]);
+    expect(frame.rects[1]).toEqual({ alpha: 1, rect: [0, 0, 960, 120] });
+
+    layer.close_pending = true;
+    await layer.hide(1000);
+    expect(layer.close_pending).toBe(false);
+    expect(layer.structure.text_root?.alpha).toBe(0);
+    expect(frame.rects[0]?.alpha).toBe(0);
+    expect(frame.rects[1]?.rect[3]).toBe(0);
   });
 });
 
@@ -651,9 +759,33 @@ describe("Movie resource lifecycle", () => {
     ).length;
     emit("ended");
     await staleCompletion;
+    // The stale wait drops its own listener when it fires.
     expect(removeEventListener.mock.calls.filter(([event]) => event === "ended")).toHaveLength(
-      endedListenerRemovals
+      endedListenerRemovals + 1
     );
+    await expect(layer.waitForCompletion()).resolves.toBeUndefined();
+    layer.clear();
+  });
+
+  it("stops waiting for the movie when playback is aborted or replays silently", async () => {
+    vi.stubGlobal("HTMLMediaElement", { HAVE_CURRENT_DATA: 2 });
+    const { video, emit } = createVideo({ readyState: 1, videoWidth: 1280, videoHeight: 720 });
+    const layer = new Movie({ stage_size: [1280, 720] });
+    const drawing = layer.draw(video);
+    emit("canplay");
+    await drawing;
+    const controller = (
+      layer as unknown as {
+        animation_controller: { abort_controller: AbortController; instant: boolean };
+      }
+    ).animation_controller;
+
+    const waiting = layer.waitForCompletion();
+    controller.abort_controller.abort();
+    await expect(waiting).resolves.toBeUndefined();
+
+    controller.abort_controller = new AbortController();
+    controller.instant = true;
     await expect(layer.waitForCompletion()).resolves.toBeUndefined();
     layer.clear();
   });
@@ -741,7 +873,7 @@ describe("Live2D layer lifecycle", () => {
     model?.live2DInfo.animations.push(animation);
     layer.layout_mode = "three_models";
     layer.set_style([1000, 500]);
-    expect(model?.scale.x).toBeCloseTo(0.9);
+    expect(model?.scale.x).toBeCloseTo(0.945);
     expect(animation.root.position.x).toBe(250);
     expect(animation.root.position.y).toBe(500);
     expect(animation.set_style).toHaveBeenCalledWith([1000, 500]);
@@ -837,7 +969,7 @@ describe("Live2D layer lifecycle", () => {
       0,
       1
     );
-    expect(faceManager.isFinished).toHaveBeenCalledOnce();
+    expect(faceManager.isFinished).not.toHaveBeenCalled();
     bodyManager.isFinished.mockClear();
     bodyManager.destroyed = true;
     await layer.update_motion("Motion", "costume-a", 4);
@@ -845,10 +977,14 @@ describe("Live2D layer lifecycle", () => {
     await layer.update_motion("Motion", "missing", 0);
   });
 
-  it("connects lip sync and clears the active talk when the sound ends", async () => {
+  it("moves the mouth with the voice level and clears the active talk when the sound ends", async () => {
     const disconnect = vi.fn();
+    const analyser = {
+      fftSize: 4,
+      getFloatTimeDomainData: vi.fn((samples: Float32Array) => samples.fill(0.5))
+    };
     const connection = {
-      analyser: {} as AnalyserNode,
+      analyser: analyser as unknown as AnalyserNode,
       disconnect
     } satisfies PixiStoryLipSyncConnection;
     const audio = createAudioAdapter(connection);
@@ -859,16 +995,17 @@ describe("Live2D layer lifecycle", () => {
     layer.speak(["missing", "costume-a"], sound, 0.65);
 
     expect(audio.adapter.connectLipSync).toHaveBeenCalledWith(sound);
-    expect(model.internalModel.motionManager.attachAnalyzer).toHaveBeenCalledWith(
-      connection.analyser
-    );
+    expect(model.internalModel.motionManager.attachAnalyzer).not.toHaveBeenCalled();
     const internalModel = doubles.internalModels.at(-1);
     if (!internalModel) throw new Error("Expected the internal model to be initialized");
-    expect(internalModel.coreModel.setParameterValueById).toHaveBeenCalledWith(
-      "ParamMouthOpenY",
-      0,
-      1
-    );
+    const mouth = internalModel.coreModel.setParameterValueById;
+    expect(mouth).toHaveBeenCalledWith("ParamMouthOpenY", 0, 1);
+    expect(internalModel.updateListeners.size).toBe(1);
+    // Level 0.5 opens the mouth fully (0.5 * 1.5^1.75 > 1); the mouth eases there.
+    internalModel.updateListeners.forEach((listener) => listener());
+    expect(mouth).toHaveBeenLastCalledWith("ParamMouthOpenY", 0.6, 1);
+    internalModel.updateListeners.forEach((listener) => listener());
+    expect(mouth.mock.lastCall?.[1]).toBeCloseTo(0.7);
     expect(model.live2DInfo.speaking).toBe(true);
     expect(audio.adapter.setVolume).toHaveBeenCalledWith(sound, 0.65);
     expect(audio.adapter.play).toHaveBeenCalledWith(sound);
@@ -877,15 +1014,18 @@ describe("Live2D layer lifecycle", () => {
     audio.getEndListener()?.();
 
     expect(disconnect).toHaveBeenCalledOnce();
-    expect(model.stopSpeaking).toHaveBeenCalledOnce();
+    expect(internalModel.updateListeners.size).toBe(0);
+    expect(mouth).toHaveBeenLastCalledWith("ParamMouthOpenY", 0, 1);
     expect(model.live2DInfo.speaking).toBe(false);
     expect(layer.current_sound).toBeUndefined();
 
     layer.speak(["costume-a"], sound, 0.2);
+    expect(internalModel.updateListeners.size).toBe(1);
     layer.stop_speaking();
     expect(audio.adapter.off).toHaveBeenCalledWith(sound, "end");
     expect(audio.adapter.stop).toHaveBeenCalledWith(sound);
-    expect(model.stopSpeaking).toHaveBeenCalledTimes(2);
+    expect(internalModel.updateListeners.size).toBe(0);
+    expect(model.live2DInfo.speaking).toBe(false);
   });
 
   it("plays audio without lip sync when the adapter cannot create a connection", async () => {
@@ -928,5 +1068,131 @@ describe("Live2D layer lifecycle", () => {
     expect(model.destroyed).toBe(true);
     expect(logger.log).toHaveBeenCalledWith("Live2DPlayer", "live2d stage clear.");
     layer.destroy();
+  });
+});
+
+describe("Live2D layer game behavior", () => {
+  const order = (layer: Live2D) => layer.get_model_list().map((m) => m.live2DInfo.costume);
+
+  it("orders models by depth, keeping one front lock and one back lock", async () => {
+    const { layer } = createLive2DLayer();
+    for (const costume of ["a", "b", "c"]) await loadModel(layer, costume);
+
+    layer.arrange_depth("a", CharacterLayoutDepthType.None, true);
+    expect(order(layer)).toEqual(["b", "c", "a"]);
+    layer.arrange_depth("b", CharacterLayoutDepthType.Front);
+    expect(order(layer)).toEqual(["c", "a", "b"]);
+    // Another model coming to the front stays below the front lock.
+    layer.arrange_depth("c", CharacterLayoutDepthType.None, true);
+    expect(order(layer)).toEqual(["a", "c", "b"]);
+    layer.speak_text(["a"], () => 0);
+    expect(order(layer)).toEqual(["c", "a", "b"]);
+    layer.stop_text_speaking();
+    // The back lock keeps its holder at the bottom.
+    layer.arrange_depth("a", CharacterLayoutDepthType.Back);
+    expect(order(layer)).toEqual(["a", "c", "b"]);
+    layer.arrange_depth("a", CharacterLayoutDepthType.None, true);
+    expect(order(layer)).toEqual(["a", "c", "b"]);
+    // A new Front takes the lock.
+    layer.arrange_depth("c", CharacterLayoutDepthType.Front);
+    expect(order(layer)).toEqual(["a", "b", "c"]);
+    layer.arrange_depth("b", CharacterLayoutDepthType.None, true);
+    expect(order(layer)).toEqual(["a", "b", "c"]);
+    // Reset drops the model's lock without moving it.
+    layer.arrange_depth("c", CharacterLayoutDepthType.Reset);
+    layer.arrange_depth("a", CharacterLayoutDepthType.Reset);
+    expect(order(layer)).toEqual(["a", "b", "c"]);
+    layer.arrange_depth("b", CharacterLayoutDepthType.None, true);
+    expect(order(layer)).toEqual(["a", "c", "b"]);
+    layer.arrange_depth("a", CharacterLayoutDepthType.None, true);
+    expect(order(layer)).toEqual(["c", "b", "a"]);
+    // Depth without a front move leaves the order alone.
+    layer.arrange_depth("c", CharacterLayoutDepthType.None);
+    expect(order(layer)).toEqual(["c", "b", "a"]);
+    layer.arrange_depth("missing", CharacterLayoutDepthType.Front);
+  });
+
+  it("drops the depth locks of models that left the stage", async () => {
+    const { layer } = createLive2DLayer();
+    for (const costume of ["a", "b", "c"]) await loadModel(layer, costume);
+    layer.arrange_depth("c", CharacterLayoutDepthType.Front);
+    layer.find("c")?.removeFromParent();
+    layer.arrange_depth("a", CharacterLayoutDepthType.None, true);
+    expect(order(layer)).toEqual(["b", "a"]);
+  });
+
+  it("shakes a model along one axis and puts it back where it started", async () => {
+    const { layer, animationController } = createLive2DLayer();
+    const model = await loadModel(layer, "costume-a");
+    layer.set_position("costume-a", [0.3, 0.5]);
+    const seen: [number, number][] = [];
+    animationController.progress_wrapper.mockImplementation(async (apply) => {
+      for (let i = 0; i <= 20; i++) {
+        apply(i / 20);
+        seen.push([...model.live2DInfo.position]);
+      }
+    });
+
+    await layer.shake_model("costume-a", "x", 500, 0.01);
+
+    expect(animationController.progress_wrapper).toHaveBeenCalledWith(expect.any(Function), 500);
+    expect(seen.some(([x]) => x !== 0.3)).toBe(true);
+    expect(seen.every(([x, y]) => Math.abs(x - 0.3) <= 0.01 + 1e-9 && y === 0.5)).toBe(true);
+    expect(model.live2DInfo.position).toEqual([0.3, 0.5]);
+    expect(model.x).toBeCloseTo(1280 * 0.3);
+    await layer.shake_model("missing", "y", 500, 0.01);
+  });
+
+  it("builds a fading shake of vibrato 10 that ends at rest", () => {
+    const values = [0.25, 0.5, 0.75, 0, 1];
+    let call = 0;
+    const keys = shake_keys(500, 2, () => values[call++ % values.length]!);
+
+    expect(keys).toHaveLength(5);
+    expect(keys.at(-1)).toEqual({ t: 1, offset: 0 });
+    keys.forEach((key, i) => {
+      expect(Math.abs(key.offset)).toBeLessThanOrEqual(2 * (1 - i / 5) + 1e-9);
+      if (i > 0) {
+        expect(key.t).toBeGreaterThan(keys[i - 1]!.t);
+        // Later steps last longer as the shake fades.
+        if (i < keys.length - 1) expect(key.t - keys[i - 1]!.t).toBeGreaterThan(keys[0]!.t - 0);
+      }
+    });
+    expect(shake_offset(keys, 0)).toBe(0);
+    expect(shake_offset(keys, keys[1]!.t)).toBeCloseTo(keys[1]!.offset);
+    expect(shake_offset(keys, 1)).toBe(0);
+    expect(shake_keys(100, 1)).toHaveLength(2);
+  });
+
+  it("maps the voice level to the game's mouth opening and smooths it per frame", () => {
+    expect(rms(new Float32Array([0.5, -0.5]))).toBeCloseTo(0.5);
+    expect(rms(new Float32Array(0))).toBe(0);
+
+    expect(voice_mouth_target(0)).toBe(0);
+    expect(voice_mouth_target(0.05)).toBe(0);
+    expect(voice_mouth_target(0.1)).toBe(0.2);
+    expect(voice_mouth_target(0.3)).toBeCloseTo(0.3 * 1.3 ** 1.75);
+    expect(voice_mouth_target(0.8)).toBe(1);
+
+    expect(smooth_mouth(1, 0)).toBeCloseTo(0.6);
+    expect(smooth_mouth(0.5, 0.45)).toBeCloseTo(0.46);
+    expect(smooth_mouth(1, 0.5)).toBeCloseTo(0.625);
+  });
+
+  it("shuts the mouths of the named models", async () => {
+    const { layer } = createLive2DLayer();
+    await loadModel(layer, "costume-a");
+    const internalModel = doubles.internalModels.at(-1);
+    if (!internalModel) throw new Error("Expected the internal model to be initialized");
+    internalModel.coreModel.setParameterValueById.mockClear();
+
+    layer.reset_mouth(["costume-a", "missing"]);
+
+    expect(internalModel.coreModel.setParameterValueById).toHaveBeenCalledOnce();
+    expect(internalModel.coreModel.setParameterValueById).toHaveBeenCalledWith(
+      "ParamMouthOpenY",
+      0,
+      1
+    );
   });
 });

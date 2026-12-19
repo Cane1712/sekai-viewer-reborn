@@ -11,7 +11,6 @@ import BlackWipeOutBottom from "./BlackWipeOutBottom.js";
 import BlackWipeOutLeft from "./BlackWipeOutLeft.js";
 import BlackWipeOutRight from "./BlackWipeOutRight.js";
 import BlackWipeOutTop from "./BlackWipeOutTop.js";
-import FlashbackIn from "./FlashbackIn.js";
 import WhiteIn from "./WhiteIn.js";
 import WhiteOut from "./WhiteOut.js";
 
@@ -50,11 +49,8 @@ const fadeCases: FadeCase[] = [
   {
     name: "BlackOut",
     run: BlackOut,
-    operations: ["dialog.hide", "fullcolor.draw", "fullcolor.show"],
-    detached: [
-      { key: "dialog.hide", label: "dialog hide" },
-      { key: "fullcolor.draw", label: "fullcolor draw" }
-    ],
+    operations: ["fullcolor.draw", "fullcolor.show"],
+    detached: [{ key: "fullcolor.draw", label: "fullcolor draw" }],
     awaited: ["fullcolor.show"]
   },
   {
@@ -114,13 +110,6 @@ const fadeCases: FadeCase[] = [
     awaited: ["wipe.animate"]
   },
   {
-    name: "FlashbackIn",
-    run: FlashbackIn,
-    operations: ["flashback_filter.draw", "flashback_filter.show"],
-    detached: [{ key: "flashback_filter.draw", label: "flashback filter draw" }],
-    awaited: ["flashback_filter.show"]
-  },
-  {
     name: "WhiteIn",
     run: WhiteIn,
     operations: ["fullcolor.draw", "fullcolor.hide"],
@@ -130,11 +119,8 @@ const fadeCases: FadeCase[] = [
   {
     name: "WhiteOut",
     run: WhiteOut,
-    operations: ["dialog.hide", "fullcolor.draw", "fullcolor.show"],
-    detached: [
-      { key: "dialog.hide", label: "dialog hide" },
-      { key: "fullcolor.draw", label: "fullcolor draw" }
-    ],
+    operations: ["fullcolor.draw", "fullcolor.show"],
+    detached: [{ key: "fullcolor.draw", label: "fullcolor draw" }],
     awaited: ["fullcolor.show"]
   }
 ];
@@ -168,10 +154,6 @@ function createController(pending: ReadonlyMap<string, Deferred<void>>) {
     wipe: {
       draw: operation("wipe.draw"),
       animate: operation("wipe.animate")
-    },
-    flashback_filter: {
-      draw: operation("flashback_filter.draw"),
-      show: operation("flashback_filter.show")
     }
   };
   const controller = {

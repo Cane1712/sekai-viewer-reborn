@@ -15,6 +15,8 @@ export default class Dialog extends BaseLayer {
   constructor(data: ILive2DLayerData) {
     super(data);
     this.structure = {};
+    // The window starts closed: the first line fades it open, as every reopening does.
+    this.root.alpha = 0;
   }
 
   /**
@@ -205,15 +207,34 @@ export default class Dialog extends BaseLayer {
     }
   }
 
-  async animate(cn: string, text: string, translatedText?: string | null) {
+  /** Whether the window is fully shown; a closed window opens with a fade before its text. */
+  get window_open(): boolean {
+    return this.root.alpha === 1;
+  }
+
+  /**
+   * Types `text` out at the game's speed, one character per `CHAR_MS`. `on_count` gets the
+   * number of characters shown after each one. A tap (abort) or skip mode shows the rest at once.
+   */
+  async animate(
+    cn: string,
+    text: string,
+    translatedText?: string | null,
+    on_count?: (count: number) => void
+  ) {
     await this.draw(cn, "");
     for (let i = 1; i <= text.length; i++) {
-      // if aborted, jump to full text
-      const aborted = this.animation_controller.abort_controller.signal.aborted;
-      // new text
-      this.draw_new_text(aborted ? text : text.slice(0, i), translatedText);
-      await this.animation_controller.delay(50);
-      if (aborted) break;
+      const rest =
+        this.animation_controller.abort_controller.signal.aborted || this.animation_controller.fast;
+      const count = rest ? text.length : i;
+      this.draw_new_text(text.slice(0, count), translatedText);
+      on_count?.(count);
+      if (this.animation_controller.fast) break;
+      await this.animation_controller.delay(Dialog.CHAR_MS);
+      if (count === text.length) break;
     }
   }
+
+  /** The game's text speed: 0.06 s per character (`ShowWords`). */
+  static readonly CHAR_MS = 60;
 }

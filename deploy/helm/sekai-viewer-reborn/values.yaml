@@ -308,3 +308,53 @@ apps:
       tls:
         enabled: true
         secretName: account-site-tls
+
+  sekai-viewer-neo:
+    # Off by default: Neo is not deployed anywhere yet. Enable it only with an
+    # image from an @apps/sekai-viewer-neo release tag.
+    # PUBLIC_REMOTE_ASSET_BASE_URL is required (Neo refuses to start without
+    # it). SEKAI_MASTER_API_BASE_URL is needed for every content page; unset,
+    # pages answer with an error. SEKAI_API_BASE_URL is optional: it serves
+    # the event ranking borders, which show as unavailable when it is unset.
+    # PUBLIC_SEKAI_I18N_BASE_URL is usable as-is. PUBLIC_SHARED_COOKIE_DOMAIN
+    # shares the interface language, theme mode and preferred region cookies
+    # with the other sites on that parent domain; keep it empty on a staging
+    # host so it never writes the cookies the production sites share.
+    # PAGE_CACHE is "true": Neo is built to sit behind Cloudflare with one
+    # origin, so pages, layer data (__data.json), its GET endpoints and the old
+    # site's redirects carry Cloudflare-CDN-Cache-Control and the "neo-pages"
+    # cache tag; set it to "false" only on a host without Cloudflare in front.
+    # ROBOTS_NOINDEX "true" keeps a public non-production host (staging) out
+    # of search indexes; leave it empty in production.
+    # PUBLIC_COMPOSED_CARD_THUMBNAILS and COMPOSED_IMAGE_ALLOWED_REFERERS work
+    # as on content-site. PATREON_ACCESS_TOKEN and PATREON_CAMPAIGN_ID (the
+    # supporters on /support) are secrets: pass them through envFrom.
+    enabled: false
+    image:
+      repository: zot.dna.moe/sekai-viewer-reborn/sekai-viewer-neo
+      tag: "0.0.0"
+      pullPolicy: IfNotPresent
+    env:
+      SEKAI_MASTER_API_BASE_URL: ""
+      SEKAI_API_BASE_URL: ""
+      PUBLIC_REMOTE_ASSET_BASE_URL: ""
+      PUBLIC_SEKAI_I18N_BASE_URL: https://sekai-world.github.io/sekai-i18n-reborn
+      PUBLIC_SHARED_COOKIE_DOMAIN: ""
+      PAGE_CACHE: "true"
+      ROBOTS_NOINDEX: ""
+      PUBLIC_COMPOSED_CARD_THUMBNAILS: ""
+      COMPOSED_IMAGE_ALLOWED_REFERERS: ""
+      PUBLIC_PATREON_URL: ""
+      PUBLIC_KOFI_URL: ""
+    envFrom: []
+    extraEnv: []
+    ingress:
+      enabled: true
+      className: nginx
+      annotations: {}
+      host: neo.example.com
+      path: /
+      pathType: Prefix
+      tls:
+        enabled: true
+        secretName: sekai-viewer-neo-tls

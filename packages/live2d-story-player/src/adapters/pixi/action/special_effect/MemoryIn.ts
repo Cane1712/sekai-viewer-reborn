@@ -1,20 +1,11 @@
 import type { Live2DController } from "../../Live2DController.js";
 import type { Snippet } from "../../../../model/scenario-types.js";
-import { ColorMatrixFilter } from "pixi.js";
+import { CAMERA_COLOR_EFFECTS } from "../../animation/camera-effect.js";
+import { setCameraColorEffect } from "./studio-camera.js";
 
+/** Effect 27, the game's SepiaIn. */
 export default async function MemoryIn(controller: Live2DController, action: Snippet) {
   const action_detail = controller.scenarioData.SpecialEffectData[action.ReferenceIndex];
   controller.logger.log("Live2DController", "SpecialEffect/MemoryIn", action, action_detail);
-  const filter = new ColorMatrixFilter();
-  filter.saturate(-0.5);
-  const R = [0.8, 0, 0, 0, 0];
-  const G = [0, 0.8, 0, 0, 0];
-  const B = [0, 0, 0.5, 0, 0];
-  const A = [0, 0, 0, 1, 0];
-  controller.layers.live2d.remove_filter();
-  controller.layers.live2d.add_filter(filter);
-  controller.layers.live2d.add_color_filter(R, G, B, A);
-  controller.layers.background.remove_filter();
-  controller.layers.background.add_filter(filter);
-  controller.layers.background.add_color_filter(R, G, B, A);
+  setCameraColorEffect(controller, CAMERA_COLOR_EFFECTS.sepia);
 }

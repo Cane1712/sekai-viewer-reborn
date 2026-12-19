@@ -45,8 +45,24 @@ function fadeOutPlaying(
     });
 }
 
+/** BGM fades take the snippet's Duration, or 0.25 s when it is 0 (the game's rule). */
+export const bgmFadeMs = (duration_seconds: number): number =>
+  duration_seconds > 0 ? duration_seconds * 1000 : 250;
+
 function fadeOutAllBgm(controller: Live2DController, duration_seconds: number): void {
-  fadeOutPlaying(controller, [Live2DAssetType.BackgroundMusic], duration_seconds * 1000);
+  fadeOutPlaying(controller, [Live2DAssetType.BackgroundMusic], bgmFadeMs(duration_seconds));
+}
+
+/** Moves `sound` to `to` over `duration_ms`, or at once when there is no duration. */
+function fadeVolume(
+  controller: Live2DController,
+  sound: Howl,
+  from: number,
+  to: number,
+  duration_ms: number
+): void {
+  if (duration_ms > 0) controller.audioAdapter.fade(sound, from, to, duration_ms);
+  else controller.audioAdapter.setVolume(sound, to);
 }
 
 /**
@@ -101,47 +117,51 @@ function resolveSound(
   return { kind: "play", sound: null, sound_type: null };
 }
 
-function playCrossFade(
+function playBgm(
+  controller: Live2DController,
+  sound: Howl,
+  bgm_volume: number,
+  duration_seconds: number
+): void {
+  const fade_ms = bgmFadeMs(duration_seconds);
+  // The previous track fades out over the same time the new one fades in.
+  if (controller.audioAdapter.isPlaying(sound)) controller.audioAdapter.stop(sound);
+  fadeOutPlaying(controller, [Live2DAssetType.BackgroundMusic], fade_ms, sound);
+  // bgm always loop
+  controller.audioAdapter.setLoop(sound, true);
+  controller.audioAdapter.fade(sound, 0, bgm_volume, fade_ms);
+  controller.audioAdapter.play(sound);
+}
+
+/** CrossFade and Stack: a BGM cross-fades in; an SE plays once after a delay of Duration. */
+async function playBgmOrSe(
   controller: Live2DController,
   resolution: SoundResolution,
   bgm_volume: number,
   se_volume: number,
-  duration_ms: number,
+  duration_seconds: number,
   gain: number
-): void {
+): Promise<void> {
   const { sound, sound_type } = resolution;
   if (!sound) return;
-  setSoundGain(sound, gain);
   if (sound_type === "bgm") {
-    // The previous track fades out over the same duration the new one fades in.
-    if (controller.audioAdapter.isPlaying(sound)) controller.audioAdapter.stop(sound);
-    fadeOutPlaying(controller, [Live2DAssetType.BackgroundMusic], duration_ms, sound);
-    // bgm always loop
-    controller.audioAdapter.setLoop(sound, true);
-    controller.audioAdapter.fade(sound, 0, bgm_volume, duration_ms);
-    controller.audioAdapter.play(sound);
-  } else if (sound_type === "se") {
-    controller.audioAdapter.setLoop(sound, false);
-    controller.audioAdapter.fade(sound, 0, se_volume, duration_ms);
-    controller.audioAdapter.play(sound);
+    setSoundGain(sound, gain);
+    playBgm(controller, sound, bgm_volume, duration_seconds);
+    return;
   }
-}
-
-function playStack(
-  controller: Live2DController,
-  resolution: SoundResolution,
-  se_volume: number,
-  gain: number
-): void {
-  const { sound } = resolution;
-  if (!sound) return;
+  if (duration_seconds > 0) {
+    // A tap cuts the wait short; the sound still plays, unless the player has gone.
+    await controller.animate.delay(duration_seconds * 1000);
+    if (controller.is_destroyed) return;
+  }
   setSoundGain(sound, gain);
   controller.audioAdapter.setLoop(sound, false);
   controller.audioAdapter.setVolume(sound, se_volume);
   controller.audioAdapter.play(sound);
 }
 
-function playLoopSe(
+/** Fades a looping special SE in, or moves it to the new volume if it already plays. */
+function playSpecialSe(
   controller: Live2DController,
   resolution: SoundResolution,
   se_volume: number,
@@ -151,8 +171,12 @@ function playLoopSe(
   const { sound } = resolution;
   if (!sound) return;
   setSoundGain(sound, gain);
+  if (controller.audioAdapter.isPlaying(sound)) {
+    fadeVolume(controller, sound, controller.audioAdapter.getVolume(sound), se_volume, duration_ms);
+    return;
+  }
   controller.audioAdapter.setLoop(sound, true);
-  controller.audioAdapter.fade(sound, 0, se_volume, duration_ms);
+  fadeVolume(controller, sound, 0, se_volume, duration_ms);
   controller.audioAdapter.play(sound);
 }
 
@@ -163,6 +187,10 @@ function stopSe(
 ): void {
   const { sound } = resolution;
   if (!sound) return;
+  if (duration_ms <= 0) {
+    controller.audioAdapter.stop(sound);
+    return;
+  }
   controller.audioAdapter.fade(sound, controller.audioAdapter.getVolume(sound), 0, duration_ms);
   controller.audioAdapter.once(sound, "fade", () => {
     controller.audioAdapter.stop(sound);
@@ -172,7 +200,7 @@ function stopSe(
 function fadeAllBgmVolume(
   controller: Live2DController,
   bgm_volume: number,
-  duration_seconds: number,
+  duration_ms: number,
   gain: number
 ): void {
   // if no bgm asset, fade to new volume for all playing bgm
@@ -185,15 +213,17 @@ function fadeAllBgmVolume(
     .forEach((sound) => {
       const sound_instance = sound.data;
       setSoundGain(sound_instance, gain);
-      controller.audioAdapter.fade(
+      fadeVolume(
+        controller,
         sound_instance,
         controller.audioAdapter.getVolume(sound_instance),
         bgm_volume,
-        duration_seconds * 1000
+        duration_ms
       );
     });
 }
 
+/** Tweens the BGM volume over Duration; skip mode sets it at once. */
 function setBgmVolume(
   controller: Live2DController,
   resolution: SoundResolution,
@@ -201,57 +231,65 @@ function setBgmVolume(
   duration_seconds: number,
   gain: number
 ): void {
+  const duration_ms = controller.animate.fast ? 0 : duration_seconds * 1000;
   const { sound } = resolution;
   if (sound) {
-    // fade to new volume
     setSoundGain(sound, gain);
-    controller.audioAdapter.fade(
+    fadeVolume(
+      controller,
       sound,
       controller.audioAdapter.getVolume(sound),
       bgm_volume,
-      duration_seconds * 1000
+      duration_ms
     );
   } else {
-    fadeAllBgmVolume(controller, bgm_volume, duration_seconds, gain);
+    fadeAllBgmVolume(controller, bgm_volume, duration_ms, gain);
   }
 }
 
-function applySoundPlayMode(
+async function applySoundPlayMode(
   controller: Live2DController,
   action: Snippet,
   action_detail: SoundDetail,
   resolution: SoundResolution,
   bgm_volume: number,
   se_volume: number
-): void {
+): Promise<void> {
   const duration_ms = action_detail.Duration * 1000;
   switch (action_detail.PlayMode) {
     case SoundPlayMode.CrossFade:
-      playCrossFade(
+    case SoundPlayMode.Stack:
+      await playBgmOrSe(
         controller,
         resolution,
         bgm_volume,
         se_volume,
-        duration_ms,
+        action_detail.Duration,
         action_detail.Volume
       );
       break;
-    case SoundPlayMode.Stack:
-      playStack(controller, resolution, se_volume, action_detail.Volume);
+    case SoundPlayMode.SpecialSePlay:
+      playSpecialSe(controller, resolution, se_volume, duration_ms, action_detail.Volume);
       break;
-    case SoundPlayMode.LoopSe:
-      playLoopSe(controller, resolution, se_volume, duration_ms, action_detail.Volume);
-      break;
-    case SoundPlayMode.StopSe:
+    case SoundPlayMode.Stop:
       stopSe(controller, resolution, duration_ms);
       break;
-    case SoundPlayMode.SetBgmVolume:
+    case SoundPlayMode.BgmVolume:
       setBgmVolume(
         controller,
         resolution,
         bgm_volume,
         action_detail.Duration,
         action_detail.Volume
+      );
+      break;
+    case SoundPlayMode.BgmAisacVolume:
+    case SoundPlayMode.BgmAisacIndex:
+      // CRI AISAC controls of the game's BGM: the browser audio has no equivalent.
+      controller.logger.warn(
+        "Live2DController",
+        `Sound/${SoundPlayMode[action_detail.PlayMode]} has no web equivalent, skip.`,
+        action
       );
       break;
     default:
@@ -278,12 +316,12 @@ export default async function action_sound(controller: Live2DController, action:
   if (
     controller.replay_silent &&
     resolution.sound_type === "se" &&
-    action_detail.PlayMode !== SoundPlayMode.LoopSe &&
-    action_detail.PlayMode !== SoundPlayMode.StopSe
+    action_detail.PlayMode !== SoundPlayMode.SpecialSePlay &&
+    action_detail.PlayMode !== SoundPlayMode.Stop
   ) {
     return;
   }
   const bgm_volume = controller.settings.bgm_volume * action_detail.Volume;
   const se_volume = controller.settings.se_volume * action_detail.Volume;
-  applySoundPlayMode(controller, action, action_detail, resolution, bgm_volume, se_volume);
+  await applySoundPlayMode(controller, action, action_detail, resolution, bgm_volume, se_volume);
 }

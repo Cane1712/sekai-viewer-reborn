@@ -1,0 +1,942 @@
+@import "tailwindcss";
+@import "@fontsource-variable/archivo/wdth.css";
+@import "@fontsource-variable/archivo/wdth-italic.css";
+@import "@fontsource-variable/jetbrains-mono/index.css";
+@import "@platform/ui-shell/i18n-pending.css";
+
+/* Dark mode follows the `dark` class the head script sets on <html>. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ---- Tokens (DESIGN.md › Color, Type, Motion) ----
+   The color tokens are the palette derivePalette() (src/lib/theme/palette.ts) makes from the
+   default theme, Hatsune Miku; a test keeps them equal. Another theme overrides them with a
+   style element the head script in src/app.html adds before first paint. */
+:root {
+  --bg: #f3f8f7;
+  --surf: #ffffff;
+  --line: #d6e4e1;
+  --line2: #b5ccc8;
+  --fg: #0f2724;
+  --muted: #5a706c;
+  --soft: #3b524e;
+  --hi: #008074;
+  --brand: #33ccbb;
+  --hero: #0fbcab;
+  --brand-fg: #0f2724;
+  --brand-tint: #00635a;
+  --lane: color-mix(in srgb, #008074 9%, transparent);
+  --scrim: color-mix(in srgb, #0f2724 45%, transparent);
+  --now: #e6005a;
+  /* All Perfect marks (DESIGN.md › Color): fixed, whatever the theme; dark ink on it. */
+  --ap: #e3b33f;
+  --ap-fg: #0f2724;
+  /* News categories (DESIGN.md › Color): fixed, whatever the theme; 4.5:1 on surf and bg. */
+  --news-information: #56677a;
+  --news-event: #c2410c;
+  --news-gacha: #9333ea;
+  --news-music: #1d64d8;
+  --news-campaign: #15803d;
+  --news-bug: #d02020;
+  --news-update: #b45309;
+
+  --m-ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --m-ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --m-ease-spring: cubic-bezier(0.34, 1.3, 0.64, 1);
+  /* Settings › Animation speed: how much longer every animation takes (the head script sets
+     it on <html>). Every duration and delay below is multiplied by it. */
+  --motion-scale: 1;
+  --dur-press: calc(110ms * var(--motion-scale));
+  --dur-quick: calc(180ms * var(--motion-scale));
+  --dur-layer: calc(320ms * var(--motion-scale));
+  --dur-page: calc(280ms * var(--motion-scale));
+  --dur-hit: calc(380ms * var(--motion-scale));
+  --dur-wipe: calc(480ms * var(--motion-scale));
+  --stagger: calc(40ms * var(--motion-scale));
+
+  /* Shell metrics: the desktop header height and navigation width; layers align to them. */
+  --shell-top: 72px;
+  --shell-left: 200px;
+  /* Room the phone dock takes at the bottom (border, the entries row and the safe area). */
+  --dock-height: calc(53px + max(env(safe-area-inset-bottom), 12px));
+  /* …and the mini-player above it while something is queued (data-player, MiniPlayer). */
+  --player-space: 0px;
+  --dock-space: calc(var(--dock-height) + var(--player-space));
+  /* Room the compare tray takes at the bottom of the page and of layers (data-compare,
+     CompareTray). */
+  --compare-space: 0px;
+
+  color-scheme: light;
+}
+
+:root[data-player] {
+  --player-space: 56px;
+}
+
+:root[data-compare] {
+  --compare-space: 72px;
+}
+
+:root.dark {
+  --bg: #0b1413;
+  --surf: #12201e;
+  --line: #1e3431;
+  --line2: #2c4844;
+  --fg: #e8f4f2;
+  --muted: #8fa8a4;
+  --soft: #bcd0cc;
+  --hi: #33ccbb;
+  --brand: #15bead;
+  --hero: #00ad9d;
+  --brand-fg: #0f2724;
+  --brand-tint: #00574f;
+  --lane: color-mix(in srgb, #33ccbb 8%, transparent);
+  --scrim: rgb(0 0 0 / 0.62);
+  --news-information: #a3b3c4;
+  --news-event: #fb923c;
+  --news-gacha: #c084fc;
+  --news-music: #60a5fa;
+  --news-campaign: #4ade80;
+  --news-bug: #f87171;
+  --news-update: #fbbf24;
+  color-scheme: dark;
+}
+
+/* A part of the page in another color's accents (scopedPaletteStyle in src/lib/theme/palette.ts). */
+.palette-scope {
+  --hi: var(--hi-light);
+  --brand: var(--brand-light);
+  --hero: var(--hero-light);
+  --brand-fg: var(--brand-fg-light);
+  --brand-tint: var(--brand-tint-light);
+  --lane: var(--lane-light);
+}
+.dark .palette-scope {
+  --hi: var(--hi-dark);
+  --brand: var(--brand-dark);
+  --hero: var(--hero-dark);
+  --brand-fg: var(--brand-fg-dark);
+  --brand-tint: var(--brand-tint-dark);
+  --lane: var(--lane-dark);
+}
+
+:root[data-accent="coral"] {
+  --now: #ff4d3d;
+}
+:root[data-accent="amber"] {
+  --now: #ffb224;
+}
+
+:root[data-motion="reduce"] {
+  --dur-press: 0ms;
+  --dur-quick: 1ms;
+  --dur-layer: 1ms;
+  --dur-page: 1ms;
+  --dur-hit: 1ms;
+  --dur-wipe: 1ms;
+  --stagger: 0ms;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surf: var(--surf);
+  --color-line: var(--line);
+  --color-line2: var(--line2);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-soft: var(--soft);
+  --color-hi: var(--hi);
+  --color-brand: var(--brand);
+  --color-hero: var(--hero);
+  --color-brand-fg: var(--brand-fg);
+  --color-brand-tint: var(--brand-tint);
+  --color-scrim: var(--scrim);
+  --color-now: var(--now);
+  --color-ap: var(--ap);
+  --color-ap-fg: var(--ap-fg);
+
+  --font-sans:
+    ui-sans-serif, system-ui, -apple-system, "PingFang SC", "Hiragino Sans", "Noto Sans CJK SC",
+    "Microsoft YaHei", sans-serif;
+  --font-display: "Archivo Variable", var(--font-sans);
+  --font-mono: "JetBrains Mono Variable", ui-monospace, "SFMono-Regular", monospace;
+}
+
+/* ---- Base (in the base layer, so utilities such as outline-none still win) ---- */
+@layer base {
+  html {
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--font-sans);
+    -webkit-tap-highlight-color: transparent;
+    text-size-adjust: 100%;
+  }
+
+  body {
+    min-height: 100dvh;
+    overscroll-behavior-y: none;
+  }
+
+  /* One focus ring for keyboard users; pointer clicks never show it. */
+  :focus-visible {
+    outline: 2px solid var(--hi);
+    outline-offset: 2px;
+  }
+
+  /* Theme changes cross-fade the colors that change; nothing else animates with them. */
+  :root[data-motion="full"].theme-fading,
+  :root[data-motion="full"].theme-fading * {
+    transition:
+      background-color var(--dur-quick) linear,
+      border-color var(--dur-quick) linear,
+      color var(--dur-quick) linear !important;
+  }
+}
+
+/* ---- Shapes and interaction (DESIGN.md › Shape, Interaction) ---- */
+
+/* The symmetric chamfer: top-left and bottom-right corners cut. Tappable elements only. A
+   clip-path clips an outline, so chamfered elements draw their focus ring inside.
+   The clip also cuts a 1 px edge (an inset ring or a border) off at the corners, so the
+   chamfer draws the two cut edges itself: in the ring's color (ring-*), or in --chamfer-edge
+   for a bordered element; nothing without either. */
+@property --chamfer-edge {
+  syntax: "*";
+  inherits: false;
+}
+@utility chamfer {
+  --cut: 7px;
+  clip-path: polygon(
+    var(--cut) 0,
+    100% 0,
+    100% calc(100% - var(--cut)),
+    calc(100% - var(--cut)) 100%,
+    0 100%,
+    0 var(--cut)
+  );
+  --chamfer-line: var(--chamfer-edge, var(--tw-ring-color, transparent));
+  background-image:
+    linear-gradient(to bottom right, var(--chamfer-line) calc(50% + 1px), transparent 0),
+    linear-gradient(to top left, var(--chamfer-line) calc(50% + 1px), transparent 0);
+  background-size: var(--cut) var(--cut);
+  background-position:
+    top left,
+    bottom right;
+  background-repeat: no-repeat;
+  background-origin: border-box;
+  &:focus-visible {
+    outline: none;
+    box-shadow:
+      inset 0 0 0 2px var(--fg),
+      inset 0 0 0 4px var(--bg);
+  }
+}
+
+/* Press feedback: a quick shrink while held, released with a small spring. */
+@utility press {
+  transition:
+    transform var(--dur-quick) var(--m-ease-spring),
+    background-color var(--dur-quick) var(--m-ease-out),
+    color var(--dur-quick) var(--m-ease-out);
+  &:active {
+    transform: scale(0.96);
+    transition-duration: var(--dur-press);
+  }
+  :root:not([data-fx~="press"]) &:active {
+    transform: none;
+  }
+}
+
+/* Every tap shows while it is held, at every animation level (press and hits may be off): a
+   held control fades a little. */
+:where(
+  a[href],
+  button:not(:disabled),
+  summary,
+  select,
+  [role="button"],
+  [role="tab"],
+  [role="radio"],
+  [role="switch"],
+  [role="option"]
+):active {
+  opacity: 0.72;
+}
+
+/* The playfield lanes behind heroes. */
+@utility lanes {
+  background-image: repeating-linear-gradient(90deg, var(--lane) 0 1px, transparent 1px 48px);
+}
+
+/* Section heading tick. */
+@utility tick-heading {
+  &::before {
+    content: "";
+    display: inline-block;
+    width: 5px;
+    height: 1.1em;
+    margin-right: 10px;
+    background: var(--hi);
+    vertical-align: -0.18em;
+  }
+}
+
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* ---- Page transitions (src/lib/motion/page-transition.ts) ---- */
+/* The root snapshot never animates; named parts do. Page keyframes apply only to navigations
+   (data-nav-dir), so other view transitions (the theme spread) leave them alone. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+}
+
+:root[data-nav-dir]::view-transition-group(page) {
+  animation-duration: var(--dur-wipe);
+}
+/* Wipe: the pages swap at once under the panel, which already covers them. */
+:root[data-nav-dir][data-page="wipe"]::view-transition-group(page),
+:root[data-nav-dir][data-page="wipe"]::view-transition-new(page) {
+  animation: none;
+}
+:root[data-nav-dir][data-page="wipe"]::view-transition-old(page) {
+  display: none;
+}
+/* Slide: the content slides 24 px and cross-fades toward the entry chosen. */
+:root[data-nav-dir][data-page="slide"]::view-transition-old(page) {
+  animation: var(--dur-page) var(--m-ease-in) both slide-out;
+}
+:root[data-nav-dir][data-page="slide"]::view-transition-new(page) {
+  animation: var(--dur-page) var(--m-ease-out) both slide-in;
+}
+:root[data-nav-dir="back"][data-page="slide"]::view-transition-old(page) {
+  animation-name: slide-out-back;
+}
+:root[data-nav-dir="back"][data-page="slide"]::view-transition-new(page) {
+  animation-name: slide-in-back;
+}
+/* Fade: a short cross-fade. */
+:root[data-nav-dir][data-page="fade"]::view-transition-old(page) {
+  animation: var(--dur-quick) var(--m-ease-in) both fade-out;
+}
+:root[data-nav-dir][data-page="fade"]::view-transition-new(page) {
+  animation: var(--dur-quick) var(--m-ease-out) both fade-in;
+}
+/* The dock and the desktop header are their own groups so they paint above the page snapshot
+   (content scrolled under them must not show over them while the page changes); they switch
+   at once, while their current-entry pills glide in groups of their own. */
+::view-transition-group(dock),
+::view-transition-group(shell-header),
+::view-transition-new(dock),
+::view-transition-new(shell-header) {
+  animation: none;
+}
+::view-transition-old(dock),
+::view-transition-old(shell-header) {
+  display: none;
+}
+/* The wipe (PageSweep.svelte) keeps its place across the swap and animates itself, live. */
+::view-transition-group(wipe),
+::view-transition-new(wipe) {
+  animation: none;
+}
+::view-transition-old(wipe) {
+  display: none;
+}
+::view-transition-group(nav-pill),
+::view-transition-group(dock-pill) {
+  animation-duration: var(--dur-page);
+  animation-timing-function: var(--m-ease-spring);
+}
+
+@keyframes slide-out {
+  to {
+    opacity: 0;
+    transform: translateX(-24px);
+  }
+}
+@keyframes slide-in {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+}
+@keyframes slide-out-back {
+  to {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+}
+@keyframes slide-in-back {
+  from {
+    opacity: 0;
+    transform: translateX(-24px);
+  }
+}
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+/* ---- Page wipe panel (src/lib/components/PageSweep.svelte) ---- */
+.wipe {
+  view-transition-name: wipe;
+  container-type: size;
+}
+.wipe-panel {
+  /* The slant of the panel's edges, from the content area's height. The panel is wider than
+     the area by two slants; shifted left by one slant, it covers the whole area. */
+  --slant: 24cqh;
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(100% + var(--slant) * 2);
+  display: grid;
+  place-items: center;
+  background: var(--brand-tint);
+  clip-path: polygon(var(--slant) 0, 100% 0, calc(100% - var(--slant)) 100%, 0 100%);
+  transform: translateX(calc(var(--slant) * -1));
+}
+/* Covering takes 40 % of --dur-wipe, leaving 42 %; between them it holds while the next page
+   loads (src/lib/motion/page-sweep.svelte.ts). Later entries come from the left, earlier ones
+   and Back from the right. */
+.wipe[data-phase="cover"] .wipe-panel,
+.wipe[data-phase="wait"] .wipe-panel {
+  animation: calc(var(--dur-wipe) * 0.4) cubic-bezier(0.3, 0, 0.6, 1) both wipe-in;
+}
+.wipe[data-dir="back"]:is([data-phase="cover"], [data-phase="wait"]) .wipe-panel {
+  animation-name: wipe-in-back;
+}
+.wipe[data-phase="exit"] .wipe-panel {
+  animation: calc(var(--dur-wipe) * 0.42) cubic-bezier(0.4, 0, 0.7, 0.2) both wipe-out;
+}
+.wipe[data-dir="back"][data-phase="exit"] .wipe-panel {
+  animation-name: wipe-out-back;
+}
+/* The panel's own color shows only as bright judgment lines along its slanted edges. */
+.wipe-stripes {
+  position: absolute;
+  inset: 0;
+  background:
+    repeating-linear-gradient(
+      104deg,
+      transparent 0 26px,
+      color-mix(in srgb, var(--brand-fg) 6%, transparent) 26px 30px
+    ),
+    var(--brand);
+  clip-path: polygon(
+    calc(var(--slant) + 6px) 0,
+    calc(100% - 6px) 0,
+    calc(100% - var(--slant) - 6px) 100%,
+    6px 100%
+  );
+}
+.wipe-body {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+}
+.wipe-label {
+  color: var(--brand-fg);
+  font-family: var(--font-display);
+  font-size: clamp(40px, 9cqw, 96px);
+  font-weight: 900;
+  font-stretch: 62%;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transform: skewX(-12deg);
+}
+/* While the next page takes a while: the stripes run and a note sweeps along a line. */
+.wipe-wait {
+  position: relative;
+  width: min(48cqw, 280px);
+  height: 4px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--brand-fg) 22%, transparent);
+  transform: skewX(-12deg);
+  opacity: 0;
+  transition: opacity var(--dur-quick) var(--m-ease-out);
+}
+.wipe-wait::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 30%;
+  background: var(--brand-tint);
+  animation: calc(900ms * var(--motion-scale)) ease-in-out infinite wipe-wait;
+}
+/* Inside a layer that is loading (src/lib/layers/LayerLoading.svelte) the panel is already in
+   place as the layer opens, and it is not part of the page's view transition. */
+.wipe-layer {
+  view-transition-name: none;
+}
+.wipe:is([data-phase="wait"], [data-phase="hold"]) .wipe-wait {
+  opacity: 1;
+}
+.wipe:is([data-phase="wait"], [data-phase="hold"]) .wipe-stripes {
+  animation: calc(700ms * var(--motion-scale)) linear infinite wipe-run;
+}
+@keyframes wipe-in {
+  from {
+    transform: translateX(-100%);
+  }
+}
+@keyframes wipe-in-back {
+  from {
+    transform: translateX(calc(100% - var(--slant) * 2));
+  }
+}
+@keyframes wipe-out {
+  to {
+    transform: translateX(calc(100% - var(--slant) * 2));
+  }
+}
+@keyframes wipe-out-back {
+  to {
+    transform: translateX(-100%);
+  }
+}
+@keyframes wipe-run {
+  to {
+    /* One stripe period along the 104° lines. */
+    background-position: 30.92px 0;
+  }
+}
+@keyframes wipe-wait {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(340%);
+  }
+}
+
+/* Results under a page's filters (`data-results`) dim while the next ones load, so a tap on a
+   filter changes the page at once. */
+[data-results] {
+  transition: opacity var(--dur-quick) var(--m-ease-out);
+}
+main[aria-busy="true"] [data-results] {
+  opacity: 0.5;
+}
+
+/* A character page loading (CharacterPicker): a ring runs around the avatar tapped; still with
+   reduced motion. */
+.char-busy {
+  animation: calc(800ms * var(--motion-scale)) linear infinite char-busy;
+}
+:root[data-motion="reduce"] .char-busy {
+  animation: none;
+}
+@keyframes char-busy {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+/* A navigation without the wipe, or a reload of the page's data: a thin running bar over the
+   content, from the moment it starts. */
+.nav-progress {
+  overflow: hidden;
+  background: color-mix(in oklab, var(--brand) 25%, transparent);
+}
+.nav-progress::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 35%;
+  background: var(--brand);
+  animation: calc(900ms * var(--motion-scale)) ease-in-out infinite wipe-wait;
+}
+:root[data-motion="reduce"] .nav-progress::after {
+  width: 100%;
+  animation: none;
+}
+
+/* ---- Theme spread (src/lib/prefs/prefs.svelte.ts) ---- */
+:root[data-theme-spread] * {
+  view-transition-name: none !important;
+}
+:root[data-theme-spread]::view-transition-new(root) {
+  animation: calc(520ms * var(--motion-scale)) var(--m-ease-out) both theme-spread;
+}
+@keyframes theme-spread {
+  from {
+    clip-path: circle(0 at var(--spread-x) var(--spread-y));
+  }
+  to {
+    clip-path: circle(var(--spread-r) at var(--spread-x) var(--spread-y));
+  }
+}
+
+/* ---- Effects (DESIGN.md › Motion); each runs only with motion on ---- */
+
+/* Tap hits (src/lib/motion/hit.ts). */
+.hit-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  pointer-events: none;
+  overflow: hidden;
+  /* Bursts never change anything outside this layer. */
+  contain: strict;
+}
+.hit {
+  --hit: var(--hi);
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+.hit[data-tone="light"] {
+  --hit: var(--brand-tint);
+}
+.hit > i {
+  position: absolute;
+  top: -4px;
+  left: -4px;
+  width: 8px;
+  height: 8px;
+  background: var(--hit);
+  animation: var(--dur-hit) var(--m-ease-out) both hit-shard;
+}
+.hit > .hit-ring {
+  top: -22px;
+  left: -22px;
+  width: 44px;
+  height: 44px;
+  background: none;
+  border: 2px solid var(--hit);
+  animation-name: hit-ring;
+}
+.hit > i:nth-child(2) {
+  --a: 45deg;
+}
+.hit > i:nth-child(3) {
+  --a: 135deg;
+}
+.hit > i:nth-child(4) {
+  --a: 225deg;
+}
+.hit > i:nth-child(5) {
+  --a: 315deg;
+}
+@keyframes hit-ring {
+  from {
+    transform: rotate(45deg) scale(0.2);
+    opacity: 1;
+  }
+  to {
+    transform: rotate(45deg) scale(1.35);
+    opacity: 0;
+  }
+}
+@keyframes hit-shard {
+  from {
+    transform: rotate(var(--a)) translateX(4px) rotate(45deg) scale(1);
+    opacity: 1;
+  }
+  to {
+    transform: rotate(var(--a)) translateX(30px) rotate(45deg) scale(0.2);
+    opacity: 0;
+  }
+}
+
+/* A label that just became current pops with a spring. */
+@utility pop-in {
+  :root[data-fx~="hits"] & {
+    animation: calc(420ms * var(--motion-scale)) var(--m-ease-spring) both pop;
+  }
+}
+@keyframes pop {
+  0% {
+    transform: scale(0.82);
+  }
+  55% {
+    transform: scale(1.1);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* Blocks of a new page or layer rise one after another (up to 8). */
+:root[data-fx~="reveal"] [data-reveal] > * {
+  animation: calc(460ms * var(--motion-scale)) var(--m-ease-out) both rise;
+}
+/* While the launch animation plays (src/app.html) or the page wipe covers the content area,
+   the page's own entrance waits. */
+:root.intro :is([data-reveal] > *, .wordmark-letter),
+:root[data-sweep-cover] [data-reveal] > *,
+[data-loading-cover] [data-reveal] > * {
+  animation-play-state: paused;
+}
+:root[data-fx~="reveal"] [data-reveal] > :nth-child(2) {
+  animation-delay: calc(var(--stagger) * 1);
+}
+:root[data-fx~="reveal"] [data-reveal] > :nth-child(3) {
+  animation-delay: calc(var(--stagger) * 2);
+}
+:root[data-fx~="reveal"] [data-reveal] > :nth-child(4) {
+  animation-delay: calc(var(--stagger) * 3);
+}
+:root[data-fx~="reveal"] [data-reveal] > :nth-child(5) {
+  animation-delay: calc(var(--stagger) * 4);
+}
+:root[data-fx~="reveal"] [data-reveal] > :nth-child(6) {
+  animation-delay: calc(var(--stagger) * 5);
+}
+:root[data-fx~="reveal"] [data-reveal] > :nth-child(7) {
+  animation-delay: calc(var(--stagger) * 6);
+}
+:root[data-fx~="reveal"] [data-reveal] > :nth-child(n + 8) {
+  animation-delay: calc(var(--stagger) * 7);
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+/* Falling notes (src/lib/components/NoteLanes.svelte). */
+.note {
+  position: absolute;
+  top: 0;
+  width: 36px;
+  height: 7px;
+  clip-path: polygon(3px 0, 100% 0, 100% calc(100% - 3px), calc(100% - 3px) 100%, 0 100%, 0 3px);
+  opacity: 0;
+}
+:root[data-fx~="notes"] .note {
+  animation: calc(var(--fall, 2.2s) * var(--motion-scale)) linear
+    calc(var(--delay, 0s) * var(--motion-scale)) infinite note-fall;
+}
+[data-paused] .note {
+  animation-play-state: paused;
+}
+@keyframes note-fall {
+  0% {
+    transform: translateY(-12px);
+    opacity: 0;
+  }
+  10% {
+    opacity: 0.9;
+  }
+  82% {
+    opacity: 0.9;
+    transform: translateY(calc(var(--lane-h) - 34px)) scaleX(1);
+  }
+  92% {
+    opacity: 0;
+    transform: translateY(calc(var(--lane-h) - 30px)) scaleX(1.5);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(calc(var(--lane-h) - 30px)) scaleX(1.5);
+  }
+}
+
+/* Wordmark: letters slide in on the first load; a glint crosses "VIEWER" on hover/focus. */
+:root[data-fx~="wordmark"] .wordmark-letter {
+  display: inline-block;
+  animation: calc(520ms * var(--motion-scale)) var(--m-ease-out) both letter-in;
+  animation-delay: calc((var(--i) * 28ms + 120ms) * var(--motion-scale));
+}
+@keyframes letter-in {
+  from {
+    opacity: 0;
+    transform: translateX(-10px) skewX(-18deg);
+  }
+}
+.wordmark-glint {
+  position: relative;
+  /* Clips the glint without moving the word off the shared baseline (unlike overflow). */
+  clip-path: inset(0);
+}
+.wordmark-glint::after {
+  content: "";
+  position: absolute;
+  inset: -20% auto -20% 0;
+  width: 30%;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.55), transparent);
+  transform: translateX(-120%) skewX(-18deg);
+  pointer-events: none;
+}
+:root[data-fx~="wordmark"] :is(a:hover, a:focus-visible) .wordmark-glint::after {
+  animation: calc(700ms * var(--motion-scale)) var(--m-ease-out) glint;
+}
+@keyframes glint {
+  to {
+    transform: translateX(420%) skewX(-18deg);
+  }
+}
+
+/* A line that draws from the left (layer tops, the search field's judgment line). */
+:root[data-fx~="layers"] .draw-line {
+  animation: calc(520ms * var(--motion-scale)) var(--m-ease-out) calc(80ms * var(--motion-scale))
+    both draw;
+}
+@keyframes draw {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* Scroll-driven effects: no script; still where unsupported. */
+@supports (animation-timeline: scroll()) {
+  :root[data-fx~="scroll"] .scroll-drift {
+    animation: brand-drift linear both;
+    animation-timeline: scroll(root);
+    animation-range: 0 64px;
+  }
+  :root[data-fx~="scroll"] [data-scroll-reveal] {
+    animation: rise linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 60%;
+  }
+}
+@keyframes brand-drift {
+  to {
+    transform: translateY(18px);
+    opacity: 0.35;
+  }
+}
+
+/* Live effects (src/lib/views/event/RankingBody.svelte, RankingChart.svelte; settings ›
+   Animations › Live effects). Loops pause while off screen (`data-paused`). */
+.live-dot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--now);
+  opacity: 0;
+}
+:root[data-fx~="live"] .live-dot::after {
+  animation: calc(1.4s * var(--motion-scale)) var(--m-ease-out) infinite live-ping;
+}
+@keyframes live-ping {
+  from {
+    transform: scale(1);
+    opacity: 0.8;
+  }
+  to {
+    transform: scale(3.2);
+    opacity: 0;
+  }
+}
+/* The bar under the title fills toward the next check (a timer, not scaled by speed). */
+:root:not([data-fx~="live"]) .live-bar {
+  display: none;
+}
+.live-fill {
+  transform-origin: left;
+  animation: var(--live-check, 60s) linear both live-fill;
+}
+@keyframes live-fill {
+  from {
+    transform: scaleX(0);
+  }
+}
+/* A place whose score changed in the last refresh flashes once. */
+.live-flash {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: var(--hi);
+  opacity: 0;
+}
+:root[data-fx~="live"] .live-flash {
+  animation: calc(1.2s * var(--motion-scale)) var(--m-ease-out) both live-flash;
+}
+@keyframes live-flash {
+  from {
+    opacity: 0.22;
+  }
+}
+/* The chart's lines draw in, the newest points pulse and a light runs along the projections. */
+.chart-pulse,
+.chart-lit {
+  display: none;
+}
+:root[data-fx~="live"] .chart-draw {
+  transform-box: fill-box;
+  transform-origin: left;
+  animation: calc(900ms * var(--motion-scale)) var(--m-ease-out) both chart-draw;
+}
+@keyframes chart-draw {
+  from {
+    transform: scaleX(0);
+  }
+}
+:root[data-fx~="live"] .chart-pulse {
+  display: inline;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: calc(1.6s * var(--motion-scale)) var(--m-ease-out) infinite chart-pulse;
+}
+@keyframes chart-pulse {
+  from {
+    transform: scale(1);
+    opacity: 0.9;
+  }
+  to {
+    transform: scale(3.4);
+    opacity: 0;
+  }
+}
+:root[data-fx~="live"] .chart-lit {
+  display: inline;
+}
+:root[data-fx~="live"] .chart-light {
+  animation: calc(2.4s * var(--motion-scale)) linear infinite chart-light;
+}
+@keyframes chart-light {
+  to {
+    transform: translateX(var(--light-run));
+  }
+}
+/* Above the `animation` shorthands, which reset the play state. */
+:root[data-fx] [data-paused] .live-dot::after,
+:root[data-fx] [data-paused] :is(.chart-pulse, .chart-light) {
+  animation-play-state: paused;
+}
+
+/* The urgent countdown's stripes (src/lib/components/content/UrgencyStripes.svelte; settings ›
+   Animations › Live effects): they slide behind it in the last hour, faster under 10 min. */
+.urgency-stripes-band {
+  position: absolute;
+  inset: 0 0 0 -40px;
+  background: repeating-linear-gradient(
+    -45deg,
+    color-mix(in srgb, currentColor 13%, transparent) 0 10px,
+    transparent 10px 20px
+  );
+}
+:root[data-fx~="live"] .urgency-stripes-band {
+  /* One period along the x-axis: 20px / sin 45°. */
+  animation: calc(1.8s * var(--motion-scale)) linear infinite urgency-stripes;
+}
+:root[data-fx~="live"] .urgency-stripes[data-urgency="3"] .urgency-stripes-band {
+  animation-duration: calc(0.6s * var(--motion-scale));
+}
+@keyframes urgency-stripes {
+  to {
+    transform: translateX(28.28px);
+  }
+}
+/* Above the `animation` shorthands, which reset the play state. */
+:root[data-fx] [data-paused].urgency-stripes .urgency-stripes-band {
+  animation-play-state: paused;
+}

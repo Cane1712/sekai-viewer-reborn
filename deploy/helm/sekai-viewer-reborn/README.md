@@ -11,6 +11,7 @@ release:
   Reborn sites' server code, meant for old.sekai.best). It is disabled by
   default; its variables are described next to it in `values.yaml` and in
   [`docs/classic-skin/README.md`](../../../docs/classic-skin/README.md#deploying-the-classic-site).
+- `sekai-viewer-neo` (disabled by default; see below)
 
 Each application is independently controlled by
 `apps.<app-name>.enabled`. Enabled applications receive a Deployment, a
@@ -210,6 +211,19 @@ The same three apps declare an empty, optional `PUBLIC_CF_WEB_ANALYTICS_TOKEN`:
 that site's Cloudflare Web Analytics site token (one per site). Set, the site
 loads the Cloudflare beacon; empty, it loads no analytics. It must be 32 hex
 digits or the server refuses to start.
+`sekai-viewer-neo` is disabled by default because no environment runs it yet;
+enable it with an image from an `@apps/sekai-viewer-neo` release tag. It needs
+`PUBLIC_REMOTE_ASSET_BASE_URL` (required at startup) and
+`SEKAI_MASTER_API_BASE_URL` (every content page reads it), and takes an
+optional `SEKAI_API_BASE_URL` for event ranking borders (unset, the ranking
+shows as unavailable). It also declares `PUBLIC_SEKAI_I18N_BASE_URL` (the same
+default as `content-site`) and an empty, optional `PUBLIC_SHARED_COOKIE_DOMAIN`,
+which works as on the other apps; keep it empty on a staging host.
+Its `PAGE_CACHE` defaults to `true`, since Neo is meant to run behind
+Cloudflare with a single origin: its tiers, cache tag (`neo-pages`) and the
+zone rules it needs are in `docs/viewer-implementation/helm-deployments.md`
+(Neo edge caching). Set its empty `ROBOTS_NOINDEX` to `true` on a staging host,
+as on `content-site` below.
 `content-site` also declares an empty, optional private `ROBOTS_NOINDEX`. Set
 it to `true` on a publicly reachable non-production host, such as staging, and
 every response the app renders carries `X-Robots-Tag: noindex, nofollow` (static

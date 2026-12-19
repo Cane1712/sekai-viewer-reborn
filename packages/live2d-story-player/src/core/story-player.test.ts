@@ -438,3 +438,105 @@ describe("createStoryPlayer", () => {
     expect(lateRuntime.destroy).toHaveBeenCalledOnce();
   });
 });
+
+describe("createStoryPlayer skip mode and Auto delays", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("waits the delay the runtime reports for the part that just played", async () => {
+    vi.useFakeTimers();
+    const nextStep = vi.fn(async () => "ready" as const);
+    const settled = deferred<number>();
+    const player = createStoryPlayer({
+      initialize: async () => createRuntime({ nextStep, autoplayDelayMs: () => settled.promise }),
+      autoplay: true,
+      autoplayDelayMs: 10
+    });
+
+    await player.load();
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(nextStep).not.toHaveBeenCalled();
+    settled.resolve(500);
+    await vi.advanceTimersByTimeAsync(499);
+    expect(nextStep).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(nextStep).toHaveBeenCalledOnce();
+    player.destroy();
+  });
+
+  it("drops a pending runtime delay when Auto is turned off", async () => {
+    vi.useFakeTimers();
+    const nextStep = vi.fn(async () => "ready" as const);
+    const settled = deferred<number>();
+    const player = createStoryPlayer({
+      initialize: async () => createRuntime({ nextStep, autoplayDelayMs: () => settled.promise }),
+      autoplay: true
+    });
+
+    await player.load();
+    player.setAutoplay(false);
+    settled.resolve(0);
+    await vi.advanceTimersByTimeAsync(100);
+    expect(nextStep).not.toHaveBeenCalled();
+    player.destroy();
+  });
+
+  it("goes on right after each part in skip mode, without Auto, and stops when it is off", async () => {
+    vi.useFakeTimers();
+    let parts = 0;
+    const setFastForward = vi.fn();
+    const nextStep = vi.fn(async () => {
+      parts += 1;
+      if (parts === 3) player.setFastForward(false);
+      return "ready" as const;
+    });
+    const player = createStoryPlayer({
+      initialize: async () => createRuntime({ nextStep, setFastForward })
+    });
+
+    await player.load();
+    player.setFastForward(true);
+    expect(setFastForward).toHaveBeenCalledWith(true);
+    await vi.advanceTimersByTimeAsync(10);
+    expect(nextStep).toHaveBeenCalledTimes(3);
+    expect(setFastForward).toHaveBeenLastCalledWith(false);
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(nextStep).toHaveBeenCalledTimes(3);
+    player.destroy();
+  });
+
+  it("finishes the running part at once when skip mode turns on", async () => {
+    const part = deferred<"ready">();
+    const abort = vi.fn(() => part.resolve("ready"));
+    const nextStep = vi
+      .fn<() => Promise<"ready" | "finished">>()
+      .mockReturnValueOnce(part.promise)
+      .mockResolvedValue("finished");
+    const player = createStoryPlayer({
+      initialize: async () => createRuntime({ nextStep, abort })
+    });
+
+    await player.load();
+    void player.nextStep();
+    expect(player.state).toBe("playing");
+    player.setFastForward(true);
+    expect(abort).toHaveBeenCalledOnce();
+    await vi.waitFor(() => expect(player.state).toBe("finished"));
+    expect(nextStep).toHaveBeenCalledTimes(2);
+    player.destroy();
+  });
+
+  it("skips to the end through the runtime", async () => {
+    const skipToEnd = vi.fn(async () => "finished" as const);
+    const player = createStoryPlayer({
+      initialize: async () => createRuntime({ skipToEnd })
+    });
+
+    await player.load();
+    await player.skipToEnd();
+    expect(skipToEnd).toHaveBeenCalledOnce();
+    expect(player.state).toBe("finished");
+    player.destroy();
+  });
+});

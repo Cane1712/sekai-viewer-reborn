@@ -1,5 +1,5 @@
 import { BlurFilter, ColorMatrixFilter, Container, DisplayObject } from "pixi.js";
-import type { ColorMatrix } from "pixi.js";
+import type { ColorMatrix, Filter } from "pixi.js";
 import type { ILive2DLayerData, ILive2DTexture } from "../player-types.js";
 import AnimationController from "../animation/AnimationController.js";
 import { Curve } from "../animation/Curve.js";
@@ -17,6 +17,8 @@ export default abstract class BaseLayer {
   protected init: boolean;
   protected logger: StoryPlayerLogger;
   private initial_alpha = 1;
+  /** Filters set by `set_keyed_filter`, one per key. */
+  private keyed_filters = new Map<string, Filter>();
 
   constructor(data: ILive2DLayerData) {
     this.stage_size = data.stage_size ?? [1, 1];
@@ -42,6 +44,7 @@ export default abstract class BaseLayer {
     this.stop_shake();
     this.clear_content();
     this.root.filters = null;
+    this.keyed_filters.clear();
     this.root.position.set(0);
     this.root.alpha = this.initial_alpha;
   };
@@ -84,7 +87,10 @@ export default abstract class BaseLayer {
     }
   };
 
+  /** Shakes the layer; a new shake replaces a running one. */
   public shake = async (curve_x: Curve, curve_y: Curve, time_ms: number) => {
+    this.shake_animation_controller.abort();
+    this.shake_animation_controller = new AnimationController();
     await this.shake_animation_controller.progress_wrapper((t) => {
       this.root.position.x = curve_x.p(t);
       this.root.position.y = curve_y.p(t);
@@ -118,6 +124,25 @@ export default abstract class BaseLayer {
       this.root.filters = [filter];
     }
   };
+
+  /**
+   * Puts `filter` in the slot named `key`, replacing the slot's previous filter; `null` empties
+   * the slot. Filters in other slots, or added with `add_filter`, stay.
+   */
+  public set_keyed_filter = (key: string, filter: Filter | null) => {
+    const previous = this.keyed_filters.get(key);
+    const filters = (this.root.filters ?? []).filter((f) => f !== previous);
+    if (filter) {
+      filter.resolution = 2;
+      filters.push(filter);
+      this.keyed_filters.set(key, filter);
+    } else {
+      this.keyed_filters.delete(key);
+    }
+    this.root.filters = filters.length > 0 ? filters : null;
+  };
+
+  public get_keyed_filter = (key: string): Filter | undefined => this.keyed_filters.get(key);
 
   public add_blur = (strength: number = 2) => {
     // add blur filter

@@ -165,7 +165,7 @@ export const processScenarioDataForPlayer = (
         SideFromOffsetX: l.OffsetX,
         SideTo: l.PositionSide,
         SideToOffsetX: l.OffsetX,
-        DepthType: CharacterLayoutDepthType.Top,
+        DepthType: CharacterLayoutDepthType.None,
         Character2dId: l.Character2dId,
         CostumeType: l.CostumeType,
         MotionName: l.MotionName,

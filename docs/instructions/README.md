@@ -12,6 +12,7 @@ changes, then use the topic that matches the work.
 
 Each site's UI conventions document
 (`docs/content-site-ui-conventions.md`, `docs/tools-site-ui-conventions.md`,
-`docs/media-lab/ui-conventions.md`) is the highest-priority specification for
+`docs/media-lab/ui-conventions.md`,
+`apps/sekai-viewer-neo/DESIGN.md`) is the highest-priority specification for
 that site's visual and component decisions. Topic documents continue to govern
 their applicable technical and security concerns.

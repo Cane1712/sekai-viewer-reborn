@@ -1,0 +1,467 @@
+{
+  "region": "jp",
+  "generatedAt": "2026-12-16",
+  "analogues": 6,
+  "rows": [
+    {
+      "type": "marathon",
+      "rank": 10,
+      "knots": [
+        {
+          "progress": 0.1,
+          "low": -0.2721,
+          "high": 0.1938,
+          "n": 58,
+          "mape": 0.126,
+          "linearMape": 0.2856
+        },
+        {
+          "progress": 0.25,
+          "low": -0.2826,
+          "high": 0.1965,
+          "n": 60,
+          "mape": 0.1334,
+          "linearMape": 0.1641
+        },
+        {
+          "progress": 0.5,
+          "low": -0.2043,
+          "high": 0.2153,
+          "n": 60,
+          "mape": 0.1059,
+          "linearMape": 0.1181
+        },
+        {
+          "progress": 0.75,
+          "low": -0.1563,
+          "high": 0.1728,
+          "n": 60,
+          "mape": 0.0815,
+          "linearMape": 0.0934
+        },
+        {
+          "progress": 0.9,
+          "low": -0.0978,
+          "high": 0.1039,
+          "n": 60,
+          "mape": 0.0575,
+          "linearMape": 0.0421
+        }
+      ]
+    },
+    {
+      "type": "marathon",
+      "rank": 100,
+      "knots": [
+        {
+          "progress": 0.1,
+          "low": -0.2686,
+          "high": 0.2217,
+          "n": 58,
+          "mape": 0.1184,
+          "linearMape": 0.1289
+        },
+        {
+          "progress": 0.25,
+          "low": -0.2255,
+          "high": 0.2041,
+          "n": 60,
+          "mape": 0.1166,
+          "linearMape": 0.1944
+        },
+        {
+          "progress": 0.5,
+          "low": -0.1649,
+          "high": 0.2165,
+          "n": 60,
+          "mape": 0.0798,
+          "linearMape": 0.2067
+        },
+        {
+          "progress": 0.75,
+          "low": -0.0934,
+          "high": 0.1571,
+          "n": 60,
+          "mape": 0.0676,
+          "linearMape": 0.1365
+        },
+        {
+          "progress": 0.9,
+          "low": -0.0834,
+          "high": 0.1113,
+          "n": 60,
+          "mape": 0.0464,
+          "linearMape": 0.0636
+        }
+      ]
+    },
+    {
+      "type": "marathon",
+      "rank": 1000,
+      "knots": [
+        {
+          "progress": 0.1,
+          "low": -0.2389,
+          "high": 0.2373,
+          "n": 58,
+          "mape": 0.1234,
+          "linearMape": 0.2534
+        },
+        {
+          "progress": 0.25,
+          "low": -0.1568,
+          "high": 0.1561,
+          "n": 60,
+          "mape": 0.0788,
+          "linearMape": 0.1887
+        },
+        {
+          "progress": 0.5,
+          "low": -0.1189,
+          "high": 0.1017,
+          "n": 60,
+          "mape": 0.0556,
+          "linearMape": 0.222
+        },
+        {
+          "progress": 0.75,
+          "low": -0.0549,
+          "high": 0.0891,
+          "n": 60,
+          "mape": 0.0402,
+          "linearMape": 0.1923
+        },
+        {
+          "progress": 0.9,
+          "low": -0.0482,
+          "high": 0.0837,
+          "n": 60,
+          "mape": 0.0357,
+          "linearMape": 0.1381
+        }
+      ]
+    },
+    {
+      "type": "marathon",
+      "rank": 5000,
+      "knots": [
+        {
+          "progress": 0.1,
+          "low": -0.208,
+          "high": 0.101,
+          "n": 58,
+          "mape": 0.096,
+          "linearMape": 0.5686
+        },
+        {
+          "progress": 0.25,
+          "low": -0.1309,
+          "high": 0.0856,
+          "n": 60,
+          "mape": 0.054,
+          "linearMape": 0.0611
+        },
+        {
+          "progress": 0.5,
+          "low": -0.0704,
+          "high": 0.0769,
+          "n": 60,
+          "mape": 0.037,
+          "linearMape": 0.0939
+        },
+        {
+          "progress": 0.75,
+          "low": -0.0311,
+          "high": 0.0604,
+          "n": 60,
+          "mape": 0.0233,
+          "linearMape": 0.0992
+        },
+        {
+          "progress": 0.9,
+          "low": -0.0396,
+          "high": 0.05,
+          "n": 60,
+          "mape": 0.0242,
+          "linearMape": 0.0823
+        }
+      ]
+    },
+    {
+      "type": "marathon",
+      "rank": 10000,
+      "knots": [
+        {
+          "progress": 0.1,
+          "low": -0.2221,
+          "high": 0.1056,
+          "n": 58,
+          "mape": 0.1014,
+          "linearMape": 0.5352
+        },
+        {
+          "progress": 0.25,
+          "low": -0.1408,
+          "high": 0.0846,
+          "n": 60,
+          "mape": 0.0587,
+          "linearMape": 0.0647
+        },
+        {
+          "progress": 0.5,
+          "low": -0.0854,
+          "high": 0.0981,
+          "n": 60,
+          "mape": 0.0461,
+          "linearMape": 0.0901
+        },
+        {
+          "progress": 0.75,
+          "low": -0.0344,
+          "high": 0.088,
+          "n": 60,
+          "mape": 0.0286,
+          "linearMape": 0.0921
+        },
+        {
+          "progress": 0.9,
+          "low": -0.0399,
+          "high": 0.0693,
+          "n": 60,
+          "mape": 0.0273,
+          "linearMape": 0.0768
+        }
+      ]
+    },
+    {
+      "type": "cheerful_carnival",
+      "rank": 10,
+      "knots": [
+        {
+          "progress": 0.1,
+          "low": -0.6148,
+          "high": 0.4694,
+          "n": 18,
+          "mape": 0.8085,
+          "linearMape": 0.9357
+        },
+        {
+          "progress": 0.25,
+          "low": -0.3097,
+          "high": 0.3895,
+          "n": 19,
+          "mape": 0.2117,
+          "linearMape": 1.1118
+        },
+        {
+          "progress": 0.5,
+          "low": -0.1629,
+          "high": 0.212,
+          "n": 19,
+          "mape": 0.1124,
+          "linearMape": 0.0896
+        },
+        {
+          "progress": 0.75,
+          "low": -0.1001,
+          "high": 0.2038,
+          "n": 19,
+          "mape": 0.0712,
+          "linearMape": 0.05
+        },
+        {
+          "progress": 0.9,
+          "low": -0.0442,
+          "high": 0.1025,
+          "n": 19,
+          "mape": 0.0387,
+          "linearMape": 0.0504
+        }
+      ]
+    },
+    {
+      "type": "cheerful_carnival",
+      "rank": 100,
+      "knots": [
+        {
+          "progress": 0.1,
+          "low": -0.5646,
+          "high": 0.5024,
+          "n": 18,
+          "mape": 0.3699,
+          "linearMape": 0.4302
+        },
+        {
+          "progress": 0.25,
+          "low": -0.3567,
+          "high": 0.4666,
+          "n": 19,
+          "mape": 0.1584,
+          "linearMape": 0.5972
+        },
+        {
+          "progress": 0.5,
+          "low": -0.2084,
+          "high": 0.2424,
+          "n": 19,
+          "mape": 0.1044,
+          "linearMape": 0.1315
+        },
+        {
+          "progress": 0.75,
+          "low": -0.0703,
+          "high": 0.2048,
+          "n": 19,
+          "mape": 0.0609,
+          "linearMape": 0.1191
+        },
+        {
+          "progress": 0.9,
+          "low": -0.0455,
+          "high": 0.068,
+          "n": 19,
+          "mape": 0.0358,
+          "linearMape": 0.0571
+        }
+      ]
+    },
+    {
+      "type": "cheerful_carnival",
+      "rank": 1000,
+      "knots": [
+        {
+          "progress": 0.1,
+          "low": -0.4226,
+          "high": 0.5093,
+          "n": 18,
+          "mape": 0.2587,
+          "linearMape": 0.2212
+        },
+        {
+          "progress": 0.25,
+          "low": -0.1335,
+          "high": 0.3123,
+          "n": 19,
+          "mape": 0.1012,
+          "linearMape": 0.3773
+        },
+        {
+          "progress": 0.5,
+          "low": -0.0835,
+          "high": 0.1839,
+          "n": 19,
+          "mape": 0.0687,
+          "linearMape": 0.2125
+        },
+        {
+          "progress": 0.75,
+          "low": -0.0393,
+          "high": 0.1441,
+          "n": 19,
+          "mape": 0.0448,
+          "linearMape": 0.19
+        },
+        {
+          "progress": 0.9,
+          "low": -0.0348,
+          "high": 0.0598,
+          "n": 19,
+          "mape": 0.0287,
+          "linearMape": 0.1186
+        }
+      ]
+    },
+    {
+      "type": "cheerful_carnival",
+      "rank": 5000,
+      "knots": [
+        {
+          "progress": 0.1,
+          "low": -0.3009,
+          "high": 0.3331,
+          "n": 18,
+          "mape": 0.1768,
+          "linearMape": 0.5993
+        },
+        {
+          "progress": 0.25,
+          "low": -0.1273,
+          "high": 0.1974,
+          "n": 19,
+          "mape": 0.0764,
+          "linearMape": 0.2015
+        },
+        {
+          "progress": 0.5,
+          "low": -0.0797,
+          "high": 0.1269,
+          "n": 19,
+          "mape": 0.0505,
+          "linearMape": 0.1595
+        },
+        {
+          "progress": 0.75,
+          "low": -0.0475,
+          "high": 0.0826,
+          "n": 19,
+          "mape": 0.038,
+          "linearMape": 0.1659
+        },
+        {
+          "progress": 0.9,
+          "low": -0.0342,
+          "high": 0.0497,
+          "n": 19,
+          "mape": 0.0186,
+          "linearMape": 0.1275
+        }
+      ]
+    },
+    {
+      "type": "cheerful_carnival",
+      "rank": 10000,
+      "knots": [
+        {
+          "progress": 0.1,
+          "low": -0.2855,
+          "high": 0.2613,
+          "n": 18,
+          "mape": 0.1498,
+          "linearMape": 0.6193
+        },
+        {
+          "progress": 0.25,
+          "low": -0.1384,
+          "high": 0.1897,
+          "n": 19,
+          "mape": 0.0729,
+          "linearMape": 0.1601
+        },
+        {
+          "progress": 0.5,
+          "low": -0.0906,
+          "high": 0.1334,
+          "n": 19,
+          "mape": 0.0486,
+          "linearMape": 0.1208
+        },
+        {
+          "progress": 0.75,
+          "low": -0.035,
+          "high": 0.0868,
+          "n": 19,
+          "mape": 0.0367,
+          "linearMape": 0.1314
+        },
+        {
+          "progress": 0.9,
+          "low": -0.0454,
+          "high": 0.0578,
+          "n": 19,
+          "mape": 0.0237,
+          "linearMape": 0.1022
+        }
+      ]
+    }
+  ]
+}

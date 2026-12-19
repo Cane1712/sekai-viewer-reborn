@@ -15,6 +15,7 @@ packages/sekai-*-sdk/src/client/index.ts
 # Pinned vendor artifact (Live2D Cubism Core, SHA-256 recorded in
 # docs/media-lab/api-contract-audit.md); it must stay byte-identical.
 apps/media-lab-site/static/live2d/cubism-core/
+apps/sekai-viewer-neo/static/live2d/cubism-core/
 
 # Helm templates contain Go template expressions, which Prettier's YAML parser
 # cannot parse. Validate them with Helm instead.

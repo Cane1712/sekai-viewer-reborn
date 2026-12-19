@@ -108,7 +108,12 @@ const createController = (
     events,
     stage_size: [1000, 500],
     camera: { scale: [1, 1] },
-    animate: { progress_wrapper: progressWrapper },
+    animate: {
+      progress_wrapper: progressWrapper,
+      delay: vi.fn(async () => {}),
+      scaled: (ms: number) => ms,
+      fast: false
+    },
     replay_silent: false,
     settings: { voice_volume: 0.8, text_animation: true },
     audioAdapter: { setVolume: vi.fn(), play: vi.fn() },
@@ -123,15 +128,10 @@ const createController = (
 };
 
 describe("special-effect async scene lifecycles", () => {
-  it("starts background replacement alongside the dialog fade without awaiting either", async () => {
-    const { action, controller, events, layers, logger } = createController();
-    const fade = deferred<void>();
+  it("swaps the background at once without touching the talk window", async () => {
+    const { action, controller, events, layers, logger } = createController({ duration: 0 });
     const draw = deferred<void>();
     const order: string[] = [];
-    layers.dialog.hide.mockImplementation(() => {
-      order.push("dialog.hide");
-      return fade.promise;
-    });
     layers.background.draw.mockImplementation(() => {
       order.push("background.draw");
       return draw.promise;
@@ -148,21 +148,15 @@ describe("special-effect async scene lifecycles", () => {
       completed = true;
     });
 
-    expect(order).toEqual(["dialog.hide", "background.draw"]);
+    expect(order).toEqual(["background.draw"]);
+    expect(layers.dialog.hide).not.toHaveBeenCalled();
+    expect(layers.background.draw).toHaveBeenCalledWith(expect.anything(), 0);
     await running;
     expect(completed).toBe(true);
 
-    const failure = new Error("fade failed");
-    fade.reject(failure);
     const drawFailure = new Error("draw failed");
     draw.reject(drawFailure);
     await vi.waitFor(() => {
-      expect(logger.warn).toHaveBeenCalledWith(
-        "Live2DController",
-        expect.stringContaining("ChangeBackground dialog hide failed"),
-        action,
-        failure
-      );
       expect(logger.warn).toHaveBeenCalledWith(
         "Live2DController",
         expect.stringContaining("ChangeBackground background draw failed"),
@@ -171,6 +165,29 @@ describe("special-effect async scene lifecycles", () => {
       );
     });
     expect(events.emit).not.toHaveBeenCalled();
+  });
+
+  it("waits for a background cross-fade when Duration is above 0", async () => {
+    const { action, controller, layers } = createController({ duration: 0.6 });
+    const draw = deferred<void>();
+    layers.background.draw.mockReturnValueOnce(draw.promise);
+    (controller.scenarioResource.image as unknown[]).push({
+      identifier: "bg-1",
+      type: Live2DAssetType.BackgroundImage,
+      data: {} as HTMLImageElement
+    });
+    controller.scenarioData.SpecialEffectData[0]!.StringValSub = "bg-1";
+
+    let completed = false;
+    const running = ChangeBackground(controller, action).then(() => {
+      completed = true;
+    });
+    expect(layers.background.draw).toHaveBeenCalledWith(expect.anything(), 600);
+    await Promise.resolve();
+    expect(completed).toBe(false);
+    draw.resolve();
+    await running;
+    expect(completed).toBe(true);
   });
 
   it("keeps zoom interpolation non-blocking and reports its rejection", async () => {
@@ -186,7 +203,7 @@ describe("special-effect async scene lifecycles", () => {
       completed = true;
     });
 
-    expect(progressWrapper).toHaveBeenCalledWith(expect.any(Function), 600);
+    expect(progressWrapper).toHaveBeenCalledWith(expect.any(Function), 600, { unscaled: true });
     await running;
     expect(completed).toBe(true);
 
@@ -208,7 +225,6 @@ describe("special-effect async scene lifecycles", () => {
     run: (controller: Live2DController, action: Snippet) => Promise<void>;
     condition: "in_corner" | "out_corner" | "in_center" | "out_center";
     overlay: "hide" | "show";
-    hasDialogFade: boolean;
     drawsCover: boolean;
   }[] = [
     {
@@ -216,7 +232,6 @@ describe("special-effect async scene lifecycles", () => {
       run: SekaiIn,
       condition: "in_corner",
       overlay: "hide",
-      hasDialogFade: true,
       drawsCover: false
     },
     {
@@ -224,7 +239,6 @@ describe("special-effect async scene lifecycles", () => {
       run: SekaiOut,
       condition: "out_corner",
       overlay: "show",
-      hasDialogFade: true,
       drawsCover: true
     },
     {
@@ -232,7 +246,6 @@ describe("special-effect async scene lifecycles", () => {
       run: SekaiInCenter,
       condition: "in_center",
       overlay: "hide",
-      hasDialogFade: false,
       drawsCover: false
     },
     {
@@ -240,14 +253,13 @@ describe("special-effect async scene lifecycles", () => {
       run: SekaiOutCenter,
       condition: "out_center",
       overlay: "show",
-      hasDialogFade: false,
       drawsCover: true
     }
   ];
 
   it.each(sceneTransitions)(
     "$name starts the overlay and Sekai transitions together but waits only for Sekai",
-    async ({ run, condition, overlay, hasDialogFade, drawsCover }) => {
+    async ({ run, condition, overlay, drawsCover }) => {
       const { action, controller, layers } = createController();
       const overlayTransition = deferred<void>();
       const sekaiTransition = deferred<void>();
@@ -263,29 +275,20 @@ describe("special-effect async scene lifecycles", () => {
         order.push("sekai.draw");
         return sekaiTransition.promise;
       });
-      if (hasDialogFade) {
-        layers.dialog.hide.mockImplementationOnce(async () => {
-          order.push("dialog.hide");
-        });
-      }
 
       let completed = false;
       const running = run(controller, action).then(() => {
         completed = true;
       });
 
-      expect(order).toEqual(
-        drawsCover
-          ? [
-              ...(hasDialogFade ? ["dialog.hide"] : []),
-              "fullcolor.draw",
-              "fullcolor.show",
-              "sekai.draw"
-            ]
-          : ["fullcolor.hide", ...(hasDialogFade ? ["dialog.hide"] : []), "sekai.draw"]
-      );
+      // The colour fade starts after the game's delay (0.25 s in, 0.5 s out).
+      expect(order).toEqual(drawsCover ? ["fullcolor.draw", "sekai.draw"] : ["sekai.draw"]);
+      expect(controller.animate.delay).toHaveBeenCalledWith(drawsCover ? 500 : 250);
+      await vi.waitFor(() => expect(order).toContain(`fullcolor.${overlay}`));
       expect(layers.sekai.draw).toHaveBeenCalledWith(condition, 600);
       if (drawsCover) expect(layers.fullcolor.draw).toHaveBeenCalledWith(0xffffff);
+      // The game's Sekai effects leave the talk window as it is.
+      expect(layers.dialog.hide).not.toHaveBeenCalled();
       expect(completed).toBe(false);
 
       sekaiTransition.resolve();
@@ -346,7 +349,7 @@ describe("special-effect async scene lifecycles", () => {
         completed = true;
       });
       expect(layers.fullcolor.draw).toHaveBeenCalledWith(0xffffff);
-      expect(layers.fullcolor.show).toHaveBeenCalledWith(600, true);
+      await vi.waitFor(() => expect(layers.fullcolor.show).toHaveBeenCalledWith(600, true));
       expect(layers.sekai.draw).toHaveBeenCalledWith(condition, 600);
 
       const drawFailure = new Error("cover draw failed");
@@ -363,8 +366,8 @@ describe("special-effect async scene lifecycles", () => {
     }
   );
 
-  it("starts fullscreen text fade with animation and handles fade failure separately", async () => {
-    const { action, controller, events, layers, logger } = createController({
+  it("brings the letterbox in, waits 0.5 s, then types the first page", async () => {
+    const { action, controller, layers } = createController({
       effect: SpecialEffectType.FullScreenText,
       stringVal: "Narration"
     });
@@ -373,12 +376,15 @@ describe("special-effect async scene lifecycles", () => {
       type: Live2DAssetType.Talk,
       data: {}
     });
-    const fade = deferred<void>();
+    const frame = deferred<void>();
     const animation = deferred<void>();
     const order: string[] = [];
     layers.fullscreen_text.show.mockImplementationOnce(() => {
       order.push("show");
-      return fade.promise;
+      return frame.promise;
+    });
+    (controller.animate.delay as ReturnType<typeof vi.fn>).mockImplementationOnce(async () => {
+      order.push("delay");
     });
     layers.fullscreen_text.animate.mockImplementationOnce(async () => {
       order.push("animate");
@@ -390,19 +396,11 @@ describe("special-effect async scene lifecycles", () => {
       completed = true;
     });
 
-    expect(order).toEqual(["show", "animate"]);
-    expect(completed).toBe(false);
-    const failure = new Error("fade failed");
-    fade.reject(failure);
-    await vi.waitFor(() => {
-      expect(logger.warn).toHaveBeenCalledWith(
-        "Live2DController",
-        expect.stringContaining("FullScreenText show failed"),
-        action,
-        failure
-      );
-    });
-    expect(events.emit).not.toHaveBeenCalled();
+    expect(order).toEqual(["show"]);
+    expect(layers.fullscreen_text.show).toHaveBeenCalledWith(1000);
+    frame.resolve();
+    await vi.waitFor(() => expect(order).toEqual(["show", "delay", "animate"]));
+    expect(controller.animate.delay).toHaveBeenCalledWith(500);
     expect(completed).toBe(false);
     animation.resolve();
     await running;
@@ -429,7 +427,7 @@ describe("special-effect async scene lifecycles", () => {
     });
     await running;
     expect(completed).toBe(true);
-    expect(layers.fullscreen_text.show).toHaveBeenCalledWith(500);
+    expect(layers.fullscreen_text.show).toHaveBeenCalledWith(1000);
     expect(layers.fullscreen_text.draw).toHaveBeenCalledWith(
       "display:Narration",
       "translated:Narration"
@@ -623,22 +621,17 @@ describe("special-effect async scene lifecycles", () => {
     expect(events.emit).not.toHaveBeenCalled();
   });
 
-  it("draws telop content before overlapping the dialog fade with its show transition", async () => {
+  it("draws telop content before its show transition and leaves the talk window", async () => {
     const { action, controller, events, layers, logger } = createController({
       effect: SpecialEffectType.Telop,
       stringVal: "Original"
     });
     const telopDraw = deferred<void>();
-    const dialogFade = deferred<void>();
     const telopShow = deferred<void>();
     const order: string[] = [];
     layers.telop.draw.mockImplementationOnce(() => {
       order.push("telop.draw");
       return telopDraw.promise;
-    });
-    layers.dialog.hide.mockImplementationOnce(() => {
-      order.push("dialog.hide");
-      return dialogFade.promise;
     });
     layers.telop.show.mockImplementationOnce(() => {
       order.push("telop.show");
@@ -649,7 +642,8 @@ describe("special-effect async scene lifecycles", () => {
     const running = Telop(controller, action).then(() => {
       completed = true;
     });
-    expect(order).toEqual(["telop.draw", "dialog.hide", "telop.show"]);
+    expect(order).toEqual(["telop.draw", "telop.show"]);
+    expect(layers.dialog.hide).not.toHaveBeenCalled();
     expect(completed).toBe(false);
 
     const drawFailure = new Error("telop draw failed");
@@ -665,18 +659,6 @@ describe("special-effect async scene lifecycles", () => {
     expect(events.emit).not.toHaveBeenCalled();
     expect(completed).toBe(false);
 
-    const failure = new Error("dialog fade failed");
-    dialogFade.reject(failure);
-    await vi.waitFor(() => {
-      expect(logger.warn).toHaveBeenCalledWith(
-        "Live2DController",
-        expect.stringContaining("Telop dialog hide failed"),
-        action,
-        failure
-      );
-    });
-    expect(events.emit).not.toHaveBeenCalled();
-    expect(completed).toBe(false);
     telopShow.resolve();
     await running;
     expect(completed).toBe(true);

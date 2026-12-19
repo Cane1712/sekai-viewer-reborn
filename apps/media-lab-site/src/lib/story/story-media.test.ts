@@ -575,7 +575,7 @@ describe("collectStoryMediaUrls", () => {
           Duration: 2
         },
         {
-          PlayMode: SoundPlayMode.LoopSe,
+          PlayMode: SoundPlayMode.SpecialSePlay,
           Bgm: "",
           Se: "se00001",
           Volume: 1,
@@ -583,7 +583,7 @@ describe("collectStoryMediaUrls", () => {
           Duration: 0
         },
         {
-          PlayMode: SoundPlayMode.StopSe,
+          PlayMode: SoundPlayMode.Stop,
           Bgm: "",
           Se: "",
           Volume: 1,

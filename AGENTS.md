@@ -13,6 +13,9 @@ Guidance for coding agents working in this workspace.
   - `account-site` (`@apps/account-site`)
   - `classic-site` (`@apps/classic-site`): the original viewer's look at old.sekai.best, built
     over the three Reborn apps' code; see `docs/classic-skin/README.md`.
+  - `sekai-viewer-neo` (`@apps/sekai-viewer-neo`): Sekai Viewer Neo, the single-site redesign,
+    in development. It has its own design contract, `apps/sekai-viewer-neo/DESIGN.md`, and
+    uses neither daisyUI nor the `ui-shell` components; it is not deployed yet.
 - Shared packages live in `packages/*`:
   - `auth-client` (`@platform/auth-client`)
   - `i18n-runtime` (`@platform/i18n-runtime`)
@@ -33,7 +36,8 @@ Guidance for coding agents working in this workspace.
 - Before making changes, read this file, `docs/instructions/README.md`, and the
   applicable topic guidance. For UI/UX work, also read the UI conventions of
   the site you change first: `docs/content-site-ui-conventions.md`,
-  `docs/tools-site-ui-conventions.md`, or `docs/media-lab/ui-conventions.md`.
+  `docs/tools-site-ui-conventions.md`, or `docs/media-lab/ui-conventions.md`, or
+  `apps/sekai-viewer-neo/DESIGN.md` for `sekai-viewer-neo`.
   They take precedence for visual and component decisions; applicable
   topic guidance remains authoritative for technical and security rules.
 - Before writing any documentation, follow the workspace Documentation
@@ -103,6 +107,7 @@ App dev servers use fixed ports:
 - `@apps/media-lab-site`: `4103`
 - `@apps/account-site`: `4104`
 - `@apps/classic-site`: `4105` (`pnpm dev:classic`)
+- `@apps/sekai-viewer-neo`: `4106`
 
 Preview ports:
 
@@ -111,6 +116,7 @@ Preview ports:
 - `@apps/media-lab-site`: `5103`
 - `@apps/account-site`: `5104`
 - `@apps/classic-site`: `5105` (`pnpm preview:classic`)
+- `@apps/sekai-viewer-neo`: `5106`
 
 ## SvelteKit / Frontend Conventions
 

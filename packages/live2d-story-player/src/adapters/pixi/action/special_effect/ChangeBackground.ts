@@ -14,22 +14,12 @@ export default async function ChangeBackground(controller: Live2DController, act
   const bg = controller.scenarioResource.image.find(
     (s) => s.identifier === action_detail.StringValSub && s.type === Live2DAssetType.BackgroundImage
   );
-  // The dialog fade overlaps the background replacement and must not block it.
-  handleDetachedPromise(
-    controller.layers.dialog.hide(200),
-    controller,
-    action,
-    "ChangeBackground",
-    "dialog hide"
-  );
   if (bg) {
-    handleDetachedPromise(
-      controller.layers.background.draw(bg.data),
-      controller,
-      action,
-      "ChangeBackground",
-      "background draw"
-    );
+    // Duration > 0 cross-fades linearly over Duration (kept in skip mode); otherwise instant.
+    const fade_ms = Math.max(action_detail.Duration, 0) * 1000;
+    const drawing = Promise.resolve(controller.layers.background.draw(bg.data, fade_ms));
+    handleDetachedPromise(drawing, controller, action, "ChangeBackground", "background draw");
+    if (fade_ms > 0) await drawing.catch(() => undefined);
   } else {
     controller.events.emit("warn", `${action_detail.StringValSub} not loaded, skip.`);
   }

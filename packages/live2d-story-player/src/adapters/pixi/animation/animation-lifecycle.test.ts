@@ -517,6 +517,17 @@ describe("BaseAnimation lifecycle", () => {
 });
 
 describe("AnimationController lifecycle", () => {
+  it("ends timed fades and delays at once while instant (a silent replay)", async () => {
+    const controller = new AnimationController();
+    controller.instant = true;
+    const applied: number[] = [];
+    const tickersBefore = pixiDoubles.tickers.length;
+    await controller.progress_wrapper((progress) => applied.push(progress), 2500);
+    await controller.delay(10_000);
+    expect(applied).toEqual([0, 1]);
+    expect(pixiDoubles.tickers).toHaveLength(tickersBefore);
+  });
+
   it("resets an aborted controller and resolves wrappers on finish or abort", async () => {
     const controller = new AnimationController();
     const original = controller.abort_controller;

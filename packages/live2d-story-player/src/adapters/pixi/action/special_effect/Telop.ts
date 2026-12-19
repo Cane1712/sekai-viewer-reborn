@@ -19,14 +19,5 @@ export default async function Telop(controller: Live2DController, action: Snippe
     "draw"
   );
 
-  //clear
-  handleDetachedPromise(
-    controller.layers.dialog.hide(200),
-    controller,
-    action,
-    "Telop",
-    "dialog hide"
-  );
-
   await controller.layers.telop.show(300, true);
 }

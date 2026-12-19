@@ -995,6 +995,20 @@ export type SharedMasterDataVersionsResponse = {
     dataVersion?: string;
 };
 
+export type SharedMasterLessonListResponse = {
+    items?: Array<SharedMasterLessonResponse>;
+    pagination?: SharedPaginationResponse;
+};
+
+export type SharedMasterLessonResponse = {
+    cardRarityType?: string;
+    characterRankExp?: number;
+    masterRank?: number;
+    power1BonusFixed?: number;
+    power2BonusFixed?: number;
+    power3BonusFixed?: number;
+};
+
 export type SharedMissionListResponse = {
     items?: Array<SharedMissionResponse>;
     pagination?: SharedPaginationResponse;
@@ -1517,6 +1531,12 @@ export type SharedReleaseConditionResponse = {
     id?: number;
     releaseConditionType?: string;
     sentence?: string;
+};
+
+export type SharedSearchResponse = {
+    cards?: SharedCardListResponse;
+    events?: SharedEventListResponse;
+    musics?: SharedMusicListResponse;
 };
 
 export type SharedSkillEffectDetailResponse = {
@@ -5047,6 +5067,53 @@ export type PostInternalGithubWebhooksMasterDataResponses = {
 
 export type PostInternalGithubWebhooksMasterDataResponse = PostInternalGithubWebhooksMasterDataResponses[keyof PostInternalGithubWebhooksMasterDataResponses];
 
+export type GetMasterLessonsByRegionListData = {
+    body?: never;
+    path: {
+        /**
+         * Region
+         */
+        region: string;
+    };
+    query?: {
+        /**
+         * Page number
+         */
+        page?: number;
+        /**
+         * Page size
+         */
+        page_size?: number;
+    };
+    url: '/masterLessons/{region}/list';
+};
+
+export type GetMasterLessonsByRegionListErrors = {
+    /**
+     * Bad Request
+     */
+    400: SharedErrorResponse;
+    /**
+     * Internal Server Error
+     */
+    500: SharedErrorResponse;
+    /**
+     * Service Unavailable
+     */
+    503: SharedErrorResponse;
+};
+
+export type GetMasterLessonsByRegionListError = GetMasterLessonsByRegionListErrors[keyof GetMasterLessonsByRegionListErrors];
+
+export type GetMasterLessonsByRegionListResponses = {
+    /**
+     * OK
+     */
+    200: SharedMasterLessonListResponse;
+};
+
+export type GetMasterLessonsByRegionListResponse = GetMasterLessonsByRegionListResponses[keyof GetMasterLessonsByRegionListResponses];
+
 export type GetMissionsByRegionListData = {
     body?: never;
     path: {
@@ -5323,9 +5390,9 @@ export type GetMusicsByRegionListData = {
          */
         regionLimited?: boolean;
         /**
-         * Sort field
+         * Sort field. masterLevel and appendLevel order by the master or append difficulty playLevel; songs without that difficulty go last, and ties go by publishedAt descending, then id ascending
          */
-        sort_by?: string;
+        sort_by?: 'id' | 'seq' | 'title' | 'pronunciation' | 'lyricist' | 'composer' | 'arranger' | 'assetbundleName' | 'publishedAt' | 'fillerSec' | 'dancerCount' | 'selfDancerPosition' | 'masterLevel' | 'appendLevel';
         /**
          * Sort order (asc|desc)
          */
@@ -6050,6 +6117,145 @@ export type GetMysekaiShopsByRegionListResponses = {
 };
 
 export type GetMysekaiShopsByRegionListResponse = GetMysekaiShopsByRegionListResponses[keyof GetMysekaiShopsByRegionListResponses];
+
+export type GetSearchByRegionData = {
+    body?: never;
+    path: {
+        /**
+         * Region
+         */
+        region: string;
+    };
+    query: {
+        /**
+         * Search text, at most 100 characters
+         */
+        q: string;
+        /**
+         * Only this kind
+         */
+        type?: 'musics' | 'cards' | 'events';
+        /**
+         * Page number of each kind
+         */
+        page?: number;
+        /**
+         * Page size of each kind (default 5, max 100)
+         */
+        page_size?: number;
+        /**
+         * Include spoiler content
+         */
+        spoiler?: boolean;
+        /**
+         * With type: the kind's list sort field (see the list). Without it, newest first
+         */
+        sort_by?: string;
+        /**
+         * With type: sort order (asc|desc)
+         */
+        sort_order?: string;
+        /**
+         * type=musics: comma-separated music categories
+         */
+        category?: string;
+        /**
+         * type=musics: comma-separated composer names
+         */
+        composer?: string;
+        /**
+         * type=musics: comma-separated arranger names
+         */
+        arranger?: string;
+        /**
+         * type=musics: comma-separated lyricist names
+         */
+        lyricist?: string;
+        /**
+         * type=musics: comma-separated music tags
+         */
+        tag?: string;
+        /**
+         * type=musics: difficulty playLevel, as on the music list. Aliases: play_level, level
+         */
+        playLevel?: string;
+        /**
+         * type=musics: whether the music has an append difficulty
+         */
+        hasAppend?: boolean;
+        /**
+         * type=musics: whether the music is region-limited
+         */
+        regionLimited?: boolean;
+        /**
+         * type=cards: comma-separated character IDs
+         */
+        character?: string;
+        /**
+         * type=cards: comma-separated skill descriptionSpriteName values
+         */
+        skill?: string;
+        /**
+         * type=cards: the card list's type filter, comma-separated card supply IDs or card supply types
+         */
+        cardType?: string;
+        /**
+         * type=cards: comma-separated card rarity types
+         */
+        rarity?: string;
+        /**
+         * type=cards: comma-separated support units
+         */
+        supportUnit?: string;
+        /**
+         * type=cards: only cards that have another3dmvCutIns entries
+         */
+        has3dmvCutIn?: boolean;
+        /**
+         * type=cards: comma-separated character units; type=events: comma-separated event units
+         */
+        unit?: string;
+        /**
+         * type=cards: comma-separated card attributes; type=events: comma-separated deck bonus attributes
+         */
+        attr?: string;
+        /**
+         * type=events: comma-separated event IDs
+         */
+        id?: string;
+        /**
+         * type=events: comma-separated event types
+         */
+        event_type?: string;
+    };
+    url: '/search/{region}';
+};
+
+export type GetSearchByRegionErrors = {
+    /**
+     * Bad Request
+     */
+    400: SharedErrorResponse;
+    /**
+     * Internal Server Error
+     */
+    500: SharedErrorResponse;
+    /**
+     * Service Unavailable
+     */
+    503: SharedErrorResponse;
+};
+
+export type GetSearchByRegionError = GetSearchByRegionErrors[keyof GetSearchByRegionErrors];
+
+export type GetSearchByRegionResponses = {
+    /**
+     * OK
+     */
+    200: SharedSearchResponse;
+};
+
+export type GetSearchByRegionResponse = GetSearchByRegionResponses[keyof GetSearchByRegionResponses];
 
 export type GetSpecialStoriesByRegionListData = {
     body?: never;

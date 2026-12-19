@@ -37,6 +37,10 @@
       "types": "./src/theme-controls.types.ts",
       "default": "./src/theme-controls.types.ts"
     },
+    "./character-colors": {
+      "types": "./src/character-colors.ts",
+      "default": "./src/character-colors.ts"
+    },
     "./env-url": {
       "types": "./src/env-url.ts",
       "default": "./src/env-url.ts"

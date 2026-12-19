@@ -60,11 +60,11 @@ const createModelScenario = (): IScenarioData => ({
   LayoutData: [
     {
       Type: CharacterLayoutType.CharacterMotion,
-      SideFrom: CharacterLayoutPosition.Unspecified,
+      SideFrom: CharacterLayoutPosition.None,
       SideFromOffsetX: 0,
-      SideTo: CharacterLayoutPosition.Unspecified,
+      SideTo: CharacterLayoutPosition.None,
       SideToOffsetX: 0,
-      DepthType: CharacterLayoutDepthType.Top,
+      DepthType: CharacterLayoutDepthType.None,
       Character2dId: 1,
       CostumeType: "costume-a",
       MotionName: "motion-a",
@@ -174,6 +174,8 @@ const makeController = (options: FakeControllerOptions = {}) => {
     ),
     set_ui_visible: vi.fn(),
     fade_out_ambience: vi.fn(),
+    set_fast_forward: vi.fn(),
+    auto_advance_delay_ms: vi.fn(async () => 2000),
     set_volume: vi.fn((volume: Parameters<PixiStoryRuntimeController["set_volume"]>[0]) => {
       volumeCalls.push(volume);
     }),
@@ -292,7 +294,51 @@ describe("createPixiStoryRuntime", () => {
     await expect(runtime.nextStep()).resolves.toBe("finished");
 
     expect(controllerFixture.controller.fade_out_ambience).toHaveBeenCalledOnce();
-    expect(controllerFixture.controller.fade_out_ambience).toHaveBeenCalledWith(1500);
+    expect(controllerFixture.controller.fade_out_ambience).toHaveBeenCalledWith(1000);
+  });
+
+  it("skips to the end by replaying the rest silently and finishes", async () => {
+    const { options } = makeOptions();
+    const controllerFixture = makeController({ silentStepResult: -1 });
+    options.createController = () => controllerFixture.controller;
+    const runtime = await createPixiStoryRuntime(options, new AbortController().signal);
+
+    await expect(runtime.skipToEnd?.()).resolves.toBe("finished");
+
+    expect(controllerFixture.stepCalls.every((call) => call.silent)).toBe(true);
+    expect(controllerFixture.controller.stop_sounds).toHaveBeenCalledWith([
+      Live2DAssetType.Talk,
+      Live2DAssetType.SoundEffect
+    ]);
+    expect(controllerFixture.controller.fade_out_ambience).toHaveBeenCalledWith(1000);
+  });
+
+  it("goes on by itself in skip mode, choices included, and asks the controller for Auto's delay otherwise", async () => {
+    const { options, controllerFixture } = makeOptions();
+    const runtime = await createPixiStoryRuntime(options, new AbortController().signal);
+    controllerFixture.setPendingSelectable(["a", "b"]);
+
+    expect(runtime.canAutoplay).toBe(false);
+    await expect(runtime.autoplayDelayMs?.()).resolves.toBe(2000);
+
+    runtime.setFastForward?.(true);
+    expect(controllerFixture.controller.set_fast_forward).toHaveBeenCalledWith(true);
+    expect(runtime.canAutoplay).toBe(true);
+    expect(runtime.autoplayDelayMs?.()).toBe(0);
+  });
+
+  it("asks a choice reached in skip mode once skip mode ends, and only then", async () => {
+    const { options, controllerFixture } = makeOptions();
+    const selected: string[][] = [];
+    options.callbacks = { onSelectable: (choices) => selected.push(choices) };
+    const runtime = await createPixiStoryRuntime(options, new AbortController().signal);
+    controllerFixture.setPendingSelectable(["a", "b"]);
+
+    runtime.setFastForward?.(false);
+    expect(selected).toEqual([]);
+    runtime.setFastForward?.(true);
+    runtime.setFastForward?.(false);
+    expect(selected).toEqual([["a", "b"]]);
   });
 
   it("restarts to the first checkpoint without replaying audio", async () => {

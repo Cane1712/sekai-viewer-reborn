@@ -1,0 +1,567 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#33ccbb" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <script id="neo-view-query">
+      (() => {
+        // A page that reads the visitor's server or spoiler switch from its URL is replaced,
+        // before first paint, by its URL with them: the server never reads the cookies, so each
+        // URL renders the same for everyone and the edge can keep it. Keep in step with
+        // src/lib/view-query.ts (a test runs this script against viewTarget).
+        const REGION_ROUTES = [
+          "/",
+          "/api/list/[cat]",
+          "/characters",
+          "/library",
+          "/library/more",
+          "/me",
+          "/model/[key]"
+        ];
+        const SPOILER_ROUTES = [
+          "/",
+          "/api/me/[region]/cards",
+          "/api/me/[region]/song-levels",
+          "/api/me/[region]/songs",
+          "/api/now/[region]/event-bonus",
+          "/api/now/[region]/latest-card",
+          "/api/schedule/[region]",
+          "/characters",
+          "/library",
+          "/library/more",
+          "/unit/[region]/[unit]"
+        ];
+        const REGIONS = ["jp", "en", "tw", "kr", "cn"];
+        try {
+          const cookie = (name) => {
+            const match = document.cookie.match(new RegExp("(?:^|; )" + name + "=([^;]*)"));
+            return match ? decodeURIComponent(match[1]) : null;
+          };
+          const url = new URL(location.href);
+          const reads = (routes) =>
+            routes.some((id) =>
+              new RegExp(
+                id === "/" ? "^/$" : "^" + id.replace(/\[[^\]]+\]/g, "[^/]+") + "/?$"
+              ).test(url.pathname)
+            );
+          const params = url.searchParams;
+          const named = params.getAll("region");
+          if (reads(REGION_ROUTES) && !(named.length === 1 && REGIONS.includes(named[0]))) {
+            const region = cookie("sekai_preferred_region");
+            params.delete("region");
+            if (REGIONS.includes(region) && region !== "jp") params.set("region", region);
+          }
+          const spoiler = cookie("neo_unreleased") === "on";
+          const asked = params.getAll("spoiler");
+          if (reads(SPOILER_ROUTES) && (asked.length === 1 && asked[0] === "1") !== spoiler) {
+            params.delete("spoiler");
+            if (spoiler) params.set("spoiler", "1");
+          }
+          if (url.href !== location.href) location.replace(url.href);
+        } catch {
+          // Without cookies or URL support the page shows the defaults.
+        }
+      })();
+    </script>
+    <script>
+      (() => {
+        // Before first paint: color mode (cookie shared with the other sites), animations, the
+        // theme color and the "now" accent (this site's own settings). Keep in step with
+        // src/lib/prefs.
+        const root = document.documentElement;
+        const readCookie = (name) => {
+          try {
+            const match = document.cookie.match(new RegExp("(?:^|; )" + name + "=([^;]*)"));
+            return match ? decodeURIComponent(match[1]) : null;
+          } catch {
+            return null;
+          }
+        };
+        const readStorage = (key) => {
+          try {
+            return localStorage.getItem(key);
+          } catch {
+            return null;
+          }
+        };
+        const media = (query) => {
+          try {
+            return window.matchMedia(query).matches;
+          } catch {
+            return false;
+          }
+        };
+        const mode = readCookie("sekai_theme_mode");
+        const dark = mode === "dark" || (mode !== "light" && media("(prefers-color-scheme: dark)"));
+        root.classList.toggle("dark", dark);
+        // Animations: a level (settings › Animations) or the visitor's own effects. LEVELS
+        // must equal levelFx in src/lib/motion/fx.ts (a test checks).
+        const LEVELS = {
+          off: {
+            intro: "off",
+            page: "none",
+            hits: false,
+            notes: false,
+            spread: false,
+            reveal: false,
+            wordmark: false,
+            scroll: false,
+            layers: false,
+            press: false,
+            live: false
+          },
+          subtle: {
+            intro: "off",
+            page: "fade",
+            hits: false,
+            notes: false,
+            spread: false,
+            reveal: false,
+            wordmark: false,
+            scroll: false,
+            layers: true,
+            press: true,
+            live: false
+          },
+          standard: {
+            intro: "load",
+            page: "wipe",
+            hits: true,
+            notes: true,
+            spread: true,
+            reveal: true,
+            wordmark: true,
+            scroll: true,
+            layers: true,
+            press: true,
+            live: true
+          }
+        };
+        let level = readStorage("neo_motion");
+        if (level === "reduce") level = "off";
+        if (level === "full" || level === "max") level = "standard";
+        if (level !== "custom" && !LEVELS[level]) {
+          level = media("(prefers-reduced-motion: reduce)") ? "off" : "standard";
+        }
+        let fx = LEVELS.standard;
+        if (level === "custom") {
+          try {
+            fx = { ...fx, ...JSON.parse(readStorage("neo_fx")) };
+          } catch {
+            fx = LEVELS.standard;
+          }
+        } else {
+          fx = LEVELS[level];
+        }
+        root.dataset.motion = level === "off" ? "reduce" : "full";
+        root.dataset.fx = Object.keys(LEVELS.standard)
+          .filter((name) => LEVELS.standard[name] === true && fx[name] === true)
+          .join(" ");
+        root.dataset.page = /^(wipe|slide|fade|none)$/.test(fx.page) ? fx.page : "wipe";
+        root.dataset.intro = /^(off|session|load)$/.test(fx.intro) ? fx.intro : "load";
+        const scale = { slow: 4 / 3, fast: 2 / 3 }[readStorage("neo_speed")] || 1;
+        root.style.setProperty("--motion-scale", String(scale));
+        // Theme color: the palette the app derived and saved (src/lib/theme/palette.ts), with
+        // the accent Auto picks for it. The default theme saves nothing; its Auto accent is rose.
+        // A palette saved by an older derivation (v is not PALETTE_VERSION) waits for the app.
+        let autoAccent = null;
+        try {
+          const theme = JSON.parse(readStorage("neo_theme_css"));
+          if (theme && theme.v === 2 && typeof theme.css === "string") {
+            const style = document.createElement("style");
+            style.id = "neo-theme";
+            style.textContent = theme.css;
+            document.head.append(style);
+            const chrome = dark ? theme.dark : theme.light;
+            if (/^#[0-9a-f]{6}$/.test(chrome)) {
+              document.querySelector('meta[name="theme-color"]').content = chrome;
+            }
+            autoAccent = theme.accent;
+          }
+        } catch {
+          // A broken saved palette leaves the default one.
+        }
+        const accent = readStorage("neo_accent") || autoAccent;
+        if (accent && /^(coral|amber)$/.test(accent)) root.dataset.accent = accent;
+      })();
+    </script>
+    <style>
+      /* Launch animation (DESIGN.md › Motion › Launch). Inline, so it plays before any other
+         file loads; the script after #intro decides whether it plays at all. */
+      #intro {
+        position: fixed;
+        inset: 0;
+        z-index: 100;
+        overflow: hidden;
+        pointer-events: auto;
+        animation: intro-gone 1ms calc(1600ms * var(--motion-scale, 1)) both;
+      }
+      .intro-panel {
+        --slant: 22vh;
+        position: absolute;
+        inset: 0 calc(var(--slant) * -1) 0 0;
+        display: grid;
+        place-items: center;
+        background:
+          repeating-linear-gradient(
+            104deg,
+            transparent 0 26px,
+            color-mix(in srgb, var(--brand-fg, #0f2724) 5%, transparent) 26px 30px
+          ),
+          var(--brand, #33ccbb);
+        clip-path: polygon(0 0, 100% 0, calc(100% - var(--slant)) 100%, 0 100%);
+        animation: intro-exit calc(320ms * var(--motion-scale, 1)) cubic-bezier(0.7, 0, 0.84, 0)
+          calc(980ms * var(--motion-scale, 1)) both;
+      }
+      .intro-stage {
+        position: relative;
+        width: 288px;
+        height: min(60vh, 440px);
+        margin-right: var(--slant);
+      }
+      .intro-lane {
+        position: absolute;
+        top: 0;
+        bottom: 22%;
+        width: 2px;
+        background: color-mix(in srgb, var(--brand-fg, #0f2724) 28%, transparent);
+        transform-origin: 50% 100%;
+        animation: intro-lane calc(360ms * var(--motion-scale, 1)) cubic-bezier(0.2, 0.8, 0.2, 1)
+          both;
+      }
+      .intro-lane:nth-child(1) {
+        left: 0;
+      }
+      .intro-lane:nth-child(2) {
+        left: 96px;
+        animation-delay: calc(40ms * var(--motion-scale, 1));
+      }
+      .intro-lane:nth-child(3) {
+        left: 192px;
+        animation-delay: calc(80ms * var(--motion-scale, 1));
+      }
+      .intro-lane:nth-child(4) {
+        left: 286px;
+        animation-delay: calc(120ms * var(--motion-scale, 1));
+      }
+      .intro-judge {
+        position: absolute;
+        left: -24px;
+        right: -24px;
+        bottom: 22%;
+        height: 4px;
+        background: var(--brand-tint, #00635a);
+        animation: intro-draw calc(380ms * var(--motion-scale, 1)) cubic-bezier(0.2, 0.8, 0.2, 1)
+          calc(120ms * var(--motion-scale, 1)) both;
+      }
+      .intro-note {
+        position: absolute;
+        top: 0;
+        left: 108px;
+        width: 72px;
+        height: 14px;
+        background: var(--brand-fg, #0f2724);
+        clip-path: polygon(
+          5px 0,
+          100% 0,
+          100% calc(100% - 5px),
+          calc(100% - 5px) 100%,
+          0 100%,
+          0 5px
+        );
+        animation: intro-fall calc(380ms * var(--motion-scale, 1)) cubic-bezier(0.55, 0, 1, 0.45)
+          calc(180ms * var(--motion-scale, 1)) both;
+      }
+      .intro-hit {
+        position: absolute;
+        left: 144px;
+        bottom: 22%;
+      }
+      .intro-hit > i {
+        position: absolute;
+        top: -6px;
+        left: -6px;
+        width: 12px;
+        height: 12px;
+        background: var(--brand-tint, #00635a);
+        opacity: 0;
+        animation: intro-shard calc(460ms * var(--motion-scale, 1)) cubic-bezier(0.2, 0.8, 0.2, 1)
+          calc(560ms * var(--motion-scale, 1)) forwards;
+      }
+      .intro-hit > i:nth-child(1) {
+        top: -40px;
+        left: -40px;
+        width: 80px;
+        height: 80px;
+        background: none;
+        border: 3px solid var(--brand-tint, #00635a);
+        animation-name: intro-ring;
+      }
+      .intro-hit > i:nth-child(2) {
+        --a: 20deg;
+      }
+      .intro-hit > i:nth-child(3) {
+        --a: 160deg;
+      }
+      .intro-hit > i:nth-child(4) {
+        --a: 250deg;
+      }
+      .intro-hit > i:nth-child(5) {
+        --a: 290deg;
+      }
+      .intro-mark {
+        position: absolute;
+        inset: 0 -200px 34%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.22em;
+        color: var(--brand-fg, #0f2724);
+        font:
+          900 clamp(40px, 11vw, 72px) / 1 "Archivo Variable",
+          "Arial Narrow",
+          sans-serif;
+        font-stretch: 62%;
+        letter-spacing: 0.02em;
+        white-space: nowrap;
+      }
+      .intro-mark > span {
+        display: inline-block;
+        animation: intro-slam-l calc(420ms * var(--motion-scale, 1))
+          cubic-bezier(0.34, 1.3, 0.64, 1) calc(520ms * var(--motion-scale, 1)) both;
+      }
+      .intro-mark > span + span {
+        color: var(--brand-tint, #00635a);
+        animation-name: intro-slam-r;
+        animation-delay: calc(580ms * var(--motion-scale, 1));
+      }
+      /* With the script running, the script times the exit: the panel stays until the page is
+         ready (it loops a falling note while it waits) and the fixed timing above is only the
+         fallback without scripts. */
+      #intro.intro-live {
+        animation: none;
+      }
+      #intro.intro-live .intro-panel {
+        animation: none;
+      }
+      #intro.intro-wait .intro-panel {
+        animation: intro-run calc(700ms * var(--motion-scale, 1)) linear infinite;
+      }
+      #intro.intro-wait .intro-note {
+        animation: intro-fall-loop calc(900ms * var(--motion-scale, 1)) linear infinite;
+      }
+      #intro.intro-wait .intro-hit > i:nth-child(1) {
+        animation: intro-ring-loop calc(900ms * var(--motion-scale, 1)) linear infinite;
+      }
+      #intro.intro-leave .intro-panel {
+        animation: intro-exit calc(320ms * var(--motion-scale, 1)) cubic-bezier(0.7, 0, 0.84, 0)
+          both;
+      }
+      #intro.intro-skip .intro-panel {
+        animation: intro-exit calc(200ms * var(--motion-scale, 1)) cubic-bezier(0.7, 0, 0.84, 0)
+          both;
+      }
+      @keyframes intro-run {
+        to {
+          /* One stripe period along the 104° lines. */
+          background-position: 30.92px 0;
+        }
+      }
+      @keyframes intro-fall-loop {
+        0% {
+          transform: translateY(-40vh);
+          opacity: 0;
+          animation-timing-function: cubic-bezier(0.55, 0, 1, 0.45);
+        }
+        15% {
+          opacity: 1;
+        }
+        45% {
+          opacity: 1;
+          transform: translateY(calc(min(60vh, 440px) * 0.78 - 7px));
+        }
+        46%,
+        100% {
+          opacity: 0;
+          transform: translateY(calc(min(60vh, 440px) * 0.78 - 7px));
+        }
+      }
+      @keyframes intro-ring-loop {
+        0%,
+        45% {
+          transform: rotate(45deg) scale(0.15);
+          opacity: 0;
+          animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+        }
+        46% {
+          transform: rotate(45deg) scale(0.15);
+          opacity: 1;
+          animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+        }
+        100% {
+          transform: rotate(45deg) scale(1.6);
+          opacity: 0;
+        }
+      }
+      @keyframes intro-gone {
+        to {
+          visibility: hidden;
+          pointer-events: none;
+        }
+      }
+      @keyframes intro-exit {
+        to {
+          transform: translateX(-100%);
+        }
+      }
+      @keyframes intro-lane {
+        from {
+          transform: scaleY(0);
+        }
+      }
+      @keyframes intro-draw {
+        from {
+          transform: scaleX(0);
+        }
+      }
+      @keyframes intro-fall {
+        from {
+          transform: translateY(-40vh);
+          opacity: 0;
+        }
+        30% {
+          opacity: 1;
+        }
+        99% {
+          opacity: 1;
+          transform: translateY(calc(min(60vh, 440px) * 0.78 - 7px));
+        }
+        to {
+          opacity: 0;
+          transform: translateY(calc(min(60vh, 440px) * 0.78 - 7px));
+        }
+      }
+      @keyframes intro-ring {
+        from {
+          transform: rotate(45deg) scale(0.15);
+          opacity: 1;
+        }
+        to {
+          transform: rotate(45deg) scale(1.6);
+          opacity: 0;
+        }
+      }
+      @keyframes intro-shard {
+        from {
+          transform: rotate(var(--a)) translateX(6px) rotate(45deg);
+          opacity: 1;
+        }
+        to {
+          transform: rotate(var(--a)) translateX(64px) rotate(45deg) scale(0.2);
+          opacity: 0;
+        }
+      }
+      @keyframes intro-slam-l {
+        from {
+          transform: translateX(-60px) skewX(-18deg) scale(1.3);
+          opacity: 0;
+        }
+      }
+      @keyframes intro-slam-r {
+        from {
+          transform: translateX(60px) skewX(-18deg) scale(1.3);
+          opacity: 0;
+        }
+      }
+    </style>
+    <!-- %sekai.i18n.head-script% -->
+    %sveltekit.head%
+  </head>
+  <body data-sveltekit-preload-data="hover" data-sveltekit-preload-code="hover">
+    <div id="intro" aria-hidden="true">
+      <div class="intro-panel">
+        <div class="intro-stage">
+          <i class="intro-lane"></i><i class="intro-lane"></i><i class="intro-lane"></i
+          ><i class="intro-lane"></i>
+          <i class="intro-judge"></i>
+          <i class="intro-note"></i>
+          <span class="intro-hit"><i></i><i></i><i></i><i></i><i></i></span>
+          <span class="intro-mark"><span>SEKAI</span><span>VIEWER</span></span>
+        </div>
+      </div>
+    </div>
+    <script>
+      (() => {
+        // Plays once per browser session or on every load (settings › Animations › Launch). Any key or tap skips it; the page
+        // underneath keeps loading the whole time, and the panel stays until it is ready. Keep in
+        // step with DESIGN.md › Motion.
+        const root = document.documentElement;
+        const intro = document.getElementById("intro");
+        const mode = root.dataset.intro;
+        let seen = false;
+        try {
+          seen = sessionStorage.getItem("neo_intro_seen") === "1";
+          sessionStorage.setItem("neo_intro_seen", "1");
+        } catch {
+          seen = false;
+        }
+        if (mode === "off" || (mode === "session" && seen) || root.dataset.motion !== "full") {
+          intro.remove();
+          return;
+        }
+        // Holds the page's own entrance (blocks rising, wordmark letters) until the panel leaves.
+        // The panel leaves at ≈ 1 s once the page is ready (the layout sends "neo:ready" when
+        // it has started and shown its language); until then it loops a falling note, for at
+        // most MAX_WAIT.
+        root.classList.add("intro");
+        intro.classList.add("intro-live");
+        const scale = Number(root.style.getPropertyValue("--motion-scale")) || 1;
+        const MAX_WAIT = 10000;
+        let ready = false;
+        let played = false;
+        let done = false;
+        const release = () => root.classList.remove("intro");
+        const finish = () => {
+          if (done) return;
+          done = true;
+          release();
+          removeEventListener("pointerdown", skip, true);
+          removeEventListener("keydown", skip, true);
+          intro.remove();
+        };
+        const leave = () => {
+          if (done || intro.classList.contains("intro-leave")) return;
+          intro.classList.remove("intro-wait");
+          intro.classList.add("intro-leave");
+          release();
+          setTimeout(finish, 340 * scale);
+        };
+        const skip = () => {
+          if (done) return;
+          release();
+          intro.classList.add("intro-skip");
+          setTimeout(finish, 220 * scale);
+        };
+        addEventListener(
+          "neo:ready",
+          () => {
+            ready = true;
+            if (played) leave();
+          },
+          { once: true }
+        );
+        addEventListener("pointerdown", skip, { capture: true, once: true });
+        addEventListener("keydown", skip, { capture: true, once: true });
+        setTimeout(() => {
+          played = true;
+          if (ready) leave();
+          else intro.classList.add("intro-wait");
+        }, 980 * scale);
+        setTimeout(leave, MAX_WAIT);
+      })();
+    </script>
+    <div style="display: contents">%sveltekit.body%</div>
+  </body>
+</html>

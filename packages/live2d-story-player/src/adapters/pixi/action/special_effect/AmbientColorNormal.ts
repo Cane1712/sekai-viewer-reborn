@@ -1,5 +1,6 @@
 import type { Live2DController } from "../../Live2DController.js";
 import type { Snippet } from "../../../../model/scenario-types.js";
+import { AMBIENT_COLORS, setAmbientColor } from "./ambient-color.js";
 
 export default async function AmbientColorNormal(controller: Live2DController, action: Snippet) {
   const action_detail = controller.scenarioData.SpecialEffectData[action.ReferenceIndex];
@@ -9,5 +10,5 @@ export default async function AmbientColorNormal(controller: Live2DController, a
     action,
     action_detail
   );
-  controller.layers.live2d.remove_filter();
+  setAmbientColor(controller, AMBIENT_COLORS.normal);
 }

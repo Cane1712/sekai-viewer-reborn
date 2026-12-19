@@ -1,5 +1,5 @@
 import type { Live2DController } from "../Live2DController.js";
-import type { Snippet } from "../../../model/scenario-types.js";
+import type { LayoutData, Snippet } from "../../../model/scenario-types.js";
 import {
   CharacterLayoutType,
   CharacterLayoutPosition,
@@ -7,50 +7,92 @@ import {
   SnippetAction
 } from "../../../model/scenario-types.js";
 
-function side_to_position(
+/** The game lays models out on a 1920×1080 base screen, origin at its centre. */
+const BASE_WIDTH = 1920;
+const BASE_HEIGHT = 1080;
+/** How far the Over (left/right) and Under (below) sides stand from the centre. */
+const OVER_X = BASE_WIDTH / 2 + 819.2;
+const OVER_Y = BASE_HEIGHT / 2 + 819.2;
+/** Appear fades a model in over 0.1 s; Clear fades it out over 0.1 s. */
+const FADE_MS = 100;
+/** Appear on a model already shown moves it to its side over 0.2 s. */
+const APPEAR_MOVE_MS = 200;
+/** The game's shake strength unit is not confirmed: one unit is taken as 10 base pixels. */
+const SHAKE_STRENGTH_PX = 10;
+
+/** A side's offset from the screen centre in base pixels, y downward. */
+function side_offset(
+  side: CharacterLayoutPosition,
+  layout_mode: "normal" | "three_models"
+): [number, number] {
+  const near = layout_mode === "three_models" ? 550 : 350;
+  switch (side) {
+    case CharacterLayoutPosition.Left:
+    case CharacterLayoutPosition.LeftInside:
+      return [-near, 0];
+    case CharacterLayoutPosition.Right:
+    case CharacterLayoutPosition.RightInside:
+      return [near, 0];
+    case CharacterLayoutPosition.LeftOver:
+      return [-OVER_X, 0];
+    case CharacterLayoutPosition.RightOver:
+      return [OVER_X, 0];
+    case CharacterLayoutPosition.LeftUnder:
+    case CharacterLayoutPosition.LeftInsideUnder:
+      return [-near, OVER_Y];
+    case CharacterLayoutPosition.CenterUnder:
+      return [0, OVER_Y];
+    case CharacterLayoutPosition.RightUnder:
+    case CharacterLayoutPosition.RightInsideUnder:
+      return [near, OVER_Y];
+    default:
+      return [0, 0];
+  }
+}
+
+/**
+ * Stage position ([x, y] as fractions of the stage, y downward) of a layout side, as the game
+ * places it: Left/Right ±350 base px (±550 in three-models mode), Over sides off screen to the
+ * left/right, Under sides below the screen. `offset` is in base pixels.
+ */
+export function side_to_position(
   side: CharacterLayoutPosition,
   offset: number,
   layout_mode: "normal" | "three_models"
 ): [number, number] {
-  const position_maps = {
-    normal: {
-      [CharacterLayoutPosition.Unspecified]: [0.5, 0.5],
-      [CharacterLayoutPosition.Center]: [0.5, 0.5],
-      [CharacterLayoutPosition.Left]: [0.3, 0.5],
-      [CharacterLayoutPosition.Right]: [0.7, 0.5],
-      [CharacterLayoutPosition.LeftEdge]: [-0.5, 0.5],
-      [CharacterLayoutPosition.RightEdge]: [1.5, 0.5],
-      [CharacterLayoutPosition.BottomEdge]: [0.5, 1.5],
-      [CharacterLayoutPosition.BottomLeftEdge]: [0.3, 1.5],
-      [CharacterLayoutPosition.BottomRightEdge]: [0.7, 1.5]
-    },
-    three_models: {
-      [CharacterLayoutPosition.Unspecified]: [0.5, 0.5],
-      [CharacterLayoutPosition.Center]: [0.5, 0.5],
-      [CharacterLayoutPosition.Left]: [0.25, 0.5],
-      [CharacterLayoutPosition.Right]: [0.75, 0.5],
-      [CharacterLayoutPosition.LeftEdge]: [-0.5, 0.5],
-      [CharacterLayoutPosition.RightEdge]: [1.5, 0.5],
-      [CharacterLayoutPosition.BottomEdge]: [0.5, 1.5],
-      [CharacterLayoutPosition.BottomLeftEdge]: [0.25, 1.5],
-      [CharacterLayoutPosition.BottomRightEdge]: [0.75, 1.5]
-    }
-  };
-  const position = [...(position_maps[layout_mode][side] || [0.5, 0.5])] as [number, number];
-  position[0] += offset / 1920;
-  return position;
+  const [x, y] = side_offset(side, layout_mode);
+  return [0.5 + (x + offset) / BASE_WIDTH, 0.5 + y / BASE_HEIGHT];
 }
 
-function move_speed(t: CharacterLayoutMoveSpeedType) {
+/** The game's move time: Normal 0.5 s, Fast 0.33 s, Slow 0.75 s. */
+export function move_speed(t: CharacterLayoutMoveSpeedType) {
   switch (t) {
     case CharacterLayoutMoveSpeedType.Fast:
-      return 300;
-    case CharacterLayoutMoveSpeedType.Normal:
-      return 500;
+      return 330;
     case CharacterLayoutMoveSpeedType.Slow:
-      return 700;
+      return 750;
     default:
-      return 300;
+      return 500;
+  }
+}
+
+/**
+ * When a Clear starts its fade: 75 ms in when the model stays on its side, else halfway through
+ * the move less 100 ms, so the model fades out while still moving.
+ */
+export function hide_delay(detail: LayoutData) {
+  return detail.SideFrom === detail.SideTo ? 75 : 0.5 * move_speed(detail.MoveSpeedType) - 100;
+}
+
+/** The game's character shake per move speed (as it codes it, Fast is the longest). */
+function shake_params(t: CharacterLayoutMoveSpeedType) {
+  switch (t) {
+    case CharacterLayoutMoveSpeedType.Fast:
+      return { duration: 750, strength: 3 };
+    case CharacterLayoutMoveSpeedType.Slow:
+      return { duration: 250, strength: 1 };
+    default:
+      return { duration: 500, strength: 2 };
   }
 }
 
@@ -64,7 +106,8 @@ export default async function action_layout(controller: Live2DController, action
       error
     );
   });
-  const layout_mode = controller.layers.live2d.layout_mode;
+  const live2d = controller.layers.live2d;
+  const layout_mode = live2d.layout_mode;
   switch (action_detail.Type) {
     case CharacterLayoutType.Motion:
       {
@@ -76,14 +119,10 @@ export default async function action_layout(controller: Live2DController, action
           action_detail.MotionName,
           action_detail.FacialName
         );
-        // (Same time) Move from current position to SideTo position or not move.
+        // (Same time) A mover comes to the front and moves to its SideTo position.
+        live2d.arrange_depth(costume, action_detail.DepthType, true);
         const to = side_to_position(action_detail.SideTo, action_detail.SideToOffsetX, layout_mode);
-        const move = controller.layers.live2d.move(
-          costume,
-          undefined,
-          to,
-          move_speed(action_detail.MoveSpeedType)
-        );
+        const move = live2d.move(costume, undefined, to, move_speed(action_detail.MoveSpeedType));
 
         await move;
         await motion;
@@ -102,8 +141,27 @@ export default async function action_layout(controller: Live2DController, action
         } else {
           costume = controller.live2d_get_costume(action_detail.Character2dId)!;
         }
+        const from = side_to_position(
+          action_detail.SideFrom,
+          action_detail.SideFromOffsetX,
+          layout_mode
+        );
+        const to = side_to_position(action_detail.SideTo, action_detail.SideToOffsetX, layout_mode);
+        const shown = live2d.find(costume)?.live2DInfo.hidden === false;
         // A Clear running in parallel waits on this promise before hiding.
         const appearing = (async () => {
+          if (shown) {
+            // Already on stage: Appear only moves the model to its SideTo position.
+            const motion = controller.apply_live2d_motion(
+              costume,
+              action_detail.MotionName,
+              action_detail.FacialName
+            );
+            live2d.arrange_depth(costume, action_detail.DepthType, true);
+            await live2d.move(costume, undefined, to, APPEAR_MOVE_MS);
+            await motion;
+            return;
+          }
           // Step 1: Apply motions and expressions. (To get the finish pose.)
           await controller.apply_live2d_motion(
             costume,
@@ -111,29 +169,15 @@ export default async function action_layout(controller: Live2DController, action
             action_detail.FacialName,
             true
           );
-          // Step 2: Show. (after motion finished)
-          const show = controller.layers.live2d.show_model(costume, 200);
+          // Step 2: Show at the front. (after motion finished)
+          live2d.arrange_depth(costume, action_detail.DepthType, true);
+          const show = live2d.show_model(costume, FADE_MS);
           // (Same time) Move from SideFrom position to SideTo position or at SideFrom position.
-          const from = side_to_position(
-            action_detail.SideFrom,
-            action_detail.SideFromOffsetX,
-            layout_mode
-          );
-          const to = side_to_position(
-            action_detail.SideTo,
-            action_detail.SideToOffsetX,
-            layout_mode
-          );
           let move;
           if (from[0] === to[0] && from[1] === to[1]) {
-            controller.layers.live2d.set_position(costume, from);
+            live2d.set_position(costume, from);
           } else {
-            move = controller.layers.live2d.move(
-              costume,
-              from,
-              to,
-              move_speed(action_detail.MoveSpeedType)
-            );
+            move = live2d.move(costume, from, to, move_speed(action_detail.MoveSpeedType));
           }
           // (Same time) Apply the same motions and expressions again.
           // This pose update runs in the background with the entrance animation,
@@ -156,7 +200,6 @@ export default async function action_layout(controller: Live2DController, action
               );
             });
           await show;
-          controller.live2d_set_appear(action_detail.Character2dId);
           await move;
         })();
         controller.live2d_track_appear(action_detail.Character2dId, appearing);
@@ -167,27 +210,42 @@ export default async function action_layout(controller: Live2DController, action
       {
         controller.logger.log("Live2DController", "CharacterLayout/Clear", action, action_detail);
         const costume = controller.live2d_get_costume(action_detail.Character2dId)!;
-        // Step 1: Move from SideFrom position to SideTo position or not move.
+        // Wait for an Appear that is still running.
+        await controller.live2d_wait_appeared(action_detail.Character2dId);
+        live2d.arrange_depth(costume, action_detail.DepthType);
+        // Move from SideFrom position to SideTo position or not move, and fade out meanwhile.
         const from = side_to_position(
           action_detail.SideFrom,
           action_detail.SideFromOffsetX,
           layout_mode
         );
         const to = side_to_position(action_detail.SideTo, action_detail.SideToOffsetX, layout_mode);
-        if (!(from[0] === to[0] && from[1] === to[1])) {
-          await controller.layers.live2d.move(
-            costume,
-            from,
-            to,
-            move_speed(action_detail.MoveSpeedType)
-          );
-        }
-        // Step 2: Wait for an Appear that is still running, then for the model to
-        // exist at least 2 seconds.
-        await controller.live2d_wait_appeared(action_detail.Character2dId);
-        await controller.live2d_stay(action_detail.Character2dId, 2000);
-        // Step 3: Hide.
-        await controller.layers.live2d.hide_model(costume, 200);
+        const move =
+          from[0] === to[0] && from[1] === to[1]
+            ? undefined
+            : live2d.move(costume, from, to, move_speed(action_detail.MoveSpeedType));
+        const hide = controller.animate
+          .delay(controller.animate.scaled(hide_delay(action_detail)))
+          .then(() => live2d.hide_model(costume, FADE_MS));
+        await Promise.all([move, hide]);
+      }
+      break;
+    case CharacterLayoutType.ShakeX:
+    case CharacterLayoutType.ShakeY:
+      {
+        controller.logger.log("Live2DController", "CharacterLayout/Shake", action, action_detail);
+        const costume = controller.live2d_get_costume(action_detail.Character2dId)!;
+        const { duration, strength } = shake_params(action_detail.MoveSpeedType);
+        const axis = action_detail.Type === CharacterLayoutType.ShakeX ? "x" : "y";
+        const stage = axis === "x" ? BASE_WIDTH : BASE_HEIGHT;
+        await live2d.shake_model(costume, axis, duration, (strength * SHAKE_STRENGTH_PX) / stage);
+      }
+      break;
+    case CharacterLayoutType.Layer:
+      {
+        controller.logger.log("Live2DController", "CharacterLayout/Layer", action, action_detail);
+        const costume = controller.live2d_get_costume(action_detail.Character2dId)!;
+        live2d.arrange_depth(costume, action_detail.DepthType);
       }
       break;
     default: {

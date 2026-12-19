@@ -13,6 +13,7 @@ export const siteSyncTargets = [
   { site: "content-site", targetSubdirectory: "" },
   { site: "tools-site", targetSubdirectory: "tools-site" },
   { site: "media-lab-site", targetSubdirectory: "media-lab-site" },
+  { site: "sekai-viewer-neo", targetSubdirectory: "sekai-viewer-neo" },
   { site: "shared", targetSubdirectory: "shared" }
 ];
 

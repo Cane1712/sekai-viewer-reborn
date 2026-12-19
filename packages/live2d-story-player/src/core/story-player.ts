@@ -29,6 +29,19 @@ export interface StoryPlayerRuntime {
   setUiVisible?(visible: boolean): void;
   /** False while playback is parked on an explicit user choice. */
   readonly canAutoplay?: boolean;
+  /**
+   * How long Auto waits after the part that just played before it goes on, in ms; a promise
+   * when the runtime first waits for the stage to settle. Without it Auto waits the player's
+   * `autoplayDelayMs`.
+   */
+  autoplayDelayMs?(): number | Promise<number>;
+  /**
+   * The game's skip mode (fast-forward): animations run faster, text shows at once, delays and
+   * voices are skipped and choices are taken by themselves.
+   */
+  setFastForward?(enabled: boolean): void;
+  /** Plays the rest of the story silently to its end and reports "finished". */
+  skipToEnd?(): Promise<"ready" | "finished">;
   abort(): void;
   setVolume(volume: { voiceVolume?: number; bgmVolume?: number; seVolume?: number }): void;
   setTextAnimation(enabled: boolean): void;
@@ -53,6 +66,13 @@ export interface StoryPlayer {
   dialogueLog(): StoryDialogueLine[];
   abort(): void;
   setAutoplay(enabled: boolean): void;
+  /**
+   * Skip mode: while on, the player goes on by itself right after each part (no Auto delay),
+   * and turning it on finishes the running part at once.
+   */
+  setFastForward(enabled: boolean): void;
+  /** Ends the story at once: the rest plays silently and the state becomes "finished". */
+  skipToEnd(): Promise<void>;
   setVolume(volume: { voiceVolume?: number; bgmVolume?: number; seVolume?: number }): void;
   setTextAnimation(enabled: boolean): void;
   setUiVisible(visible: boolean): void;
@@ -116,7 +136,10 @@ export const createStoryPlayer = (options: CreateStoryPlayerOptions): StoryPlaye
   let loadPromise: Promise<void> | null = null;
   let autoplay = options.autoplay ?? false;
   let autoplayTimer: ReturnType<typeof setTimeout> | null = null;
+  /** The runtime is working out the Auto delay (`autoplayDelayMs`). */
+  let autoplayPending = false;
   let autoplayRevision = 0;
+  let fastForward = false;
   let pendingVolume: StoryPlayerVolume = {};
   let pendingTextAnimation: boolean | undefined;
   let pendingUiVisible: boolean | undefined;
@@ -171,6 +194,7 @@ export const createStoryPlayer = (options: CreateStoryPlayerOptions): StoryPlaye
 
   const clearAutoplayTimer = (): void => {
     autoplayRevision += 1;
+    autoplayPending = false;
     if (autoplayTimer === null) return;
     clearTimeout(autoplayTimer);
     autoplayTimer = null;
@@ -179,25 +203,62 @@ export const createStoryPlayer = (options: CreateStoryPlayerOptions): StoryPlaye
   const currentRuntime = (): StoryPlayerRuntime | null =>
     state === "error" || state === "destroyed" ? null : runtime;
 
-  const scheduleAutoplay = (): void => {
-    const activeRuntime = runtime;
-    if (
-      !autoplay ||
-      destroyed ||
-      state !== "ready" ||
-      !activeRuntime ||
-      activeRuntime.canAutoplay === false ||
-      autoplayTimer !== null
-    ) {
-      return;
-    }
+  const startAutoplayTimer = (delayMs: number): void => {
     autoplayTimer = setTimeout(
       () => {
         autoplayTimer = null;
         void player.nextStep().catch(() => undefined);
       },
-      Math.max(0, options.autoplayDelayMs ?? DEFAULT_AUTOPLAY_DELAY_MS)
+      Math.max(0, Number.isFinite(delayMs) ? delayMs : 0)
     );
+  };
+
+  const scheduleAutoplay = (): void => {
+    const activeRuntime = runtime;
+    if (
+      !(autoplay || fastForward) ||
+      destroyed ||
+      state !== "ready" ||
+      !activeRuntime ||
+      activeRuntime.canAutoplay === false ||
+      autoplayTimer !== null ||
+      autoplayPending
+    ) {
+      return;
+    }
+    const fallback = options.autoplayDelayMs ?? DEFAULT_AUTOPLAY_DELAY_MS;
+    if (fastForward) {
+      startAutoplayTimer(0);
+      return;
+    }
+    let delay: number | Promise<number>;
+    try {
+      delay = activeRuntime.autoplayDelayMs?.() ?? fallback;
+    } catch {
+      delay = fallback;
+    }
+    if (typeof delay === "number") {
+      startAutoplayTimer(delay);
+      return;
+    }
+    // The runtime first waits for the stage; anything that clears Auto meanwhile cancels it.
+    const revision = autoplayRevision;
+    autoplayPending = true;
+    void delay
+      .catch(() => fallback)
+      .then((delayMs) => {
+        if (revision !== autoplayRevision) return;
+        autoplayPending = false;
+        if (
+          (autoplay || fastForward) &&
+          !destroyed &&
+          state === "ready" &&
+          runtime === activeRuntime &&
+          autoplayTimer === null
+        ) {
+          startAutoplayTimer(fastForward ? 0 : delayMs);
+        }
+      });
   };
 
   const invalidateLoad = (): void => {
@@ -217,6 +278,7 @@ export const createStoryPlayer = (options: CreateStoryPlayerOptions): StoryPlaye
     }
     if (pendingUiVisible !== undefined) activeRuntime.setUiVisible?.(pendingUiVisible);
     if (pendingResize) activeRuntime.resize(pendingResize.width, pendingResize.height);
+    if (fastForward) activeRuntime.setFastForward?.(true);
   };
 
   const setRuntimeError = (reason: unknown, failedRuntime: StoryPlayerRuntime): void => {
@@ -412,6 +474,22 @@ export const createStoryPlayer = (options: CreateStoryPlayerOptions): StoryPlaye
       if (!enabled) clearAutoplayTimer();
       else scheduleAutoplay();
     },
+    setFastForward: (enabled: boolean): void => {
+      if (destroyed || fastForward === enabled) return;
+      fastForward = enabled;
+      currentRuntime()?.setFastForward?.(enabled);
+      if (state === "playing") {
+        // The running part ends at once; the player then goes on by itself.
+        if (enabled && runtime) abortRuntime(runtime);
+        return;
+      }
+      clearAutoplayTimer();
+      scheduleAutoplay();
+    },
+    skipToEnd: (): Promise<void> =>
+      runPlayback((activeRuntime) =>
+        activeRuntime.skipToEnd ? activeRuntime.skipToEnd() : Promise.resolve("ready" as const)
+      ),
     setVolume: (volume): void => {
       pendingVolume = { ...pendingVolume, ...volume };
       currentRuntime()?.setVolume(volume);

@@ -6,13 +6,6 @@ export default async function BlackOut(controller: Live2DController, action: Sni
   const action_detail = controller.scenarioData.SpecialEffectData[action.ReferenceIndex];
   controller.logger.log("Live2DController", "SpecialEffect/BlackOut", action, action_detail);
   handleDetachedPromise(
-    controller.layers.dialog.hide(100),
-    controller,
-    action,
-    "BlackOut",
-    "dialog hide"
-  );
-  handleDetachedPromise(
     controller.layers.fullcolor.draw(0x000000),
     controller,
     action,

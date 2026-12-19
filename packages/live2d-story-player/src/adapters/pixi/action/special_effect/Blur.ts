@@ -1,18 +1,14 @@
+import { BlurFilter } from "pixi.js";
 import type { Live2DController } from "../../Live2DController.js";
 import type { Snippet } from "../../../../model/scenario-types.js";
 
+/** Effect 44, the game's BackGroundBlur: StringVal "true" blurs the background, "false" clears. */
 export default async function Blur(controller: Live2DController, action: Snippet) {
   const action_detail = controller.scenarioData.SpecialEffectData[action.ReferenceIndex];
   controller.logger.log("Live2DController", "SpecialEffect/Blur", action, action_detail);
-
-  // Check StringVal to determine blur or unblur
-  const shouldBlur = action_detail.StringVal === "true";
-
-  if (shouldBlur) {
-    // Apply blur effect to the background
-    controller.layers.background.add_blur(1.5);
-  } else {
-    // Remove blur effect from the background
-    controller.layers.background.remove_blur();
-  }
+  // The game's Gaussian blur material strength is unknown; 1.5 px is the player's earlier value.
+  controller.layers.background.set_keyed_filter(
+    "background_blur",
+    action_detail.StringVal === "true" ? new BlurFilter(1.5) : null
+  );
 }

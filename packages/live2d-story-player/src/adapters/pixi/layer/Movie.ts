@@ -122,23 +122,27 @@ export default class Movie extends BaseLayer {
     }
   }
 
+  /**
+   * Resolves when the video ends, or at once when playback is aborted (seeking, skipping,
+   * teardown) or replays silently.
+   */
   async waitForCompletion(): Promise<void> {
     if (!this.videoElement) {
       return;
     }
 
     const videoElement = this.videoElement;
+    const signal = this.animation_controller.abort_controller.signal;
+    if (signal.aborted || this.animation_controller.instant) return;
 
-    // Wait for the video to finish playing
     await new Promise<void>((resolve) => {
-      const onEnded = () => {
-        // Only remove the listener if the video element hasn't been cleared
-        if (this.videoElement === videoElement) {
-          videoElement.removeEventListener("ended", onEnded);
-        }
+      const finish = () => {
+        videoElement.removeEventListener("ended", finish);
+        signal.removeEventListener("abort", finish);
         resolve();
       };
-      videoElement.addEventListener("ended", onEnded);
+      videoElement.addEventListener("ended", finish);
+      signal.addEventListener("abort", finish);
     });
   }
 

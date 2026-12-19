@@ -47,6 +47,10 @@ export default class Wipe extends BaseLayer {
         .endFill();
     }
   }
+  /**
+   * Side fade. `black_direction` is the edge the cover rests off: `show` covers the screen from
+   * there; hiding moves the cover from the screen off the opposite edge.
+   */
   async animate(
     show: boolean,
     black_direction: "left" | "right" | "top" | "bottom",
@@ -79,12 +83,12 @@ export default class Wipe extends BaseLayer {
       bg.position.set(0, 0);
     }
 
-    // set curve
-    let curve: Curve;
-    if (black_direction === "left" || black_direction === "top")
-      curve = new Curve().map_range(-length, 0);
-    else curve = new Curve().map_range(length, 0);
-    if (!show) curve = curve.reverse();
+    // The cover rests off the named edge. Showing slides it in to cover the screen; hiding slides
+    // it on out the opposite edge (the game's side fade, OutQuad).
+    const offscreen = black_direction === "left" || black_direction === "top" ? -length : length;
+    const curve = show
+      ? new Curve().easeOutQuad().map_range(offscreen, 0)
+      : new Curve().easeOutQuad().map_range(0, -offscreen);
 
     container.alpha = 1;
     // set position

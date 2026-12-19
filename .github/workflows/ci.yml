@@ -36,6 +36,9 @@ jobs:
       - name: Configure content-site environment
         run: cp apps/content-site/.env.example apps/content-site/.env
 
+      - name: Neo boundary and route parity
+        run: pnpm neo:verify
+
       - name: Verify
         run: pnpm verify:ci
         env:
@@ -60,6 +63,9 @@ jobs:
 
       - name: Rebuild esbuild
         run: pnpm rebuild esbuild
+
+      - name: Neo boundary and route parity
+        run: pnpm neo:verify
 
       - name: Verify
         run: pnpm verify:ci
@@ -218,6 +224,7 @@ jobs:
           - tools-site
           - media-lab-site
           - account-site
+          - sekai-viewer-neo
 
     steps:
       - name: Checkout repository

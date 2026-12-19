@@ -7,7 +7,13 @@ import { isIPv4 } from "node:net";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
-export const supportedApps = ["content-site", "tools-site", "media-lab-site", "account-site"];
+export const supportedApps = [
+  "content-site",
+  "tools-site",
+  "media-lab-site",
+  "account-site",
+  "sekai-viewer-neo"
+];
 export const smokePort = 3000;
 
 const positiveIntegerPattern = /^[1-9]\d*$/;
@@ -406,7 +412,12 @@ if (isDirectExecution) {
       SEKAI_REMOTE_ASSET_BASE_URL: privateBaseUrl,
       PUBLIC_REMOTE_ASSET_BASE_URL: stubBaseUrl,
       PUBLIC_SEKAI_I18N_BASE_URL: stubBaseUrl,
-      PUBLIC_SUPPORT_PAGE_URL: `https://support.example.test/${publicMarker}`
+      PUBLIC_SUPPORT_PAGE_URL: `https://support.example.test/${publicMarker}`,
+      // sekai-viewer-neo has no support page URL: its Ko-fi link carries the public marker, and
+      // it runs with edge caching on, as deployed.
+      ...(app === "sekai-viewer-neo"
+        ? { PUBLIC_KOFI_URL: `https://ko-fi.example.test/${publicMarker}`, PAGE_CACHE: "true" }
+        : {})
     };
 
     runContainer(containerName, runtimeEnvironment);
@@ -435,7 +446,8 @@ if (isDirectExecution) {
       "content-site": "content_site_ui_locale=en; content_site_preferred_region=jp",
       "tools-site": "tools_site_ui_locale=en",
       "media-lab-site": "media_lab_site_ui_locale=en",
-      "account-site": "smoke-cookie=present"
+      "account-site": "smoke-cookie=present",
+      "sekai-viewer-neo": "sekai_preferred_region=tw; neo_unreleased=on; sekai_ui_locale=en"
     };
     const cookieRootHtml = await assertRootResponse(
       await requestRoot(appBaseUrl, cookieByApp[app])
@@ -513,14 +525,14 @@ if (isDirectExecution) {
       assert.ok(!text.includes(privateMarker), `${app} ${label} exposed a private env value`);
     }
 
-    // A malformed URL, and for content-site the missing asset base, must stop the server at
+    // A malformed URL, and for content-site and Neo the missing asset base, must stop the server at
     // startup with each variable named and its value withheld.
     const rejectedEnvironment = {
       ...runtimeEnvironment,
       SEKAI_API_BASE_URL: `sekai-api.invalid/${privateMarker}`
     };
     const rejectedNames = ["SEKAI_API_BASE_URL"];
-    if (app === "content-site") {
+    if (app === "content-site" || app === "sekai-viewer-neo") {
       delete rejectedEnvironment.PUBLIC_REMOTE_ASSET_BASE_URL;
       rejectedNames.push("PUBLIC_REMOTE_ASSET_BASE_URL");
     }

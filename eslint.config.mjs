@@ -91,6 +91,16 @@ export default [
     rules: betterTailwindcssRules
   },
   {
+    files: ["apps/sekai-viewer-neo/src/**/*.{svelte,ts,js}"],
+    plugins: {
+      ...betterTailwindcssPlugin
+    },
+    settings: {
+      "better-tailwindcss": betterTailwindcssSettings("apps/sekai-viewer-neo")
+    },
+    rules: betterTailwindcssRules
+  },
+  {
     files: ["packages/ui-shell/src/**/*.{svelte,ts,js}"],
     plugins: {
       ...betterTailwindcssPlugin

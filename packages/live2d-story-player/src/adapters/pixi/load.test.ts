@@ -58,6 +58,7 @@ import {
   preloadModelMotion,
   preloadModels
 } from "./load.js";
+import { keptModelFile, readKeptModelFile } from "./kept-model-files.js";
 import { Live2DAssetType, Live2DLoadProgressType } from "./player-types.js";
 import type {
   ILive2DAssetUrl,
@@ -164,6 +165,49 @@ describe("preloadModels progress", () => {
       count: 6,
       total: 6
     });
+  });
+});
+
+describe("preloaded model files", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("keeps the downloaded files for the models to read, until released", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => new Response(`bytes of ${String(input)}`))
+    );
+    const data = controllerData(["costume_kept"]);
+    const model = data.modelData[0]!;
+    const refs = model.data.FileReferences;
+    const motionUrl = "https://assets.example.com/wave.motion3.json";
+    refs.Motions.Motion.push({ Name: "wave", File: motionUrl, FadeInTime: 0, FadeOutTime: 0 });
+
+    const releaseModels = await preloadModels(data, () => {});
+    const releaseMotions = await preloadModelMotion(
+      data.modelData,
+      () => {},
+      () => {}
+    );
+
+    const mocUrl = model.data.url + refs.Moc;
+    expect(refs.Motions.Motion[0]!.File).toBe(motionUrl);
+    expect(await keptModelFile(mocUrl)?.text()).toBe(`bytes of ${mocUrl}`);
+    const context: { url: string; type: string; result?: unknown } = {
+      url: motionUrl,
+      type: "text"
+    };
+    const next = vi.fn(async () => {});
+    await readKeptModelFile(context, next);
+    expect(context.result).toBe(`bytes of ${motionUrl}`);
+    expect(next).not.toHaveBeenCalled();
+
+    releaseModels();
+    releaseMotions();
+    expect(keptModelFile(mocUrl)).toBeUndefined();
+    await readKeptModelFile(context, next);
+    expect(next).toHaveBeenCalledOnce();
   });
 });
 

@@ -7,7 +7,8 @@ For visual or component decisions, the UI conventions document of the site you
 change has the highest priority (`docs/content-site-ui-conventions.md`,
 `docs/tools-site-ui-conventions.md`, `docs/media-lab/ui-conventions.md`). Follow
 its daisyUI-first, semantic, interaction, and accessibility requirements before
-using the implementation guidance below.
+using the implementation guidance below. The daisyUI guidance below does not apply to
+`apps/sekai-viewer-neo`, which follows `apps/sekai-viewer-neo/DESIGN.md`.
 
 ## Svelte and SvelteKit
 

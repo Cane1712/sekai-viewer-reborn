@@ -22,8 +22,8 @@ import type { StoryDialogueLine, StoryPlayerRuntime } from "../../core/story-pla
 import type { PixiStoryAudioAdapter } from "./audio-adapter.js";
 import type { StoryPlayerLogger } from "../../core/log.js";
 
-/** How long music and looping effects take to wind down when a story ends. */
-const STORY_END_FADE_MS = 1500;
+/** Leaving the story fades effects and music over 1.0 s, as the game does. */
+const STORY_END_FADE_MS = 1000;
 
 interface PixiApplicationLike {
   view: HTMLCanvasElement;
@@ -49,6 +49,8 @@ export interface PixiStoryRuntimeController {
   readonly set_ui_visible: Live2DController["set_ui_visible"];
   readonly set_volume: Live2DController["set_volume"];
   readonly fade_out_ambience: Live2DController["fade_out_ambience"];
+  readonly set_fast_forward: Live2DController["set_fast_forward"];
+  readonly auto_advance_delay_ms: Live2DController["auto_advance_delay_ms"];
   readonly set_stage_size: Live2DController["set_stage_size"];
   readonly destroy: Live2DController["destroy"];
 }
@@ -205,6 +207,8 @@ export const createPixiStoryRuntime = async (
   let pendingController: Promise<PixiStoryRuntimeController> | null = null;
   let pendingModelCreation: Promise<void> | null = null;
   let busy = false;
+  /** The game's skip mode: Auto goes on at once, choices included. */
+  let fastForward = false;
   const checkpointHistory = [0];
 
   const warnListener = (reason: string): void => onWarning(reason);
@@ -316,17 +320,20 @@ export const createPixiStoryRuntime = async (
     if (logger) loadedData.logger = logger;
     const originalDispose = resource.dispose;
     let resourceDisposed = false;
+    // The model files the preloads keep in memory (see preloadModels), freed with the rest.
+    const releaseModelFiles: (() => void)[] = [];
     disposeScenarioResource = (): void => {
       if (resourceDisposed) return;
       resourceDisposed = true;
+      for (const release of releaseModelFiles.splice(0)) release();
       originalDispose();
     };
     resource.dispose = disposeScenarioResource;
     throwIfAborted(signal);
 
-    await preloadModels(loadedData, onProgress, onWarning, loadOptions);
+    releaseModelFiles.push(await preloadModels(loadedData, onProgress, onWarning, loadOptions));
     throwIfAborted(signal);
-    await preloadModelMotion(modelData, onProgress, onWarning, loadOptions);
+    releaseModelFiles.push(await preloadModelMotion(modelData, onProgress, onWarning, loadOptions));
     throwIfAborted(signal);
 
     pendingApplication = Promise.resolve().then(() =>
@@ -411,7 +418,7 @@ export const createPixiStoryRuntime = async (
         controller.step = target;
         checkpointHistory.length = historyLength;
         const parked = controller.pending_selectable;
-        if (parked) controller.events.emit("selectable", parked);
+        if (parked && !fastForward) controller.events.emit("selectable", parked);
         return "ready";
       } finally {
         busy = false;
@@ -440,7 +447,40 @@ export const createPixiStoryRuntime = async (
         return checkpointHistory.length >= 3;
       },
       get canAutoplay(): boolean {
-        return !destroyed && controller?.pending_selectable === null;
+        if (destroyed || !controller) return false;
+        return fastForward || controller.pending_selectable === null;
+      },
+      autoplayDelayMs: (): number | Promise<number> =>
+        fastForward || destroyed || !controller ? 0 : controller.auto_advance_delay_ms(),
+      setFastForward: (enabled: boolean): void => {
+        const leaving = fastForward && !enabled;
+        fastForward = enabled;
+        controller?.set_fast_forward(enabled);
+        // A choice reached in skip mode asked for nothing; leaving skip mode asks now.
+        const parked = controller?.pending_selectable;
+        if (leaving && parked) controller?.events.emit("selectable", parked);
+      },
+      skipToEnd: async (): Promise<"ready" | "finished"> => {
+        if (destroyed || busy || !controller) return "ready";
+        busy = true;
+        try {
+          // The rest of the story replays without sound, so the stage ends as it would.
+          controller.stop_sounds([Live2DAssetType.Talk, Live2DAssetType.SoundEffect]);
+          controller.animate.abort();
+          let index = controller.step;
+          for (;;) {
+            const next = await controller.step_until_checkpoint(index, { silent: true });
+            if (destroyed) return "ready";
+            if (next === -1) break;
+            index = next;
+            checkpointHistory.push(next);
+          }
+          controller.step = index;
+          controller.fade_out_ambience(STORY_END_FADE_MS);
+          return "finished";
+        } finally {
+          busy = false;
+        }
       },
       dialogueLog: (): StoryDialogueLine[] => {
         const lines: StoryDialogueLine[] = [];

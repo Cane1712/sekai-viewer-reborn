@@ -9,10 +9,15 @@ The repository contains one application chart at
 - `apps.tools-site`
 - `apps.media-lab-site`
 - `apps.account-site`
+- `apps.sekai-viewer-neo` (disabled by default)
 - `apps.classic-site` (disabled by default; see
   [Deploying the classic site](../classic-skin/README.md#deploying-the-classic-site))
 
-Each app except `classic-site` is enabled by default. For an enabled app, the chart renders a
+Each app except `classic-site` and `sekai-viewer-neo` is enabled by default. Neo is off
+until an environment runs it, and needs an image from an `@apps/sekai-viewer-neo` release tag
+when enabled. The object-name helper truncates the release-scoped base to 46 characters so
+the longest app key (`sekai-viewer-neo`, 16 characters) still fits in 63; release names
+shorter than that are unaffected. For an enabled app, the chart renders a
 Deployment, a ClusterIP Service exposing port 80 to container port 3000, and
 an Ingress by default. PodDisruptionBudgets are enabled by default through
 `pdb.enabled`. The chart intentionally does not render a Namespace; the Helm
@@ -82,6 +87,22 @@ also declare `PUBLIC_SEKAI_I18N_BASE_URL` with the same default as
 `content-site`, an empty `PUBLIC_SHARED_COOKIE_DOMAIN`, and an empty
 `PUBLIC_CF_WEB_ANALYTICS_TOKEN`; those are the only defaults of the three
 non-content apps (`account-site` declares neither of the last two).
+`sekai-viewer-neo` needs `PUBLIC_REMOTE_ASSET_BASE_URL` (it refuses to start
+without it) and `SEKAI_MASTER_API_BASE_URL` (every content page reads it); the
+optional `SEKAI_API_BASE_URL` serves event ranking borders, shown as unavailable
+when unset. It also declares `PUBLIC_SEKAI_I18N_BASE_URL`, with the same default
+as `content-site`, and an empty `PUBLIC_SHARED_COOKIE_DOMAIN`, which shares the interface language, theme
+mode and preferred region cookies as on the other apps; keep it empty on a
+staging host so it never writes the cookies the production sites share. Neo
+declares `ROBOTS_NOINDEX` (below) and `PAGE_CACHE` (see "Neo edge caching"). Neo's `/support` page reads
+the optional public `PUBLIC_PATREON_URL` and `PUBLIC_KOFI_URL` (only an HTTPS link to
+the provider's own site shows; anything else hides that button), and lists supporters
+from the Patreon API v2 when both private `PATREON_ACCESS_TOKEN` (the creator access
+token from Patreon's Clients & API Keys page) and `PATREON_CAMPAIGN_ID` are set;
+either unset leaves the list out. The token can read members' emails, so pass it
+from a Secret through `envFrom`, never as a plain value. Ko-fi supporters are read
+from sekai-api's `GET /supporters/kofi` (under `SEKAI_API_BASE_URL`) whenever
+`PUBLIC_KOFI_URL` shows; sekai-api receives Ko-fi's webhook and stores the payments.
 
 `content-site`, `tools-site`, and `media-lab-site` also declare an empty,
 optional `PUBLIC_CLASSIC_SITE_BASE_URL`: the classic site's origin
@@ -105,9 +126,9 @@ the beacon sets no cookies and counts client-side navigation as page views.
 Empty loads nothing, so test and local deployments report no data. Keep
 Cloudflare's automatic injection off for the zone, or the sites report twice.
 
-`ROBOTS_NOINDEX` keeps a publicly reachable non-production content-site host,
+`ROBOTS_NOINDEX` keeps a publicly reachable non-production content-site or Neo host,
 such as staging, out of search indexes. Set to `true`, the `handle` hook in
-`apps/content-site/src/hooks.server.ts` adds `X-Robots-Tag: noindex, nofollow`
+`apps/content-site/src/hooks.server.ts` (Neo: `apps/sekai-viewer-neo/src/lib/server/robots.ts`) adds `X-Robots-Tag: noindex, nofollow`
 to every response the app renders: pages, data requests, endpoints, and the
 app's own redirects. Files under `static/` and `/_app/`, and SvelteKit's
 trailing-slash redirects, are served before the hook and do not carry it; no
@@ -577,8 +598,8 @@ and a set `COMPOSED_IMAGE_ALLOWED_REFERERS` must list lower-case host names, or 
 | `PUBLIC_KOFI_URL`                       | content                              | public  | Button hidden                                                                                            |
 | `PUBLIC_SHARED_COOKIE_DOMAIN`           | content, tools, media-lab            | public  | Settings cookies are host-only, so they are not shared between hosts                                     |
 | `PUBLIC_CF_WEB_ANALYTICS_TOKEN`         | content, tools, media-lab            | public  | No analytics script is loaded                                                                            |
-| `ROBOTS_NOINDEX`                        | content                              | private | No `X-Robots-Tag` header is sent, so the host can be indexed                                             |
-| `PAGE_CACHE`                            | content                              | private | No cache headers change, so Cloudflare does not cache pages or data; the render stays visitor-neutral    |
+| `ROBOTS_NOINDEX`                        | content, neo                         | private | No `X-Robots-Tag` header is sent, so the host can be indexed                                             |
+| `PAGE_CACHE`                            | content, neo                         | private | No cache headers change, so Cloudflare does not cache pages or data; the render stays visitor-neutral    |
 | `PUBLIC_COMPOSED_CARD_THUMBNAILS`       | content                              | public  | Card thumbnails keep their layered frame and icons                                                       |
 | `COMPOSED_IMAGE_ALLOWED_REFERERS`       | content                              | private | `/img/` pictures answer any `Referer`                                                                    |
 | `COMPOSED_IMAGE_MAX_CONCURRENT_RENDERS` | content                              | private | One pod draws 4 `/img/` pictures at once                                                                 |
@@ -591,6 +612,52 @@ downloads and composes `/img/` pictures from `PUBLIC_REMOTE_ASSET_BASE_URL`; med
 scenarios and story Live2D model data from `PUBLIC_REMOTE_ASSET_BASE_URL` (or its
 `https://storage.sekai.best` fallback) and the Live2D catalog and asset relay from
 `https://storage.sekai.best`.
+
+### Neo edge caching
+
+`sekai-viewer-neo` declares the same private `PAGE_CACHE` switch, on (`"true"`) in its chart
+entry: Neo has one origin, so the edge should answer nearly every request. The rules live in
+`apps/sekai-viewer-neo/src/lib/server/page-cache.ts` (tables checked by its test) and its
+DESIGN.md, Edge caching. Every URL renders the same for every visitor: the server and the
+spoiler switch travel as `?region=` and `?spoiler=1` where a route reads them, never as
+cookies.
+
+| Tier        | What                                                                                        | `Cloudflare-CDN-Cache-Control`               |
+| ----------- | ------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| `live`      | Now, Library, event, gacha and virtual live pages; schedule, wanted, Now and pick endpoints | `max-age=60, stale-while-revalidate=3600`    |
+| `catalogue` | every other page, the old site's 301/308 redirects, the other GET endpoints                 | `max-age=300, stale-while-revalidate=604800` |
+| `ranking`   | `/api/ranking/…` (graph, forecast, latest)                                                  | `max-age=30, stale-while-revalidate=60`      |
+
+Pages and the `__data.json` of layers and client navigations are read to their end before the
+headers go out (at most 3 s from the request's start and 4 MB): an answer that completes,
+whose data payload holds every streamed promise resolved, and that no fallback marked gets the
+tier's headers with `Cache-Control: public, max-age=0` and `Cache-Tag: neo-pages`; a slower or
+larger one streams on as `private, no-store`. Endpoints mark a shareable answer with their own
+`public` header. Composed pictures (`/img/`) keep their year-long browser lifetime and get
+`max-age=2592000, stale-while-revalidate=31536000` at the edge (five minutes for a picture drawn
+without an optional layer), untagged. Every other answer without a header of its own is
+`private, no-store`. Neo renders the same for crawlers, so it needs no crawler bypass.
+
+Cloudflare needs, for the Neo host:
+
+1. A Cache Rule making the host eligible for cache with the edge TTL taken from the origin's
+   headers ("Use cache-control header if present"). Static files (`/_app/immutable/` sends a
+   year, immutable; `static/` sends no header) take Cloudflare's defaults.
+2. Smart Tiered Cache (Tiered Cache › Smart Topology, on every plan), so a miss at one edge asks
+   an upper tier near the origin instead of the origin itself.
+3. A cache key with the whole query string ("All query string parameters", the default) and
+   Sort query string on. It must keep `x-sveltekit-invalidated` and
+   `x-sveltekit-trailing-slash` (SvelteKit's, on every `__data.json`), `region`, `spoiler` and
+   every Library and `/img/` parameter. Leaving tracking parameters (`utm_*`, `fbclid`, `gclid`)
+   out of the key ("All query string parameters except") is an Enterprise option, so on the
+   current plan each tracked link takes its own cache entry and one origin render; it never
+   gets another page's content.
+4. A purge by cache tag `neo-pages` after each deploy (purge by tag is on every plan; Free allows
+   5 purge requests a minute): cached HTML names its build's `/_app/immutable/` files and may be
+   served stale for up to seven days. The purge leaves `/img/` pictures cached.
+
+`COMPOSED_IMAGE_ALLOWED_REFERERS` is checked only when the origin draws a picture; a cached
+picture is served to any page, so hotlink protection, if wanted, is a Cloudflare rule.
 
 ## Confirmed workflow
 

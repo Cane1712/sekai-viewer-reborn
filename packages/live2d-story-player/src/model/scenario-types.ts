@@ -62,13 +62,10 @@ export interface TalkData {
   WindowDisplayName: string;
   Body: string;
   TalkTention: number;
-  /**
-   * - 0: No voice, No lip sync
-   * - 1: Lip sync with voice
-   * - 2: Not lip sync with voice (text in "()", monologue)
-   */
+  /** A `LipSyncMode`: Text (a line without voice; the mouth moves with the text), Voice, Close. */
   LipSync: number;
-  MotionChangeFrom: number;
+  /** A `MotionChangeFactor`: what each motion's `TimingSyncValue` counts. */
+  MotionChangeFrom: MotionChangeFactor;
   Motions: Motion[];
   Voices: Voice[];
   Speed: number;
@@ -80,6 +77,27 @@ export interface TalkData {
   SoundReferenceIdx: number;
 }
 
+/**
+ * The game's `ScenarioSnippetTalk.MotionChangeFactor` (JP 7.1.1 il2cpp dump): when a talk's
+ * motions start.
+ */
+export enum MotionChangeFactor {
+  /** When the shown character count reaches the motion's `TimingSyncValue`. */
+  Text = 0,
+  /** When the voice has played `TimingSyncValue` seconds. */
+  PlayTime = 1
+}
+
+/** The game's `LipSyncMode` values (JP 7.1.1 il2cpp dump). */
+export enum LipSyncMode {
+  /** The mouth moves with the text (a line without voice). */
+  Text = 0,
+  /** The mouth follows the voice. */
+  Voice = 1,
+  /** The mouth stays as the motion has it. */
+  Close = 2
+}
+
 export enum CharacterLayoutType {
   /** Apply motion or expression only (used by CharacterMotion snippets). */
   CharacterMotion = 0,
@@ -89,33 +107,50 @@ export enum CharacterLayoutType {
   Appear = 2,
   /** Model disappear in the scene, apply motion with position change. */
   Clear = 3,
-  /** Ignored by the player (matches legacy behavior). */
-  ChangeDepth = 6
+  /** Shake the model horizontally. */
+  ShakeX = 4,
+  /** Shake the model vertically. */
+  ShakeY = 5,
+  /** Change only the model's depth (the game's `Layer`). */
+  Layer = 6
 }
 
+/**
+ * The game's `ScenarioCharacterLayout.Side` (JP 7.1.1 il2cpp dump). Over sides stand outside the
+ * screen to the left/right; Under sides stand below it.
+ */
 export enum CharacterLayoutPosition {
-  Unspecified = 0,
-  LeftEdge = 2,
-  Left = 3,
+  None = 0,
+  Left = 1,
+  LeftOver = 2,
+  LeftInside = 3,
   Center = 4,
-  RightEdge = 6,
-  Right = 7,
-  BottomLeftEdge = 9,
-  BottomEdge = 10,
-  BottomRightEdge = 12
+  Right = 5,
+  RightOver = 6,
+  RightInside = 7,
+  LeftUnder = 8,
+  LeftInsideUnder = 9,
+  CenterUnder = 10,
+  RightUnder = 11,
+  RightInsideUnder = 12
 }
 
+/** The game's `LayoutDepthType` (JP 7.1.1 il2cpp dump). */
 export enum CharacterLayoutDepthType {
-  Top = 0,
-  MidTop = 1,
-  MidBack = 2,
-  Back = 3
+  None = 0,
+  /** Topmost, holding the front lock. */
+  Front = 1,
+  /** Bottom, holding the back lock. */
+  Back = 2,
+  /** Drop the model's lock. */
+  Reset = 3
 }
 
+/** The game's `LayoutMoveSpeedType` values (JP 7.1.1 il2cpp dump): Normal is 0. */
 export enum CharacterLayoutMoveSpeedType {
-  Slow = 0,
-  Normal = 1,
-  Fast = 2
+  Normal = 0,
+  Fast = 1,
+  Slow = 2
 }
 
 export interface LayoutData {
@@ -141,6 +176,10 @@ export interface FirstLayoutData {
   PositionSide: number;
 }
 
+/**
+ * The game's `ScenarioSnippetSpecialEffect.EffectType` values (JP 7.1.1 il2cpp dump). Where our name
+ * differs from the game's, the game name is in the comment.
+ */
 export enum SpecialEffectType {
   None = 0,
   BlackIn = 1,
@@ -153,12 +192,14 @@ export enum SpecialEffectType {
   Telop = 8,
   FlashbackIn = 9,
   FlashbackOut = 10,
+  /** Does nothing in the game (7.1.1). */
   ChangeCardStill = 11,
   AmbientColorNormal = 12,
   AmbientColorEvening = 13,
   AmbientColorNight = 14,
   PlayScenarioEffect = 15,
   StopScenarioEffect = 16,
+  /** Does nothing in the game (7.1.1). */
   ChangeBackgroundStill = 17,
   PlaceInfo = 18,
   Movie = 19,
@@ -169,24 +210,51 @@ export enum SpecialEffectType {
   FullScreenText = 24,
   StopShakeScreen = 25,
   StopShakeWindow = 26,
+  /** Game: SepiaIn. */
   MemoryIn = 27,
+  /** Game: SepiaOut. */
   MemoryOut = 28,
+  /** Game: LeftIn (side fade). */
   BlackWipeInLeft = 29,
+  /** Game: LeftOut (side fade). */
   BlackWipeOutLeft = 30,
+  /** Game: RightIn (side fade). */
   BlackWipeInRight = 31,
+  /** Game: RightOut (side fade). */
   BlackWipeOutRight = 32,
+  /** Game: TopIn (side fade). */
   BlackWipeInTop = 33,
+  /** Game: TopOut (side fade). */
   BlackWipeOutTop = 34,
+  /** Game: BottomIn (side fade). */
   BlackWipeInBottom = 35,
+  /** Game: BottomOut (side fade). */
   BlackWipeOutBottom = 36,
+  /** Plays a music video in the game; the player cannot. */
+  MusicVideo = 37,
+  /** Game: BlurIn (studio camera blur). */
   FullScreenTextShow = 38,
+  /** Game: BlurOut (studio camera blur). */
   FullScreenTextHide = 39,
+  /** Game: SekaiIn3anv. */
   SekaiInCenter = 40,
+  /** Game: SekaiOut3anv. */
   SekaiOutCenter = 41,
+  /** Game: CameraMove. */
   ChangeCameraPosition = 42,
+  /** Game: CameraZoom. */
   ChangeCameraZoomLevel = 43,
-  Blur = 44
+  /** Game: BackGroundBlur. */
+  Blur = 44,
+  DollyZoom = 45
 }
+
+/**
+ * Whether a SimpleSelectable effect asks for a choice: as in the game, its StringVal needs at
+ * least two `/`-separated parts; with fewer the effect finishes at once and playback goes on.
+ */
+export const simpleSelectableAsks = (stringVal: string): boolean =>
+  stringVal.split("/").length >= 2;
 
 export interface SpecialEffectData {
   EffectType: SpecialEffectType;
@@ -240,12 +308,22 @@ export const SeScenarioEffectType = {
   dash_line: ["dash_line_down", "dash_line_l", "dash_line_r", "dash_line_up"]
 };
 
+/** The game's `ScenarioSoundPlayMode` values (JP 7.1.1 il2cpp dump). */
 export enum SoundPlayMode {
+  /** Plays a BGM with a cross-fade, or a one-shot SE. */
   CrossFade = 0,
+  /** Plays a BGM with a cross-fade, or a one-shot SE on top of others. */
   Stack = 1,
-  LoopSe = 2,
-  StopSe = 3,
-  SetBgmVolume = 4
+  /** Fades a looping special SE in, or changes its volume if it already plays. */
+  SpecialSePlay = 2,
+  /** Fades out and stops a looping special SE. */
+  Stop = 3,
+  /** Tweens the BGM volume. */
+  BgmVolume = 4,
+  /** CRI AISAC control value of the BGM. */
+  BgmAisacVolume = 5,
+  /** CRI block index of the BGM. */
+  BgmAisacIndex = 6
 }
 
 export interface SoundData {

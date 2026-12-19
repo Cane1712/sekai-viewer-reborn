@@ -22,11 +22,11 @@ const snippet = (action: SnippetAction, referenceIndex: number) => ({
 
 const layoutData = (overrides: Partial<LayoutData> = {}): LayoutData => ({
   Type: CharacterLayoutType.Appear,
-  SideFrom: CharacterLayoutPosition.Unspecified,
+  SideFrom: CharacterLayoutPosition.None,
   SideFromOffsetX: 0,
-  SideTo: CharacterLayoutPosition.Unspecified,
+  SideTo: CharacterLayoutPosition.None,
   SideToOffsetX: 0,
-  DepthType: CharacterLayoutDepthType.Top,
+  DepthType: CharacterLayoutDepthType.None,
   Character2dId: 0,
   CostumeType: "",
   MotionName: "",

@@ -1,6 +1,7 @@
 import type { Live2DController } from "../../Live2DController.js";
 import type { Snippet } from "../../../../model/scenario-types.js";
 import { SpecialEffectType, SnippetAction } from "../../../../model/scenario-types.js";
+import { FULLSCREEN_TEXT_FADE_MS } from "./FullScreenText.js";
 
 import ChangeBackground from "./ChangeBackground.js";
 import Telop from "./Telop.js";
@@ -43,10 +44,18 @@ import ChangeCameraPosition from "./ChangeCameraPosition.js";
 import ChangeCameraZoomLevel from "./ChangeCameraZoomLevel.js";
 import Movie from "./Movie.js";
 import Blur from "./Blur.js";
+import DollyZoom from "./DollyZoom.js";
+import MusicVideo from "./MusicVideo.js";
 
 type SpecialEffectAction = (controller: Live2DController, action: Snippet) => Promise<void> | void;
 
+/** Effect types the game (7.1.1) accepts and does nothing for. */
+const doNothing: SpecialEffectAction = () => {};
+
 const actionsByEffectType: Partial<Record<SpecialEffectType, SpecialEffectAction>> = {
+  [SpecialEffectType.None]: doNothing,
+  [SpecialEffectType.ChangeCardStill]: doNothing,
+  [SpecialEffectType.ChangeBackgroundStill]: doNothing,
   [SpecialEffectType.ChangeBackground]: ChangeBackground,
   [SpecialEffectType.Telop]: Telop,
   [SpecialEffectType.PlaceInfo]: PlaceInfo,
@@ -87,13 +96,22 @@ const actionsByEffectType: Partial<Record<SpecialEffectType, SpecialEffectAction
   [SpecialEffectType.ChangeCameraPosition]: ChangeCameraPosition,
   [SpecialEffectType.ChangeCameraZoomLevel]: ChangeCameraZoomLevel,
   [SpecialEffectType.Movie]: Movie,
-  [SpecialEffectType.Blur]: Blur
+  [SpecialEffectType.Blur]: Blur,
+  [SpecialEffectType.MusicVideo]: MusicVideo,
+  [SpecialEffectType.DollyZoom]: DollyZoom
 };
 
 export default async function action_se(controller: Live2DController, action: Snippet) {
   const action_detail = controller.scenarioData.SpecialEffectData[action.ReferenceIndex];
   //clear
   await controller.layers.telop.hide(200);
+  // The last page of a full-screen text run fades out once playback moves past it.
+  const fullscreen_text = controller.layers.fullscreen_text;
+  if (
+    fullscreen_text.close_pending &&
+    action_detail.EffectType !== SpecialEffectType.FullScreenText
+  )
+    await fullscreen_text.hide(FULLSCREEN_TEXT_FADE_MS);
 
   const effectAction = actionsByEffectType[action_detail.EffectType];
   if (effectAction) {

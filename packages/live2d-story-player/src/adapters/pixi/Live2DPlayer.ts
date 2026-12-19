@@ -38,12 +38,10 @@ export class Live2DPlayer {
   layers: {
     background: Background;
     fullcolor: Fullcolor;
-    memory_filter: Fullcolor;
     dialog: Dialog;
     fullscreen_text: FullScreenText;
     telop: Telop;
     place_info: PlaceInfo;
-    flashback_filter: Fullcolor;
     scene_effect: SceneEffect;
     live2d: Live2D;
     wipe: Wipe;
@@ -96,10 +94,8 @@ export class Live2DPlayer {
       fullscreen_text: new FullScreenText(layer_data),
       telop: new Telop(layer_data),
       place_info: new PlaceInfo(layer_data),
-      flashback_filter: new Fullcolor(layer_data),
       scene_effect: new SceneEffect(layer_data),
       dialog: new Dialog(layer_data),
-      memory_filter: new Fullcolor(layer_data),
       live2d: new Live2D(layer_data),
       wipe: new Wipe(layer_data),
       sekai: new Sekai(layer_data),
@@ -117,8 +113,6 @@ export class Live2DPlayer {
     root.addChild(this.layers.background.root);
     root.addChild(this.layers.live2d.root);
     root.addChild(this.layers.scene_effect.root);
-    root.addChild(this.layers.memory_filter.root);
-    root.addChild(this.layers.flashback_filter.root);
 
     root.addChild(this.layers.telop.root);
     root.addChild(this.layers.sekai.root);

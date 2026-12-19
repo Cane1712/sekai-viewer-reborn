@@ -46,6 +46,8 @@ jobs:
           pnpm --filter @platform/live2d-story-player run test:coverage
           pnpm --filter @apps/classic-site run test:coverage
           pnpm --filter @platform/ui-classic run test:coverage
+          pnpm --filter @apps/sekai-viewer-neo run test:coverage
+          pnpm --filter @platform/sekai-domain run test:coverage
       - name: SonarCloud Scan
         if: >-
           github.event_name == 'push' ||

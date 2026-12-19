@@ -19,7 +19,8 @@ export interface PixiStoryAudioAdapter {
   setLoop(sound: Howl, loop: boolean): void;
   fade(sound: Howl, from: number, to: number, duration: number): void;
   once(sound: Howl, event: PixiStoryAudioEvent, listener: () => void): void;
-  off(sound: Howl, event: PixiStoryAudioEvent): void;
+  /** Removes `listener`, or every listener of `event` when none is given. */
+  off(sound: Howl, event: PixiStoryAudioEvent, listener?: () => void): void;
   connectLipSync(sound: Howl): PixiStoryLipSyncConnection | null;
 }
 
@@ -52,8 +53,9 @@ export const createHowlerStoryAudioAdapter = (): PixiStoryAudioAdapter => ({
   once: (sound, event, listener) => {
     sound.once(event, listener);
   },
-  off: (sound, event) => {
-    sound.off(event);
+  off: (sound, event, listener) => {
+    if (listener) sound.off(event, listener);
+    else sound.off(event);
   },
   connectLipSync: (sound) => {
     const context = Howler.ctx;

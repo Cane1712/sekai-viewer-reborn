@@ -3,9 +3,15 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 const pixi = vi.hoisted(() => {
   class ColorMatrixFilter {
     saturate = vi.fn();
+    matrix: number[] = [];
+  }
+
+  class BlurFilter {
+    constructor(public blur = 8) {}
   }
 
   return {
+    BlurFilter,
     ColorMatrixFilter,
     DisplayObject: class {},
     Texture: class {}
@@ -84,11 +90,6 @@ const createController = (
       draw: vi.fn(),
       animate: vi.fn(async () => {})
     },
-    flashback_filter: {
-      draw: vi.fn(),
-      show: vi.fn(async () => {}),
-      hide: vi.fn(async () => {})
-    },
     background: {
       draw: vi.fn(),
       shake: vi.fn(async (...args: unknown[]) => {
@@ -99,7 +100,11 @@ const createController = (
       remove_blur: vi.fn(),
       remove_filter: vi.fn(),
       add_filter: vi.fn(),
-      add_color_filter: vi.fn()
+      add_color_filter: vi.fn(),
+      set_keyed_filter: vi.fn(),
+      get_keyed_filter: vi.fn(),
+      get_zoom: vi.fn(() => 1),
+      set_zoom: vi.fn()
     },
     live2d: {
       shake: vi.fn(async (...args: unknown[]) => {
@@ -109,6 +114,7 @@ const createController = (
       remove_filter: vi.fn(),
       add_filter: vi.fn(),
       add_color_filter: vi.fn(),
+      set_keyed_filter: vi.fn(),
       add_effect: vi.fn(),
       remove_effect: vi.fn()
     },
@@ -145,7 +151,13 @@ const createController = (
     events,
     stage_size: [1000, 500],
     camera: { position: [0.2, 0.4], scale: [1, 1] },
-    animate: { progress_wrapper: progressWrapper },
+    animate: {
+      progress_wrapper: progressWrapper,
+      delay: vi.fn(async () => {}),
+      scaled: (ms: number) => ms,
+      fast: false,
+      abort_controller: new AbortController()
+    },
     set_style: setStyle,
     replay_silent: options.replaySilent ?? false,
     settings: { voice_volume: 0.8, text_animation: options.textAnimation ?? true },
@@ -232,21 +244,21 @@ describe("special-effect dispatch and transitions", () => {
   );
 
   it.each([
-    [SpecialEffectType.WhiteIn, 0xffffff, "hide", true, false],
-    [SpecialEffectType.WhiteOut, 0xffffff, "show", true, true],
-    [SpecialEffectType.BlackIn, 0x000000, "hide", false, false],
-    [SpecialEffectType.BlackOut, 0x000000, "show", true, true]
+    [SpecialEffectType.WhiteIn, 0xffffff, "hide", true],
+    [SpecialEffectType.WhiteOut, 0xffffff, "show", true],
+    [SpecialEffectType.BlackIn, 0x000000, "hide", false],
+    [SpecialEffectType.BlackOut, 0x000000, "show", true]
   ] as const)(
     "applies transition %s with its matching overlay and force flag",
-    async (effect, color, method, force, hidesDialog) => {
+    async (effect, color, method, force) => {
       const { action, controller, layers } = createController({ effect, duration: 1.5 });
 
       await single_action(controller, action);
 
       expect(layers.fullcolor.draw).toHaveBeenCalledWith(color);
       expect(layers.fullcolor[method]).toHaveBeenCalledWith(1500, force);
-      if (hidesDialog) expect(layers.dialog.hide).toHaveBeenCalledWith(100);
-      else expect(layers.dialog.hide).not.toHaveBeenCalled();
+      // The game's fades leave the talk window as it is (only WhenFinishCloseWindow shuts it).
+      expect(layers.dialog.hide).not.toHaveBeenCalled();
       if (effect === SpecialEffectType.BlackIn)
         expect(layers.fullscreen_text.hide).toHaveBeenCalledWith(100);
     }
@@ -261,7 +273,7 @@ describe("special-effect dispatch and transitions", () => {
 
     await single_action(controller, action);
 
-    expect(progressWrapper).toHaveBeenCalledWith(expect.any(Function), 1500);
+    expect(progressWrapper).toHaveBeenCalledWith(expect.any(Function), 1500, { unscaled: true });
     expect(controller.camera.position).toEqual([0.5, 0.5]);
     expect(setStyle).toHaveBeenCalledTimes(3);
   });
@@ -275,73 +287,63 @@ describe("special-effect dispatch and transitions", () => {
 
     await single_action(controller, action);
 
-    expect(progressWrapper).toHaveBeenCalledWith(expect.any(Function), 800);
+    expect(progressWrapper).toHaveBeenCalledWith(expect.any(Function), 800, { unscaled: true });
     expect(controller.camera.scale).toEqual([1.6, 1.6]);
     expect(setStyle).toHaveBeenCalledTimes(3);
   });
 
-  it("attaches and clears flashback filters with the documented opacity", async () => {
-    const entering = createController({ effect: SpecialEffectType.FlashbackIn });
-    await single_action(entering.controller, entering.action);
-    expect(entering.layers.flashback_filter.draw).toHaveBeenCalledWith(0x000000, 0.3);
-    expect(entering.layers.flashback_filter.show).toHaveBeenCalledWith(100, true);
+  it.each([
+    [SpecialEffectType.FlashbackIn, [0.625, 0.125, 0.125]],
+    [
+      SpecialEffectType.MemoryIn,
+      [0.25 + 0.75 * 1.07 * 0.298912, 0.75 * 1.07 * 0.586611, 0.75 * 1.07 * 0.114478]
+    ]
+  ] as const)(
+    "puts camera colour effect %s on the background and characters, cleared by its Out",
+    async (effect, redRow) => {
+      const entering = createController({ effect });
+      await single_action(entering.controller, entering.action);
 
-    const leaving = createController({ effect: SpecialEffectType.FlashbackOut });
-    await single_action(leaving.controller, leaving.action);
-    expect(leaving.layers.flashback_filter.hide).toHaveBeenCalledWith(100, true);
-  });
+      const [key, filter] = entering.layers.background.set_keyed_filter.mock.calls[0] ?? [];
+      expect(key).toBe("studio_camera");
+      expect(entering.layers.live2d.set_keyed_filter).toHaveBeenCalledWith(key, filter);
+      const matrix = (filter as InstanceType<typeof pixi.ColorMatrixFilter>).matrix;
+      matrix.slice(0, 3).forEach((value, index) => expect(value).toBeCloseTo(redRow[index]!));
+      expect(matrix.slice(15)).toEqual([0, 0, 0, 1, 0]);
 
-  it("applies memory filters to both scene layers and removes them on MemoryOut", async () => {
-    const entering = createController({ effect: SpecialEffectType.MemoryIn });
-    await single_action(entering.controller, entering.action);
-
-    expect(entering.layers.live2d.remove_filter).toHaveBeenCalledOnce();
-    expect(entering.layers.background.remove_filter).toHaveBeenCalledOnce();
-    expect(entering.layers.live2d.add_color_filter).toHaveBeenCalledWith(
-      [0.8, 0, 0, 0, 0],
-      [0, 0.8, 0, 0, 0],
-      [0, 0, 0.5, 0, 0],
-      [0, 0, 0, 1, 0]
-    );
-    expect(entering.layers.background.add_color_filter).toHaveBeenCalledWith(
-      [0.8, 0, 0, 0, 0],
-      [0, 0.8, 0, 0, 0],
-      [0, 0, 0.5, 0, 0],
-      [0, 0, 0, 1, 0]
-    );
-    expect(entering.layers.live2d.add_filter.mock.calls[0]?.[0]).toBe(
-      entering.layers.background.add_filter.mock.calls[0]?.[0]
-    );
-
-    const leaving = createController({ effect: SpecialEffectType.MemoryOut });
-    await single_action(leaving.controller, leaving.action);
-    expect(leaving.layers.live2d.remove_filter).toHaveBeenCalledOnce();
-    expect(leaving.layers.background.remove_filter).toHaveBeenCalledOnce();
-  });
+      const leaving = createController({
+        effect:
+          effect === SpecialEffectType.FlashbackIn
+            ? SpecialEffectType.FlashbackOut
+            : SpecialEffectType.MemoryOut
+      });
+      await single_action(leaving.controller, leaving.action);
+      expect(leaving.layers.background.set_keyed_filter).toHaveBeenCalledWith(
+        "studio_camera",
+        null
+      );
+      expect(leaving.layers.live2d.set_keyed_filter).toHaveBeenCalledWith("studio_camera", null);
+    }
+  );
 
   it.each([
     [SpecialEffectType.AmbientColorNormal, null],
-    [SpecialEffectType.AmbientColorEvening, [0.9, 0, 0, 0, 0]],
-    [SpecialEffectType.AmbientColorNight, [0.85, 0, 0, 0, 0]]
-  ] as const)("updates live2d ambient filters for effect %s", async (effect, redChannel) => {
+    [SpecialEffectType.AmbientColorEvening, [0.99, 0.9, 0.8]],
+    [SpecialEffectType.AmbientColorNight, [0.83, 0.86, 0.91]]
+  ] as const)("sets the game's ambient model colour for effect %s", async (effect, color) => {
     const { action, controller, layers } = createController({ effect });
 
     await single_action(controller, action);
 
-    expect(layers.live2d.remove_filter).toHaveBeenCalledOnce();
-    if (redChannel) {
-      expect(layers.live2d.add_color_filter).toHaveBeenCalledWith(
-        redChannel,
-        effect === SpecialEffectType.AmbientColorEvening ? [0, 0.9, 0, 0, 0] : [0, 0.85, 0, 0, 0],
-        effect === SpecialEffectType.AmbientColorEvening ? [0, 0, 0.8, 0, 0] : [0, 0, 0.9, 0, 0],
-        [0, 0, 0, 1, 0]
-      );
-      expect(layers.live2d.add_filter).toHaveBeenCalledOnce();
-      expect(layers.live2d.add_filter.mock.calls[0]?.[0]).toBeInstanceOf(pixi.ColorMatrixFilter);
-    } else {
-      expect(layers.live2d.add_color_filter).not.toHaveBeenCalled();
-      expect(layers.live2d.add_filter).not.toHaveBeenCalled();
+    const [key, filter] = layers.live2d.set_keyed_filter.mock.calls[0] ?? [];
+    expect(key).toBe("ambient_color");
+    if (!color) {
+      expect(filter).toBeNull();
+      return;
     }
+    const matrix = (filter as InstanceType<typeof pixi.ColorMatrixFilter>).matrix;
+    expect([matrix[0], matrix[6], matrix[12], matrix[18]]).toEqual([...color, 1]);
+    expect(layers.background.set_keyed_filter).not.toHaveBeenCalled();
   });
 
   it("routes screen and window shakes to their matching layers and stops only those shakes", async () => {
@@ -357,6 +359,12 @@ describe("special-effect dispatch and transitions", () => {
       screen.layers.background.shake.mock.calls[0]?.[1],
       500
     );
+    // The parent drop: 8 base px down at the start (500 px stage: 8 * 500 / 1080), 0 at the end.
+    const dropCurve = screen.layers.background.shake.mock.calls[0]?.[1] as {
+      p: (t: number) => number;
+    };
+    expect(dropCurve.p(0)).toBeCloseTo((8 * 500) / 1080);
+    expect(dropCurve.p(1)).toBeCloseTo(0);
     expect(screen.layers.dialog.shake).not.toHaveBeenCalled();
 
     const stopScreen = createController({ effect: SpecialEffectType.StopShakeScreen });
@@ -388,7 +396,7 @@ describe("special-effect dispatch and transitions", () => {
 
     expect(controller.resolveText).toHaveBeenCalledWith("telop", 0, "Original");
     expect(layers.telop.draw).toHaveBeenCalledWith("display:Original", "translated:Original");
-    expect(layers.dialog.hide).toHaveBeenCalledWith(200);
+    expect(layers.dialog.hide).not.toHaveBeenCalled();
     expect(layers.telop.show).toHaveBeenCalledWith(300, true);
   });
 
@@ -439,30 +447,43 @@ describe("special-effect dispatch and transitions", () => {
 
       await single_action(controller, action);
 
-      if (shouldBlur) expect(layers.background.add_blur).toHaveBeenCalledWith(1.5);
-      else expect(layers.background.remove_blur).toHaveBeenCalledOnce();
+      const [key, filter] = layers.background.set_keyed_filter.mock.calls[0] ?? [];
+      expect(key).toBe("background_blur");
+      if (shouldBlur) expect(filter).toEqual(new pixi.BlurFilter(1.5));
+      else expect(filter).toBeNull();
+      expect(layers.live2d.set_keyed_filter).not.toHaveBeenCalled();
     }
   );
 
-  it("dims and blurs the background for fullscreen text, then restores it", async () => {
-    const showing = createController({ effect: SpecialEffectType.FullScreenTextShow });
-    await single_action(showing.controller, showing.action);
-    expect(showing.layers.background.add_blur).toHaveBeenCalledWith(6);
-    expect(showing.layers.background.add_color_filter).toHaveBeenCalledWith(
-      [0.6, 0, 0, 0, 0],
-      [0, 0.6, 0, 0, 0],
-      [0, 0, 0.6, 0, 0],
-      [0, 0, 0, 1, 0]
-    );
+  it("blurs the studio camera in (38, BlurIn) and out (39, BlurOut) over the unscaled Duration", async () => {
+    const blurIn = createController({
+      effect: SpecialEffectType.FullScreenTextShow,
+      duration: 0.5
+    });
+    await single_action(blurIn.controller, blurIn.action);
+    const [key, filter] = blurIn.layers.background.set_keyed_filter.mock.calls[0] ?? [];
+    expect(key).toBe("studio_camera");
+    expect(filter).toBeInstanceOf(pixi.BlurFilter);
+    expect(blurIn.layers.live2d.set_keyed_filter).toHaveBeenCalledWith("studio_camera", filter);
+    expect(blurIn.progressWrapper).toHaveBeenCalledWith(expect.any(Function), 500, {
+      unscaled: true
+    });
+    // size 3 on a 500 px stage
+    expect((filter as InstanceType<typeof pixi.BlurFilter>).blur).toBeCloseTo((16 * 500) / 1080);
+    expect(blurIn.layers.fullscreen_text.hide).not.toHaveBeenCalled();
 
-    const hiding = createController({
+    const blurOut = createController({
       effect: SpecialEffectType.FullScreenTextHide,
       duration: 0.7
     });
-    await single_action(hiding.controller, hiding.action);
-    expect(hiding.layers.background.remove_blur).toHaveBeenCalledOnce();
-    expect(hiding.layers.background.remove_filter).toHaveBeenCalledOnce();
-    expect(hiding.layers.fullscreen_text.hide).toHaveBeenCalledWith(700, true);
+    const running = new pixi.BlurFilter(10);
+    blurOut.layers.background.get_keyed_filter.mockReturnValue(running);
+    await single_action(blurOut.controller, blurOut.action);
+    expect(running.blur).toBeCloseTo(0);
+    expect(blurOut.layers.background.set_keyed_filter).toHaveBeenLastCalledWith(
+      "studio_camera",
+      null
+    );
   });
 
   it("uses scene transition direction and duration for Sekai in/out effects", async () => {
@@ -477,8 +498,12 @@ describe("special-effect dispatch and transitions", () => {
       const { action, controller, layers } = createController({ effect, duration: 0.6 });
       await single_action(controller, action);
       expect(layers.sekai.draw).toHaveBeenCalledWith(condition, 600);
-      if (effect === SpecialEffectType.SekaiIn || effect === SpecialEffectType.SekaiInCenter)
-        expect(layers.fullcolor.hide).toHaveBeenCalledWith(600);
+      // The colour fader waits 0.25 s (in) or 0.5 s (out) before fading.
+      expect(controller.animate.delay).toHaveBeenCalledWith(isOut ? 500 : 250);
+      await vi.waitFor(() => {
+        if (isOut) expect(layers.fullcolor.show).toHaveBeenCalledWith(600, true);
+        else expect(layers.fullcolor.hide).toHaveBeenCalledWith(600);
+      });
       if (isOut) expect(layers.fullcolor.draw).toHaveBeenCalledWith(0xffffff);
     }
   });
@@ -494,7 +519,6 @@ describe("special-effect dispatch and transitions", () => {
         costume: "costume-42",
         motion: "",
         expression: "",
-        appear_time: 0,
         appearing: null,
         animations: []
       }
@@ -514,7 +538,6 @@ describe("special-effect dispatch and transitions", () => {
         costume: "costume-42",
         motion: "",
         expression: "",
-        appear_time: 0,
         appearing: null,
         animations: ["hologram", "other"]
       }
@@ -593,6 +616,21 @@ describe("special-effect dispatch and transitions", () => {
       "translated:Silent narration"
     );
 
+    // Skip mode plays no voice, as for talk lines.
+    const fast = createController({
+      effect: SpecialEffectType.FullScreenText,
+      stringVal: "Fast narration",
+      stringValSub: "voice-3"
+    });
+    (fast.controller.scenarioResource.audio as unknown[]).push({
+      identifier: "voice-3",
+      type: Live2DAssetType.Talk,
+      data: {}
+    });
+    fast.controller.animate.fast = true;
+    await single_action(fast.controller, fast.action);
+    expect(fast.audioAdapter.play).not.toHaveBeenCalled();
+
     const missing = createController({
       effect: SpecialEffectType.FullScreenText,
       stringVal: "Still shown",
@@ -640,8 +678,18 @@ describe("special-effect dispatch and transitions", () => {
     const image = { identifier: "bg-1", type: Live2DAssetType.BackgroundImage, data: {} };
     (loaded.controller.scenarioResource.image as unknown[]).push(image);
     await single_action(loaded.controller, loaded.action);
-    expect(loaded.layers.dialog.hide).toHaveBeenCalledWith(200);
-    expect(loaded.layers.background.draw).toHaveBeenCalledWith(image.data);
+    expect(loaded.layers.dialog.hide).not.toHaveBeenCalled();
+    // Duration 1.25 s cross-fades over 1250 ms.
+    expect(loaded.layers.background.draw).toHaveBeenCalledWith(image.data, 1250);
+
+    const instant = createController({
+      effect: SpecialEffectType.ChangeBackground,
+      stringValSub: "bg-1",
+      duration: 0
+    });
+    (instant.controller.scenarioResource.image as unknown[]).push(image);
+    await single_action(instant.controller, instant.action);
+    expect(instant.layers.background.draw).toHaveBeenCalledWith(image.data, 0);
 
     const missing = createController({
       effect: SpecialEffectType.ChangeBackground,
@@ -653,11 +701,11 @@ describe("special-effect dispatch and transitions", () => {
   });
 
   it("names unmapped enum values instead of printing undefined", async () => {
-    const unmappedEffect = createController({ effect: 37 as SpecialEffectType });
+    const unmappedEffect = createController({ effect: 99 as SpecialEffectType });
     await single_action(unmappedEffect.controller, unmappedEffect.action);
     expect(unmappedEffect.events.emit).toHaveBeenCalledWith(
       "warn",
-      "SpecialEffect/#37 not implemented!"
+      "SpecialEffect/#99 not implemented!"
     );
 
     const unmappedAction = createController();
@@ -696,18 +744,38 @@ describe("special-effect dispatch and transitions", () => {
     ).toBe("three_models");
   });
 
+  it.each([
+    SpecialEffectType.None,
+    SpecialEffectType.ChangeCardStill,
+    SpecialEffectType.ChangeBackgroundStill
+  ])("finishes effect %s quietly, as the game does nothing for it", async (effect) => {
+    const { action, controller, events, logger } = createController({ effect });
+    await single_action(controller, action);
+    expect(logger.warn).not.toHaveBeenCalled();
+    expect(events.emit).not.toHaveBeenCalled();
+  });
+
+  it("skips a music video with one log warning and no player warning", async () => {
+    const { action, controller, events, logger } = createController({
+      effect: SpecialEffectType.MusicVideo
+    });
+    await single_action(controller, action);
+    expect(logger.warn).toHaveBeenCalledOnce();
+    expect(events.emit).not.toHaveBeenCalled();
+  });
+
   it("reports unknown effect types and unsupported top-level actions", async () => {
-    const unknownEffect = createController({ effect: SpecialEffectType.None });
+    const unknownEffect = createController({ effect: 98 as SpecialEffectType });
     await single_action(unknownEffect.controller, unknownEffect.action);
     expect(unknownEffect.logger.warn).toHaveBeenCalledWith(
       "Live2DController",
-      "SpecialEffect/None not implemented!",
+      "SpecialEffect/#98 not implemented!",
       unknownEffect.action,
       unknownEffect.detail
     );
     expect(unknownEffect.events.emit).toHaveBeenCalledWith(
       "warn",
-      "SpecialEffect/None not implemented!"
+      "SpecialEffect/#98 not implemented!"
     );
 
     const unknownAction = createController();

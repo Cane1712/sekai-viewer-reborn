@@ -56,7 +56,7 @@ const createSoundController = (
     volume: number;
     duration: number;
   }>,
-  options: { replaySilent?: boolean } = {}
+  options: { replaySilent?: boolean; fast?: boolean } = {}
 ) => {
   const audio = createAudio();
   const bgmA = { name: "bgmA" };
@@ -84,6 +84,13 @@ const createSoundController = (
     audioAdapter: audio.adapter,
     settings: { bgm_volume: 0.25, se_volume: 0.4, voice_volume: 0.8 },
     replay_silent: options.replaySilent ?? false,
+    animate: {
+      fast: options.fast ?? false,
+      abort_controller: new AbortController(),
+      delay: vi.fn(async (ms: number) => {
+        order.push(`delay:${ms}`);
+      })
+    },
     logger: { log: vi.fn(), warn: vi.fn() },
     events,
     stop_sounds: vi.fn((types: Live2DAssetType[]) => {
@@ -118,13 +125,14 @@ describe("sound action", () => {
     expect(f.audio.adapter.stop).not.toHaveBeenCalledWith(f.bgmB);
   });
 
-  it("cuts the previous BGM immediately when the cross-fade has no duration", async () => {
+  it("cross-fades BGM over 0.25 s when the snippet has no duration", async () => {
     const f = createSoundController({ bgm: "bgmB", duration: 0 });
     f.audio.playing.add(f.bgmA);
     await run(f.controller);
 
-    expect(f.audio.adapter.stop).toHaveBeenCalledWith(f.bgmA);
-    expect(f.audio.adapter.fade).not.toHaveBeenCalledWith(f.bgmA, expect.anything(), 0, 0);
+    expect(f.audio.adapter.fade).toHaveBeenCalledWith(f.bgmA, 1, 0, 250);
+    expect(f.audio.adapter.fade).toHaveBeenCalledWith(f.bgmB, 0, 0.25, 250);
+    expect(f.audio.adapter.stop).not.toHaveBeenCalled();
   });
 
   it("restarts a BGM that is already playing instead of layering it", async () => {
@@ -145,6 +153,51 @@ describe("sound action", () => {
     expect(f.audio.adapter.play).toHaveBeenCalledWith(f.se);
   });
 
+  it.each([SoundPlayMode.CrossFade, SoundPlayMode.Stack])(
+    "plays an SE once after a delay of Duration in mode %s",
+    async (mode) => {
+      const f = createSoundController({ mode, se: "se1", duration: 1.5 });
+      await run(f.controller);
+
+      expect(f.order).toEqual(["delay:1500", "setLoop", "play"]);
+      expect(f.audio.adapter.setLoop).toHaveBeenCalledWith(f.se, false);
+      expect(f.audio.adapter.setVolume).toHaveBeenCalledWith(f.se, 0.4);
+      expect(f.audio.adapter.fade).not.toHaveBeenCalled();
+
+      const immediate = createSoundController({ mode, se: "se1", duration: 0 });
+      await run(immediate.controller);
+      expect(immediate.order).toEqual(["setLoop", "play"]);
+    }
+  );
+
+  it("plays a delayed SE when a tap cuts its wait, but not after teardown", async () => {
+    const cut = createSoundController({ se: "se1", duration: 1 });
+    (cut.controller.animate.delay as ReturnType<typeof vi.fn>).mockImplementationOnce(async () => {
+      cut.controller.animate.abort_controller.abort();
+    });
+    await run(cut.controller);
+    expect(cut.audio.adapter.play).toHaveBeenCalledOnce();
+
+    const gone = createSoundController({ se: "se1", duration: 1 });
+    (gone.controller.animate.delay as ReturnType<typeof vi.fn>).mockImplementationOnce(async () => {
+      Object.defineProperty(gone.controller, "is_destroyed", { value: true });
+    });
+    await run(gone.controller);
+    expect(gone.audio.adapter.play).not.toHaveBeenCalled();
+  });
+
+  it("finishes the CRI AISAC modes quietly with one log warning", async () => {
+    for (const mode of [SoundPlayMode.BgmAisacVolume, SoundPlayMode.BgmAisacIndex]) {
+      const f = createSoundController({ mode, bgm: "bgmA" });
+      await run(f.controller);
+
+      expect(f.controller.logger.warn).toHaveBeenCalledOnce();
+      expect(f.events.emit).not.toHaveBeenCalled();
+      expect(f.audio.adapter.play).not.toHaveBeenCalled();
+      expect(f.audio.adapter.fade).not.toHaveBeenCalled();
+    }
+  });
+
   it("winds down playing BGM and effects, but not voices, at story end", () => {
     const f = createSoundController({});
     f.audio.playing.add(f.bgmA);
@@ -157,6 +210,14 @@ describe("sound action", () => {
     f.audio.fire(f.se);
     expect(f.audio.adapter.stop).toHaveBeenCalledWith(f.bgmA);
     expect(f.audio.adapter.stop).toHaveBeenCalledWith(f.se);
+  });
+
+  it("fades out the playing BGM over 0.25 s for bgm00000 without a duration", async () => {
+    const f = createSoundController({ bgm: "bgm00000", duration: 0 });
+    f.audio.playing.add(f.bgmA);
+    await run(f.controller);
+
+    expect(f.audio.adapter.fade).toHaveBeenCalledWith(f.bgmA, 1, 0, 250);
   });
 
   it("fades out and stops only the playing BGM for bgm00000", async () => {
@@ -172,35 +233,68 @@ describe("sound action", () => {
     expect(f.audio.adapter.stop).toHaveBeenCalledWith(f.bgmA);
   });
 
-  it("fades every playing BGM, or just the named one, for SetBgmVolume", async () => {
-    const all = createSoundController({ mode: SoundPlayMode.SetBgmVolume, duration: 4 });
+  it("fades every playing BGM, or just the named one, for BgmVolume", async () => {
+    const all = createSoundController({ mode: SoundPlayMode.BgmVolume, duration: 4 });
     all.audio.playing.add(all.bgmA);
     await run(all.controller);
     expect(all.audio.adapter.fade).toHaveBeenCalledTimes(1);
     expect(all.audio.adapter.fade).toHaveBeenCalledWith(all.bgmA, 1, 0.25, 4000);
 
     const named = createSoundController({
-      mode: SoundPlayMode.SetBgmVolume,
+      mode: SoundPlayMode.BgmVolume,
       bgm: "bgmB",
       duration: 1
     });
     await run(named.controller);
     expect(named.audio.adapter.fade).toHaveBeenCalledWith(named.bgmB, 1, 0.25, 1000);
+
+    const skipping = createSoundController(
+      { mode: SoundPlayMode.BgmVolume, duration: 4 },
+      { fast: true }
+    );
+    skipping.audio.playing.add(skipping.bgmA);
+    await run(skipping.controller);
+    expect(skipping.audio.adapter.fade).not.toHaveBeenCalled();
+    expect(skipping.audio.adapter.setVolume).toHaveBeenCalledWith(skipping.bgmA, 0.25);
   });
 
   it("loops an SE at the SE volume and stops it with a fade", async () => {
-    const loop = createSoundController({ mode: SoundPlayMode.LoopSe, se: "se1", duration: 1 });
+    const loop = createSoundController({
+      mode: SoundPlayMode.SpecialSePlay,
+      se: "se1",
+      duration: 1
+    });
     await run(loop.controller);
     expect(loop.audio.adapter.setLoop).toHaveBeenCalledWith(loop.se, true);
     expect(loop.audio.adapter.fade).toHaveBeenCalledWith(loop.se, 0, 0.4, 1000);
     expect(loop.audio.adapter.play).toHaveBeenCalledWith(loop.se);
 
-    const stop = createSoundController({ mode: SoundPlayMode.StopSe, se: "se1", duration: 0.5 });
+    const stop = createSoundController({ mode: SoundPlayMode.Stop, se: "se1", duration: 0.5 });
     await run(stop.controller);
     expect(stop.audio.adapter.fade).toHaveBeenCalledWith(stop.se, 1, 0, 500);
     expect(stop.audio.adapter.stop).not.toHaveBeenCalled();
     stop.audio.fire(stop.se);
     expect(stop.audio.adapter.stop).toHaveBeenCalledWith(stop.se);
+
+    const cut = createSoundController({ mode: SoundPlayMode.Stop, se: "se1", duration: 0 });
+    await run(cut.controller);
+    expect(cut.audio.adapter.fade).not.toHaveBeenCalled();
+    expect(cut.audio.adapter.stop).toHaveBeenCalledWith(cut.se);
+  });
+
+  it("changes the volume of a special SE that already plays instead of restarting it", async () => {
+    const f = createSoundController({
+      mode: SoundPlayMode.SpecialSePlay,
+      se: "se1",
+      volume: 0.5,
+      duration: 2
+    });
+    f.audio.playing.add(f.se);
+    await run(f.controller);
+
+    expect(f.audio.adapter.fade).toHaveBeenCalledWith(f.se, 1, 0.2, 2000);
+    expect(f.audio.adapter.play).not.toHaveBeenCalled();
+    expect(f.audio.adapter.setLoop).not.toHaveBeenCalled();
   });
 
   it("skips one-shot SEs during a silent replay but keeps loops and BGM converging", async () => {
@@ -212,7 +306,7 @@ describe("sound action", () => {
     }
 
     const loop = createSoundController(
-      { mode: SoundPlayMode.LoopSe, se: "se1" },
+      { mode: SoundPlayMode.SpecialSePlay, se: "se1" },
       { replaySilent: true }
     );
     await run(loop.controller);
@@ -220,7 +314,7 @@ describe("sound action", () => {
     expect(loop.audio.adapter.play).toHaveBeenCalledWith(loop.se);
 
     const stop = createSoundController(
-      { mode: SoundPlayMode.StopSe, se: "se1" },
+      { mode: SoundPlayMode.Stop, se: "se1" },
       { replaySilent: true }
     );
     await run(stop.controller);
@@ -279,6 +373,9 @@ const createTalkController = (
     audioAdapter: audio.adapter,
     settings: { voice_volume: 0.8, text_animation: false },
     replay_silent: options.replaySilent ?? false,
+    animate: { fast: false },
+    talk_motions: [],
+    pending_talk_motions: [],
     logger: { log: vi.fn(), warn: vi.fn() },
     events,
     resolveText: vi.fn(() => ({ displayText: "b", translatedText: "" })),
@@ -287,7 +384,12 @@ const createTalkController = (
     layers: {
       telop: { hide: vi.fn(async () => {}) },
       dialog: { draw: vi.fn(async () => {}), show: vi.fn(async () => {}) },
-      live2d: { speak, stop_speaking: stopSpeaking }
+      live2d: {
+        speak,
+        stop_speaking: stopSpeaking,
+        reset_mouth: vi.fn(),
+        arrange_depth: vi.fn()
+      }
     }
   } as unknown as Live2DController;
   return { audio, voice, events, speak, stopSpeaking, controller };

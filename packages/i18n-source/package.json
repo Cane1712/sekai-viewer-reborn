@@ -30,6 +30,26 @@
     "./media-lab-site/home.json": "./media-lab-site/home.json",
     "./media-lab-site/live2d.json": "./media-lab-site/live2d.json",
     "./media-lab-site/story-reader.json": "./media-lab-site/story-reader.json",
-    "./shared/shared.json": "./shared/shared.json"
+    "./sekai-viewer-neo/common.json": "./sekai-viewer-neo/common.json",
+    "./shared/shared.json": "./shared/shared.json",
+    "./sekai-viewer-neo/content.json": "./sekai-viewer-neo/content.json",
+    "./sekai-viewer-neo/now.json": "./sekai-viewer-neo/now.json",
+    "./sekai-viewer-neo/find.json": "./sekai-viewer-neo/find.json",
+    "./sekai-viewer-neo/characters.json": "./sekai-viewer-neo/characters.json",
+    "./sekai-viewer-neo/library.json": "./sekai-viewer-neo/library.json",
+    "./sekai-viewer-neo/me.json": "./sekai-viewer-neo/me.json",
+    "./sekai-viewer-neo/card.json": "./sekai-viewer-neo/card.json",
+    "./sekai-viewer-neo/event.json": "./sekai-viewer-neo/event.json",
+    "./sekai-viewer-neo/song.json": "./sekai-viewer-neo/song.json",
+    "./sekai-viewer-neo/gacha.json": "./sekai-viewer-neo/gacha.json",
+    "./sekai-viewer-neo/live.json": "./sekai-viewer-neo/live.json",
+    "./sekai-viewer-neo/reader.json": "./sekai-viewer-neo/reader.json",
+    "./sekai-viewer-neo/model.json": "./sekai-viewer-neo/model.json",
+    "./sekai-viewer-neo/mysekai.json": "./sekai-viewer-neo/mysekai.json",
+    "./sekai-viewer-neo/missions.json": "./sekai-viewer-neo/missions.json",
+    "./sekai-viewer-neo/news.json": "./sekai-viewer-neo/news.json",
+    "./sekai-viewer-neo/unit.json": "./sekai-viewer-neo/unit.json",
+    "./sekai-viewer-neo/costume.json": "./sekai-viewer-neo/costume.json",
+    "./sekai-viewer-neo/about.json": "./sekai-viewer-neo/about.json"
   }
 }

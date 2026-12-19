@@ -1,0 +1,51 @@
+{
+  "name": "@apps/sekai-viewer-neo",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite dev --port 4106",
+    "build": "vite build",
+    "preview": "vite preview --host localhost --port 5106",
+    "test": "vitest run --config ./vitest.config.ts",
+    "test:coverage": "pnpm --filter '@apps/*' exec svelte-kit sync && vitest run --config ./vitest.config.ts --coverage && node ../../scripts/lcov/normalize-lcov.mjs coverage/lcov.info apps/sekai-viewer-neo",
+    "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
+    "lint": "eslint src --ext .ts,.svelte"
+  },
+  "dependencies": {
+    "@esotericsoftware/spine-pixi": "~4.1.56",
+    "@fontsource-variable/archivo": "^5.3.1",
+    "@fontsource-variable/jetbrains-mono": "^5.3.1",
+    "@iconify/svelte": "^5.2.1",
+    "@platform/i18n-runtime": "workspace:*",
+    "@platform/i18n-source": "workspace:*",
+    "@platform/image-composer": "workspace:*",
+    "@platform/live2d-story-player": "workspace:*",
+    "@platform/sekai-domain": "workspace:*",
+    "@platform/ui-shell": "workspace:*",
+    "@sekai-world/pixi-live2d-display-mulmotion": "^0.5.1",
+    "howler": "^2.2.4",
+    "pixi.js": "^7.4.3",
+    "sharp": "0.35.6",
+    "uqr": "^0.1.3"
+  },
+  "devDependencies": {
+    "@iconify-icons/mdi": "^2.0.0",
+    "@iconify-icons/simple-icons": "^2.0.14",
+    "@sveltejs/adapter-node": "^6.0.0",
+    "@sveltejs/kit": "^3.0.0",
+    "@sveltejs/vite-plugin-svelte": "^7.1.2",
+    "@tailwindcss/vite": "^4.3.0",
+    "@types/howler": "^2.2.12",
+    "@types/node": "^26.0.0",
+    "@vitest/coverage-v8": "^5.0.0",
+    "svelte": "^5.57.1",
+    "svelte-check": "^4.7.5",
+    "tailwindcss": "^4.3.0",
+    "vite": "^8.0.16",
+    "vitest": "^5.0.0"
+  },
+  "imports": {
+    "#lib/*": "./src/lib/*"
+  }
+}

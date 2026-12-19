@@ -354,7 +354,7 @@ describe("flattenScenarioToRows", () => {
           Duration: 2
         },
         {
-          PlayMode: SoundPlayMode.LoopSe,
+          PlayMode: SoundPlayMode.SpecialSePlay,
           Bgm: "",
           Se: "se00001",
           Volume: 1,
@@ -362,7 +362,7 @@ describe("flattenScenarioToRows", () => {
           Duration: 0
         },
         {
-          PlayMode: SoundPlayMode.StopSe,
+          PlayMode: SoundPlayMode.Stop,
           Bgm: "",
           Se: "se00002",
           Volume: 1,
