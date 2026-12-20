@@ -1,5 +1,17 @@
 # @apps/sekai-viewer-neo
 
+## 0.3.0
+
+### Minor Changes
+
+- 06e346f: Your servers is the visitor's own list: the first visit opens a welcome sheet (servers, language, oshi), reminders cover Your servers, and marking a card or song on another server asks once to add it. Picking a server updates the address bar at once and moves open card or event layers with it; event and other tabs get their border.
+
+### Patch Changes
+
+- 455b1bf: Ends an event's "tallying" state once the final ranking is out (`rankingAnnounceAt`, 10 minutes after the ranking closes) instead of at `closedAt`, so the Now hero no longer shows a finished event as tallying for two days.
+- Updated dependencies [455b1bf]
+  - @platform/sekai-domain@0.1.1
+
 ## 0.2.0
 
 ### Minor Changes

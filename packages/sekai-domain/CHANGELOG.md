@@ -1,5 +1,11 @@
 # @platform/sekai-domain
 
+## 0.1.1
+
+### Patch Changes
+
+- 455b1bf: Ends an event's "tallying" state once the final ranking is out (`rankingAnnounceAt`, 10 minutes after the ranking closes) instead of at `closedAt`, so the Now hero no longer shows a finished event as tallying for two days.
+
 ## 0.1.0
 
 ### Minor Changes
