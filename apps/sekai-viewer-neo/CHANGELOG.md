@@ -1,5 +1,11 @@
 # @apps/sekai-viewer-neo
 
+## 0.2.0
+
+### Minor Changes
+
+- 7e13b43: Keep owned cards, card copies, clear marks, wanted cards and crystals per game server. Me asks once which servers you play and shows a chip for each server you chose; Settings can change the choice.
+
 ## 0.1.0
 
 ### Minor Changes
