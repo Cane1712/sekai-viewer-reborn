@@ -1,6 +1,8 @@
-// The visitor's own data, kept on this device only (no account): oshi, favorites, owned cards,
-// compare list, reading progress, history, planner inputs and reminders. Pure helpers; the
-// reactive store is local-store.svelte.ts.
+// The visitor's own data, kept on this device only (no account): oshi, favorites, compare list,
+// reading progress, history, planner inputs and reminders, and per server what a game account
+// holds (owned cards, the visitor's copy of each, clear marks, wanted cards, crystals). Pure
+// helpers; the reactive store is local-store.svelte.ts.
+import { isRegion, regions, type Region } from "@platform/sekai-domain";
 
 export type ReadingProgress = {
   /** Line index the visitor reached. */
@@ -52,24 +54,11 @@ export type CardDetail = {
 export type ClearMark = 1 | 2 | 3;
 export type ClearRecord = { readonly mark: ClearMark; readonly updatedAt: number };
 
-export type LocalData = {
-  /** Character IDs, in the order the visitor picked them. */
-  oshi: number[];
-  favoriteCards: number[];
-  favoriteSongs: number[];
-  /** Story keys, such as "event/12/3" (see the reader). */
-  favoriteStories: string[];
+/** What one server's game account holds. */
+export type AccountData = {
   owned: number[];
   /** When each owned card was added in bulk, for the "new" mark. */
   ownedAddedAt: Record<string, number>;
-  compare: number[];
-  /** Reading progress by story key. */
-  reading: Record<string, ReadingProgress>;
-  viewed: Viewed[];
-  lastFind: LastFind | null;
-  planner: Record<string, PlannerInput>;
-  /** Virtual live shows to remind, as "liveId@startTime". */
-  reminders: string[];
   /** Owned cards' levels and the rest, by card ID. */
   cardDetails: Record<string, CardDetail>;
   /** Clear marks by "musicId/difficulty" (`clearKey`). */
@@ -80,26 +69,52 @@ export type LocalData = {
   crystals: number | null;
 };
 
-export const emptyLocalData = (): LocalData => ({
-  oshi: [],
-  favoriteCards: [],
-  favoriteSongs: [],
-  favoriteStories: [],
+/** Each server's account; a server the visitor has not used has none. */
+export type Accounts = Partial<Record<Region, AccountData>>;
+
+export type LocalData = {
+  /** Character IDs, in the order the visitor picked them. */
+  oshi: number[];
+  favoriteCards: number[];
+  favoriteSongs: number[];
+  /** Story keys, such as "event/12/3" (see the reader). */
+  favoriteStories: string[];
+  compare: number[];
+  /** Reading progress by story key. */
+  reading: Record<string, ReadingProgress>;
+  viewed: Viewed[];
+  lastFind: LastFind | null;
+  planner: Record<string, PlannerInput>;
+  /** Virtual live shows to remind, as "liveId@startTime". */
+  reminders: string[];
+  accounts: Accounts;
+};
+
+export const emptyAccount = (): AccountData => ({
   owned: [],
   ownedAddedAt: {},
-  compare: [],
-  reading: {},
-  viewed: [],
-  lastFind: null,
-  planner: {},
-  reminders: [],
   cardDetails: {},
   clears: {},
   wanted: [],
   crystals: null
 });
 
+export const emptyLocalData = (): LocalData => ({
+  oshi: [],
+  favoriteCards: [],
+  favoriteSongs: [],
+  favoriteStories: [],
+  compare: [],
+  reading: {},
+  viewed: [],
+  lastFind: null,
+  planner: {},
+  reminders: [],
+  accounts: {}
+});
+
 export const localDataKeys = Object.keys(emptyLocalData()) as (keyof LocalData)[];
+const accountKeys = Object.keys(emptyAccount()) as (keyof AccountData)[];
 
 export const MAX_COMPARE = 3;
 export const MAX_VIEWED = 30;
@@ -199,6 +214,39 @@ const recordOf = <T>(
       )
     : {};
 
+/** One account's stored field, or its default when it is missing or malformed. */
+const parseAccountField = <K extends keyof AccountData>(key: K, raw: unknown): AccountData[K] => {
+  switch (key) {
+    case "ownedAddedAt":
+      return recordOf(raw, isNumber) as AccountData[K];
+    case "cardDetails":
+      return recordOf(raw, isCardDetail, isCardKey) as AccountData[K];
+    case "clears":
+      return recordOf(raw, isClearRecord, isClearKey) as AccountData[K];
+    case "crystals":
+      return (isIntIn(raw, 0, MAX_CRYSTALS) ? raw : null) as AccountData[K];
+    default:
+      return (isNumberList(raw) ? raw : emptyAccount()[key]) as AccountData[K];
+  }
+};
+
+/** A stored account, its malformed fields at their defaults. */
+const parseAccount = (source: unknown): AccountData => {
+  const record = isRecord(source) ? source : {};
+  return Object.fromEntries(
+    accountKeys.map((key) => [key, parseAccountField(key, record[key])])
+  ) as AccountData;
+};
+
+const parseAccounts = (raw: unknown): Accounts => {
+  if (!isRecord(raw)) return {};
+  const accounts: Accounts = {};
+  for (const region of regions) {
+    if (isRecord(raw[region])) accounts[region] = parseAccount(raw[region]);
+  }
+  return accounts;
+};
+
 /**
  * One stored value, or the default when it is missing or malformed. Entries that are not well
  * formed are dropped one by one, so a hand-edited backup cannot break the pages or inject links.
@@ -217,14 +265,8 @@ export const parseStored = <K extends keyof LocalData>(key: K, raw: unknown): Lo
       return recordOf(raw, isReading) as LocalData[K];
     case "planner":
       return recordOf(raw, isPlannerInput) as LocalData[K];
-    case "ownedAddedAt":
-      return recordOf(raw, isNumber) as LocalData[K];
-    case "cardDetails":
-      return recordOf(raw, isCardDetail, isCardKey) as LocalData[K];
-    case "clears":
-      return recordOf(raw, isClearRecord, isClearKey) as LocalData[K];
-    case "crystals":
-      return (isIntIn(raw, 0, MAX_CRYSTALS) ? raw : null) as LocalData[K];
+    case "accounts":
+      return parseAccounts(raw) as LocalData[K];
     default:
       return (isNumberList(raw) ? raw : fallback) as LocalData[K];
   }
@@ -245,21 +287,36 @@ const newest = <T extends { readonly updatedAt: number }>(
   return joined;
 };
 
+/** Two accounts joined: lists merged, the newer dated record of a key, the crystals here kept. */
+export const mergeAccount = (current: AccountData, other: AccountData): AccountData => ({
+  owned: union(current.owned, other.owned),
+  ownedAddedAt: { ...other.ownedAddedAt, ...current.ownedAddedAt },
+  cardDetails: newest(current.cardDetails, other.cardDetails),
+  clears: newest(current.clears, other.clears),
+  wanted: union(current.wanted, other.wanted),
+  crystals: current.crystals ?? other.crystals
+});
+
 /**
  * Restores a backup into `current`: lists are merged and nothing already here is overwritten,
- * except dated records (card details, clears), where the newer of the two stays.
+ * except dated records (card details, clears), where the newer of the two stays. Accounts merge
+ * server by server.
  */
 export const mergeBackup = (current: LocalData, backup: unknown): LocalData => {
   const source = isRecord(backup) && isRecord(backup.data) ? backup.data : backup;
   if (!isRecord(source)) return current;
   const read = <K extends keyof LocalData>(key: K): LocalData[K] => parseStored(key, source[key]);
+  const accounts: Accounts = { ...current.accounts };
+  for (const [server, account] of Object.entries(read("accounts"))) {
+    if (!isRegion(server) || !account) continue;
+    const here = accounts[server];
+    accounts[server] = here ? mergeAccount(here, account) : account;
+  }
   return {
     oshi: union(current.oshi, read("oshi")),
     favoriteCards: union(current.favoriteCards, read("favoriteCards")),
     favoriteSongs: union(current.favoriteSongs, read("favoriteSongs")),
     favoriteStories: union(current.favoriteStories, read("favoriteStories")),
-    owned: union(current.owned, read("owned")),
-    ownedAddedAt: { ...read("ownedAddedAt"), ...current.ownedAddedAt },
     // The backup's cards fill only the room left: the ones here stay.
     compare: union(current.compare, read("compare")).slice(0, MAX_COMPARE),
     reading: { ...read("reading"), ...current.reading },
@@ -269,10 +326,7 @@ export const mergeBackup = (current: LocalData, backup: unknown): LocalData => {
     lastFind: current.lastFind ?? read("lastFind"),
     planner: { ...read("planner"), ...current.planner },
     reminders: union(current.reminders, read("reminders")),
-    cardDetails: newest(current.cardDetails, read("cardDetails")),
-    clears: newest(current.clears, read("clears")),
-    wanted: union(current.wanted, read("wanted")),
-    crystals: current.crystals ?? read("crystals")
+    accounts
   };
 };
 

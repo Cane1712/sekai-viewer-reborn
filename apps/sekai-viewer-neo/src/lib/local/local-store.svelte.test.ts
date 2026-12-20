@@ -108,30 +108,28 @@ describe("loading", () => {
     const store = await loadedWith([
       row("oshi", [3, 1]),
       row("favoriteSongs", "not a list"),
-      row("crystals", 500),
+      row("accounts", { en: { crystals: 500 }, mars: { owned: [1] } }),
       { key: "mystery" as never, value: [9], updatedAt: 1 }
     ]);
     expect(store.data.oshi).toEqual([3, 1]);
     expect(store.data.favoriteSongs).toEqual([]);
-    expect(store.data.crystals).toBe(500);
+    expect(store.data.accounts.en?.crystals).toBe(500);
+    expect(Object.keys(store.data.accounts)).toEqual(["en"]);
     expect("mystery" in store.data).toBe(false);
     expect(db.write).not.toHaveBeenCalled();
   });
 
   it("moves what localStorage held into the empty database, then drops it there", async () => {
     localStorage.setItem(legacyStorageKey("oshi"), "[4,2]");
-    localStorage.setItem(legacyStorageKey("owned"), "[10]");
+    localStorage.setItem(legacyStorageKey("accounts"), '{"jp":{"owned":[10]}}');
     const store = await loadedWith([]);
     expect(db.write).toHaveBeenCalledTimes(1);
     const written = db.write.mock.calls[0]?.[1] as LocalRow[];
-    expect(written.map((r) => [r.key, r.value]).sort()).toEqual([
-      ["oshi", [4, 2]],
-      ["owned", [10]]
-    ]);
+    expect(written.map((r) => r.key).sort()).toEqual(["accounts", "oshi"]);
     expect(localStorage.getItem(legacyStorageKey("oshi"))).toBeNull();
-    expect(localStorage.getItem(legacyStorageKey("owned"))).toBeNull();
+    expect(localStorage.getItem(legacyStorageKey("accounts"))).toBeNull();
     expect(store.data.oshi).toEqual([4, 2]);
-    expect(store.data.owned).toEqual([10]);
+    expect(store.account("jp").data.owned).toEqual([10]);
   });
 
   it("writes nothing when the database and localStorage are both empty", async () => {
@@ -199,10 +197,12 @@ describe("saving to IndexedDB", () => {
   it("applies what another tab announces without saving or announcing it again", async () => {
     const store = await loadedWith();
     const channel = FakeChannel.instances[0];
-    channel?.onmessage?.({ data: { key: "owned", value: [4, 6] } });
-    expect(store.data.owned).toEqual([4, 6]);
-    channel?.onmessage?.({ data: { key: "owned", value: "junk" } });
-    expect(store.data.owned).toEqual([]);
+    channel?.onmessage?.({ data: { key: "favoriteSongs", value: [4, 6] } });
+    expect(store.data.favoriteSongs).toEqual([4, 6]);
+    channel?.onmessage?.({ data: { key: "favoriteSongs", value: "junk" } });
+    expect(store.data.favoriteSongs).toEqual([]);
+    channel?.onmessage?.({ data: { key: "accounts", value: { en: { owned: [2] } } } });
+    expect(store.account("en").data.owned).toEqual([2]);
     channel?.onmessage?.({ data: { key: "mystery", value: [1] } });
     channel?.onmessage?.({ data: null });
     expect(db.write).not.toHaveBeenCalled();
@@ -248,8 +248,8 @@ describe("saving to localStorage", () => {
     vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
       throw new Error("full");
     });
-    store.toggleWanted(4);
-    expect(store.data.wanted).toEqual([4]);
+    store.account("jp").toggleWanted(4);
+    expect(store.account("jp").data.wanted).toEqual([4]);
   });
 });
 
@@ -257,7 +257,7 @@ describe("changes made before the data is read", () => {
   it("are made again on top of it once it is", async () => {
     let open: (value: IDBDatabase) => void = () => {};
     db.open.mockReturnValue(new Promise<IDBDatabase>((resolve) => (open = resolve)));
-    db.read.mockResolvedValue([row("oshi", [1]), row("owned", [8])]);
+    db.read.mockResolvedValue([row("oshi", [1]), row("accounts", { jp: { owned: [8] } })]);
     const store = await fresh();
     store.load();
     store.set("oshi", [2]);
@@ -267,10 +267,34 @@ describe("changes made before the data is read", () => {
     open(fakeDb);
     await vi.waitFor(() => expect(store.loaded).toBe(true));
     expect(store.data.oshi).toEqual([2]);
-    expect(store.data.owned).toEqual([8]);
+    expect(store.account("jp").data.owned).toEqual([8]);
     expect(store.data.viewed.map((v) => v.href)).toEqual(["/e/1"]);
     const keys = db.write.mock.calls.map((call) => (call[1] as LocalRow[])[0]?.key);
     expect(keys).toEqual(["oshi", "viewed"]);
+  });
+
+  it("change an account on top of what was read, keeping the other servers", async () => {
+    let open: (value: IDBDatabase) => void = () => {};
+    db.open.mockReturnValue(new Promise<IDBDatabase>((resolve) => (open = resolve)));
+    db.read.mockResolvedValue([
+      row("accounts", {
+        jp: { owned: [8], clears: { "1/master": { mark: 3, updatedAt: 5 } }, crystals: 300 },
+        en: { owned: [9] }
+      })
+    ]);
+    const store = await fresh();
+    store.load();
+    const jp = store.account("jp");
+    jp.toggleOwned(1);
+    jp.toggleWanted(4);
+    expect(db.write).not.toHaveBeenCalled();
+    open(fakeDb);
+    await vi.waitFor(() => expect(store.loaded).toBe(true));
+    expect(jp.data.owned).toEqual([8, 1]);
+    expect(jp.data.wanted).toEqual([4]);
+    expect(jp.data.crystals).toBe(300);
+    expect(jp.data.clears["1/master"]?.mark).toBe(3);
+    expect(store.account("en").data.owned).toEqual([9]);
   });
 
   it("are not saved when they say not to", async () => {
@@ -279,7 +303,7 @@ describe("changes made before the data is read", () => {
     db.read.mockResolvedValue([]);
     const store = await fresh();
     store.load();
-    store.set("wanted", [5], false);
+    store.set("compare", [5], false);
     open(fakeDb);
     await vi.waitFor(() => expect(store.loaded).toBe(true));
     expect(db.write).not.toHaveBeenCalled();
@@ -287,20 +311,18 @@ describe("changes made before the data is read", () => {
 });
 
 describe("the lists", () => {
-  it("toggle oshi, favorites and wanted", async () => {
+  it("toggle oshi and favorites", async () => {
     const store = await loadedWith();
     store.toggleOshi(1);
     store.toggleFavoriteCard(2);
     store.toggleFavoriteSong(3);
     store.toggleFavoriteStory("event/1/2");
-    store.toggleWanted(4);
     expect([
       store.isOshi(1),
       store.isFavoriteCard(2),
       store.isFavoriteSong(3),
-      store.isFavoriteStory("event/1/2"),
-      store.isWanted(4)
-    ]).toEqual([true, true, true, true, true]);
+      store.isFavoriteStory("event/1/2")
+    ]).toEqual([true, true, true, true]);
     store.toggleOshi(1);
     store.toggleFavoriteStory("event/1/2");
     expect(store.isOshi(1)).toBe(false);
@@ -308,20 +330,28 @@ describe("the lists", () => {
   });
 
   it("owned: toggling off forgets when the card was added, adding returns the new ones", async () => {
-    const store = await loadedWith();
-    expect(store.addOwned([1, 2], 100)).toBe(2);
-    expect(store.addOwned([2, 3], 200)).toBe(1);
-    expect(store.addOwned([1, 2, 3], 300)).toBe(0);
-    expect(store.data.owned).toEqual([1, 2, 3]);
-    expect(store.data.ownedAddedAt).toEqual({ 1: 100, 2: 100, 3: 200 });
-    store.toggleOwned(2);
-    expect(store.isOwned(2)).toBe(false);
-    expect(store.data.ownedAddedAt).toEqual({ 1: 100, 3: 200 });
+    const account = (await loadedWith()).account("jp");
+    expect(account.addOwned([1, 2], 100)).toBe(2);
+    expect(account.addOwned([2, 3], 200)).toBe(1);
+    expect(account.addOwned([1, 2, 3], 300)).toBe(0);
+    expect(account.data.owned).toEqual([1, 2, 3]);
+    expect(account.data.ownedAddedAt).toEqual({ 1: 100, 2: 100, 3: 200 });
+    account.toggleOwned(2);
+    expect(account.isOwned(2)).toBe(false);
+    expect(account.data.ownedAddedAt).toEqual({ 1: 100, 3: 200 });
     // Owned without an added time: only the list changes.
-    store.toggleOwned(9);
-    expect(store.isOwned(9)).toBe(true);
-    store.toggleOwned(9);
-    expect(store.data.ownedAddedAt).toEqual({ 1: 100, 3: 200 });
+    account.toggleOwned(9);
+    expect(account.isOwned(9)).toBe(true);
+    account.toggleOwned(9);
+    expect(account.data.ownedAddedAt).toEqual({ 1: 100, 3: 200 });
+  });
+
+  it("wanted toggles on the server's account", async () => {
+    const account = (await loadedWith()).account("kr");
+    account.toggleWanted(4);
+    expect(account.isWanted(4)).toBe(true);
+    account.toggleWanted(4);
+    expect(account.isWanted(4)).toBe(false);
   });
 
   it("compare keeps the newest three and can be cleared", async () => {
@@ -337,7 +367,7 @@ describe("the lists", () => {
 
 describe("card details, clears and crystals", () => {
   it("keeps the visitor's copy of a card with its time", async () => {
-    const store = await loadedWith();
+    const store = (await loadedWith()).account("jp");
     vi.spyOn(Date, "now").mockReturnValue(777);
     expect(store.cardDetail(5)).toBeNull();
     const detail = { level: 60, trained: true, masterRank: 2, skillLevel: 4, sideStories: 1 };
@@ -346,7 +376,7 @@ describe("card details, clears and crystals", () => {
   });
 
   it("cycles a clear mark none, Clear, FC, AP, none", async () => {
-    const store = await loadedWith();
+    const store = (await loadedWith()).account("jp");
     vi.spyOn(Date, "now").mockReturnValue(50);
     expect(store.clearMark(7, "master")).toBeNull();
     store.cycleClear(7, "master");
@@ -362,7 +392,7 @@ describe("card details, clears and crystals", () => {
   });
 
   it("keeps crystals whole and within bounds, or none", async () => {
-    const store = await loadedWith();
+    const store = (await loadedWith()).account("jp");
     store.setCrystals(12.9);
     expect(store.data.crystals).toBe(12);
     store.setCrystals(-5);
@@ -374,6 +404,45 @@ describe("card details, clears and crystals", () => {
     store.setCrystals(30);
     store.setCrystals(null);
     expect(store.data.crystals).toBeNull();
+  });
+});
+
+describe("accounts per server", () => {
+  it("keep what is owned on one server off the others", async () => {
+    const store = await loadedWith();
+    store.account("en").toggleOwned(5);
+    expect(store.account("en").isOwned(5)).toBe(true);
+    expect(store.account("jp").isOwned(5)).toBe(false);
+    expect(Object.keys(store.data.accounts)).toEqual(["en"]);
+    store.account("jp").setCrystals(10);
+    store.account("jp").toggleWanted(2);
+    expect(store.account("en").data.crystals).toBeNull();
+    expect(store.account("en").isWanted(2)).toBe(false);
+  });
+
+  it("is the same Account for the same server, and an empty one before any change", async () => {
+    const store = await loadedWith();
+    expect(store.account("tw")).toBe(store.account("tw"));
+    expect(store.account("tw")).not.toBe(store.account("kr"));
+    expect(store.account("tw").region).toBe("tw");
+    const empty = store.account("tw").data;
+    expect(empty.owned).toEqual([]);
+    expect(empty.crystals).toBeNull();
+    expect(Object.isFrozen(empty)).toBe(true);
+    expect(store.data.accounts.tw).toBeUndefined();
+  });
+
+  it("saves the accounts row and tells the other tabs", async () => {
+    const store = await loadedWith();
+    vi.spyOn(Date, "now").mockReturnValue(9);
+    store.account("en").toggleOwned(5);
+    const written = (db.write.mock.calls[0]?.[1] as LocalRow[])[0];
+    expect(written?.key).toBe("accounts");
+    expect(written?.value).toMatchObject({ en: { owned: [5] } });
+    expect(FakeChannel.instances[0]?.postMessage).toHaveBeenCalledWith({
+      key: "accounts",
+      value: expect.objectContaining({ en: expect.objectContaining({ owned: [5] }) })
+    });
   });
 });
 
@@ -399,32 +468,34 @@ describe("history, counts, merge and clear", () => {
       row("favoriteCards", [1]),
       row("favoriteSongs", [2, 3]),
       row("favoriteStories", ["a/1"]),
-      row("owned", [5, 6, 7]),
+      row("accounts", { jp: { owned: [5, 6, 7] }, en: { owned: [1] } }),
       row("reading", {
         "a/1": { line: 3, total: 3, read: true, at: 1 },
         "a/2": { line: 1, total: 3, read: false, at: 1 }
       })
     ]);
-    expect(store.counts).toEqual({ oshi: 2, favorites: 4, owned: 3, read: 1 });
+    expect(store.counts).toEqual({ oshi: 2, favorites: 4, owned: 4, read: 1 });
   });
 
   it("merges a backup into what is here and saves each key", async () => {
     const store = await loadedWith([row("oshi", [1])]);
-    store.merge({ data: { oshi: [2], owned: [9], crystals: 40 } });
+    store.merge({ data: { oshi: [2], accounts: { kr: { owned: [9], crystals: 40 } } } });
     expect(store.data.oshi).toEqual([1, 2]);
-    expect(store.data.owned).toEqual([9]);
-    expect(store.data.crystals).toBe(40);
+    expect(store.account("kr").data.owned).toEqual([9]);
+    expect(store.account("kr").data.crystals).toBe(40);
+    expect(store.account("jp").data.owned).toEqual([]);
     const keys = db.write.mock.calls.map((call) => (call[1] as LocalRow[])[0]?.key);
     expect(keys).toContain("oshi");
-    expect(keys).toContain("crystals");
+    expect(keys).toContain("accounts");
   });
 
   it("clears everything it keeps", async () => {
-    const store = await loadedWith([row("oshi", [1]), row("crystals", 5)]);
+    const store = await loadedWith([row("oshi", [1]), row("accounts", { jp: { crystals: 5 } })]);
     db.write.mockClear();
     store.clear();
     expect(store.data.oshi).toEqual([]);
-    expect(store.data.crystals).toBeNull();
+    expect(store.data.accounts).toEqual({});
+    expect(store.account("jp").data.crystals).toBeNull();
     const cleared = db.write.mock.calls.find(
       (call) => (call[1] as LocalRow[])[0]?.key === "oshi"
     )?.[1] as LocalRow[];

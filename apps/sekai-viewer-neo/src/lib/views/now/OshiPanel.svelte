@@ -22,6 +22,7 @@
   import { oshiProgress } from "./oshi-progress.js";
 
   let { data, eventLive }: { data: NowData; eventLive: boolean } = $props();
+  const account = $derived(local.account(data.region));
   const text = useText();
 
   let picked = $state<number | null>(null);
@@ -49,7 +50,7 @@
   });
   const progress = $derived(
     oshi !== null && index?.region === data.region
-      ? oshiProgress(index.cards, oshi, local.data.owned, local.data.reading, Date.now())
+      ? oshiProgress(index.cards, oshi, account.data.owned, local.data.reading, Date.now())
       : null
   );
 
@@ -165,7 +166,7 @@
             </span>
             <ul class="no-scrollbar flex gap-2 overflow-x-auto">
               {#each progress.missingFour.slice(0, 5) as missing (missing.id)}
-                {@const wanted = local.isWanted(missing.id)}
+                {@const wanted = account.isWanted(missing.id)}
                 <li class="flex w-14 shrink-0 flex-col gap-1">
                   <LayerLink href={`/card/${data.region}/${missing.id}`} class="block">
                     <CardThumb card={missing} region={thumbRegion} alt={missing.prefix} dim />
@@ -179,7 +180,7 @@
                       wanted ? "bg-ap text-ap-fg" : "text-muted ring-1 ring-line2 ring-inset"
                     ]}
                     use:hit
-                    onclick={() => local.toggleWanted(missing.id)}>{text().t("card.want")}</button
+                    onclick={() => account.toggleWanted(missing.id)}>{text().t("card.want")}</button
                   >
                 </li>
               {/each}

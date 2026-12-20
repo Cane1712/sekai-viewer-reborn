@@ -40,6 +40,7 @@
   const now = useNow();
 
   const region = $derived(data.region);
+  const account = $derived(local.account(region));
   const gacha = $derived(data.gacha);
   const pool = $derived(data.pool);
   const poolHref = $derived(`/gacha/${region}/${gacha.id}/pool`);
@@ -466,7 +467,7 @@
         {#if tally}
           {#each tally.last as card, index (`${tally.runs}-${index}`)}
             {@const isNew =
-              !local.isOwned(card.id) &&
+              !account.isOwned(card.id) &&
               tally.last.findIndex((other) => other.id === card.id) === index}
             <li class="pop-in relative" style:animation-delay={`calc(${index} * var(--stagger))`}>
               <LayerLink href={`/card/${region}/${card.id}`} class="block" title={card.prefix}>

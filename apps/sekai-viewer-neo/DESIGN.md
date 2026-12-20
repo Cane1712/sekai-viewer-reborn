@@ -429,6 +429,8 @@ stopped, at its start. Lock-screen and media keys use the Media Session API.
 
 - One full layer, six groups (server and language, spoilers, appearance, animations, time
   and reminders, local data) plus keyboard and about. Changes apply at once.
+- Server and language also has Your servers: the servers the visitor plays (chips, several at
+  once, at least one stays; `neo_played_regions`), the same choice as Me's Your servers sheet.
 - About shows the version and credits, and links to the update log (`/updates`) and Support
   (`/support`). Both are plain pages with no dock entry, titled for screen readers only.
   `/updates` lists every release newest first (`src/lib/site-updates.ts`, words in `about.json`
@@ -449,7 +451,8 @@ stopped, at its start. Lock-screen and media keys use the Media Session API.
   section is left out.
 - From lg the layer has three columns: the section list (the section in view is marked; a
   click scrolls to it) with the count of changed settings and "Restore defaults" (confirms,
-  then resets every setting, the server included; the interface language and local data stay),
+  then resets every setting, the server included; the interface language, Your servers and
+  local data stay),
   the settings, and a live preview built from the server's public schedule. Phones keep one
   column.
 - Time: times show in the visitor's zone or the server's; dates in the interface language's
@@ -756,14 +759,20 @@ Settings › Animations › Level (`src/lib/motion/fx.ts`):
 ## Local data
 
 What the visitor collects stays on the device (`src/lib/local`): oshi, favorites (cards, songs,
-stories), owned cards and the visitor's copy of each (level, training, master rank, skill level,
-side stories read), wanted cards, crystals, song clear marks, the compare list (3 cards at most),
-reading progress, recently viewed, the last search (`lastFind`, the Library's query), the event
-planner and live reminders. The player's queue (`neo_player`) is kept too, outside the backup.
+stories), the compare list (3 cards at most), reading progress, recently viewed, the last search
+(`lastFind`, the Library's query), the event planner and live reminders, and for each server
+what its game account holds (`accounts`): owned cards and the visitor's copy of each (level,
+training, master rank, skill level, side stories read), wanted cards, crystals and song clear
+marks. The player's queue (`neo_player`) is kept too, outside the backup.
 Settings › Local data exports it as a backup file and restores one by merging, never by
 overwriting: dated records (a card's copy, a clear mark) keep the newer one, lists join, and
 crystals keep what is on the device.
 
+- An account is the server's in use where Me and Now show it (Me's server chips switch it), and
+  the server of what is in view in a layer: a card's Owned, Your copy and Want, a song's clear
+  marks, an event's bonus and team, a gacha's pool. A change made before the data is read
+  waits for it and is worked out on top of it. Bulk add goes to the account of the page under
+  it (Me's `?region=`).
 - Storage is IndexedDB `neo_local` (store `data`, one row `{key, value, updatedAt}` a key),
   opened at `LOCAL_DB_VERSION` (`local-db.ts`); a change of the stored shape raises the version
   and migrates in `onupgradeneeded`. On the first visit with it, what localStorage held under
@@ -786,7 +795,9 @@ opens Me › Compare, and × to clear; tapping a thumbnail takes that card out. 
 room for it (`--compare-space`). It hides where Me already shows the comparison (its Compare tab
 on phones, Me on desktops).
 
-Me has six tabs on phones: Favorites, Owned, Want, Clears, Compare and History; desktops leave
+The first time Me opens it shows the Your servers sheet once (servers as chips, the one in use
+chosen; one line says what is kept per server; Done). With more than one server chosen, Me
+shows a chip for each above its tabs; a tap switches the server. Me has six tabs on phones: Favorites, Owned, Want, Clears, Compare and History; desktops leave
 Compare out (it has its own column). Want holds the visitor's crystals (± a ten-pull), each
 running gacha that holds wanted cards with the chance of at least one with those crystals
 (likeliest first), and the wanted cards no gacha holds now. Clears shows each difficulty's AP,

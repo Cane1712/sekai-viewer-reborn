@@ -81,6 +81,8 @@ class PrefsState {
   /** Puts every setting back to its default (not the local data: oshi, favorites, history…). */
   reset(): void {
     for (const key of Object.keys(defaultPrefs) as (keyof Prefs)[]) {
+      // Your servers is an answer about the visitor's games, kept like the local data.
+      if (key === "playedRegions") continue;
       if (!samePref(this.current[key], defaultPrefs[key])) {
         this.set(key, structuredClone(defaultPrefs[key]));
       }

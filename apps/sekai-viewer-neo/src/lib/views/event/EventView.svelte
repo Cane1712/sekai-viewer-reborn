@@ -39,6 +39,7 @@
 
   const event = $derived(data.event);
   const region = $derived(data.region);
+  const account = $derived(local.account(region));
   const requested = $derived(view.url().searchParams.get("tab"));
   const tab: Tab = $derived(isTab(requested) ? requested : "overview");
   const setTab = (value: Tab): void =>
@@ -61,7 +62,7 @@
   // The visitor's owned cards are local: their bonus is worked out from the card index.
   let index = $state<IndexCard[] | null>(null);
   let indexFailed = $state(false);
-  const hasOwned = $derived(local.data.owned.length > 0);
+  const hasOwned = $derived(account.data.owned.length > 0);
   $effect(() => {
     if (!hasOwned) return;
     let live = true;
@@ -82,11 +83,11 @@
       ? []
       : ownedBonusCards(
           index,
-          local.data.owned,
+          account.data.owned,
           data.bonus,
           data.cards,
           false,
-          local.data.cardDetails
+          account.data.cardDetails
         )
   );
   const ownedLoading = $derived(hasOwned && index === null && !indexFailed);

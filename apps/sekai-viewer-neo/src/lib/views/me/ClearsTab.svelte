@@ -44,6 +44,7 @@
   } from "./clears.js";
 
   let { region }: { region: Region } = $props();
+  const account = $derived(local.account(region));
   const text = useText();
 
   const PAGE = 30;
@@ -77,8 +78,8 @@
     limit = PAGE;
   });
 
-  const tallies = $derived(songs ? clearTallies(songs, local.data.clears) : []);
-  const rows = $derived(songs ? clearRows(songs, local.data.clears, difficulty, filter) : []);
+  const tallies = $derived(songs ? clearTallies(songs, account.data.clears) : []);
+  const rows = $derived(songs ? clearRows(songs, account.data.clears, difficulty, filter) : []);
   const visible = $derived(rows.slice(0, limit));
   const share = (count: number, total: number): string =>
     `${total === 0 ? 0 : (count / total) * 100}%`;
@@ -176,7 +177,7 @@
               <ClearMark
                 mark={row.mark}
                 label={`${row.song.title} · ${name(difficulty)} ${row.level}`}
-                onclick={() => local.cycleClear(row.song.id, difficulty)}
+                onclick={() => account.cycleClear(row.song.id, difficulty)}
               />
             </li>
           {/each}

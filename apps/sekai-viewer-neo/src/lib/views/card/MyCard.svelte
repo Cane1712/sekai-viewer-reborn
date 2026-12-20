@@ -71,6 +71,7 @@
     /** The power at the top level, trained, with every side story read. */
     maxTotal: number | null;
   } = $props();
+  const account = $derived(local.account(region));
   const text = useText();
 
   const stories = $derived(
@@ -86,10 +87,10 @@
     skillTop: card.skill?.maxLevel ?? 1,
     stories: stories.length
   });
-  const detail = $derived(fitDetail(local.cardDetail(card.id) ?? assumedDetail(range), range));
+  const detail = $derived(fitDetail(account.cardDetail(card.id) ?? assumedDetail(range), range));
   const cap = $derived(levelCap(range, detail.trained));
   const save = (change: Partial<CardDetailInput>): void =>
-    local.setCardDetail(card.id, fitDetail({ ...detail, ...change }, range));
+    account.setCardDetail(card.id, fitDetail({ ...detail, ...change }, range));
 
   const stats = $derived(detailStats(powers, stories, trainingBonus, masterRankBonuses, detail));
   // The bar's end: fully raised, master rank included.

@@ -12,6 +12,7 @@
   import {
     accentChoices,
     regions,
+    playedRegionsFor,
     reminderRegionsFor,
     storyFontPx,
     storyFontSizes,
@@ -22,7 +23,7 @@
     timeZoneModes
   } from "#lib/prefs/prefs.js";
   import { formatDateTime } from "#lib/format.js";
-  import { setRegion, setShowUnreleased } from "#lib/prefs/region.js";
+  import { setRegion, setShowUnreleased, togglePlayed } from "#lib/prefs/region.js";
   import StatTile from "./content/StatTile.svelte";
   import { exportBackup } from "#lib/local/backup.js";
   import { local } from "#lib/local/local-store.svelte.js";
@@ -128,6 +129,7 @@
   };
   const anyReminder = $derived(reminderKinds.some((kind) => prefs.current.reminders[kind]));
   const reminderRegions = $derived(reminderRegionsFor(prefs.current));
+  const playedRegions = $derived(playedRegionsFor(prefs.current));
   /** At least one server stays chosen; just the server in use is stored as "follow it". */
   const toggleReminderRegion = (region: Region): void => {
     const next = regions.filter((each) => (each === region) !== reminderRegions.includes(each));
@@ -274,6 +276,18 @@
             value={prefs.current.region}
             onchange={setRegion}
           />
+        </div>
+        <div class="flex flex-col gap-2 bg-surf px-3 py-2.5">
+          <span id="settings-played-servers" class="text-sm font-bold">{t("layer.servers")}</span>
+          <div class="flex flex-wrap gap-2" role="group" aria-labelledby="settings-played-servers">
+            {#each regions as region (region)}
+              <Chip
+                pressed={playedRegions.includes(region)}
+                onclick={() => togglePlayed(region)}
+                class="font-mono">{region.toUpperCase()}</Chip
+              >
+            {/each}
+          </div>
         </div>
         <div class="flex flex-col gap-2 bg-surf px-3 py-2.5">
           <span class="text-sm font-bold">{t("shared.settings.interfaceLanguage")}</span>

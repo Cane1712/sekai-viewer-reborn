@@ -2,14 +2,20 @@
   // Me (spec II.5): oshi, favorites, owned and wanted cards, song clears, compare and history,
   // all kept on this device. Phones: six tabs. Desktops (D4): the oshi band, then the tabs beside Compare and settings.
   import heartOutline from "@iconify-icons/mdi/heart-outline";
+  import { untrack } from "svelte";
   import { MediaQuery } from "svelte/reactivity";
   import Icon from "#lib/components/Icon.svelte";
+  import Chip from "#lib/components/content/Chip.svelte";
   import Section from "#lib/components/content/Section.svelte";
   import Tabs from "#lib/components/content/Tabs.svelte";
   import { useText } from "#lib/i18n/context.js";
   import { local } from "#lib/local/local-store.svelte.js";
-  import { pageUrl } from "#lib/layers/controller.js";
+  import { openLayer, pageUrl } from "#lib/layers/controller.js";
   import { navigate } from "#lib/navigate.js";
+  import { playedRegionsFor, regions, type Region } from "#lib/prefs/prefs.js";
+  import { DEFAULT_REGION } from "#lib/view-query.js";
+  import { prefs } from "#lib/prefs/prefs.svelte.js";
+  import { setRegion } from "#lib/prefs/region.js";
   import ClearsTab from "#lib/views/me/ClearsTab.svelte";
   import CompareTable from "#lib/views/me/CompareTable.svelte";
   import FavoritesTab from "#lib/views/me/FavoritesTab.svelte";
@@ -23,7 +29,34 @@
   import type { PageData } from "./$types";
 
   let { data }: { data: PageData } = $props();
+  const account = $derived(local.account(data.region));
   const text = useText();
+  // The chosen servers, and the one Me shows when it is not among them (a shared link, a server
+  // taken out in Settings), so the chips always say whose account this is.
+  const played = $derived.by(() => {
+    const chosen = playedRegionsFor(prefs.current);
+    return chosen.includes(data.region)
+      ? chosen
+      : regions.filter((region) => region === data.region || chosen.includes(region));
+  });
+  /** A chip shows its server's account: the setting changes, or (when it already names that
+   * server, as on a shared link) the page goes to it. */
+  const showServer = (region: Region): void => {
+    if (prefs.current.region !== region) return setRegion(region);
+    navigate(withParam(pageUrl(), "region", region === DEFAULT_REGION ? null : region), {
+      replace: true,
+      reset: false
+    });
+  };
+
+  // The first visit asks once which servers the visitor plays (Your servers).
+  $effect(() => {
+    if (!prefs.loaded || prefs.current.playedRegions !== null) return;
+    untrack(() => {
+      prefs.set("playedRegions", [prefs.current.region]);
+      openLayer("servers");
+    });
+  });
   const desktop = new MediaQuery("min-width: 64rem", true);
 
   const tabs = ["favorites", "owned", "wishlist", "clears", "compare", "history"] as const;
@@ -56,10 +89,10 @@
 
   // Cards are fetched only when there is something of the visitor's to show.
   const needsCards = $derived(
-    local.data.owned.length > 0 ||
+    account.data.owned.length > 0 ||
       local.data.favoriteCards.length > 0 ||
       local.data.oshi.length > 0 ||
-      local.data.wanted.length > 0
+      account.data.wanted.length > 0
   );
   const index = useCardIndex(() => (needsCards ? data.region : null));
   const loading = $derived(needsCards && index.cards === null && !index.failed);
@@ -75,6 +108,17 @@
     class="grid gap-7 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:items-start xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]"
   >
     <div class="flex min-w-0 flex-col gap-3">
+      {#if played.length > 1}
+        <div class="flex flex-wrap gap-2" role="group" aria-label={text().t("layer.servers")}>
+          {#each played as region (region)}
+            <Chip
+              pressed={region === data.region}
+              onclick={() => showServer(region)}
+              class="font-mono">{region.toUpperCase()}</Chip
+            >
+          {/each}
+        </div>
+      {/if}
       <Tabs
         label={text().t("nav.me")}
         idPrefix="me-tab"
@@ -83,19 +127,21 @@
         onchange={setTab}
       />
       <div role="tabpanel" aria-labelledby="me-tab-{tab}" class="min-w-0">
-        {#if tab === "favorites"}
-          <FavoritesTab region={data.region} byId={index.byId} {loading} />
-        {:else if tab === "owned"}
-          <OwnedTab byId={index.byId} {loading} failed={index.failed} />
-        {:else if tab === "wishlist"}
-          <WishlistTab region={data.region} byId={index.byId} {loading} />
-        {:else if tab === "clears"}
-          <ClearsTab region={data.region} />
-        {:else if tab === "compare"}
-          <CompareTable region={data.region} />
-        {:else}
-          <HistoryTab region={data.region} />
-        {/if}
+        {#key data.region}
+          {#if tab === "favorites"}
+            <FavoritesTab region={data.region} byId={index.byId} {loading} />
+          {:else if tab === "owned"}
+            <OwnedTab region={data.region} byId={index.byId} {loading} failed={index.failed} />
+          {:else if tab === "wishlist"}
+            <WishlistTab region={data.region} byId={index.byId} {loading} />
+          {:else if tab === "clears"}
+            <ClearsTab region={data.region} />
+          {:else if tab === "compare"}
+            <CompareTable region={data.region} />
+          {:else}
+            <HistoryTab region={data.region} />
+          {/if}
+        {/key}
       </div>
     </div>
 

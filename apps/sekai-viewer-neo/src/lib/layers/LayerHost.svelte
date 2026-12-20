@@ -7,6 +7,7 @@
   import ShortcutsLayer from "#lib/components/ShortcutsLayer.svelte";
   import ImportLayer from "#lib/views/me/ImportLayer.svelte";
   import OshiPickerLayer from "#lib/views/me/OshiPickerLayer.svelte";
+  import ServersLayer from "#lib/views/me/ServersLayer.svelte";
   import GalleryViewer from "#lib/views/gallery/GalleryViewer.svelte";
   import ShareLayer from "#lib/share/ShareLayer.svelte";
   import ContentLayer from "./ContentLayer.svelte";
@@ -128,6 +129,8 @@
         <ImportLayer />
       {:else if entry.id === "oshi"}
         <OshiPickerLayer />
+      {:else if entry.id === "servers"}
+        <ServersLayer />
       {:else if entry.share}
         <ShareLayer share={entry.share} />
       {/if}

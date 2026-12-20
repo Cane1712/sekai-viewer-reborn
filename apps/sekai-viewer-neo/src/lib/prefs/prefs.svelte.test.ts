@@ -97,9 +97,10 @@ describe("loading and saving", () => {
     prefs.set("motion", "subtle");
     prefs.set("reminders", { ...defaultPrefs.reminders, live: true });
     prefs.set("region", "en");
+    prefs.set("playedRegions", ["jp", "en"]);
     expect(prefs.changed).toBe(4);
     prefs.reset();
-    expect(prefs.current).toEqual(defaultPrefs);
+    expect(prefs.current).toEqual({ ...defaultPrefs, playedRegions: ["jp", "en"] });
     expect(prefs.changed).toBe(0);
     expect(localStorage.getItem(MOTION_STORAGE_KEY)).toBeNull();
     expect(localStorage.getItem("neo_speed")).toBe("normal");

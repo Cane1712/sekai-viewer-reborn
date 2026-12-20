@@ -26,6 +26,7 @@
   const text = useText();
 
   const region = $derived(data.region);
+  const account = $derived(local.account(region));
   const yours = $derived(owned.filter((card) => card.match.kind !== "attr"));
   const full = $derived(
     data.bonus.deck.find((row) => row.characterId !== null && row.attr !== null)
@@ -76,7 +77,7 @@
     <p class="text-sm text-muted">{text().t("event.bonus.failed")}</p>
   {:else if yours.length === 0}
     <p class="lanes border border-dashed border-line2 p-4 text-sm text-muted">
-      {text().t(local.data.owned.length > 0 ? "event.bonus.noneMatch" : "event.bonus.empty")}
+      {text().t(account.data.owned.length > 0 ? "event.bonus.noneMatch" : "event.bonus.empty")}
     </p>
   {:else}
     <ul class={[THUMB_GRID, "gap-2"]}>

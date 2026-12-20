@@ -21,6 +21,7 @@
     byId,
     loading
   }: { region: Region; byId: ReadonlyMap<number, MeCard>; loading: boolean } = $props();
+  const account = $derived(local.account(region));
   const text = useText();
 
   /** The crystals of a ten-pull, the step of the − and + buttons. */
@@ -30,10 +31,10 @@
 
   let gachas = $state<{ key: string; list: WantedGacha[] } | null>(null);
   let failed = $state(false);
-  const key = $derived(`${region}:${local.data.wanted.join(",")}`);
+  const key = $derived(`${region}:${account.data.wanted.join(",")}`);
   $effect(() => {
     const current = key;
-    const ids = [...local.data.wanted];
+    const ids = [...account.data.wanted];
     let live = true;
     failed = false;
     loadWanted(region, ids).then(
@@ -50,11 +51,11 @@
   });
   const running = $derived(gachas?.key === key ? gachas.list : null);
 
-  const crystals = $derived(local.data.crystals ?? 0);
+  const crystals = $derived(account.data.crystals ?? 0);
   const now = Date.now();
   const inPool = $derived(new Set(running?.flatMap((gacha) => gacha.cards.map((card) => card.id))));
   const waiting = $derived(
-    local.data.wanted
+    account.data.wanted
       .filter((id) => !inPool.has(id))
       .map((id) => byId.get(id))
       .filter((card): card is MeCard => card !== undefined)
@@ -67,12 +68,12 @@
       pullsOf(gacha),
       gacha.guarantee
     );
-  const setCrystals = (value: number): void => local.setCrystals(value);
+  const setCrystals = (value: number): void => account.setCrystals(value);
   const stepper =
     "press flex size-11 shrink-0 items-center justify-center bg-surf text-lg font-bold ring-1 ring-line2 ring-inset hover:text-hi disabled:opacity-40";
 </script>
 
-{#if local.data.wanted.length === 0}
+{#if account.data.wanted.length === 0}
   <p class="lanes border border-dashed border-line2 bg-surf px-4 py-8 text-sm text-muted">
     {text().t("me.wishlist.empty")}
   </p>
@@ -97,12 +98,12 @@
         min="0"
         max={MAX_CRYSTALS}
         step={PULL}
-        value={local.data.crystals ?? ""}
+        value={account.data.crystals ?? ""}
         placeholder="0"
         class="h-11 w-24 border-b border-line2 bg-transparent text-center font-mono text-lg font-bold"
         onchange={(event) => {
           const value = event.currentTarget.valueAsNumber;
-          local.setCrystals(Number.isNaN(value) ? null : value);
+          account.setCrystals(Number.isNaN(value) ? null : value);
         }}
       />
       <button

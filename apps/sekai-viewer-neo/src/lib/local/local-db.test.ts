@@ -14,10 +14,10 @@ describe("local database", () => {
   it("reads what localStorage held before, skipping values that are not JSON", () => {
     const stored: Record<string, string> = {
       [legacyStorageKey("oshi")]: "[3,1]",
-      [legacyStorageKey("owned")]: "{broken"
+      [legacyStorageKey("compare")]: "{broken"
     };
     const storage = { getItem: (key: string) => stored[key] ?? null };
-    expect(legacyRows(storage, ["oshi", "owned", "wanted"], 42)).toEqual([
+    expect(legacyRows(storage, ["oshi", "compare", "reminders"], 42)).toEqual([
       { key: "oshi", value: [3, 1], updatedAt: 42 }
     ]);
   });
@@ -25,11 +25,11 @@ describe("local database", () => {
   it("leaves out a key whose read throws", () => {
     const storage = {
       getItem: (key: string): string | null => {
-        if (key === legacyStorageKey("owned")) throw new Error("blocked");
+        if (key === legacyStorageKey("compare")) throw new Error("blocked");
         return "[1]";
       }
     };
-    expect(legacyRows(storage, ["owned", "oshi"], 7)).toEqual([
+    expect(legacyRows(storage, ["compare", "oshi"], 7)).toEqual([
       { key: "oshi", value: [1], updatedAt: 7 }
     ]);
   });
@@ -156,7 +156,7 @@ const fake = {
   }
 };
 
-const row = (key: "oshi" | "owned", value: unknown, updatedAt = 1): LocalRow => ({
+const row = (key: "oshi" | "compare", value: unknown, updatedAt = 1): LocalRow => ({
   key,
   value,
   updatedAt
@@ -204,10 +204,10 @@ describe("rows", () => {
   it("are written in one transaction and read back", async () => {
     vi.stubGlobal("indexedDB", fake);
     const db = (await openLocalDb()) as unknown as IDBDatabase;
-    await writeRows(db, [row("oshi", [1, 2]), row("owned", [9], 5)]);
+    await writeRows(db, [row("oshi", [1, 2]), row("compare", [9], 5)]);
     await writeRows(db, [row("oshi", [3], 8)]);
     const rows = await readRows(db);
-    expect(rows).toEqual([row("oshi", [3], 8), row("owned", [9], 5)]);
+    expect(rows).toEqual([row("oshi", [3], 8), row("compare", [9], 5)]);
   });
 
   it("report a failed read", async () => {

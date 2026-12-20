@@ -33,6 +33,7 @@
 
   const event = $derived(data.event);
   const region = $derived(data.region);
+  const account = $derived(local.account(region));
   const end = $derived(event.aggregateAt ?? event.closedAt);
   const progress = $derived(
     event.startAt !== null && end !== null ? eventProgress(event.startAt, end, now) : null
@@ -86,7 +87,7 @@
           {#if data.bonus.attr}{text().f("event.overview.bonusAttr", {
               attr: attrName(text(), data.bonus.attr)
             })}{/if}
-          {#if local.data.owned.length > 0 && !ownedLoading}
+          {#if account.data.owned.length > 0 && !ownedLoading}
             · {text().f("event.overview.youOwn", { count: ownedCharacterCards.length })}
           {/if}
         </span>

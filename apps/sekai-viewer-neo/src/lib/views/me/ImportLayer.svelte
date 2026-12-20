@@ -12,12 +12,24 @@
   import { restoreBackup } from "#lib/local/backup.js";
   import { local } from "#lib/local/local-store.svelte.js";
   import { hit } from "#lib/motion/hit.js";
+  import { pageUrl } from "#lib/layers/controller.js";
   import { prefs } from "#lib/prefs/prefs.svelte.js";
+  import { readRegionQuery, readsRegionQuery } from "#lib/view-query.js";
   import { useCardIndex } from "./me-api.svelte.js";
   import { matchCards } from "./me-data.js";
 
+  // The server of the page under the layer (Me's `?region=`, which a shared link may set), else
+  // the chosen one: the cards go to the account that page shows.
+  const region = $derived.by(() => {
+    const url = pageUrl();
+    return readsRegionQuery(url.pathname)
+      ? readRegionQuery(url.searchParams)
+      : prefs.current.region;
+  });
+  const account = $derived(local.account(region));
+
   const text = useText();
-  const index = useCardIndex(() => prefs.current.region);
+  const index = useCardIndex(() => region);
 
   const rarities = ["rarity_4", "rarity_3", "rarity_2", "rarity_1", "rarity_birthday"] as const;
 
@@ -38,11 +50,11 @@
       releasedBy: prefs.current.showUnreleased ? null : Date.now()
     })
   );
-  const owned = $derived(new Set(local.data.owned));
+  const owned = $derived(new Set(account.data.owned));
   const fresh = $derived(matches.filter((card) => !owned.has(card.id)));
 
   const add = (): void => {
-    added = local.addOwned(fresh.map((card) => card.id));
+    added = account.addOwned(fresh.map((card) => card.id));
   };
 
   // ---- restore from a backup ----

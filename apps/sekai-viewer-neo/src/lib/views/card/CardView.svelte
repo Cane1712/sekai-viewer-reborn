@@ -50,6 +50,7 @@
 
   const card = $derived(data.card);
   const region = $derived(data.region);
+  const account = $derived(local.account(region));
 
   // Every other gacha the card can be pulled from, 10 at a time (cards.ts › fetchCardGachaPage).
   const noGachas = { items: [], total: 0, hasNext: false, page: 1 };
@@ -319,7 +320,7 @@
 
   <GallerySection title={card.prefix} images={gallery} />
 
-  {#if local.isOwned(card.id)}
+  {#if account.isOwned(card.id)}
     <MyCard
       {card}
       {region}
@@ -333,7 +334,7 @@
 
   <div class="flex flex-wrap gap-2">
     <!-- Toggles: the filled state says it is on; the words stay the same. -->
-    <Chip pressed={local.isOwned(card.id)} onclick={() => local.toggleOwned(card.id)}>
+    <Chip pressed={account.isOwned(card.id)} onclick={() => account.toggleOwned(card.id)}>
       {text().t("card.owned")}
     </Chip>
     <Chip pressed={local.inCompare(card.id)} onclick={() => local.toggleCompare(card.id)}>
@@ -342,7 +343,7 @@
     <Chip pressed={local.isFavoriteCard(card.id)} onclick={() => local.toggleFavoriteCard(card.id)}>
       {text().t("card.favorite")}
     </Chip>
-    <Chip pressed={local.isWanted(card.id)} onclick={() => local.toggleWanted(card.id)}>
+    <Chip pressed={account.isWanted(card.id)} onclick={() => account.toggleWanted(card.id)}>
       {text().t("card.want")}
     </Chip>
     <button type="button" class={action} onclick={share}>{text().t("card.share")}</button>

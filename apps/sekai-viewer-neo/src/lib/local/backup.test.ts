@@ -104,10 +104,25 @@ describe("restoreBackup", () => {
   it("merges the data into what is here", async () => {
     const { local, restoreBackup } = await modules();
     local.toggleOshi(1);
-    expect(restoreBackup(backupText({ oshi: [1, 2], owned: [8] }))).toBe(true);
+    expect(restoreBackup(backupText({ oshi: [1, 2], accounts: { jp: { owned: [8] } } }))).toBe(
+      true
+    );
     expect(local.data.oshi).toEqual([1, 2]);
-    expect(local.data.owned).toEqual([8]);
+    expect(local.data.accounts.jp?.owned).toEqual([8]);
     expect(prefsLoad).not.toHaveBeenCalled();
+  });
+
+  it("keeps each server's account on its server", async () => {
+    const { local, restoreBackup } = await modules();
+    const text = JSON.stringify({
+      format: BACKUP_FORMAT,
+      version: 1,
+      data: { accounts: { jp: { owned: [1] }, en: { wanted: [2] } } }
+    });
+    expect(restoreBackup(text)).toBe(true);
+    expect(local.data.accounts.jp?.owned).toEqual([1]);
+    expect(local.data.accounts.en?.wanted).toEqual([2]);
+    expect(local.data.accounts.tw).toBeUndefined();
   });
 
   it("takes a setting only where none is set, and reloads the settings once", async () => {

@@ -25,6 +25,7 @@
 
   type Card = PoolCard<GachaPoolCard>;
   const region = $derived(data.region);
+  const account = $derived(local.account(region));
   const pool = $derived(data.pool);
   const cards = $derived(pool.cards as readonly Card[]);
   const level = $derived(data.guarantee?.level ?? 0);
@@ -48,7 +49,7 @@
       (card) =>
         (rarity === "all" || card.rarity === rarity) &&
         (!oshiOnly || isOshiCard(card)) &&
-        (!missingOnly || !local.isOwned(card.id))
+        (!missingOnly || !account.isOwned(card.id))
     )
   );
 
@@ -187,7 +188,7 @@
 
   // The top-rarity cards the visitor does not have.
   const missingTop = $derived(
-    cards.filter((card) => rarityRank(card.rarity) === 4 && !local.isOwned(card.id))
+    cards.filter((card) => rarityRank(card.rarity) === 4 && !account.isOwned(card.id))
   );
   const missingChance = (pulls: number): number =>
     chanceAtLeastOne(pullTarget(missingTop, level), pulls, data.guarantee);
@@ -210,7 +211,7 @@
 </svelte:head>
 
 {#snippet owned(card: Card)}
-  {@const have = local.isOwned(card.id)}
+  {@const have = account.isOwned(card.id)}
   <button
     type="button"
     class={[
@@ -221,7 +222,7 @@
     ]}
     aria-pressed={have}
     aria-label={text().f("gacha.pool.ownedLabel", { card: card.prefix })}
-    onclick={() => local.toggleOwned(card.id)}>{text().t("gacha.pool.col.owned")}</button
+    onclick={() => account.toggleOwned(card.id)}>{text().t("gacha.pool.col.owned")}</button
   >
 {/snippet}
 

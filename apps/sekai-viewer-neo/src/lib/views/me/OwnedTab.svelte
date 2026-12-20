@@ -9,6 +9,7 @@
   import { useText } from "#lib/i18n/context.js";
   import { openLayer } from "#lib/layers/controller.js";
   import { local } from "#lib/local/local-store.svelte.js";
+  import type { Region } from "@platform/sekai-domain";
   import { hit } from "#lib/motion/hit.js";
   import { CARD_PAGE_SIZE } from "#lib/card-paging.js";
   import ShowMore from "#lib/views/library/ShowMore.svelte";
@@ -16,25 +17,28 @@
 
   let {
     byId,
+    region,
     loading,
     failed
   }: {
+    region: Region;
     byId: ReadonlyMap<number, MeCard>;
     loading: boolean;
     failed: boolean;
   } = $props();
+  const account = $derived(local.account(region));
 
   const text = useText();
 
   // The order is fixed when a card first shows, so toggling never moves cards under the pointer.
   let rank = $state<Record<number, number>>({});
   $effect(() => {
-    const owned = local.data.owned;
+    const owned = account.data.owned;
     untrack(() => {
       const fresh = owned.filter((id) => rank[id] === undefined);
       if (fresh.length === 0) return;
       const next = { ...rank };
-      for (const id of fresh) next[id] = local.data.ownedAddedAt[id] ?? 0;
+      for (const id of fresh) next[id] = account.data.ownedAddedAt[id] ?? 0;
       rank = next;
     });
   });
@@ -56,11 +60,11 @@
 <div class="flex flex-col gap-3">
   <div class="flex min-h-8 flex-wrap items-center gap-x-3 gap-y-1">
     <p class="flex-1 font-mono text-xs text-muted">
-      {text().f("me.owned.count", { count: local.data.owned.length })}
+      {text().f("me.owned.count", { count: account.data.owned.length })}
     </p>
   </div>
 
-  {#if local.data.owned.length === 0 && shown.length === 0}
+  {#if account.data.owned.length === 0 && shown.length === 0}
     <p class="lanes border border-dashed border-line2 bg-surf px-4 py-8 text-sm text-muted">
       {text().t("me.owned.empty")}
     </p>
@@ -71,9 +75,9 @@
   {:else}
     <ul class={[THUMB_GRID, "gap-x-2 gap-y-3"]}>
       {#each visible as card (card.id)}
-        {@const owned = local.isOwned(card.id)}
-        {@const fresh = owned && local.data.ownedAddedAt[card.id] !== undefined}
-        {@const detail = owned ? local.cardDetail(card.id) : null}
+        {@const owned = account.isOwned(card.id)}
+        {@const fresh = owned && account.data.ownedAddedAt[card.id] !== undefined}
+        {@const detail = owned ? account.cardDetail(card.id) : null}
         <li>
           <button
             type="button"
@@ -84,7 +88,7 @@
             })}
             class="press group flex w-full flex-col gap-1 text-left"
             use:hit
-            onclick={() => local.toggleOwned(card.id)}
+            onclick={() => account.toggleOwned(card.id)}
           >
             <span class="relative block">
               <CardThumb
@@ -117,7 +121,7 @@
         </li>
       {/each}
       {#if loading}
-        {#each Array.from({ length: Math.min(12, local.data.owned.length) }, (_, i) => i) as i (i)}
+        {#each Array.from({ length: Math.min(12, account.data.owned.length) }, (_, i) => i) as i (i)}
           <li class="aspect-square animate-pulse bg-line" aria-hidden="true"></li>
         {/each}
       {/if}

@@ -5,10 +5,14 @@ import {
   changedPrefCount,
   defaultPrefs,
   MOTION_STORAGE_KEY,
+  PLAYED_REGIONS_STORAGE_KEY,
+  playedRegionsFor,
   readPrefs,
   resolveDark,
   savePref,
+  settingStorageKeys,
   timeZoneFor,
+  togglePlayedRegion,
   type Prefs
 } from "./prefs.js";
 
@@ -40,6 +44,7 @@ describe("prefs", () => {
     savePref("shortcuts", false, "");
     savePref("showUnreleased", true, "");
     savePref("reminderRegions", ["jp", "tw"], "");
+    savePref("playedRegions", ["en", "kr"], "");
     savePref("timeZone", "server", "");
     savePref("dateFormat", "dmy", "");
     savePref("clock", "24h", "");
@@ -60,6 +65,7 @@ describe("prefs", () => {
       shortcuts: false,
       showUnreleased: true,
       reminderRegions: ["jp", "tw"],
+      playedRegions: ["en", "kr"],
       timeZone: "server",
       dateFormat: "dmy",
       clock: "24h",
@@ -116,6 +122,8 @@ describe("prefs", () => {
     };
     expect(changedPrefCount(changed)).toBe(4);
     expect(changedPrefCount({ ...changed, motion: "custom" })).toBe(6);
+    // Your servers is not a setting Restore defaults puts back.
+    expect(changedPrefCount({ ...changed, playedRegions: ["jp", "en"] })).toBe(4);
   });
 
   it("restores the defaults by saving them: nothing stays stored", () => {
@@ -136,6 +144,33 @@ describe("prefs", () => {
     expect(timeZoneFor({ timeZone: "local", region: "kr" })).toBeUndefined();
     expect(timeZoneFor({ timeZone: "server", region: "jp" })).toBe("Asia/Tokyo");
     expect(timeZoneFor({ timeZone: "server", region: "en" })).toBe("America/Los_Angeles");
+  });
+
+  it("keeps the servers played under neo_played_regions, or nothing when back to unset", () => {
+    expect(PLAYED_REGIONS_STORAGE_KEY).toBe("neo_played_regions");
+    expect(settingStorageKeys).toContain("neo_played_regions");
+    savePref("playedRegions", ["kr", "jp"], "");
+    expect(localStorage.getItem("neo_played_regions")).toBe('["kr","jp"]');
+    // Read back in the order of the servers, not the stored one.
+    expect(readPrefs().playedRegions).toEqual(["jp", "kr"]);
+    savePref("playedRegions", null, "");
+    expect(localStorage.getItem("neo_played_regions")).toBeNull();
+    localStorage.setItem("neo_played_regions", '["mars"]');
+    expect(readPrefs().playedRegions).toBeNull();
+    localStorage.setItem("neo_played_regions", "{broken");
+    expect(readPrefs().playedRegions).toBeNull();
+  });
+
+  it("plays the chosen server until the visitor picks servers", () => {
+    expect(playedRegionsFor({ region: "tw", playedRegions: null })).toEqual(["tw"]);
+    expect(playedRegionsFor({ region: "tw", playedRegions: ["jp", "en"] })).toEqual(["jp", "en"]);
+  });
+
+  it("toggles a played server in the order of the servers, and one always stays", () => {
+    expect(togglePlayedRegion(["jp"], "en")).toEqual(["jp", "en"]);
+    expect(togglePlayedRegion(["en"], "jp")).toEqual(["jp", "en"]);
+    expect(togglePlayedRegion(["jp", "en"], "jp")).toEqual(["en"]);
+    expect(togglePlayedRegion(["jp"], "jp")).toEqual(["jp"]);
   });
 
   it("resolves auto from the system", () => {

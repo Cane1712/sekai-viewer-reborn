@@ -37,6 +37,7 @@
   const clock = useClock(() => data.now);
   const now = $derived(clock.current);
   const region = $derived(data.region);
+  const account = $derived(local.account(region));
 
   const hero = $derived(data.current ?? data.latest);
   const live = $derived(data.current !== null && eventPhase(data.current, now) === "ongoing");
@@ -44,7 +45,7 @@
   // "You have N": owned cards of the bonus characters (the owned list is local).
   let index = $state<IndexCard[] | null>(null);
   $effect(() => {
-    if (!live || local.data.owned.length === 0) return;
+    if (!live || account.data.owned.length === 0) return;
     let active = true;
     loadCardIndex(region).then(
       (cards) => {
@@ -59,7 +60,7 @@
   const bonusOwned = $derived(
     index === null
       ? null
-      : ownedBonusCards(index, local.data.owned, data.bonus, [], true, local.data.cardDetails)
+      : ownedBonusCards(index, account.data.owned, data.bonus, [], true, account.data.cardDetails)
           .length
   );
 
@@ -101,7 +102,7 @@
 <svelte:head><title>{text().f("page.title", { page: text().t("nav.now") })}</title></svelte:head>
 
 <div class="flex flex-col gap-6 px-4 pt-4 pb-8 lg:px-8 lg:pt-8">
-  {#if local.data.wanted.length > 0}
+  {#if account.data.wanted.length > 0}
     <WantedAlert {region} {now} />
   {/if}
   {#if hero}

@@ -11,15 +11,16 @@
   import { thumbRegion, type MeCard } from "../me/me-data.js";
 
   let { region, now }: { region: Region; now: number } = $props();
+  const account = $derived(local.account(region));
   const text = useText();
 
   const PULL = 300;
 
   let found = $state<{ key: string; gacha: WantedGacha; cards: MeCard[] } | null>(null);
-  const key = $derived(`${region}:${local.data.wanted.join(",")}`);
+  const key = $derived(`${region}:${account.data.wanted.join(",")}`);
   $effect(() => {
     const current = key;
-    const ids = [...local.data.wanted];
+    const ids = [...account.data.wanted];
     if (ids.length === 0) return;
     let live = true;
     Promise.all([loadWanted(region, ids), loadCardIndex(region)]).then(
@@ -45,7 +46,7 @@
   const shown = $derived(found?.key === key ? found : null);
   const left = $derived(shown?.gacha.endAt ? remaining(shown.gacha.endAt, now) : null);
   const pulls = $derived(
-    shown ? Math.floor((local.data.crystals ?? 0) / (shown.gacha.crystalsPerPull ?? PULL)) : 0
+    shown ? Math.floor((account.data.crystals ?? 0) / (shown.gacha.crystalsPerPull ?? PULL)) : 0
   );
   const chance = $derived(
     shown

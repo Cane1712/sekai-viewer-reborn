@@ -36,6 +36,7 @@
 
   const music = $derived(data.music);
   const region = $derived(data.region);
+  const account = $derived(local.account(region));
   const server = $derived(data.assetServer);
   const exclusive = $derived(data.regionLimited === true);
   const color = $derived(music.unit ? unitColorByCode[music.unit] : undefined);
@@ -192,12 +193,12 @@
       <div class="grid grid-cols-6 gap-1.5" role="group" aria-label={text().t("song.clear.title")}>
         {#each data.difficulties as item (item.difficulty)}
           <ClearMark
-            mark={local.clearMark(music.id, item.difficulty)}
+            mark={account.clearMark(music.id, item.difficulty)}
             label={text().f("song.difficultyLevel", {
               difficulty: text().t(difficultyLabelKeys[item.difficulty].labelKey),
               level: item.level
             })}
-            onclick={() => local.cycleClear(music.id, item.difficulty)}
+            onclick={() => account.cycleClear(music.id, item.difficulty)}
           />
         {/each}
       </div>

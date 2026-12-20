@@ -49,6 +49,7 @@
   const view = useView();
 
   const region = $derived(data.region);
+  const account = $derived(local.account(region));
   const event = $derived(data.event);
   const locale = $derived(text().locale);
   const fmt = (value: number): string => formatNumber(Math.round(value), locale);
@@ -451,7 +452,7 @@
       {/if}
       <p class="text-xs text-muted">
         {#if team.length === 0}
-          {text().t(local.data.owned.length > 0 ? "event.pick.noTeam" : "event.pick.noOwned")}
+          {text().t(account.data.owned.length > 0 ? "event.pick.noTeam" : "event.pick.noOwned")}
         {:else if team.length < 5}
           {text().f("event.pick.teamShort", { count: team.length })}
         {:else}

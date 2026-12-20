@@ -21,6 +21,7 @@ export const layerRegistry = {
   unit: { presentation: "sheet", titleKey: "layer.unit" },
   import: { presentation: "sheet", titleKey: "layer.import" },
   oshi: { presentation: "sheet", titleKey: "layer.oshi" },
+  servers: { presentation: "sheet", titleKey: "layer.servers" },
   reader: { presentation: "full", titleKey: "layer.reader" },
   model: { presentation: "full", titleKey: "layer.model" },
   gallery: { presentation: "viewer", titleKey: "gallery.title" },
