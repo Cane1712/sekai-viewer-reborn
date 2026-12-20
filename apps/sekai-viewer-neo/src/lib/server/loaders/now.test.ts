@@ -193,16 +193,21 @@ describe("loadNow", () => {
     expect(data.bonus).toEqual({ characters: [], attr: null, deck: [], rarity: [] });
   });
 
-  it("treats an event in its results period as the current one", async () => {
-    const answers = {
-      ...full,
-      "events/jp/list": {
-        items: [event(9, NOW - 20 * DAY, NOW - DAY, NOW + DAY)]
-      },
-      "events/jp/9/bonuses": {}
+  it("keeps an event current while its ranking is tallied, and only then", async () => {
+    const MINUTE = 60_000;
+    const load = async (aggregateAt: number) => {
+      const answers = {
+        ...full,
+        "events/jp/list": { items: [event(9, NOW - 20 * DAY, aggregateAt, NOW + DAY)] },
+        "events/jp/9/bonuses": {}
+      };
+      return loadNow(fakeApi(answers).api, "jp", NOW);
     };
-    const { api } = fakeApi(answers);
-    expect((await loadNow(api, "jp", NOW)).current?.id).toBe(9);
+
+    expect((await load(NOW - 5 * MINUTE)).current?.id).toBe(9);
+    const announced = await load(NOW - DAY);
+    expect(announced.current).toBeNull();
+    expect(announced.latest?.id).toBe(9);
   });
 
   it("has no hero, no bonus request and no next event without any events", async () => {

@@ -40,6 +40,7 @@ const event = (overrides: Partial<EventSummary> = {}): EventSummary => ({
   bannerCharacterId: null,
   startAt: T0 - 48 * HOUR,
   aggregateAt: T0 + 48 * HOUR,
+  rankingAnnounceAt: null,
   closedAt: T0 + 50 * HOUR,
   ...overrides
 });

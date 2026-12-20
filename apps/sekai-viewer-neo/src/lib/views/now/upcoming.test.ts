@@ -17,6 +17,7 @@ const event = (id: number, startAt: number, aggregateAt: number): EventSummary =
   bannerCharacterId: null,
   startAt,
   aggregateAt,
+  rankingAnnounceAt: null,
   closedAt: aggregateAt + HOUR
 });
 

@@ -18,6 +18,8 @@ export type EventSummary = {
   readonly startAt: number | null;
   /** End of the ranking period. */
   readonly aggregateAt: number | null;
+  /** When the final ranking is out; only the event detail has it, the list does not. */
+  readonly rankingAnnounceAt: number | null;
   readonly closedAt: number | null;
 };
 
@@ -37,18 +39,31 @@ export const toEventSummary = (value: unknown): EventSummary | null => {
       num(raw.bannerGameCharacterId) ?? num(obj(raw.bannerGameCharacter)?.gameCharacterId),
     startAt: time(raw.startAt),
     aggregateAt: time(raw.aggregateAt),
+    rankingAnnounceAt: time(raw.rankingAnnounceAt),
     closedAt: time(raw.closedAt)
   };
 };
 
 export type EventPhase = "upcoming" | "ongoing" | "aggregating" | "ended";
 
-/** Where an event stands at `now`: ranking runs until `aggregateAt`, results until `closedAt`. */
+/**
+ * Time from the end of the ranking to the final ranking: 10 minutes for every event of every
+ * region (the latest 40 of each, 2026-12-20). Used when the record has no `rankingAnnounceAt`.
+ */
+const RANKING_ANNOUNCE_DELAY_MS = 10 * 60_000;
+
+/**
+ * Where an event stands at `now`: ranking runs until `aggregateAt`, the ranking is tallied until
+ * `rankingAnnounceAt`, and then the event is over, though the game keeps it open until `closedAt`.
+ */
 export const eventPhase = (event: EventSummary, now: number): EventPhase => {
   const end = event.aggregateAt ?? event.closedAt;
   if (event.startAt !== null && now < event.startAt) return "upcoming";
   if (end !== null && now < end) return "ongoing";
-  if (event.closedAt !== null && now < event.closedAt) return "aggregating";
+  const announced =
+    event.rankingAnnounceAt ??
+    (event.aggregateAt === null ? null : event.aggregateAt + RANKING_ANNOUNCE_DELAY_MS);
+  if (announced !== null && now < announced) return "aggregating";
   return "ended";
 };
 

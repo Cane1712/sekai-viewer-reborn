@@ -19,6 +19,7 @@ import {
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
+const MINUTE = 60_000;
 
 // Rows of event 228 (Vivid BAD SQUAD, Cool), trimmed.
 const deckBonuses = toEventDeckBonuses([
@@ -41,6 +42,7 @@ describe("toEventSummary", () => {
         bannerGameCharacterId: 12,
         startAt: 1000,
         aggregateAt: 2000,
+        rankingAnnounceAt: 2600,
         closedAt: 3000
       })
     ).toEqual({
@@ -52,6 +54,7 @@ describe("toEventSummary", () => {
       bannerCharacterId: 12,
       startAt: 1000,
       aggregateAt: 2000,
+      rankingAnnounceAt: 2600,
       closedAt: 3000
     });
     expect(
@@ -72,8 +75,25 @@ describe("event time", () => {
     if (!event) throw new Error("event");
     expect(eventPhase(event, 5 * DAY)).toBe("upcoming");
     expect(eventPhase(event, 12 * DAY)).toBe("ongoing");
-    expect(eventPhase(event, 18.5 * DAY)).toBe("aggregating");
+    expect(eventPhase(event, 18 * DAY)).toBe("aggregating");
+    expect(eventPhase(event, 18 * DAY + 10 * MINUTE - 1)).toBe("aggregating");
+    expect(eventPhase(event, 18 * DAY + 10 * MINUTE)).toBe("ended");
+    expect(eventPhase(event, 18.5 * DAY)).toBe("ended");
     expect(eventPhase(event, 20 * DAY)).toBe("ended");
+  });
+
+  it("ends the tally at rankingAnnounceAt when the event has it", () => {
+    if (!event) throw new Error("event");
+    const announced = { ...event, rankingAnnounceAt: 18 * DAY + HOUR };
+    expect(eventPhase(announced, 18 * DAY + 30 * MINUTE)).toBe("aggregating");
+    expect(eventPhase(announced, 18 * DAY + HOUR)).toBe("ended");
+  });
+
+  it("has no tally without aggregateAt", () => {
+    if (!event) throw new Error("event");
+    const closing = { ...event, aggregateAt: null };
+    expect(eventPhase(closing, 18.5 * DAY)).toBe("ongoing");
+    expect(eventPhase(closing, 19 * DAY)).toBe("ended");
   });
 
   it("counts the day and the elapsed share", () => {
