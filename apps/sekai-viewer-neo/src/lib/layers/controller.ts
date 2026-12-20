@@ -5,6 +5,7 @@ import {
   contentLayerFor,
   readLayerStack,
   stackAfterLoad,
+  stackOnRegion,
   stackWithLayer,
   stepsBackTo,
   type LayerEntry,
@@ -12,6 +13,7 @@ import {
 } from "./layers.js";
 import type { GalleryState } from "./gallery-state.js";
 import type { ShareState } from "#lib/share/share-state.js";
+import type { Region } from "@platform/sekai-domain";
 
 let nextKey = 0;
 const newKey = (id: string): string => `${id}-${Date.now()}-${nextKey++}`;
@@ -55,6 +57,32 @@ export const openShare = (share: ShareState): void => {
   const stack = currentLayers();
   const base = stack.at(-1)?.id === "share" ? stack.slice(0, -1) : stack;
   show(stack, [...base, { id: "share", key: newKey("share"), share }]);
+};
+
+/** Opens the sheet that asks whether to add `region` to Your servers. */
+export const openAddServer = (region: Region): void => {
+  const stack = currentLayers();
+  if (stack.some((entry) => entry.id === "addServer")) return;
+  show(stack, [...stack, { id: "addServer", key: newKey("addServer"), region }]);
+};
+
+/**
+ * A server switch while content layers are open: each of them shows the same item on server
+ * `to` instead of `from`, in place (no new history entry), and the address bar follows. The
+ * page under them follows once they close (the root layout). False when none named `from`.
+ */
+export const moveLayersToRegion = (from: Region, to: Region): boolean => {
+  const stack = currentLayers();
+  const next = stackOnRegion(stack, from, to);
+  if (next.every((entry, index) => entry.href === stack[index]?.href)) return false;
+  const top = next.findLast((entry) => entry.href !== undefined);
+  navigate(top?.href ?? pageUrl().href, {
+    state: { ...page.state, layers: next },
+    shallow: true,
+    replace: true,
+    persistState: true
+  });
+  return true;
 };
 
 /**

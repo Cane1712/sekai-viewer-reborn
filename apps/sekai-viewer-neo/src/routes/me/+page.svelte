@@ -2,7 +2,6 @@
   // Me (spec II.5): oshi, favorites, owned and wanted cards, song clears, compare and history,
   // all kept on this device. Phones: six tabs. Desktops (D4): the oshi band, then the tabs beside Compare and settings.
   import heartOutline from "@iconify-icons/mdi/heart-outline";
-  import { untrack } from "svelte";
   import { MediaQuery } from "svelte/reactivity";
   import Icon from "#lib/components/Icon.svelte";
   import Chip from "#lib/components/content/Chip.svelte";
@@ -10,7 +9,7 @@
   import Tabs from "#lib/components/content/Tabs.svelte";
   import { useText } from "#lib/i18n/context.js";
   import { local } from "#lib/local/local-store.svelte.js";
-  import { openLayer, pageUrl } from "#lib/layers/controller.js";
+  import { pageUrl } from "#lib/layers/controller.js";
   import { navigate } from "#lib/navigate.js";
   import { playedRegionsFor, regions, type Region } from "#lib/prefs/prefs.js";
   import { DEFAULT_REGION } from "#lib/view-query.js";
@@ -49,14 +48,6 @@
     });
   };
 
-  // The first visit asks once which servers the visitor plays (Your servers).
-  $effect(() => {
-    if (!prefs.loaded || prefs.current.playedRegions !== null) return;
-    untrack(() => {
-      prefs.set("playedRegions", [prefs.current.region]);
-      openLayer("servers");
-    });
-  });
   const desktop = new MediaQuery("min-width: 64rem", true);
 
   const tabs = ["favorites", "owned", "wishlist", "clears", "compare", "history"] as const;

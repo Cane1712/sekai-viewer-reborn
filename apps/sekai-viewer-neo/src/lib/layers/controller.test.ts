@@ -6,6 +6,8 @@ import {
   closeLayersTo,
   closeTopLayer,
   currentLayers,
+  moveLayersToRegion,
+  openAddServer,
   openGallery,
   openHref,
   openLayer,
@@ -207,5 +209,54 @@ describe("settleLayersAfterLoad", () => {
     state({ layers: [settings, card] });
     settleLayersAfterLoad();
     expect(nav.mock.calls[0][1]).toEqual({ state: {}, shallow: true, replace: true });
+  });
+});
+
+describe("openAddServer", () => {
+  it("pushes the sheet with its server on top", () => {
+    state({ layers: [card] });
+    openAddServer("tw");
+    expect(nav).toHaveBeenCalledWith("/card/en/1", {
+      state: {
+        layers: [card, { id: "addServer", key: expect.any(String), region: "tw" }],
+        base: "http://localhost/library?x=1"
+      },
+      shallow: true,
+      persistState: true
+    });
+  });
+
+  it("does not stack a second one", () => {
+    state({ layers: [{ id: "addServer", key: "s", region: "kr" }] });
+    openAddServer("tw");
+    expect(nav).not.toHaveBeenCalled();
+  });
+});
+
+describe("moveLayersToRegion", () => {
+  it("moves every content layer to the new server in place, the top one in the address bar", () => {
+    const twCard: LayerEntry = { id: "card", key: "b", href: "/card/tw/1" };
+    const twSong: LayerEntry = { id: "song", key: "c", href: "/music/tw/2?d=master" };
+    state({ base: "http://localhost/library", layers: [twCard, twSong, settings] });
+    expect(moveLayersToRegion("tw", "en")).toBe(true);
+    expect(nav).toHaveBeenCalledWith("/music/en/2?d=master", {
+      state: {
+        base: "http://localhost/library",
+        layers: [
+          { ...twCard, href: "/card/en/1" },
+          { ...twSong, href: "/music/en/2?d=master" },
+          settings
+        ]
+      },
+      shallow: true,
+      replace: true,
+      persistState: true
+    });
+  });
+
+  it("does nothing when no layer names the old server", () => {
+    state({ layers: [card, settings] });
+    expect(moveLayersToRegion("tw", "en")).toBe(false);
+    expect(nav).not.toHaveBeenCalled();
   });
 });

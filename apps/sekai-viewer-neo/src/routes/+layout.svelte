@@ -1,7 +1,7 @@
 <script lang="ts">
   import { goToView, navigate } from "#lib/navigate.js";
   import "../app.css";
-  import { beforeNavigate, onNavigate } from "$app/navigation";
+  import { beforeNavigate, onNavigate, replaceState } from "$app/navigation";
   import { navigating, page } from "$app/state";
   import { revealPendingUiText } from "@platform/i18n-runtime";
   import { onMount, tick, untrack, type Snippet } from "svelte";
@@ -22,6 +22,8 @@
   import LayerHost from "#lib/layers/LayerHost.svelte";
   import {
     currentLayers,
+    moveLayersToRegion,
+    openAddServer,
     openLayer,
     pageUrl,
     settleLayersAfterLoad
@@ -33,7 +35,7 @@
   import { local } from "#lib/local/local-store.svelte.js";
   import { prefs } from "#lib/prefs/prefs.svelte.js";
   import { startReminders } from "#lib/reminders/scheduler.js";
-  import { timeZoneFor } from "#lib/prefs/prefs.js";
+  import { shouldAskToAdd, timeZoneFor } from "#lib/prefs/prefs.js";
   import { displayFormat, displayTimeZone } from "#lib/prefs/display-time-zone.svelte.js";
   import { requestSearchFocus } from "#lib/search-focus.js";
   import { backgroundLoad, trackLoad } from "#lib/loading.svelte.js";
@@ -182,25 +184,52 @@
   });
 
   // The page in view follows a change of the setting (or a history step to an older URL): its
-  // URL is replaced, which loads its data again; the open layers stay. While a content layer
-  // has the address bar, the page under it waits until the layer closes.
+  // URL is replaced, which loads its data again; the open layers stay. A server just picked
+  // goes in the address bar at once, so a reload during the load keeps it. Open content layers
+  // move to the same item on the new server; the page under them follows once they close.
   let shownView: ViewSettings | null = null;
+  // The URL the visit opened on, while it names its own server (a shared link): only it keeps
+  // that server. Any other URL, an older history entry included, takes the visitor's.
+  let sharedHref: string | null = null;
   $effect(() => {
     const view = currentView();
     const url = page.url;
     if (!prefs.loaded || navigating.to !== null) return;
     untrack(() => {
-      if (currentLayers().some((entry) => entry.href !== undefined)) return;
-      // A server just picked replaces the one the URL names; a shared link keeps its own.
       const changed = shownView !== null && shownView.region !== view.region;
+      if (currentLayers().some((entry) => entry.href !== undefined)) {
+        if (changed && shownView !== null) moveLayersToRegion(shownView.region, view.region);
+        return;
+      }
+      if (shownView === null) sharedHref = url.href;
+      else if (changed || url.href !== sharedHref) sharedHref = null;
       shownView = view;
-      const target = viewTarget(url, view, changed);
-      if (target === null) return;
+      const target = viewTarget(url, view, sharedHref === null);
+      if (target === null) {
+        welcomeOnce();
+        return;
+      }
+      if (sharedHref === null) void replaceState(target.href, page.state);
       void trackLoad(() =>
         goToView(target.href, { replace: true, reset: false, state: page.state })
       );
     });
   });
+
+  // The first visit, once its URL fits the settings: Your servers starts as the server in use
+  // and the welcome sheet opens.
+  const welcomeOnce = (): void => {
+    if (prefs.current.playedRegions !== null) return;
+    prefs.set("playedRegions", [prefs.current.region]);
+    openLayer("welcome");
+  };
+
+  // Marking a card or song on a server not among Your servers asks once to add it.
+  onMount(() =>
+    local.onAccountAdd((region) => {
+      if (shouldAskToAdd(prefs.current, region)) openAddServer(region);
+    })
+  );
 
   $effect(() => {
     const to = navigating.to;

@@ -2,6 +2,7 @@
 // (SvelteKit shallow routing), so Back closes the top layer and a reload keeps the stack.
 // Content layers (a card, an event…) have their own URL: it shows in the address bar while the
 // layer is on top, and visiting it directly renders the same content as a full page.
+import { isRegion, type Region } from "@platform/sekai-domain";
 import { isShareState, type ShareState } from "#lib/share/share-state.js";
 import { isGalleryState, type GalleryState } from "./gallery-state.js";
 
@@ -21,7 +22,8 @@ export const layerRegistry = {
   unit: { presentation: "sheet", titleKey: "layer.unit" },
   import: { presentation: "sheet", titleKey: "layer.import" },
   oshi: { presentation: "sheet", titleKey: "layer.oshi" },
-  servers: { presentation: "sheet", titleKey: "layer.servers" },
+  welcome: { presentation: "sheet", titleKey: "layer.welcome" },
+  addServer: { presentation: "sheet", titleKey: "layer.servers" },
   reader: { presentation: "full", titleKey: "layer.reader" },
   model: { presentation: "full", titleKey: "layer.model" },
   gallery: { presentation: "viewer", titleKey: "gallery.title" },
@@ -78,6 +80,8 @@ export type LayerEntry = {
   readonly gallery?: GalleryState;
   /** What the share sheet shares (the `share` layer only). */
   readonly share?: ShareState;
+  /** The server the add-server sheet asks about (the `addServer` layer only). */
+  readonly region?: Region;
 };
 
 export const isLayerId = (value: unknown): value is LayerId =>
@@ -93,7 +97,8 @@ export const readLayerStack = (state: App.PageState | undefined): LayerEntry[] =
       typeof entry.key === "string" &&
       (entry.href === undefined || typeof entry.href === "string") &&
       (entry.id === "gallery") === isGalleryState(entry.gallery) &&
-      (entry.id === "share") === isShareState(entry.share)
+      (entry.id === "share") === isShareState(entry.share) &&
+      (entry.id === "addServer") === isRegion(entry.region)
   );
 
 /**
@@ -128,3 +133,27 @@ export const stackAfterLoad = (stack: readonly LayerEntry[]): LayerEntry[] => {
 /** How many history steps back reach the stack with only the first `depth` layers. */
 export const stepsBackTo = (stack: readonly LayerEntry[], depth: number): number =>
   Math.max(0, stack.length - Math.max(0, depth));
+
+/**
+ * `href` (a content layer's path and query) with its server segment `from` changed to `to`:
+ * `/card/tw/1` → `/card/en/1`. A path naming another server, or none, comes back unchanged.
+ */
+export const hrefOnRegion = (href: string, from: Region, to: Region): string => {
+  const url = new URL(href, "http://x");
+  const parts = url.pathname.split("/");
+  const index = parts.findIndex((part) => isRegion(part));
+  if (index < 0 || parts[index] !== from) return href;
+  parts[index] = to;
+  return `${parts.join("/")}${url.search}${url.hash}`;
+};
+
+/** The stack with every content layer moved from server `from` to `to` (same key: the layer
+ * stays open and loads the other server's data). */
+export const stackOnRegion = (
+  stack: readonly LayerEntry[],
+  from: Region,
+  to: Region
+): LayerEntry[] =>
+  stack.map((entry) =>
+    entry.href === undefined ? entry : { ...entry, href: hrefOnRegion(entry.href, from, to) }
+  );

@@ -7,6 +7,7 @@ import {
   MOTION_STORAGE_KEY,
   PLAYED_REGIONS_STORAGE_KEY,
   playedRegionsFor,
+  shouldAskToAdd,
   readPrefs,
   resolveDark,
   savePref,
@@ -43,7 +44,7 @@ describe("prefs", () => {
     savePref("accent", "amber", "");
     savePref("shortcuts", false, "");
     savePref("showUnreleased", true, "");
-    savePref("reminderRegions", ["jp", "tw"], "");
+    savePref("declinedRegions", ["jp", "tw"], "");
     savePref("playedRegions", ["en", "kr"], "");
     savePref("timeZone", "server", "");
     savePref("dateFormat", "dmy", "");
@@ -64,8 +65,8 @@ describe("prefs", () => {
       accent: "amber",
       shortcuts: false,
       showUnreleased: true,
-      reminderRegions: ["jp", "tw"],
       playedRegions: ["en", "kr"],
+      declinedRegions: ["jp", "tw"],
       timeZone: "server",
       dateFormat: "dmy",
       clock: "24h",
@@ -176,5 +177,17 @@ describe("prefs", () => {
   it("resolves auto from the system", () => {
     expect(resolveDark("auto", true)).toBe(true);
     expect(resolveDark("light", true)).toBe(false);
+  });
+});
+
+describe("shouldAskToAdd", () => {
+  it("asks for a server outside Your servers that was not declined", () => {
+    expect(shouldAskToAdd({ playedRegions: ["jp"], declinedRegions: [] }, "tw")).toBe(true);
+    expect(shouldAskToAdd({ playedRegions: ["jp", "tw"], declinedRegions: [] }, "tw")).toBe(false);
+    expect(shouldAskToAdd({ playedRegions: ["jp"], declinedRegions: ["tw"] }, "tw")).toBe(false);
+  });
+
+  it("never asks before the first visit has saved Your servers", () => {
+    expect(shouldAskToAdd({ playedRegions: null, declinedRegions: [] }, "tw")).toBe(false);
   });
 });

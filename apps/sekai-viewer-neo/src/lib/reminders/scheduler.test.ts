@@ -285,7 +285,7 @@ describe("the schedule", () => {
   });
 
   it("is fetched for each server the reminders cover", async () => {
-    state.prefs.current.reminderRegions = ["jp", "en"];
+    state.prefs.current.playedRegions = ["jp", "en"];
     fetchMock.mockImplementation((url: string) =>
       Promise.resolve(
         reply(

@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
   contentLayerFor,
+  hrefOnRegion,
   layerTitleKey,
   readLayerStack,
   stackAfterLoad,
+  stackOnRegion,
   stackWithLayer,
   stepsBackTo,
   type LayerEntry
@@ -121,5 +123,39 @@ describe("layerTitleKey", () => {
     expect(layerTitleKey("reader", "/story/jp/event/150")).toBe("layer.reader");
     expect(layerTitleKey("reader")).toBe("layer.reader");
     expect(layerTitleKey("card", "/card/jp/1")).toBe("layer.card");
+  });
+});
+
+describe("hrefOnRegion and stackOnRegion", () => {
+  it("moves the server segment of a content layer's path, keeping its query", () => {
+    expect(hrefOnRegion("/card/tw/1?tab=story", "tw", "en")).toBe("/card/en/1?tab=story");
+    expect(hrefOnRegion("/mysekai/material/tw/3", "tw", "en")).toBe("/mysekai/material/en/3");
+    expect(hrefOnRegion("/story/tw/event/12-3", "tw", "kr")).toBe("/story/kr/event/12-3");
+  });
+
+  it("leaves a path naming another server, or none, alone", () => {
+    expect(hrefOnRegion("/card/jp/1", "tw", "en")).toBe("/card/jp/1");
+    expect(hrefOnRegion("/model/character-21", "tw", "en")).toBe("/model/character-21");
+  });
+
+  it("moves only content layers, keeping their keys", () => {
+    const card: LayerEntry = { id: "card", key: "c", href: "/card/tw/1" };
+    expect(stackOnRegion([card, settings], "tw", "en")).toEqual([
+      { id: "card", key: "c", href: "/card/en/1" },
+      settings
+    ]);
+  });
+});
+
+describe("readLayerStack with the add-server sheet", () => {
+  it("keeps it only with a valid server", () => {
+    const state = {
+      layers: [
+        { id: "addServer", key: "x", region: "tw" },
+        { id: "addServer", key: "y" },
+        { id: "settings", key: "z", region: "tw" }
+      ]
+    } as unknown as App.PageState;
+    expect(readLayerStack(state)).toEqual([{ id: "addServer", key: "x", region: "tw" }]);
   });
 });

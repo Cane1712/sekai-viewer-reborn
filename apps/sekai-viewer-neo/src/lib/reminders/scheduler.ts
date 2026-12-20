@@ -9,7 +9,7 @@ import type { NeoText } from "#lib/i18n/runtime.js";
 import { openHref } from "#lib/layers/controller.js";
 import { local } from "#lib/local/local-store.svelte.js";
 import { navigate } from "#lib/navigate.js";
-import { reminderKinds, reminderRegionsFor, timeZoneFor, type Region } from "#lib/prefs/prefs.js";
+import { playedRegionsFor, reminderKinds, timeZoneFor, type Region } from "#lib/prefs/prefs.js";
 import { prefs } from "#lib/prefs/prefs.svelte.js";
 import {
   dueReminders,
@@ -144,7 +144,7 @@ export const startReminders = (text: () => NeoText): (() => void) => {
     running = true;
     try {
       const region = prefs.current.region;
-      const covered = reminderRegionsFor(prefs.current);
+      const covered = playedRegionsFor(prefs.current);
       await Promise.all(covered.map((each) => refreshSchedule(each, Date.now())));
       const now = Date.now();
       const loaded = covered.flatMap((each) => {

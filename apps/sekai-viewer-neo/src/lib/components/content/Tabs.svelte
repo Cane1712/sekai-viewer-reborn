@@ -57,7 +57,9 @@
       tabindex={tab.value === value ? 0 : -1}
       class={[
         "chamfer press min-h-10 shrink-0 px-4 text-sm font-bold",
-        tab.value === value ? "bg-brand text-brand-fg" : "bg-surf text-soft hover:text-hi"
+        tab.value === value
+          ? "bg-brand text-brand-fg"
+          : "bg-surf text-soft ring-1 ring-line2 ring-inset hover:text-hi"
       ]}
       use:hit
       onclick={() => onchange(tab.value)}

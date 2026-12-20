@@ -502,3 +502,23 @@ describe("history, counts, merge and clear", () => {
     expect(cleared[0]?.value).toEqual([]);
   });
 });
+
+describe("onAccountAdd", () => {
+  it("names the server when a card is marked owned or wanted or a song gets its first mark", async () => {
+    const store = await loadedWith([row("accounts", { tw: { owned: [8] } })]);
+    const added = vi.fn();
+    const stop = store.onAccountAdd(added);
+    const tw = store.account("tw");
+    tw.toggleOwned(8); // taken out: nothing added
+    tw.toggleOwned(9);
+    tw.toggleWanted(4);
+    tw.toggleWanted(4); // taken out again
+    tw.cycleClear(1, "master");
+    tw.cycleClear(1, "master"); // Clear → FC: not a first mark
+    expect(tw.addOwned([9, 10])).toBe(1);
+    expect(added.mock.calls).toEqual([["tw"], ["tw"], ["tw"], ["tw"]]);
+    stop();
+    store.account("en").toggleOwned(1);
+    expect(added).toHaveBeenCalledTimes(4);
+  });
+});

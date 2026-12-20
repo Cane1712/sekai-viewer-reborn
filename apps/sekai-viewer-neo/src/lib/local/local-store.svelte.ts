@@ -77,6 +77,7 @@ export class Account {
   isOwned = (id: number): boolean => this.data.owned.includes(id);
   toggleOwned = (id: number): void =>
     this.#change(() => {
+      if (!this.data.owned.includes(id)) this.#store.accountAdded(this.region);
       const change: Partial<AccountData> = { owned: toggle(this.data.owned, id) };
       if (this.data.ownedAddedAt[id]) {
         const rest = { ...this.data.ownedAddedAt };
@@ -92,6 +93,7 @@ export class Account {
       const fresh = ids.filter((id) => !this.data.owned.includes(id));
       added = fresh.length;
       if (fresh.length === 0) return;
+      this.#store.accountAdded(this.region);
       this.#update({
         owned: [...this.data.owned, ...fresh],
         ownedAddedAt: {
@@ -119,6 +121,7 @@ export class Account {
     this.#change(() => {
       const key = clearKey(musicId, difficulty);
       const mark = nextClearMark(this.data.clears[key]?.mark);
+      if (this.data.clears[key] === undefined) this.#store.accountAdded(this.region);
       const rest = { ...this.data.clears };
       if (mark === null) delete rest[key];
       else rest[key] = { mark, updatedAt: Date.now() };
@@ -127,7 +130,10 @@ export class Account {
 
   isWanted = (id: number): boolean => this.data.wanted.includes(id);
   toggleWanted = (id: number): void =>
-    this.#change(() => this.#update({ wanted: toggle(this.data.wanted, id) }));
+    this.#change(() => {
+      if (!this.data.wanted.includes(id)) this.#store.accountAdded(this.region);
+      this.#update({ wanted: toggle(this.data.wanted, id) });
+    });
   setCrystals = (value: number | null): void =>
     this.#change(() =>
       this.#update({
@@ -154,6 +160,21 @@ class LocalStore {
   /** Changes made before the data was read, made again on top of it once it is. */
   #early: (() => void)[] = [];
   #accounts = new Map<Region, Account>();
+  #addListeners = new Set<(region: Region) => void>();
+
+  /**
+   * Calls `listener` with the server each time a card is marked owned or wanted, or a song gets
+   * its first clear mark, on that server's account. Returns the unsubscribe function.
+   */
+  onAccountAdd(listener: (region: Region) => void): () => void {
+    this.#addListeners.add(listener);
+    return () => this.#addListeners.delete(listener);
+  }
+
+  /** Tells the `onAccountAdd` listeners that `region`'s account just gained something. */
+  accountAdded(region: Region): void {
+    for (const listener of this.#addListeners) listener(region);
+  }
 
   load(): void {
     if (!browser || this.#started) return;

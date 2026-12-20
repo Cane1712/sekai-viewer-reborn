@@ -82,7 +82,7 @@ export const DATE_FORMAT_STORAGE_KEY = "neo_date_format";
 export const CLOCK_STORAGE_KEY = "neo_clock";
 export const STORY_FONT_STORAGE_KEY = "neo_story_font";
 export const REMINDERS_STORAGE_KEY = "neo_reminders";
-export const REMINDER_REGIONS_STORAGE_KEY = "neo_reminder_regions";
+export const DECLINED_REGIONS_STORAGE_KEY = "neo_declined_regions";
 export const PLAYED_REGIONS_STORAGE_KEY = "neo_played_regions";
 /**
  * Settings › Spoilers, as a cookie of this site only: the server reads it to ask the master API
@@ -114,13 +114,13 @@ export type Prefs = {
   clock: ClockMode;
   storyFontSize: StoryFontSize;
   reminders: ReminderPrefs;
-  /** The servers whose events and cards are reminded of; null follows the chosen server. */
-  reminderRegions: readonly Region[] | null;
   /**
-   * The servers the visitor plays (Me's server chips); null until Me has asked once (the
-   * "Your servers" sheet).
+   * The servers the visitor plays (Your servers: Me's server chips, the servers reminders
+   * cover); null until the first visit has asked (the welcome sheet).
    */
   playedRegions: readonly Region[] | null;
+  /** Servers the visitor answered "Not now" to adding to Your servers: never asked again. */
+  declinedRegions: readonly Region[];
 };
 
 export const defaultPrefs: Readonly<Prefs> = {
@@ -138,8 +138,8 @@ export const defaultPrefs: Readonly<Prefs> = {
   clock: "auto",
   storyFontSize: "m",
   reminders: { eventStart: true, eventEnd: true, birthday: true, oshiCard: false, live: false },
-  reminderRegions: null,
-  playedRegions: null
+  playedRegions: null,
+  declinedRegions: []
 };
 
 const pick = <T extends string>(values: readonly T[], value: string | null, fallback: T): T =>
@@ -175,15 +175,23 @@ const parseRegionList = (raw: string | null): readonly Region[] | null => {
   return chosen.length > 0 ? chosen : null;
 };
 
-/** The servers reminders cover: the chosen ones, or the server in use. */
-export const reminderRegionsFor = (
-  prefs: Pick<Prefs, "region" | "reminderRegions">
-): readonly Region[] => prefs.reminderRegions ?? [prefs.region];
-
-/** The servers the visitor plays: the chosen ones, or the server in use. */
+/** The servers the visitor plays: the saved ones, or (before the first visit saved them) the
+ * server in use. */
 export const playedRegionsFor = (
   prefs: Pick<Prefs, "region" | "playedRegions">
 ): readonly Region[] => prefs.playedRegions ?? [prefs.region];
+
+/**
+ * Whether marking something on `region` should ask to add it to Your servers: the first visit
+ * has saved them, `region` is not among them, and the visitor has not said "Not now" to it.
+ */
+export const shouldAskToAdd = (
+  prefs: Pick<Prefs, "playedRegions" | "declinedRegions">,
+  region: Region
+): boolean =>
+  prefs.playedRegions !== null &&
+  !prefs.playedRegions.includes(region) &&
+  !prefs.declinedRegions.includes(region);
 
 /** `played` with `region` added or taken out, in the order of `regions`; one always stays. */
 export const togglePlayedRegion = (
@@ -241,8 +249,8 @@ export const readPrefs = (): Prefs => {
       defaultPrefs.storyFontSize
     ),
     reminders: parseReminders(readStorage(REMINDERS_STORAGE_KEY)),
-    reminderRegions: parseRegionList(readStorage(REMINDER_REGIONS_STORAGE_KEY)),
-    playedRegions: parseRegionList(readStorage(PLAYED_REGIONS_STORAGE_KEY))
+    playedRegions: parseRegionList(readStorage(PLAYED_REGIONS_STORAGE_KEY)),
+    declinedRegions: parseRegionList(readStorage(DECLINED_REGIONS_STORAGE_KEY)) ?? []
   };
 };
 
@@ -307,11 +315,14 @@ export const savePref = <K extends keyof Prefs>(
         samePref(value, defaultPrefs.reminders) ? null : JSON.stringify(value)
       );
       break;
-    case "reminderRegions":
-      writeStorage(REMINDER_REGIONS_STORAGE_KEY, value === null ? null : JSON.stringify(value));
-      break;
     case "playedRegions":
       writeStorage(PLAYED_REGIONS_STORAGE_KEY, value === null ? null : JSON.stringify(value));
+      break;
+    case "declinedRegions":
+      writeStorage(
+        DECLINED_REGIONS_STORAGE_KEY,
+        (value as readonly Region[]).length === 0 ? null : JSON.stringify(value)
+      );
       break;
   }
 };
@@ -336,7 +347,7 @@ export const changedPrefCount = (prefs: Prefs): number =>
     }
     if (key === "customFx" && prefs.motion !== "custom") return count;
     // Your servers is not a setting Restore defaults resets (prefs.svelte.ts).
-    if (key === "playedRegions") return count;
+    if (key === "playedRegions" || key === "declinedRegions") return count;
     return count + (samePref(prefs[key], defaultPrefs[key]) ? 0 : 1);
   }, 0);
 
@@ -363,8 +374,8 @@ export const settingStorageKeys = [
   CLOCK_STORAGE_KEY,
   STORY_FONT_STORAGE_KEY,
   REMINDERS_STORAGE_KEY,
-  REMINDER_REGIONS_STORAGE_KEY,
-  PLAYED_REGIONS_STORAGE_KEY
+  PLAYED_REGIONS_STORAGE_KEY,
+  DECLINED_REGIONS_STORAGE_KEY
 ] as const;
 
 /** Whether the page renders dark for `mode` and the system preference. */

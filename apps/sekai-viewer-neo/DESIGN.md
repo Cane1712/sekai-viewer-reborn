@@ -115,7 +115,9 @@ visitor's own (color picker or hex code). The default is Hatsune Miku (`#33ccbb`
   they sit on a white plate (the Virtual Singer logo is black).
 - **Tappable elements that carry state** (the current entry, the chosen option, primary
   buttons) use the symmetric **chamfer**: top-left and bottom-right corners cut 7 px
-  (`chamfer` utility). Never a parallelogram slant, never pills.
+  (`chamfer` utility). Never a parallelogram slant, never pills. Chips and tabs that are off
+  sit on `surf` with a 1 px `line2` ring (`ring-1 ring-inset`), so each reads as a control on
+  any surface; on, they fill with `brand`.
 - A `clip-path` would cut an outline, so chamfered elements draw their focus ring inside
   (built into `chamfer`). It also cuts a 1 px edge off at the corners, so `chamfer` draws the
   cut edges in the ring's color (`ring-*`); a bordered chamfer sets `--chamfer-edge`.
@@ -430,7 +432,15 @@ stopped, at its start. Lock-screen and media keys use the Media Session API.
 - One full layer, six groups (server and language, spoilers, appearance, animations, time
   and reminders, local data) plus keyboard and about. Changes apply at once.
 - Server and language also has Your servers: the servers the visitor plays (chips, several at
-  once, at least one stays; `neo_played_regions`), the same choice as Me's Your servers sheet.
+  once, at least one stays; `neo_played_regions`). It is the visitor's own answer, never the
+  server in view: the first visit saves the server in use and opens the welcome sheet, once
+  (`WelcomeLayer.svelte`): Your servers, the interface language and the oshi, one step at a
+  time ("1/3", Back, Next, Skip, Done), each saved at once; leaving the servers step makes the
+  server in use one of them. Restore defaults leaves Your servers alone.
+- Picking a server puts it in the address bar at once, then loads the page's data, so a reload
+  during the load keeps it. Open content layers (a card, an event…) move to the same item on
+  the new server in place (the address bar follows); the page under them follows once they
+  close.
 - About shows the version and credits, and links to the update log (`/updates`) and Support
   (`/support`). Both are plain pages with no dock entry, titled for screen readers only.
   `/updates` lists every release newest first (`src/lib/site-updates.ts`, words in `about.json`
@@ -463,9 +473,8 @@ stopped, at its start. Lock-screen and media keys use the Media Session API.
   localStorage: `neo_time_zone`, `neo_date_format`, `neo_clock`.
 - Reminders: an event starts (on) and ends in 1 hour (on), for every event
   of the chosen servers; the oshi's birthday at midnight (on); the oshi's new card at release
-  (off); and virtual live shows the visitor asked to be reminded of (off). "Servers" picks which
-  servers' events and cards are reminded of (several at once; by default the server in use, and
-  at least one stays chosen); notifications name the server. They are browser notifications
+  (off); and virtual live shows the visitor asked to be reminded of (off). They cover Your
+  servers' events and cards; notifications name the server. They are browser notifications
   shown only while a tab of the site is open (no push server); one missed by under 15 minutes
   still shows when a tab opens, and each shows once across reloads and tabs
   (`neo_reminders_shown`). Data comes from the public, edge-cached `/api/schedule/<region>`
@@ -773,6 +782,10 @@ crystals keep what is on the device.
   marks, an event's bonus and team, a gacha's pool. A change made before the data is read
   waits for it and is worked out on top of it. Bulk add goes to the account of the page under
   it (Me's `?region=`).
+- Marking a card owned or wanted, or giving a song its first clear mark, on a server that is not
+  among Your servers asks once in a sheet (`AddServerLayer.svelte`): "Add TW to your
+  servers?", Add or Not now. Not now is kept (`neo_declined_regions`) and that server is never
+  asked about again; closing the sheet without answering asks again next time.
 - Storage is IndexedDB `neo_local` (store `data`, one row `{key, value, updatedAt}` a key),
   opened at `LOCAL_DB_VERSION` (`local-db.ts`); a change of the stored shape raises the version
   and migrates in `onupgradeneeded`. On the first visit with it, what localStorage held under
@@ -795,8 +808,7 @@ opens Me › Compare, and × to clear; tapping a thumbnail takes that card out. 
 room for it (`--compare-space`). It hides where Me already shows the comparison (its Compare tab
 on phones, Me on desktops).
 
-The first time Me opens it shows the Your servers sheet once (servers as chips, the one in use
-chosen; one line says what is kept per server; Done). With more than one server chosen, Me
+With more than one of Your servers, Me
 shows a chip for each above its tabs; a tap switches the server. Me has six tabs on phones: Favorites, Owned, Want, Clears, Compare and History; desktops leave
 Compare out (it has its own column). Want holds the visitor's crystals (± a ten-pull), each
 running gacha that holds wanted cards with the chance of at least one with those crystals
@@ -831,7 +843,8 @@ Neo runs on one origin in Europe behind Cloudflare, so the edge answers almost e
   paint; links get them as the pointer, a finger or the focus reaches them (before a preload),
   `navigate`, layers and the browser's own `fetch`es use `viewHref`; a change of either setting
   replaces the page's URL, which loads its data again with the layers left open. A server a
-  shared link names wins until the visitor picks another.
+  shared link names wins on the URL the visit opened on, until the visitor picks another or
+  goes elsewhere; every other URL, an older history entry included, takes the visitor's.
 - A route that starts reading either parameter joins `regionQueryRoutes` or `spoilerQueryRoutes`
   (and the copy in `src/app.html`; a test compares them); in development a route outside the
   lists fails when it reads one.
