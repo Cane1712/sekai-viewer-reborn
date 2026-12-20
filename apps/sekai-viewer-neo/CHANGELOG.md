@@ -1,5 +1,11 @@
 # @apps/sekai-viewer-neo
 
+## 0.3.1
+
+### Patch Changes
+
+- 832232d: Attributes and units now always show their game icon: icon and name where there is room (card header, event header and bonus, Now, song and character headers, gacha table, Compare), icon alone in tight rows on phones.
+
 ## 0.3.0
 
 ### Minor Changes
