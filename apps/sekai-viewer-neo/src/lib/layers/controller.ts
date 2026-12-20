@@ -14,6 +14,7 @@ import {
 import type { GalleryState } from "./gallery-state.js";
 import type { ShareState } from "#lib/share/share-state.js";
 import type { Region } from "@platform/sekai-domain";
+import type { AccountAddKind } from "#lib/local/local-data.js";
 
 let nextKey = 0;
 const newKey = (id: string): string => `${id}-${Date.now()}-${nextKey++}`;
@@ -59,11 +60,11 @@ export const openShare = (share: ShareState): void => {
   show(stack, [...base, { id: "share", key: newKey("share"), share }]);
 };
 
-/** Opens the sheet that asks whether to add `region` to Your servers. */
-export const openAddServer = (region: Region): void => {
+/** Opens the sheet that asks whether to add `region` to Your servers, after `addKind`. */
+export const openAddServer = (region: Region, addKind: AccountAddKind): void => {
   const stack = currentLayers();
   if (stack.some((entry) => entry.id === "addServer")) return;
-  show(stack, [...stack, { id: "addServer", key: newKey("addServer"), region }]);
+  show(stack, [...stack, { id: "addServer", key: newKey("addServer"), region, addKind }]);
 };
 
 /**

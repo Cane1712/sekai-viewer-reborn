@@ -215,10 +215,13 @@ describe("settleLayersAfterLoad", () => {
 describe("openAddServer", () => {
   it("pushes the sheet with its server on top", () => {
     state({ layers: [card] });
-    openAddServer("tw");
+    openAddServer("tw", "wanted");
     expect(nav).toHaveBeenCalledWith("/card/en/1", {
       state: {
-        layers: [card, { id: "addServer", key: expect.any(String), region: "tw" }],
+        layers: [
+          card,
+          { id: "addServer", key: expect.any(String), region: "tw", addKind: "wanted" }
+        ],
         base: "http://localhost/library?x=1"
       },
       shallow: true,
@@ -228,7 +231,7 @@ describe("openAddServer", () => {
 
   it("does not stack a second one", () => {
     state({ layers: [{ id: "addServer", key: "s", region: "kr" }] });
-    openAddServer("tw");
+    openAddServer("tw", "owned");
     expect(nav).not.toHaveBeenCalled();
   });
 });

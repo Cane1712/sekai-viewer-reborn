@@ -52,6 +52,12 @@ export type CardDetail = {
 
 /** A song difficulty's best result: 1 Clear, 2 Full Combo, 3 All Perfect. */
 export type ClearMark = 1 | 2 | 3;
+
+/** What just went into a server's account: a card marked owned or wanted, or a song's first clear. */
+export const accountAddKinds = ["owned", "wanted", "clear"] as const;
+export type AccountAddKind = (typeof accountAddKinds)[number];
+export const isAccountAddKind = (value: unknown): value is AccountAddKind =>
+  typeof value === "string" && (accountAddKinds as readonly string[]).includes(value);
 export type ClearRecord = { readonly mark: ClearMark; readonly updatedAt: number };
 
 /** What one server's game account holds. */

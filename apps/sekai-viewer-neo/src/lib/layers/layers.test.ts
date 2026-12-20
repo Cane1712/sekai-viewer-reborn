@@ -158,4 +158,16 @@ describe("readLayerStack with the add-server sheet", () => {
     } as unknown as App.PageState;
     expect(readLayerStack(state)).toEqual([{ id: "addServer", key: "x", region: "tw" }]);
   });
+
+  it("keeps what was marked only when it is one it knows", () => {
+    const state = {
+      layers: [
+        { id: "addServer", key: "x", region: "tw", addKind: "clear" },
+        { id: "addServer", key: "y", region: "tw", addKind: "bogus" }
+      ]
+    } as unknown as App.PageState;
+    expect(readLayerStack(state)).toEqual([
+      { id: "addServer", key: "x", region: "tw", addKind: "clear" }
+    ]);
+  });
 });

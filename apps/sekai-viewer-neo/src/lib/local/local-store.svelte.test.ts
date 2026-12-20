@@ -504,7 +504,7 @@ describe("history, counts, merge and clear", () => {
 });
 
 describe("onAccountAdd", () => {
-  it("names the server when a card is marked owned or wanted or a song gets its first mark", async () => {
+  it("names the server and what happened when a card is marked owned or wanted or a song gets its first mark", async () => {
     const store = await loadedWith([row("accounts", { tw: { owned: [8] } })]);
     const added = vi.fn();
     const stop = store.onAccountAdd(added);
@@ -516,7 +516,12 @@ describe("onAccountAdd", () => {
     tw.cycleClear(1, "master");
     tw.cycleClear(1, "master"); // Clear → FC: not a first mark
     expect(tw.addOwned([9, 10])).toBe(1);
-    expect(added.mock.calls).toEqual([["tw"], ["tw"], ["tw"], ["tw"]]);
+    expect(added.mock.calls).toEqual([
+      ["tw", "owned"],
+      ["tw", "wanted"],
+      ["tw", "clear"],
+      ["tw", "owned"]
+    ]);
     stop();
     store.account("en").toggleOwned(1);
     expect(added).toHaveBeenCalledTimes(4);

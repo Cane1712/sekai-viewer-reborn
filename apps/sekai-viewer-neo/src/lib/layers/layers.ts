@@ -5,6 +5,7 @@
 import { isRegion, type Region } from "@platform/sekai-domain";
 import { isShareState, type ShareState } from "#lib/share/share-state.js";
 import { isGalleryState, type GalleryState } from "./gallery-state.js";
+import { isAccountAddKind, type AccountAddKind } from "#lib/local/local-data.js";
 
 /** Every layer the site can open, with how it is presented and the key of its title. */
 export const layerRegistry = {
@@ -82,6 +83,8 @@ export type LayerEntry = {
   readonly share?: ShareState;
   /** The server the add-server sheet asks about (the `addServer` layer only). */
   readonly region?: Region;
+  /** What the visitor just marked on that server (the `addServer` layer only). */
+  readonly addKind?: AccountAddKind;
 };
 
 export const isLayerId = (value: unknown): value is LayerId =>
@@ -98,7 +101,8 @@ export const readLayerStack = (state: App.PageState | undefined): LayerEntry[] =
       (entry.href === undefined || typeof entry.href === "string") &&
       (entry.id === "gallery") === isGalleryState(entry.gallery) &&
       (entry.id === "share") === isShareState(entry.share) &&
-      (entry.id === "addServer") === isRegion(entry.region)
+      (entry.id === "addServer") === isRegion(entry.region) &&
+      (entry.addKind === undefined || isAccountAddKind(entry.addKind))
   );
 
 /**

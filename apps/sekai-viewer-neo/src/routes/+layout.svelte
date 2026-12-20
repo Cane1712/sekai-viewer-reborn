@@ -226,8 +226,8 @@
 
   // Marking a card or song on a server not among Your servers asks once to add it.
   onMount(() =>
-    local.onAccountAdd((region) => {
-      if (shouldAskToAdd(prefs.current, region)) openAddServer(region);
+    local.onAccountAdd((region, kind) => {
+      if (shouldAskToAdd(prefs.current, region)) openAddServer(region, kind);
     })
   );
 

@@ -19,7 +19,11 @@ non-visual helpers: `env-url`, `shared-settings`, `character-colors`, `i18n-pend
   line under it only when its name cannot say something the visitor needs (a non-obvious
   condition, a calculation's assumptions, what a destructive action deletes, why an option is
   off). No "tap X to…" for ordinary controls, no "saved on this device" notes, no subtitle that
-  repeats the title. Errors and empty states say what happened in one line.
+  repeats the title. Errors and empty states say what happened in one line. A control whose use
+  its look cannot show (the clear marks) gets a labeled row and a one-time tip (`Tip`,
+  `src/lib/tips/`: shown until dismissed or used, then never again in that browser,
+  `neo_tips_seen`). A sheet the site opens on its own says why it opened and what each answer
+  changes.
 - **Fast to operate with a thumb, a mouse or a keyboard.** Every action is reachable by touch
   (44 px targets), pointer and keyboard, and every motion can be turned off.
 
@@ -263,7 +267,9 @@ navigating away (`src/lib/layers`).
   released while still moving); a shorter pull springs back. A sheet's body does the same
   once it is scrolled to the top: pulling further down, also in the touch that scrolled it
   back up, moves the sheet instead of the content (not from inside something scrolled down,
-  a sideways swipe, or a slider or text field). The close button is always there too.
+  a sideways swipe, or a slider or text field). From lg a sheet stands at the right edge
+  instead: a finger (a tablet in landscape) swipes its header right to close it; a mouse does
+  not drag it. The close button is always there too.
 - Covered layers step back (phones: scale 0.94 and up 8 px; desktop panels: 24 px left).
 - For 400 ms after a layer closes, a click outside the layers is dropped, so a tap that closed
   a layer never lands on what was under it (touch browsers send the click after the touch).
@@ -303,6 +309,12 @@ where the device has one) and a QR code of the link, drawn here dark on white.
 - The card layer ends with its actions in one row of chips, short words only: Owned, Compare,
   Favorite, Want (filled while on; the words stay), Share, then "<name>'s cards", which opens the
   character's card list. Side stories use the same chips.
+- Stats (`CardStats.svelte`) show the power and its three figures at any level (slider with
+  −/+ and Max), trained or not, with any side stories read and any master rank 0–5; nothing is
+  saved. They start at Your copy for an owned card, otherwise fully raised at master rank 0.
+  Below lg the conditions fold into one summary button ("Lv 60 · Trained · Side stories 2/2 ·
+  MR 0", Adjust); from lg they stay open beside the figures. The skill section picks its level
+  (Lv 1–4, Your copy's level or the top one first) and rewrites the description.
 - For an owned card, the card layer adds Your copy (`MyCard.svelte`) before the chips: level
   (−/+, typed, Max), training, master rank 0–5, skill level and side stories, each saved at
   once, with the thumbnail as it now looks, the power they give against the fully raised power,
@@ -631,6 +643,11 @@ Settings › Animations › Level (`src/lib/motion/fx.ts`):
 
 - Targets are at least 44 × 44 px (40 px tall inside dense groups).
 - Hover styles exist only where the device can hover; nothing depends on hover.
+- Tablets are touch devices first, whatever their width: from lg they get the wide layout,
+  never mouse-only behavior. Width decides layout; the input decides interaction. Keyboard
+  hints (the search field's `/`, the side navigation's number keys, the reader's key line)
+  hide on screens with no fine pointer (`touch:hidden!`, the `touch:` variant, `not (any-pointer: fine)`), and
+  appear when a trackpad or mouse is attached.
 - Every tap shows while it is held, at every animation level: a held link or control fades a
   little (`:active`, app.css), on top of the press shrink and tap hits when those are on. No
   tap highlight flash.
@@ -785,8 +802,9 @@ crystals keep what is on the device.
   waits for it and is worked out on top of it. Bulk add goes to the account of the page under
   it (Me's `?region=`).
 - Marking a card owned or wanted, or giving a song its first clear mark, on a server that is not
-  among Your servers asks once in a sheet (`AddServerLayer.svelte`): "Add TW to your
-  servers?", Add or Not now. Not now is kept (`neo_declined_regions`) and that server is never
+  among Your servers asks once in a sheet (`AddServerLayer.svelte`): "Do you play on TW?", what
+  the visitor just did there (owned, wishlist or clear), and that adding it puts that account on
+  Me and in reminders while the mark is kept either way; "Add TW" or Not now. Not now is kept (`neo_declined_regions`) and that server is never
   asked about again; closing the sheet without answering asks again next time.
 - Storage is IndexedDB `neo_local` (store `data`, one row `{key, value, updatedAt}` a key),
   opened at `LOCAL_DB_VERSION` (`local-db.ts`); a change of the stored shape raises the version
@@ -800,8 +818,9 @@ crystals keep what is on the device.
   the side stories read; master rank counts only in event bonuses (its own power needs master
   data the API does not serve). `maxLevel` is the cap before training; the power table runs to
   the cap after it.
-- Clear marks go none → Clear → FC → AP → none with each tap (`ClearMark`), in the song layer
-  under the difficulties and in Me › Clears. `ap` is their only color of their own.
+- Clear marks go none → Clear → FC → AP → none with each tap (`ClearMark`; unmarked is a faint
+  dashed C), in the song layer under the difficulties (labeled "Your clears", with the one-time
+  `clears` tip until the first tap) and in Me › Clears. `ap` is their only color of their own.
 
 While the compare list holds cards, the compare tray (`CompareTray.svelte`) stays on every page
 and over layers: above the dock on phones, at the bottom right from lg. It shows three slots

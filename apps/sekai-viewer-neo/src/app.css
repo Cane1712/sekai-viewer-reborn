@@ -6,6 +6,8 @@
 
 /* Dark mode follows the `dark` class the head script sets on <html>. */
 @custom-variant dark (&:where(.dark, .dark *));
+/* A touch screen with no mouse or trackpad (phones, tablets without one): keyboard hints hide. */
+@custom-variant touch (@media not (any-pointer: fine));
 
 /* ---- Tokens (DESIGN.md › Color, Type, Motion) ----
    The color tokens are the palette derivePalette() (src/lib/theme/palette.ts) makes from the

@@ -35,6 +35,7 @@
   import LayerLink from "../LayerLink.svelte";
   import ContentRow from "../library/ContentRow.svelte";
   import GallerySection from "../gallery/GallerySection.svelte";
+  import CardStats from "./CardStats.svelte";
   import MyCard from "./MyCard.svelte";
   import EventRowView from "../library/EventRowView.svelte";
   import { MoreList } from "../library/more-list.svelte.js";
@@ -89,7 +90,13 @@
   // Links among the card's actions look like its chips (Chip, not pressed).
   const action =
     "chamfer press inline-flex min-h-9 shrink-0 items-center gap-1.5 bg-surf px-3 text-sm font-bold whitespace-nowrap text-fg ring-1 ring-line2 ring-inset hover:text-hi";
-  const skillLevel = $derived(card.skill?.maxLevel ?? 4);
+  // The skill's description at any of its levels: the visitor's copy's level for an owned card,
+  // otherwise the top one, until another is picked.
+  const skillTop = $derived(card.skill?.maxLevel ?? 1);
+  const ownSkillLevel = $derived(account.cardDetail(card.id)?.skillLevel ?? skillTop);
+  // Another card starts unpicked again.
+  let pickedSkillLevel = $derived.by<number | null>(() => (void card.id, null));
+  const skillLevel = $derived(Math.min(skillTop, pickedSkillLevel ?? ownSkillLevel));
   const description = $derived(
     card.skill ? formatSkillDescription({ skill: card.skill, skillLevel }) : null
   );
@@ -204,27 +211,33 @@
     <StatTile label={text().t("card.debut")} value={formatDate(card.releaseAt, text().locale)} />
   </div>
 
-  {#if data.max}
-    <Section
-      title={text().t("card.stats")}
-      meta={text().f("card.powerHint", { level: data.max.level })}
-    >
-      <dl class="grid grid-cols-3 gap-px border border-line bg-line">
-        {#each [["card.performance", data.max.performance], ["card.technique", data.max.technique], ["card.stamina", data.max.stamina]] as const as [key, value] (key)}
-          <div class="flex flex-col bg-surf px-3 py-2">
-            <dt class="text-xs text-muted">{text().t(key)}</dt>
-            <dd class="font-mono font-bold">{formatNumber(value, text().locale)}</dd>
-          </div>
-        {/each}
-      </dl>
-    </Section>
-  {/if}
+  <CardStats
+    {card}
+    {region}
+    powers={data.powers}
+    episodes={data.episodes}
+    trainingBonus={data.trainingBonus}
+    masterRankBonuses={data.masterRankBonuses}
+  />
 
   {#if card.skill}
-    <Section
-      title={card.skill.name ?? text().t("card.skill")}
-      meta={text().f("card.skillAt", { level: skillLevel })}
-    >
+    <Section title={card.skill.name ?? text().t("card.skill")}>
+      {#snippet action()}
+        {#if skillTop > 1}
+          <div class="w-56 max-w-full shrink-0">
+            <Segmented
+              label={text().t("card.skillLevel")}
+              mono
+              options={Array.from({ length: skillTop }, (_, index) => ({
+                value: String(index + 1),
+                label: text().f("card.levelShort", { level: index + 1 })
+              }))}
+              value={String(skillLevel)}
+              onchange={(value) => (pickedSkillLevel = Number(value))}
+            />
+          </div>
+        {/if}
+      {/snippet}
       <p class="text-sm whitespace-pre-line">{description ?? "—"}</p>
     </Section>
   {/if}

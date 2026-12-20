@@ -29,6 +29,8 @@
   import { audioLength } from "./audio-length.js";
   import { difficultyLabelKeys, videoLabelKeys } from "./song-labels.js";
   import ClearMark from "#lib/components/content/ClearMark.svelte";
+  import Tip from "#lib/components/content/Tip.svelte";
+  import { tips } from "#lib/tips/tips.svelte.js";
   import { singerName, vocalKindName } from "./vocal-label.js";
 
   let { data }: { data: MusicDetailData } = $props();
@@ -191,6 +193,7 @@
         value={difficulty.difficulty}
         onchange={(next) => setParam("difficulty", next === "master" ? null : next)}
       />
+      <p class="-mb-1 text-xs text-muted" aria-hidden="true">{text().t("song.clear.title")}</p>
       <div class="grid grid-cols-6 gap-1.5" role="group" aria-label={text().t("song.clear.title")}>
         {#each data.difficulties as item (item.difficulty)}
           <ClearMark
@@ -199,10 +202,14 @@
               difficulty: text().t(difficultyLabelKeys[item.difficulty].labelKey),
               level: item.level
             })}
-            onclick={() => account.cycleClear(music.id, item.difficulty)}
+            onclick={() => {
+              account.cycleClear(music.id, item.difficulty);
+              tips.dismiss("clears");
+            }}
           />
         {/each}
       </div>
+      <Tip id="clears">{text().t("song.clear.tip")}</Tip>
       <div class="grid grid-cols-2 gap-2">
         <StatTile
           label={text().f("song.notes", { difficulty: difficultyName })}

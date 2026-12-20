@@ -40,7 +40,7 @@
           >
           {#if prefs.current.shortcuts}
             <span
-              class="relative ml-auto opacity-0 transition-opacity duration-(--dur-quick) group-hover:opacity-100 group-focus-visible:opacity-100"
+              class="relative ml-auto opacity-0 transition-opacity duration-(--dur-quick) group-hover:opacity-100 group-focus-visible:opacity-100 touch:hidden!"
             >
               <Kbd keys={[String(index + 1)]} tone="soft" />
             </span>

@@ -92,7 +92,7 @@
       />
       <kbd
         class={[
-          "border border-line2 px-2 font-mono text-xs text-muted transition-[opacity,transform] duration-(--dur-quick) ease-(--m-ease-spring)",
+          "border border-line2 px-2 font-mono text-xs text-muted transition-[opacity,transform] duration-(--dur-quick) ease-(--m-ease-spring) touch:hidden!",
           (focused || query) && "scale-50 -rotate-12 opacity-0"
         ]}
         aria-hidden="true">/</kbd

@@ -47,24 +47,36 @@
   let panel = $state<HTMLElement>();
 
   // ---- drag to dismiss (touch) ----
+  // Narrow screens pull a layer down by its header. From lg a sheet stands at the right edge, so
+  // a finger (a tablet in landscape) swipes it right instead; a mouse never drags it.
+  // `startY`/`lastY` hold the position along the drag's axis.
   let drag = $state<{ startY: number; lastY: number; lastT: number; velocity: number } | null>(
     null
   );
+  let dragAxis = $state<"x" | "y">("y");
   let offset = $state(0);
   const canDrag = $derived(!desktop);
+  const swipesAside = $derived(desktop && presentation === "sheet");
+  const along = (event: PointerEvent): number => (dragAxis === "x" ? event.clientX : event.clientY);
 
   const onpointerdown = (event: PointerEvent): void => {
-    if (!canDrag || event.button !== 0 || (event.target as Element).closest("button, a")) return;
+    const axis = canDrag ? "y" : swipesAside && event.pointerType === "touch" ? "x" : null;
+    if (axis === null || event.button !== 0 || (event.target as Element).closest("button, a")) {
+      return;
+    }
     (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
-    drag = { startY: event.clientY, lastY: event.clientY, lastT: event.timeStamp, velocity: 0 };
+    dragAxis = axis;
+    const at = along(event);
+    drag = { startY: at, lastY: at, lastT: event.timeStamp, velocity: 0 };
   };
   const onpointermove = (event: PointerEvent): void => {
     if (drag === null) return;
+    const at = along(event);
     const dt = Math.max(1, event.timeStamp - drag.lastT);
-    drag.velocity = (event.clientY - drag.lastY) / dt;
-    drag.lastY = event.clientY;
+    drag.velocity = (at - drag.lastY) / dt;
+    drag.lastY = at;
     drag.lastT = event.timeStamp;
-    offset = dragOffsetFor(event.clientY - drag.startY);
+    offset = dragOffsetFor(at - drag.startY);
   };
   const onpointerup = (): void => {
     if (drag === null) return;
@@ -104,6 +116,7 @@
     let lastY = 0;
     const begin = (y: number, time: number): void => {
       gesture = "pull";
+      dragAxis = "y";
       drag = { startY: y, lastY: y, lastT: time, velocity: 0 };
     };
     const start = (event: TouchEvent): void => {
@@ -197,7 +210,9 @@
   style:top={presentation === "sheet" && !desktop
     ? `calc(env(safe-area-inset-top) + ${40 + 32 * depth}px)`
     : undefined}
-  style:transform={offset !== 0 ? `translateY(${offset}px)` : undefined}
+  style:transform={offset !== 0
+    ? `${dragAxis === "x" ? "translateX" : "translateY"}(${offset}px)`
+    : undefined}
   in:layerIn|global={motion}
   out:layerOut|global={motion}
 >
@@ -209,7 +224,8 @@
   <!-- svelte-ignore a11y_no_static_element_interactions -->
   <header
     class={[
-      "flex shrink-0 touch-none items-center gap-1 select-none",
+      "flex shrink-0 items-center gap-1 select-none",
+      (canDrag || swipesAside) && "touch-none",
       presentation === "full" && !desktop
         ? "h-13 bg-brand pr-1 pl-4 text-brand-fg"
         : "min-h-14 border-b border-line pr-2 pl-4",

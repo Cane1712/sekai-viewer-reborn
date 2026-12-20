@@ -795,7 +795,9 @@
       {/if}
     </div>
     {#if total > 0}
-      <p class="mt-1 hidden items-center justify-center gap-3 text-xs text-muted lg:flex">
+      <p
+        class="mt-1 hidden items-center justify-center gap-3 text-xs text-muted lg:flex touch:hidden!"
+      >
         <span class="inline-flex items-center gap-1"
           ><Kbd keys={["←", "→"]} tone="soft" />{text().t("reader.keys.lines")}</span
         >

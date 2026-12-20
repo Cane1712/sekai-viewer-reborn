@@ -133,7 +133,7 @@
       {:else if entry.id === "welcome"}
         <WelcomeLayer />
       {:else if entry.id === "addServer" && entry.region}
-        <AddServerLayer region={entry.region} />
+        <AddServerLayer region={entry.region} kind={entry.addKind ?? "owned"} />
       {:else if entry.share}
         <ShareLayer share={entry.share} />
       {/if}

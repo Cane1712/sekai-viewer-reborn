@@ -19,7 +19,8 @@
   } = $props();
   const text = useText();
 
-  const shown = $derived(mark === null ? "—" : (["C", "FC", "AP"] as const)[mark - 1]);
+  // Unmarked shows a faint C: the first tap makes it Clear.
+  const shown = $derived(mark === null ? "C" : (["C", "FC", "AP"] as const)[mark - 1]);
   const name = $derived(text().t(mark === null ? "song.clear.none" : `song.clear.mark${mark}`));
 </script>
 
@@ -27,7 +28,7 @@
   type="button"
   class={[
     "press flex min-h-11 min-w-11 items-center justify-center font-display text-sm font-black font-stretch-75%",
-    mark === null && "border border-dashed border-line2 text-muted",
+    mark === null && "border border-dashed border-line2 text-muted/50",
     mark === 1 && "bg-surf text-fg ring-2 ring-line2 ring-inset",
     mark === 2 && "bg-brand text-brand-fg",
     mark === 3 && "bg-ap text-ap-fg",
