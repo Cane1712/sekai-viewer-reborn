@@ -2,6 +2,7 @@
   // A song (DESIGN.md › Layers; spec III.3): jacket and credits, a preview and the full song of
   // each vocal version, its difficulties and singers, and what it relates to.
   import NotOut from "#lib/components/content/NotOut.svelte";
+  import UnitIcon from "#lib/components/content/UnitIcon.svelte";
   import { isUnreleased } from "#lib/spoilers.js";
   import {
     formatRegionList,
@@ -147,7 +148,7 @@
         <p class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-bold text-muted">
           {#if music.unit}
             <span class="inline-flex items-center gap-1.5">
-              <span class="h-3 w-1.5" style:background={color} aria-hidden="true"></span>
+              <UnitIcon unit={music.unit} size={16} decorative />
               {unitName(text(), music.unit)}
             </span>
           {/if}

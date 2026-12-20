@@ -5,6 +5,7 @@
   // the visitor's cards are local, so the cards load in the browser.
   import { viewHref } from "#lib/prefs/view-url.js";
   import CardThumb from "#lib/components/content/CardThumb.svelte";
+  import AttrIcon from "#lib/components/content/AttrIcon.svelte";
   import CharAvatar from "#lib/components/content/CharAvatar.svelte";
   import Section from "#lib/components/content/Section.svelte";
   import { attrName, characterName, characterShortName, rarityName } from "#lib/content-labels.js";
@@ -114,6 +115,12 @@
     <ul class="flex flex-col gap-px border border-line bg-line">
       <li>
         {#if card}
+          {@const [before, after] = text()
+            .f("now.oshi.latestCard", {
+              rarity: rarityName(text(), card.rarity),
+              attr: "\u0000"
+            })
+            .split("\u0000")}
           <LayerLink
             href={`/card/${data.region}/${card.id}`}
             class="flex min-h-16 items-center gap-3 bg-surf px-3 py-2 hover:text-hi"
@@ -121,10 +128,12 @@
             <CardThumb {card} region={data.region} class="w-12 shrink-0" ring alt={card.prefix} />
             <span class="flex min-w-0 flex-1 flex-col">
               <span class="text-xs text-muted"
-                >{text().f("now.oshi.latestCard", {
-                  rarity: rarityName(text(), card.rarity),
-                  attr: attrName(text(), card.attr)
-                })}</span
+                >{before}<AttrIcon
+                  attr={card.attr}
+                  size={14}
+                  decorative
+                  class="align-[-3px]"
+                />{attrName(text(), card.attr)}{after}</span
               >
               <span class="truncate font-bold">{card.prefix}</span>
             </span>

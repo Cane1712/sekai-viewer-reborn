@@ -6,6 +6,7 @@
   import { eventProgress, readingKey, type EventPhase } from "@platform/sekai-domain";
   import Section from "#lib/components/content/Section.svelte";
   import { attrName } from "#lib/content-labels.js";
+  import AttrIcon from "#lib/components/content/AttrIcon.svelte";
   import { formatDateTime, formatNumber } from "#lib/format.js";
   import { useText } from "#lib/i18n/context.js";
   import { local } from "#lib/local/local-store.svelte.js";
@@ -84,9 +85,14 @@
           <span class="font-bold">—</span>
         {/if}
         <span class="truncate text-xs text-muted">
-          {#if data.bonus.attr}{text().f("event.overview.bonusAttr", {
-              attr: attrName(text(), data.bonus.attr)
-            })}{/if}
+          {#if data.bonus.attr}{@const [before, after] = text()
+              .f("event.overview.bonusAttr", { attr: "\u0000" })
+              .split("\u0000")}{before}<AttrIcon
+              attr={data.bonus.attr}
+              size={14}
+              decorative
+              class="align-[-3px]"
+            />{attrName(text(), data.bonus.attr)}{after}{/if}
           {#if account.data.owned.length > 0 && !ownedLoading}
             · {text().f("event.overview.youOwn", { count: ownedCharacterCards.length })}
           {/if}

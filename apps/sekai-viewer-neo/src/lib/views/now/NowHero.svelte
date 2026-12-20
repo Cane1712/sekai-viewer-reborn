@@ -10,6 +10,7 @@
     type Region
   } from "@platform/sekai-domain";
   import OnAir from "#lib/components/content/OnAir.svelte";
+  import UnitIcon from "#lib/components/content/UnitIcon.svelte";
   import { eventTypeName, unitName } from "#lib/content-labels.js";
   import { assets } from "#lib/data/assets.js";
   import { formatDate, remaining } from "#lib/format.js";
@@ -109,13 +110,13 @@
           >{text().t(phase === "aggregating" ? "now.hero.tallying" : "now.hero.latestBadge")}</span
         >
       {/if}
-      <span class="text-brand-fg/80"
-        >{[
-          event.unit && event.unit !== "none" ? unitName(text(), event.unit) : null,
-          eventTypeName(text(), event.eventType)
-        ]
-          .filter(Boolean)
-          .join(" · ")}</span
+      <span class="inline-flex items-center gap-1 text-brand-fg/80"
+        >{#if event.unit && event.unit !== "none"}<UnitIcon
+            unit={event.unit}
+            size={16}
+            decorative
+          />{unitName(text(), event.unit)} ·{/if}
+        {eventTypeName(text(), event.eventType)}</span
       >
     </div>
     <h2 class="max-w-[36ch] text-2xl/tight font-black lg:text-3xl/tight">

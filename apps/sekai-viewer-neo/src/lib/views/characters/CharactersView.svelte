@@ -1,5 +1,6 @@
 <script lang="ts">
   import CharacterTag from "#lib/components/content/CharacterTag.svelte";
+  import UnitIcon from "#lib/components/content/UnitIcon.svelte";
   import NotOut from "#lib/components/content/NotOut.svelte";
   import { isUnreleased } from "#lib/spoilers.js";
   import cakeIcon from "@iconify-icons/mdi/cake-variant";
@@ -178,7 +179,9 @@
       <div class="flex flex-wrap items-center gap-4 p-4 lg:p-5">
         <CharAvatar {id} size={88} alt="" />
         <div class="flex min-w-0 flex-1 flex-col gap-1">
-          <p class="text-xs font-bold text-muted">{unitName(text(), unit)}</p>
+          <p class="flex items-center gap-1.5 text-xs font-bold text-muted">
+            {#if unit}<UnitIcon {unit} size={16} decorative />{/if}{unitName(text(), unit)}
+          </p>
           <h1 class="text-2xl/tight font-black lg:text-3xl">{name}</h1>
           {#if birthdayLabel !== null && birthdayDays !== null}
             <p

@@ -12,7 +12,9 @@
   } from "@platform/sekai-domain";
   import Segmented from "#lib/components/Segmented.svelte";
   import CardThumb from "#lib/components/content/CardThumb.svelte";
+  import AttrIcon from "#lib/components/content/AttrIcon.svelte";
   import Chip from "#lib/components/content/Chip.svelte";
+  import UnitIcon from "#lib/components/content/UnitIcon.svelte";
   import Hero from "#lib/components/content/Hero.svelte";
   import Section from "#lib/components/content/Section.svelte";
   import StatTile from "#lib/components/content/StatTile.svelte";
@@ -156,10 +158,11 @@
     />
     <div class="flex min-w-0 flex-col gap-0.5">
       <p class="truncate text-xs text-muted">
-        {name} · {unitName(text(), unit)} · {attrName(text(), card.attr)} · {rarityName(
-          text(),
-          card.rarity
-        )}
+        {name} ·
+        {#if unit}<UnitIcon {unit} size={14} decorative class="align-[-3px]" />{/if}
+        {unitName(text(), unit)} ·
+        <AttrIcon attr={card.attr} size={14} decorative class="align-[-3px]" />
+        {attrName(text(), card.attr)} · {rarityName(text(), card.rarity)}
       </p>
       {#if isUnreleased(card)}<NotOut class="self-start" />{/if}
       <h2 class="text-xl/tight font-black">{card.prefix}</h2>

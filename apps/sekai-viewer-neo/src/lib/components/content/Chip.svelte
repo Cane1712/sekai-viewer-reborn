@@ -21,7 +21,7 @@
     label?: string;
     /** A tooltip, for a chip that shows only an icon. */
     title?: string;
-    /** A color dot before the text (attributes, units). */
+    /** A color dot before the text. */
     dot?: string;
     /** Only an icon inside: tight padding (name it with `label` and `title`). */
     iconOnly?: boolean;

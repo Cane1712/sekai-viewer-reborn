@@ -4,7 +4,7 @@
   import type { Region } from "@platform/sekai-domain";
   import CardThumb from "#lib/components/content/CardThumb.svelte";
   import Chip from "#lib/components/content/Chip.svelte";
-  import { attrName, skillName } from "#lib/content-labels.js";
+  import { attrIcon, attrName, skillIcon, skillName } from "#lib/content-labels.js";
   import { formatDate, formatNumber } from "#lib/format.js";
   import { useText } from "#lib/i18n/context.js";
   import { local } from "#lib/local/local-store.svelte.js";
@@ -65,6 +65,8 @@
     readonly labelKey: string;
     readonly values: readonly (number | null)[] | null;
     readonly texts: readonly string[];
+    /** The game's icon leading each cell (skill, attribute); phones show it alone. */
+    readonly icons?: readonly (string | null)[];
   };
 
   const numberRow = (labelKey: string, values: (number | null)[]): Row => ({
@@ -94,12 +96,14 @@
       {
         labelKey: "me.compare.skill",
         values: null,
-        texts: cards.map((card) => skillName(text(), card.skillKind))
+        texts: cards.map((card) => skillName(text(), card.skillKind)),
+        icons: cards.map((card) => skillIcon(card.skillKind))
       },
       {
         labelKey: "me.compare.attribute",
         values: null,
-        texts: cards.map((card) => attrName(text(), card.attr))
+        texts: cards.map((card) => attrName(text(), card.attr)),
+        icons: cards.map((card) => attrIcon(card.attr))
       },
       {
         labelKey: "me.compare.debut",
@@ -175,7 +179,14 @@
                 role="cell"
               >
                 {#if best === index}<span aria-label={text().t("me.compare.highest")}>▲</span>
-                {/if}{value}
+                {/if}{#if row.icons?.[index]}<img
+                    src={row.icons[index]}
+                    alt={value}
+                    title={value}
+                    width="16"
+                    height="16"
+                    class="mr-1 inline-block align-[-3px]"
+                  /><span class="max-sm:sr-only">{value}</span>{:else}{value}{/if}
               </span>
             {/each}
           </div>

@@ -5,7 +5,8 @@
   import { THUMB_GRID } from "#lib/components/content/thumb-grid.js";
   import CardThumb from "#lib/components/content/CardThumb.svelte";
   import Section from "#lib/components/content/Section.svelte";
-  import { attrColors, attrName } from "#lib/content-labels.js";
+  import { attrName } from "#lib/content-labels.js";
+  import AttrIcon from "#lib/components/content/AttrIcon.svelte";
   import { useText } from "#lib/i18n/context.js";
   import { local } from "#lib/local/local-store.svelte.js";
   import type { EventDetailData } from "#lib/server/loaders/events.js";
@@ -43,11 +44,7 @@
       <span
         class="inline-flex min-h-9 items-center gap-1.5 border border-line bg-surf px-3 text-sm font-bold"
       >
-        <span
-          class="size-2.5 rounded-full"
-          style:background={attrColors[data.bonus.attr]}
-          aria-hidden="true"
-        ></span>
+        <AttrIcon attr={data.bonus.attr} size={20} decorative />
         {attrName(text(), data.bonus.attr)}
       </span>
     {/if}

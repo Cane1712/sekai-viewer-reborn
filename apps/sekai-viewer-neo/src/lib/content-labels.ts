@@ -97,11 +97,3 @@ export const skillName = (text: NeoText, kind: string | null | undefined): strin
 
 export const eventTypeName = (text: NeoText, type: string | null | undefined): string =>
   type ? text.t(`content.eventType.${type}`) : "—";
-
-export const attrColors: Readonly<Record<string, string>> = {
-  cute: "#ff6699",
-  cool: "#4455dd",
-  pure: "#33bb55",
-  happy: "#ff9900",
-  mysterious: "#884499"
-};

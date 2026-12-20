@@ -2,6 +2,7 @@
   // An event (DESIGN.md › Layers; spec III.2): its header and five tabs — overview, ranking
   // borders, bonus, song pick and story. The tab lives in the view's URL (`?tab=`).
   import NotOut from "#lib/components/content/NotOut.svelte";
+  import UnitIcon from "#lib/components/content/UnitIcon.svelte";
   import { eventGallery, eventPhase } from "@platform/sekai-domain";
   import EventArt from "#lib/components/content/EventArt.svelte";
   import Hero from "#lib/components/content/Hero.svelte";
@@ -117,9 +118,9 @@
       <UrgencyStripes {end} {now} class="-inset-x-4 -inset-y-2 -z-10 text-now lg:-inset-x-5" />
     {/if}
     <p class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
-      {#if event.unit && event.unit !== "none"}<span>{unitName(text(), event.unit)}</span><span
-          aria-hidden="true">·</span
-        >{/if}
+      {#if event.unit && event.unit !== "none"}<span class="inline-flex items-center gap-1"
+          ><UnitIcon unit={event.unit} size={16} decorative />{unitName(text(), event.unit)}</span
+        ><span aria-hidden="true">·</span>{/if}
       <span>{eventTypeName(text(), event.eventType)}</span>
       <span aria-hidden="true">·</span>
       {#if phase === "ongoing" && left}

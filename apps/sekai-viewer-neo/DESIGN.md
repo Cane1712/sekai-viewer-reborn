@@ -698,9 +698,11 @@ Settings › Animations › Level (`src/lib/motion/fx.ts`):
   where an avatar cannot go or adds nothing: headings and titles, sentences (reminders,
   confirmations), story speaker names, the search history's labels. The 26-character pickers,
   the story cast filter and a song's overlapping singer avatars are already the narrow case.
-- On phones an icon stands in for text wherever the game has one, unless the text is needed:
-  units, attributes and skills in list rows and filters, with the name as alt text and tooltip.
-  From sm the name follows the icon. The desktop tables keep icon and name.
+- Anything the game has an icon for (units, attributes, skills) is never written as text
+  alone: where room is tight the icon stands alone, with the name as alt text and tooltip;
+  where there is room the icon comes before the name, in sentences and summary lines too
+  (`AttrIcon`, `UnitIcon`). A color dot is no substitute. On phones list rows, filters and
+  table cells show the icon alone; from sm the name follows it.
 - Birthday is written "BD" in labels (rarity, gacha kind, upcoming tags, oshi lines);
   sentences such as reminders keep the word.
 - Region-exclusive content is labeled "Exclusive", never "Limited".
@@ -720,7 +722,7 @@ Settings › Animations › Level (`src/lib/motion/fx.ts`):
 - Game data shaping and formulas (power, skills, gacha rates, event points, schedules) live in
   `@platform/sekai-domain`, with tests; the app's loaders call it.
 - Shared content parts live in `src/lib/components/content/`: `CardThumb`, `CharAvatar`,
-  `CharacterTag`, `CharacterList`, `UnitIcon`, `Chip`, `Tabs`, `Section`, `StatTile`, `Hero`,
+  `CharacterTag`, `CharacterList`, `UnitIcon`, `AttrIcon`, `Chip`, `Tabs`, `Section`, `StatTile`, `Hero`,
   `OnAir`, `EventArt`.
 - Figures and skills carry the game's own marks where it has them: the total power microphone
   (`thumbnail/total_power`) and the skill-type icons taken from the game's UI

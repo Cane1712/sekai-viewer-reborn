@@ -11,6 +11,7 @@
   import Section from "#lib/components/content/Section.svelte";
   import StatTile from "#lib/components/content/StatTile.svelte";
   import { attrName, characterName, rarityName } from "#lib/content-labels.js";
+  import AttrIcon from "#lib/components/content/AttrIcon.svelte";
   import { formatNumber, formatPercent } from "#lib/format.js";
   import { useText } from "#lib/i18n/context.js";
   import { local } from "#lib/local/local-store.svelte.js";
@@ -410,11 +411,9 @@
                     >{#if card.characterId}<CharacterTag
                         id={card.characterId}
                         size={16}
-                      />{/if}<span class="shrink-0"
-                      >· {attrName(text(), card.attr)}{oshi
-                        ? ` · ${text().t("gacha.pool.oshiTag")}`
-                        : ""}</span
-                    ></span
+                      />{/if}<AttrIcon attr={card.attr} size={16} />{#if oshi}<span class="shrink-0"
+                        >· {text().t("gacha.pool.oshiTag")}</span
+                      >{/if}</span
                   >
                 </span>
                 <span class={["shrink-0 font-mono text-sm font-bold", card.pickup && "text-hi"]}
@@ -471,7 +470,13 @@
                       >{text().t("gacha.pool.oshiTag")}</span
                     >{/if}
                 </td>
-                <td class="px-2 py-1.5 whitespace-nowrap">{attrName(text(), card.attr)}</td>
+                <td class="px-2 py-1.5 whitespace-nowrap"
+                  ><span class="inline-flex items-center gap-1"
+                    ><AttrIcon attr={card.attr} size={16} decorative /><span class="max-sm:sr-only"
+                      >{attrName(text(), card.attr)}</span
+                    ></span
+                  ></td
+                >
                 <td class={["px-2 py-1.5 text-right font-mono font-bold", card.pickup && "text-hi"]}
                   >{percent(card.chance)}</td
                 >
