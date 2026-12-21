@@ -11,7 +11,7 @@
   import CardThumb from "#lib/components/content/CardThumb.svelte";
   import Chip from "#lib/components/content/Chip.svelte";
   import Section from "#lib/components/content/Section.svelte";
-  import { formatAgo, formatDateTime, formatNumber } from "#lib/format.js";
+  import { formatDateTime, formatNumber } from "#lib/format.js";
   import { useText } from "#lib/i18n/context.js";
   import type { EventDetailData, RankingTier } from "#lib/server/loaders/events.js";
   import { fxOn, motionScale } from "#lib/motion/motion-on.js";
@@ -69,7 +69,7 @@
       }
     });
   });
-  // The "x sec. ago" ticks every second while live.
+  // The countdown to the next check ticks every second while live.
   let tick = $state(untrack(() => now));
   $effect(() => {
     if (!live) return;
@@ -77,6 +77,15 @@
     const timer = setInterval(() => (tick = Date.now()), 1000);
     return () => clearInterval(timer);
   });
+  /** Seconds to the next check, shown "0:42" in step with the bar under the title. */
+  const nextCheck = $derived.by(() => {
+    if (!live || feed.checkedAt === 0) return null;
+    const seconds = Math.max(0, Math.ceil((feed.checkedAt + LIVE_CHECK_MS - tick) / 1000));
+    return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+  });
+  const asOf = $derived(
+    text().f("event.rank.updated", { time: formatDateTime(feed.updatedAt, text().locale) })
+  );
   const keys = $derived(playerKeys(feed.tiers));
   const changes = $derived(feed.previous ? tierChanges(feed.previous, feed.tiers) : null);
   const changedBorders = $derived(feed.previous ? borderChanges(feed.previous, feed.tiers) : null);
@@ -207,6 +216,14 @@
   );
 </script>
 
+{#snippet nextCheckMark()}
+  <span class="shrink-0 font-mono text-xs text-muted tabular-nums" title={asOf}
+    >{text().f("event.rank.nextCheck", { time: nextCheck ?? "" })}<span class="sr-only">
+      · {asOf}</span
+    ></span
+  >
+{/snippet}
+
 {#snippet liveMark()}
   <span
     use:pauseOffscreen
@@ -220,9 +237,8 @@
 <Section
   title={text().t(live ? "event.rank.titleLive" : "event.rank.titleFinal")}
   badge={live ? liveMark : undefined}
-  meta={live
-    ? formatAgo(feed.updatedAt, Math.max(tick, feed.updatedAt), text().locale)
-    : text().f("event.rank.updated", { time: formatDateTime(feed.updatedAt, text().locale) })}
+  meta={live ? undefined : asOf}
+  action={live && nextCheck !== null ? nextCheckMark : undefined}
 >
   {#if live}
     <div class="live-bar h-0.5 overflow-hidden bg-line" aria-hidden="true">

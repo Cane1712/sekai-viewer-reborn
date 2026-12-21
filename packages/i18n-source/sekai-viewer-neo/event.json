@@ -78,6 +78,7 @@
   "event.rank.gap": "−{value}",
   "event.rank.list": "Ranking list",
   "event.rank.live": "Live",
+  "event.rank.nextCheck": "Next {time}",
   "event.rank.projection": "Projection",
   "event.rank.span": "Time range",
   "event.rank.spanAll": "All",

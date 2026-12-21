@@ -816,7 +816,8 @@ Settings › Animations › Level (`src/lib/motion/fx.ts`):
   the scores scale to what is in view, ticks are days from the start or hours of the chosen time
   zone, and the final's bracket shows when the end is in view.
 - While an event runs, its ranking is live (`live-ranking.svelte.ts`): a Live mark by the title,
-  the snapshot's age counting up each second, and every minute while the tab is visible a check
+  a countdown to the next check on the right ("Next 0:42", the snapshot's time as its tooltip),
+  in step with the bar under the title, and every minute while the tab is visible a check
   for a newer snapshot (`/api/ranking/<region>/<id>/latest?after=`, 204 when none). A newer one
   updates the list and the chart in place: places follow the player (by name) to their new
   rows with ▲n / ▼n until the next update, changed scores roll to their new values and flash

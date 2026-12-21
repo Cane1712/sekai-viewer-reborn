@@ -120,16 +120,6 @@ export const formatDateTime = (
   return `${formatDate(time, locale, timeZone)} ${formatTime(time, locale, timeZone)}`;
 };
 
-/** How long ago `time` was, in seconds under a minute ("12 sec. ago"), then minutes, then hours. */
-export const formatAgo = (time: number, now: number, locale: string): string => {
-  const seconds = Math.max(0, Math.floor((now - time) / 1000));
-  const format = new Intl.RelativeTimeFormat(locale, { numeric: "auto", style: "short" });
-  if (seconds < 60) return format.format(-seconds, "second");
-  const minutes = Math.floor(seconds / 60);
-  if (minutes < 60) return format.format(-minutes, "minute");
-  return format.format(-Math.floor(minutes / 60), "hour");
-};
-
 export type Remaining = { readonly days: number; readonly clock: string; readonly past: boolean };
 
 /** Time left until `end`: whole days and "hh:mm" of the rest. */
