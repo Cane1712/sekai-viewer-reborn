@@ -129,6 +129,9 @@ visitor's own (color picker or hex code). The default is Hatsune Miku (`#33ccbb`
   (`chamfer` utility). Never a parallelogram slant, never pills. Chips and tabs that are off
   sit on `surf` with a 1 px `line2` ring (`ring-1 ring-inset`), so each reads as a control on
   any surface; on, they fill with `brand`.
+- An on/off setting is a `Switch` row: a chamfered 52×28 track holding a note-shaped knob
+  (24×20, 5 px cut). Off: a `line2` track and a `surf` note at the start. On: a `brand` track
+  and a `brand-fg` note at the end. Only the note moves (transform).
 - A `clip-path` would cut an outline, so chamfered elements draw their focus ring inside
   (built into `chamfer`). It also cuts a 1 px edge off at the corners, so `chamfer` draws the
   cut edges in the ring's color (`ring-*`); a bordered chamfer sets `--chamfer-edge`.

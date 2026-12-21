@@ -31,17 +31,19 @@
     <span class="text-sm font-bold">{label}</span>
     {#if hint}<span class="text-xs text-muted">{hint}</span>{/if}
   </span>
+  <!-- The track, with a note for the knob: off, a quiet track and a light note at the start;
+       on, the brand track and a dark note at the end. -->
   <span
     class={[
-      "chamfer relative h-6 w-11 shrink-0 border transition-colors duration-(--dur-quick)",
-      checked ? "border-brand bg-brand" : "border-line2 bg-bg [--chamfer-edge:var(--line2)]"
+      "chamfer relative h-7 w-13 shrink-0 transition-colors duration-(--dur-quick)",
+      checked ? "bg-brand" : "bg-line2"
     ]}
     aria-hidden="true"
   >
     <span
       class={[
-        "absolute top-0.5 left-0.5 size-4.5 transition-transform duration-(--dur-layer) ease-(--m-ease-spring)",
-        checked ? "translate-x-5 bg-brand-fg" : "bg-muted"
+        "chamfer absolute top-1 left-1 h-5 w-6 transition-transform duration-(--dur-layer) ease-(--m-ease-spring) [--cut:5px]",
+        checked ? "translate-x-5 bg-brand-fg" : "bg-surf"
       ]}
     ></span>
   </span>
