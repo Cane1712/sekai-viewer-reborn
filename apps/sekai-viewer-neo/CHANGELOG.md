@@ -1,5 +1,17 @@
 # @apps/sekai-viewer-neo
 
+## 0.5.0
+
+### Minor Changes
+
+- acbf48a: The card list marks cards straight from each row: Owned, Compare and Favorite icons (a My marks column on desktops). Owned opens a sheet for the copy's level, training, master rank, skill level and side stories; on an owned card it asks whether to remove it or adjust the copy, on the card page too.
+- acbf48a: The music player opens as a layer over the current page instead of navigating away; `/player` still works as a page.
+- b1024cf: Reminders arrive as Web Push notifications with the site closed: Settings › Reminders subscribes this browser once notifications are allowed, sekai-api plans and sends each reminder, and a tap opens its page. Browsers without push get a Home Screen hint, and the site has a web app manifest and icons.
+
+### Patch Changes
+
+- f81643a: Labels for the visitor's own things now read in the first person: My servers, My clears, My oshi, My copy, My time and the like.
+
 ## 0.4.0
 
 ### Minor Changes
