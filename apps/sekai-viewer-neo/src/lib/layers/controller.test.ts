@@ -5,9 +5,11 @@ import { navigate } from "#lib/navigate.js";
 import {
   closeLayersTo,
   closeTopLayer,
+  closeTopLayerThen,
   currentLayers,
   moveLayersToRegion,
   openAddServer,
+  openOwnCard,
   openGallery,
   openHref,
   openLayer,
@@ -233,6 +235,47 @@ describe("openAddServer", () => {
     state({ layers: [{ id: "addServer", key: "s", region: "kr" }] });
     openAddServer("tw", "owned");
     expect(nav).not.toHaveBeenCalled();
+  });
+});
+
+describe("openOwnCard", () => {
+  it("pushes the owned sheet for the card, replacing one already on top", () => {
+    state({ layers: [card, { id: "ownCard", key: "o", region: "jp", cardId: 3 }] });
+    openOwnCard("en", 7);
+    expect(nav).toHaveBeenCalledWith("/card/en/1", {
+      state: {
+        layers: [card, { id: "ownCard", key: expect.any(String), region: "en", cardId: 7 }],
+        base: "http://localhost/library?x=1"
+      },
+      shallow: true,
+      persistState: true
+    });
+  });
+});
+
+describe("closeTopLayerThen", () => {
+  it("runs at once with no layer open", () => {
+    state({});
+    const after = vi.fn();
+    closeTopLayerThen(after);
+    expect(after).toHaveBeenCalledOnce();
+    expect(go).not.toHaveBeenCalled();
+  });
+
+  it("steps back, then runs once the history step has landed", () => {
+    vi.useFakeTimers();
+    try {
+      state({ layers: [card] });
+      const after = vi.fn();
+      closeTopLayerThen(after);
+      expect(go).toHaveBeenCalledWith(-1);
+      expect(after).not.toHaveBeenCalled();
+      dispatchEvent(new PopStateEvent("popstate"));
+      vi.runAllTimers();
+      expect(after).toHaveBeenCalledOnce();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 

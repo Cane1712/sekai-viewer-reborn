@@ -16,6 +16,7 @@ import {
   type VirtualLiveListItem
 } from "@platform/sekai-domain";
 import { error } from "@sveltejs/kit";
+import { detailRange, sideStories, type CardDetailRange } from "#lib/local/card-detail.js";
 import { listSpoiler, optional } from "#lib/server/api.js";
 import { toEventRow, toListPage, type EventRow, type ListPage } from "./events-list.js";
 
@@ -181,6 +182,40 @@ export const loadCardDetail = async (api: MasterApi, region: Region, id: number)
     gachas,
     otherGachas,
     virtualLives
+  };
+};
+
+/** What the owned sheet needs of a card: how it looks in a list and what its copy can be. */
+export type CardOwnInfo = {
+  readonly card: CardListItem;
+  readonly range: CardDetailRange;
+  /** Its side stories in reading order. */
+  readonly stories: readonly { readonly id: number; readonly part: string | null }[];
+};
+
+/** One card for the owned sheet (the card list's Owned mark). */
+export const loadCardOwnInfo = async (
+  api: MasterApi,
+  region: Region,
+  id: number
+): Promise<CardOwnInfo> => {
+  const detail = await api.get(`cards/${region}/${id}/detail`);
+  const card = toCard(detail.card);
+  if (card === null) error(404, "Not found");
+  const stories = sideStories(toCardEpisodes(detail.episodes)).map((episode) => ({
+    id: episode.id,
+    part: episode.part
+  }));
+  return {
+    card: toCardListItem(card),
+    range: detailRange({
+      powerTop: toCardPowers(detail.params).at(-1)?.level,
+      maxLevel: card.maxLevel,
+      trainable: canTrain(card.rarity),
+      skillMaxLevel: card.skill?.maxLevel,
+      stories: stories.length
+    }),
+    stories
   };
 };
 

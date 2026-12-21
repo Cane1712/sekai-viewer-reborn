@@ -5,6 +5,7 @@ import {
   fetchCardPage,
   fetchMasterRankBonuses,
   loadCardDetail,
+  loadCardOwnInfo,
   loadCardEvents,
   toCardListItem,
   toCardGachas
@@ -449,5 +450,48 @@ describe("loadCardDetail", () => {
   it("answers 404 for a body without a card", async () => {
     const { api } = fakeCardApi({ card: {} });
     await expect(loadCardDetail(api, "jp", 120)).rejects.toMatchObject({ status: 404 });
+  });
+});
+
+describe("loadCardOwnInfo", () => {
+  const detailApi = (detail: unknown): MasterApi => ({
+    get: (path) =>
+      path === "cards/jp/120/detail"
+        ? Promise.resolve(detail as Json)
+        : Promise.reject(new MasterApiError(path, 404, "Not found"))
+  });
+
+  it("gives the list look, the copy's range and the side stories in order", async () => {
+    const info = await loadCardOwnInfo(
+      detailApi({
+        card: cardBody(120, {
+          cardRarity: { cardRarityType: "rarity_4", maxLevel: 50, maxSkillLevel: 4 }
+        }),
+        params: {
+          cardParameters: [
+            { cardLevel: 1, cardParameterType: "param1", power: 1 },
+            { cardLevel: 60, cardParameterType: "param1", power: 2 }
+          ]
+        },
+        episodes: [
+          { id: 8, cardEpisodePartType: "second_part" },
+          { id: 7, cardEpisodePartType: "first_part" }
+        ]
+      }),
+      "jp",
+      120
+    );
+    expect(info.card).toMatchObject({ id: 120, prefix: "Card 120", rarity: "rarity_4" });
+    expect(info.range).toEqual({ top: 60, trainable: true, skillTop: 4, stories: 2 });
+    expect(info.stories).toEqual([
+      { id: 7, part: "first_part" },
+      { id: 8, part: "second_part" }
+    ]);
+  });
+
+  it("answers 404 for a body without a card", async () => {
+    await expect(loadCardOwnInfo(detailApi({ card: {} }), "jp", 120)).rejects.toMatchObject({
+      status: 404
+    });
   });
 });

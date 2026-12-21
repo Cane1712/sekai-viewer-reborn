@@ -13,7 +13,6 @@
   "library.col.art": "Image",
   "library.col.attr": "Attribute",
   "library.col.character": "Character",
-  "library.col.compare": "Compare",
   "library.col.composer": "Composer",
   "library.col.days": "Days",
   "library.col.debut": "Debut",
@@ -27,7 +26,6 @@
   "library.col.title": "Title",
   "library.col.type": "Type",
   "library.col.unit": "Unit",
-  "library.compare.select": "Compare {name}",
   "library.costume.designer": "Design: {name}",
   "library.count": "{count, plural, one {# item} other {# items}}",
   "library.filter.character": "Character",
@@ -50,5 +48,7 @@
   "library.sort.name": "Name",
   "library.sort.newest": "Newest",
   "library.sort.oldest": "Oldest",
-  "library.sortBy": "Sort: {sort}"
+  "library.sortBy": "Sort: {sort}",
+  "library.col.marks": "My marks",
+  "library.mark": "{mark}: {name}"
 }

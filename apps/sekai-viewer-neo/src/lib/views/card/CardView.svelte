@@ -44,7 +44,7 @@
   import { liveTypeKey } from "../live/live-labels.js";
   import { page } from "$app/state";
   import { composedLandscapeUrl } from "#lib/composed-image.js";
-  import { openShare } from "#lib/layers/controller.js";
+  import { openOwnCard, openShare } from "#lib/layers/controller.js";
   import { useView, withParam } from "../view-context.js";
 
   let { data }: { data: CardDetailData } = $props();
@@ -350,7 +350,12 @@
 
   <div class="flex flex-wrap gap-2">
     <!-- Toggles: the filled state says it is on; the words stay the same. -->
-    <Chip pressed={account.isOwned(card.id)} onclick={() => account.toggleOwned(card.id)}>
+    <!-- Owned adds at once (My copy appears to edit); on an owned card it asks first. -->
+    <Chip
+      pressed={account.isOwned(card.id)}
+      onclick={() =>
+        account.isOwned(card.id) ? openOwnCard(region, card.id) : account.toggleOwned(card.id)}
+    >
       {text().t("card.owned")}
     </Chip>
     <Chip pressed={local.inCompare(card.id)} onclick={() => local.toggleCompare(card.id)}>

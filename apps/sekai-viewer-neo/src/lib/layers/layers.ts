@@ -25,6 +25,8 @@ export const layerRegistry = {
   oshi: { presentation: "sheet", titleKey: "layer.oshi" },
   welcome: { presentation: "sheet", titleKey: "layer.welcome" },
   addServer: { presentation: "sheet", titleKey: "layer.servers" },
+  ownCard: { presentation: "sheet", titleKey: "card.mine" },
+  player: { presentation: "sheet", titleKey: "player.title" },
   reader: { presentation: "full", titleKey: "layer.reader" },
   model: { presentation: "full", titleKey: "layer.model" },
   gallery: { presentation: "viewer", titleKey: "gallery.title" },
@@ -47,7 +49,8 @@ const contentPaths: readonly (readonly [RegExp, LayerId])[] = [
   [/^\/costume\/[a-z]{2}\/\d+\/?$/, "costume"],
   [/^\/unit\/[a-z]{2}\/[a-z_]+\/?$/, "unit"],
   [/^\/story\/[a-z]{2}\/[a-z]+\/[\w-]+\/?$/, "reader"],
-  [/^\/model\/[\w-]+\/?$/, "model"]
+  [/^\/model\/[\w-]+\/?$/, "model"],
+  [/^\/player\/?$/, "player"]
 ];
 
 /**
@@ -81,8 +84,10 @@ export type LayerEntry = {
   readonly gallery?: GalleryState;
   /** What the share sheet shares (the `share` layer only). */
   readonly share?: ShareState;
-  /** The server the add-server sheet asks about (the `addServer` layer only). */
+  /** The server the add-server sheet asks about, or the owned sheet's card is on. */
   readonly region?: Region;
+  /** The card the owned sheet adds or changes (the `ownCard` layer only). */
+  readonly cardId?: number;
   /** What the visitor just marked on that server (the `addServer` layer only). */
   readonly addKind?: AccountAddKind;
 };
@@ -101,7 +106,9 @@ export const readLayerStack = (state: App.PageState | undefined): LayerEntry[] =
       (entry.href === undefined || typeof entry.href === "string") &&
       (entry.id === "gallery") === isGalleryState(entry.gallery) &&
       (entry.id === "share") === isShareState(entry.share) &&
-      (entry.id === "addServer") === isRegion(entry.region) &&
+      (entry.id === "addServer" || entry.id === "ownCard") === isRegion(entry.region) &&
+      (entry.id === "ownCard") ===
+        (Number.isSafeInteger(entry.cardId) && (entry.cardId ?? 0) > 0) &&
       (entry.addKind === undefined || isAccountAddKind(entry.addKind))
   );
 

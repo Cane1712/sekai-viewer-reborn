@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { assumedDetail, detailStats, fitDetail, levelCap } from "./card-detail.js";
+import {
+  assumedDetail,
+  detailRange,
+  detailStats,
+  fitDetail,
+  levelCap,
+  sideStories
+} from "./card-detail.js";
 
 const range = { top: 60, trainable: true, skillTop: 4, stories: 2 };
 const powers = [
@@ -59,5 +66,37 @@ describe("card detail", () => {
       detailStats(powers, episodes, training, ranks.slice(0, 1), { ...detail, masterRank: 5 })
         ?.total
     ).toBe(600 + 111);
+  });
+});
+
+describe("detailRange and sideStories", () => {
+  it("takes the top level from the power table, else the cap plus training", () => {
+    const base = { maxLevel: 50, trainable: true, skillMaxLevel: 4, stories: 2 };
+    expect(detailRange({ ...base, powerTop: 60 })).toEqual({
+      top: 60,
+      trainable: true,
+      skillTop: 4,
+      stories: 2
+    });
+    expect(detailRange({ ...base, powerTop: undefined }).top).toBe(60);
+    expect(
+      detailRange({
+        powerTop: undefined,
+        maxLevel: null,
+        trainable: false,
+        skillMaxLevel: undefined,
+        stories: 0
+      })
+    ).toEqual({ top: 1, trainable: false, skillTop: 1, stories: 0 });
+  });
+
+  it("orders the side stories first part, second part and drops others", () => {
+    const parts = [
+      { id: 2, part: "second_part" },
+      { id: 9, part: null },
+      { id: 1, part: "first_part" }
+    ];
+    expect(sideStories(parts).map((episode) => episode.id)).toEqual([1, 2]);
+    expect(sideStories([{ id: 3, part: "second_part" }])).toEqual([{ id: 3, part: "second_part" }]);
   });
 });

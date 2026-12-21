@@ -37,5 +37,10 @@
   "card.training": "Training",
   "card.untrained": "Untrained",
   "card.want": "Want",
-  "card.watch": "Side stories"
+  "card.watch": "Side stories",
+  "card.own.add": "Add to owned",
+  "card.own.save": "Save",
+  "card.own.cancel": "Cancel",
+  "card.own.adjust": "Adjust My copy",
+  "card.own.remove": "Remove from owned"
 }

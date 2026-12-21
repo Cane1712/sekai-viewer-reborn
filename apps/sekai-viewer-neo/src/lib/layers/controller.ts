@@ -67,6 +67,13 @@ export const openAddServer = (region: Region, addKind: AccountAddKind): void => 
   show(stack, [...stack, { id: "addServer", key: newKey("addServer"), region, addKind }]);
 };
 
+/** Opens the owned sheet of card `cardId` on `region`: add it with its copy, or change it. */
+export const openOwnCard = (region: Region, cardId: number): void => {
+  const stack = currentLayers();
+  const base = stack.at(-1)?.id === "ownCard" ? stack.slice(0, -1) : stack;
+  show(stack, [...base, { id: "ownCard", key: newKey("ownCard"), region, cardId }]);
+};
+
 /**
  * A server switch while content layers are open: each of them shows the same item on server
  * `to` instead of `from`, in place (no new history entry), and the address bar follows. The
@@ -130,6 +137,19 @@ export const closeLayersTo = (depth: number): void => {
 
 /** Closes the top layer. */
 export const closeTopLayer = (): void => closeLayersTo(currentLayers().length - 1);
+
+/**
+ * Closes the top layer, then runs `after` once the history step has landed, so a layer `after`
+ * opens (the add-server sheet) stacks on what was under it.
+ */
+export const closeTopLayerThen = (after: () => void): void => {
+  if (currentLayers().length === 0) {
+    after();
+    return;
+  }
+  addEventListener("popstate", () => setTimeout(after, 0), { once: true });
+  closeTopLayer();
+};
 
 /**
  * On a fresh page load the page renders the address bar's URL, which a restored stack may still

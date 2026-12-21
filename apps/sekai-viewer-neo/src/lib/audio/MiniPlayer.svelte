@@ -1,12 +1,14 @@
 <script lang="ts">
   // The mini-player (DESIGN.md › Player): while something is queued, a slim bar above the dock
-  // on phones and the foot of the navigation column from lg. The track opens the player page.
+  // on phones and the foot of the navigation column from lg. The track opens the player as a layer
+  // (its page, `/player`, on a modified click). Hidden while the player is open.
   import pauseIcon from "@iconify-icons/mdi/pause";
   import playIcon from "@iconify-icons/mdi/play";
   import skipNext from "@iconify-icons/mdi/skip-next";
   import Icon from "#lib/components/Icon.svelte";
   import { useText } from "#lib/i18n/context.js";
-  import { pageUrl } from "#lib/layers/controller.js";
+  import { currentLayers, pageUrl } from "#lib/layers/controller.js";
+  import LayerLink from "#lib/views/LayerLink.svelte";
   import { hit } from "#lib/motion/hit.js";
   import { player } from "./player.svelte.js";
   import { nextIndex, trackLine } from "./queue.js";
@@ -14,7 +16,12 @@
   const text = useText();
 
   const track = $derived(player.current);
-  const shown = $derived(player.loaded && track !== null && pageUrl().pathname !== "/player");
+  const shown = $derived(
+    player.loaded &&
+      track !== null &&
+      pageUrl().pathname !== "/player" &&
+      !currentLayers().some((entry) => entry.id === "player")
+  );
   const ratio = $derived(player.duration > 0 ? Math.min(1, player.time / player.duration) : 0);
 
   // The page leaves room for the bar above the dock (`--player-space`, app.css).
@@ -42,7 +49,7 @@
     <div
       class="flex h-full items-center gap-1 pr-1 pl-3 lg:flex-col lg:items-stretch lg:gap-1 lg:p-3"
     >
-      <a
+      <LayerLink
         href="/player"
         class="flex min-h-11 min-w-0 flex-1 items-center gap-2.5 hover:text-hi"
         aria-label={text().f("player.open", { title: track.title })}
@@ -63,7 +70,7 @@
             >{player.failed ? text().t("player.failed") : (trackLine(track) ?? "")}</span
           >
         </span>
-      </a>
+      </LayerLink>
       <div class="flex shrink-0 items-center lg:justify-end">
         <button
           type="button"

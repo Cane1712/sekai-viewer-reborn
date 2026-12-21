@@ -13,11 +13,12 @@
   import { useText } from "#lib/i18n/context.js";
   import {
     assumedDetail,
+    detailRange,
     detailStats,
     fitDetail,
     levelCap,
     MAX_MASTER_RANK,
-    TRAINING_LEVELS,
+    sideStories,
     type CardDetailInput,
     type CardDetailRange
   } from "#lib/local/card-detail.js";
@@ -45,18 +46,16 @@
   const text = useText();
   const account = $derived(local.account(region));
 
-  const stories = $derived(
-    ["first_part", "second_part"]
-      .map((part) => episodes.find((episode) => episode.part === part))
-      .filter((episode) => episode !== undefined)
+  const stories = $derived(sideStories(episodes));
+  const range = $derived<CardDetailRange>(
+    detailRange({
+      powerTop: powers.at(-1)?.level,
+      maxLevel: card.maxLevel,
+      trainable: trainingBonus !== null,
+      skillMaxLevel: card.skill?.maxLevel,
+      stories: stories.length
+    })
   );
-  const range = $derived<CardDetailRange>({
-    top:
-      powers.at(-1)?.level ?? (card.maxLevel ?? 1) + (trainingBonus !== null ? TRAINING_LEVELS : 0),
-    trainable: trainingBonus !== null,
-    skillTop: card.skill?.maxLevel ?? 1,
-    stories: stories.length
-  });
   const start = (): CardDetailInput =>
     fitDetail(account.cardDetail(card.id) ?? assumedDetail(range), range);
   // Another card, or the visitor's copy read or changed, starts from it again.

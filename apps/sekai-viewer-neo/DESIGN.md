@@ -219,7 +219,11 @@ is All. `/find` and `/find?…` redirect permanently (308) to `/library?…` wit
   comics as image grids (a comic, in Comics or All, opens the image viewer on it, stepping
   through the comics shown). A card row on phones shows the character's avatar, the rarity, the
   attribute icon and the skill icon in place of their names (each named for screen readers and
-  on hover); the table shows icon and name. Filters, as the master API supports them: Cards: character, rarity,
+  on hover); the table shows icon and name. Every card row, and the table's last column (My
+  marks), carries the card's marks as icon toggles, filled while on (`CardMarks.svelte`): Owned,
+  Compare and Favorite. On phones they sit at the end of the row's second line and the release
+  date follows the title; the title is the row's link, stretched over it. Owned opens the owned
+  sheet (below); Compare and Favorite switch at once. Filters, as the master API supports them: Cards: character, rarity,
   attribute, unit; Songs: unit; Events: type, unit; Gacha: running now; Virtual Lives: type;
   Costumes and Stamps: character. Name search: Cards, Songs, Events, Virtual Lives, Costumes,
   Stamps.
@@ -311,7 +315,16 @@ where the device has one) and a QR code of the link, drawn here dark on white.
   (`src/lib/server/loaders/units.ts`).
 - The card layer ends with its actions in one row of chips, short words only: Owned, Compare,
   Favorite, Want (filled while on; the words stay), Share, then "<name>'s cards", which opens the
-  character's card list. Side stories use the same chips.
+  character's card list. Side stories use the same chips. Owned adds the card at once (My copy
+  appears to edit); on an owned card it opens the owned sheet's question instead, so one tap
+  never takes a card out.
+- The owned sheet (`OwnCardLayer.svelte`, from a list's Owned mark or an owned card's Owned
+  chip): on a card not owned, the copy's controls (`CardDetailEditor.svelte`, the same as My
+  copy's) start fully raised at master rank 0 (or at the copy kept from before), and "Add to
+  owned" saves both, then the add-server sheet may follow; on an owned card it shows the copy
+  ("Lv 60 · Trained · Side stories 2/2 · MR 2") and asks: Adjust My copy (the controls, Save)
+  or Remove from owned (the copy is kept for a later add). Cancel or closing changes nothing.
+  Its data comes from `/api/card/<region>/<id>/own`.
 - Stats (`CardStats.svelte`) show the power and its three figures at any level (slider with
   −/+ and Max), trained or not, with any side stories read and any master rank 0–5; nothing is
   saved. They start at My copy for an owned card, otherwise fully raised at master rank 0.
@@ -426,9 +439,10 @@ stopped, at its start. Lock-screen and media keys use the Media Session API.
 
 - While something is queued a mini-player shows: on phones a 56 px bar above the dock
   (`--player-space` raises `--dock-space`), from `lg` the foot of the navigation column. A
-  progress line, the jacket, the title and version (opening `/player`), play/pause and next.
-  It is hidden on `/player`.
-- `/player` has no dock entry: what plays (version chips, seek bar, shuffle, previous, play,
+  progress line, the jacket, the title and version (opening the player), play/pause and next.
+  It is hidden on `/player` and while the player layer is open.
+- The player is a content layer (a sheet, over whatever page is open; its URL `/player` is also
+  a page for a direct visit or a modified click). It has no dock entry: what plays (version chips, seek bar, shuffle, previous, play,
   next, repeat off / all / one), then the queue (tap to play, move up or down, remove, clear).
 - The song layer plays the chosen version's full song through it, skipping `fillerSec`, and can
   add the song to the queue. Choosing another version while that song plays switches at the

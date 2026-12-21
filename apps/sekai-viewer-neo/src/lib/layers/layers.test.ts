@@ -97,6 +97,7 @@ describe("content layers", () => {
     expect(contentLayerFor("/gacha/tw/3/pool")).toBe("gachaPool");
     expect(contentLayerFor("/gacha/tw/3")).toBe("gacha");
     expect(contentLayerFor("/story/jp/event/12-3")).toBe("reader");
+    expect(contentLayerFor("/player")).toBe("player");
     expect(contentLayerFor("/library")).toBeNull();
     expect(contentLayerFor("/card/jp/x")).toBeNull();
   });
@@ -157,6 +158,19 @@ describe("readLayerStack with the add-server sheet", () => {
       ]
     } as unknown as App.PageState;
     expect(readLayerStack(state)).toEqual([{ id: "addServer", key: "x", region: "tw" }]);
+  });
+
+  it("keeps an owned sheet only with its server and a card", () => {
+    const state = {
+      layers: [
+        { id: "ownCard", key: "a", region: "jp", cardId: 12 },
+        { id: "ownCard", key: "b", region: "jp" },
+        { id: "ownCard", key: "c", cardId: 12 },
+        { id: "ownCard", key: "d", region: "jp", cardId: -1 },
+        { id: "settings", key: "e", cardId: 12 }
+      ]
+    } as unknown as App.PageState;
+    expect(readLayerStack(state)).toEqual([{ id: "ownCard", key: "a", region: "jp", cardId: 12 }]);
   });
 
   it("keeps what was marked only when it is one it knows", () => {

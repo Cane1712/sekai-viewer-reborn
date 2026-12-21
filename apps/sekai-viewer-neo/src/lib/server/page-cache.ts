@@ -114,6 +114,7 @@ export type EndpointPolicy = { tier: EdgeTier } | { image: true } | { never: str
 export const endpointPolicies: Readonly<Record<string, EndpointPolicy>> = {
   "/api/available/[region]/[kind]/[id]": { tier: "catalogue" },
   "/api/card/[region]/[id]/gachas": { tier: "live" },
+  "/api/card/[region]/[id]/own": { tier: "catalogue" },
   "/api/character3d/[region]": { tier: "catalogue" },
   "/api/list/[cat]": { tier: "catalogue" },
   "/api/me/[region]/cards": { tier: "catalogue" },

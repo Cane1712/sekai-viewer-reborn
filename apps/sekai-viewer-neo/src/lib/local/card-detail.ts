@@ -20,6 +20,31 @@ export type CardDetailRange = {
 export const TRAINING_LEVELS = 10;
 export const MAX_MASTER_RANK = 5;
 
+/** A card's side stories in reading order (the first part, then the second). */
+export const sideStories = <T extends { readonly part: string | null }>(
+  episodes: readonly T[]
+): T[] =>
+  ["first_part", "second_part"]
+    .map((part) => episodes.find((episode) => episode.part === part))
+    .filter((episode) => episode !== undefined);
+
+/**
+ * A card's range from its data: `powerTop` is the last level of its power table (the cap after
+ * training), `maxLevel` the cap before training, used when the table is missing.
+ */
+export const detailRange = (input: {
+  readonly powerTop: number | undefined;
+  readonly maxLevel: number | null;
+  readonly trainable: boolean;
+  readonly skillMaxLevel: number | undefined;
+  readonly stories: number;
+}): CardDetailRange => ({
+  top: input.powerTop ?? (input.maxLevel ?? 1) + (input.trainable ? TRAINING_LEVELS : 0),
+  trainable: input.trainable,
+  skillTop: input.skillMaxLevel ?? 1,
+  stories: input.stories
+});
+
 export const levelCap = (range: CardDetailRange, trained: boolean): number =>
   range.trainable && !trained ? Math.max(1, range.top - TRAINING_LEVELS) : range.top;
 

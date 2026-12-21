@@ -8,6 +8,7 @@
   import ImportLayer from "#lib/views/me/ImportLayer.svelte";
   import OshiPickerLayer from "#lib/views/me/OshiPickerLayer.svelte";
   import AddServerLayer from "#lib/views/welcome/AddServerLayer.svelte";
+  import OwnCardLayer from "#lib/views/card/OwnCardLayer.svelte";
   import WelcomeLayer from "#lib/views/welcome/WelcomeLayer.svelte";
   import GalleryViewer from "#lib/views/gallery/GalleryViewer.svelte";
   import ShareLayer from "#lib/share/ShareLayer.svelte";
@@ -134,6 +135,8 @@
         <WelcomeLayer />
       {:else if entry.id === "addServer" && entry.region}
         <AddServerLayer region={entry.region} kind={entry.addKind ?? "owned"} />
+      {:else if entry.id === "ownCard" && entry.region && entry.cardId}
+        <OwnCardLayer region={entry.region} cardId={entry.cardId} />
       {:else if entry.share}
         <ShareLayer share={entry.share} />
       {/if}

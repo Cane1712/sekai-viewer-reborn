@@ -39,6 +39,7 @@
   import type { LibraryPage } from "#lib/server/loaders/library.js";
   import { eventDays, isOngoing } from "./event-time.js";
   import LayerLink from "../LayerLink.svelte";
+  import CardMarks from "./CardMarks.svelte";
   import CardRow from "./CardRow.svelte";
   import ContentRow from "./ContentRow.svelte";
   import EventRowView from "./EventRowView.svelte";
@@ -544,7 +545,6 @@
           {#if data.page.cat === "cards"}
             <thead class="border-b border-line">
               <tr>
-                {@render plainHeader("library.col.compare", true)}
                 {@render plainHeader("library.col.art", true)}
                 {@render sortHeader("prefix", "library.col.name")}
                 {@render plainHeader("library.col.character")}
@@ -552,20 +552,12 @@
                 {@render plainHeader("library.col.attr")}
                 {@render plainHeader("library.col.skill")}
                 {@render sortHeader("releaseAt", "library.col.debut")}
+                {@render plainHeader("library.col.marks")}
               </tr>
             </thead>
             <tbody>
               {#each rows<(typeof data.page.items)[number]>() as card (card.id)}
                 <tr class="relative border-b border-line last:border-b-0 hover:bg-bg">
-                  <td class="{tdClass} relative z-10 w-10">
-                    <input
-                      type="checkbox"
-                      class="size-5 accent-(--brand)"
-                      checked={local.inCompare(card.id)}
-                      aria-label={text().f("library.compare.select", { name: card.prefix })}
-                      onchange={() => local.toggleCompare(card.id)}
-                    />
-                  </td>
                   <td class="{tdClass} w-16"
                     ><CardThumb
                       {card}
@@ -613,6 +605,9 @@
                   <td class="{tdClass} whitespace-nowrap font-mono text-xs"
                     >{formatDate(card.releaseAt, text().locale)}</td
                   >
+                  <td class="{tdClass} relative z-10 w-px">
+                    <CardMarks id={card.id} name={card.prefix} {region} />
+                  </td>
                 </tr>
               {/each}
             </tbody>
