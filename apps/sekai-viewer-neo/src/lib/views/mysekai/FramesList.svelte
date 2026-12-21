@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Empty from "#lib/components/content/Empty.svelte";
   // Library › Photo frames: MySekai's photo frames (about a dozen) as a picture grid. A frame
   // opens the image viewer on it, stepping through every frame.
   import { mysekaiPhotoFramePath } from "@platform/sekai-domain";
@@ -35,9 +36,9 @@
     >{text().f("mysekai.count", { count: data.page.total })}</span
   >
   {#if data.page.items.length === 0}
-    <p class="border border-line bg-surf px-4 py-6 text-sm text-muted">
+    <Empty>
       {text().t("content.empty")}
-    </p>
+    </Empty>
   {:else}
     <ul class="grid grid-cols-[repeat(auto-fill,minmax(9rem,14rem))] gap-3" data-results>
       {#each data.page.items as frame (frame.id)}

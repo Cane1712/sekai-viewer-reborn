@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Empty from "#lib/components/content/Empty.svelte";
   // Event › Ranking (spec III.2.b): the latest ranking snapshot from sekai-api (the final one once
   // the event ended), streamed after the page.
   import type { EventDetailData } from "#lib/server/loaders/events.js";
@@ -20,8 +21,8 @@
       <RankingBody {data} updatedAt={ranking.updatedAt} tiers={ranking.tiers} {now} />
     {/key}
   {:else}
-    <p class="lanes border border-dashed border-line2 p-5 text-sm text-muted">
+    <Empty dashed>
       {text().t("event.rank.unavailable")}
-    </p>
+    </Empty>
   {/if}
 {/await}

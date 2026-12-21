@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Empty from "#lib/components/content/Empty.svelte";
   // Event › Bonus (spec III.2.c): the bonus characters and attribute, the visitor's owned cards
   // that match (full matches first) and the event's new cards.
   import CharacterList from "#lib/components/content/CharacterList.svelte";
@@ -73,9 +74,9 @@
   {:else if failed}
     <p class="text-sm text-muted">{text().t("event.bonus.failed")}</p>
   {:else if yours.length === 0}
-    <p class="lanes border border-dashed border-line2 p-4 text-sm text-muted">
+    <Empty dashed>
       {text().t(account.data.owned.length > 0 ? "event.bonus.noneMatch" : "event.bonus.empty")}
-    </p>
+    </Empty>
   {:else}
     <ul class={[THUMB_GRID, "gap-2"]}>
       {#each yours as card (card.id)}

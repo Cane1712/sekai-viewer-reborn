@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Empty from "#lib/components/content/Empty.svelte";
   // Event › Song pick (spec III.2.e): event points per live and per hour of every song for the
   // visitor's team (the owned cards with the highest bonus), and a plan to reach a target with
   // the fewest plays, the shortest time or the least overflow. JP community formula, as the
@@ -343,21 +344,21 @@
       {/if}
 
       {#if !ready}
-        <p class="lanes border border-dashed border-line2 p-4 text-sm text-muted">
+        <Empty dashed>
           {text().t(
             ownedLoading || (team.length === 5 && members === null)
               ? "event.pick.teamLoading"
               : "event.pick.needInputs"
           )}
-        </p>
+        </Empty>
       {:else if failed || response?.status === "unavailable"}
-        <p class="lanes border border-dashed border-line2 p-4 text-sm text-muted">
+        <Empty dashed>
           {text().t(
             response?.status === "unavailable" && response.reason === "region"
               ? "event.pick.regionUnsupported"
               : "event.pick.unavailable"
           )}
-        </p>
+        </Empty>
       {:else if ranked.length === 0}
         <div class="h-40 animate-pulse bg-line" aria-busy="true"></div>
       {:else}

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Empty from "#lib/components/content/Empty.svelte";
   import CharacterTag from "#lib/components/content/CharacterTag.svelte";
   import UnitIcon from "#lib/components/content/UnitIcon.svelte";
   import NotOut from "#lib/components/content/NotOut.svelte";
@@ -289,9 +290,9 @@
           </ul>
           <ShowMore list={cards} />
         {:else}
-          <p class="border border-line bg-surf px-4 py-6 text-sm text-muted">
+          <Empty>
             {text().t("content.empty")}
-          </p>
+          </Empty>
         {/if}
       {:else if data.tab === "songs"}
         {#if data.songs && data.songs.length > 0}
@@ -316,9 +317,9 @@
             </button>
           {/if}
         {:else}
-          <p class="border border-line bg-surf px-4 py-6 text-sm text-muted">
+          <Empty>
             {text().t("content.empty")}
-          </p>
+          </Empty>
         {/if}
       {:else if data.tab === "story"}
         <Section title={text().t("characters.story.self")}>
@@ -417,9 +418,9 @@
             {/each}
           </ul>
         {:else}
-          <p class="border border-line bg-surf px-4 py-6 text-sm text-muted">
+          <Empty>
             {text().t("content.empty")}
-          </p>
+          </Empty>
         {/if}
       {/if}
     </div>

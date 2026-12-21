@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Empty from "#lib/components/content/Empty.svelte";
   // Library › Sound tracks: the BGM records MySekai's record player plays, by category, 48 at
   // a time, each playable here (one at a time).
   import { type MysekaiSoundtrack } from "@platform/sekai-domain";
@@ -100,9 +101,9 @@
 
   <div data-results class="flex flex-col gap-3">
     {#if list.items.length === 0}
-      <p class="border border-line bg-surf px-4 py-6 text-sm text-muted">
+      <Empty>
         {text().t("content.empty")}
-      </p>
+      </Empty>
     {:else}
       <ul class="grid grid-cols-1 gap-px border border-line bg-line lg:grid-cols-2">
         {#each list.items as track (track.id)}

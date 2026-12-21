@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Empty from "#lib/components/content/Empty.svelte";
   // Library › Fixtures: MySekai furniture as a picture grid, 48 at a time, by genre, sub-genre
   // and tag (a unit, a character or a series), in ID order either way. The filters fold away on
   // phones behind the Filter button, as in the other Library tabs.
@@ -223,9 +224,9 @@
 
   <div data-results class="flex flex-col gap-3">
     {#if list.items.length === 0}
-      <p class="border border-line bg-surf px-4 py-6 text-sm text-muted">
+      <Empty>
         {text().t("content.empty")}
-      </p>
+      </Empty>
     {:else}
       <ul class={[FIXTURE_GRID, "gap-3"]}>
         {#each list.items as fixture (fixture.id)}

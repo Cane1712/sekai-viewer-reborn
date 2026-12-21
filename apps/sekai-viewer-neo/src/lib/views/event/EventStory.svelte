@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Empty from "#lib/components/content/Empty.svelte";
   // Event › Story (spec III.2.d): the event's episodes with the visitor's reading state; each
   // opens the reader as a layer.
   import { readingKey, storyPath } from "@platform/sekai-domain";
@@ -29,9 +30,9 @@
 </script>
 
 {#if chapters.length === 0}
-  <p class="lanes border border-dashed border-line2 p-5 text-sm text-muted">
+  <Empty dashed>
     {text().t("event.story.none")}
-  </p>
+  </Empty>
 {:else}
   <ul class="flex flex-col gap-px border border-line bg-line">
     {#each chapters as chapter (chapter.episodeNo)}

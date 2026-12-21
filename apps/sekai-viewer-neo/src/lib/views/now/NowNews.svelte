@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Empty from "#lib/components/content/Empty.svelte";
   // Now › News: the game's newest notices on this server, each opening the game's own page in a
   // new tab; "All news" opens Library › News.
   import Section from "#lib/components/content/Section.svelte";
@@ -22,9 +23,9 @@
     <div class="lanes h-56 border border-line bg-surf" aria-busy="true"></div>
   {:then items}
     {#if items === null || items.length === 0}
-      <p class="border border-line bg-surf px-4 py-6 text-sm text-muted">
+      <Empty>
         {text().t(items === null ? "now.news.failed" : "content.empty")}
-      </p>
+      </Empty>
     {:else}
       <ul class="flex flex-col gap-px border border-line bg-line">
         {#each items as item (item.id)}

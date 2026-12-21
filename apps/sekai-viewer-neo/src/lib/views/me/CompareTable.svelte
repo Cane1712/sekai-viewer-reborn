@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Empty from "#lib/components/content/Empty.svelte";
   // Me › Compare: up to three cards side by side; ▲ marks the highest value of a row.
   import CharacterTag from "#lib/components/content/CharacterTag.svelte";
   import type { Region } from "@platform/sekai-domain";
@@ -119,13 +120,13 @@
 
 <div class="flex flex-col gap-3">
   {#if local.data.compare.length === 0}
-    <p class="lanes border border-dashed border-line2 bg-surf px-4 py-8 text-sm text-muted">
+    <Empty dashed>
       {text().t("me.compare.empty")}
-    </p>
+    </Empty>
   {:else if failed && cards.length === 0}
-    <p class="border border-line bg-surf px-4 py-6 text-sm text-muted">
+    <Empty>
       {text().t("layer.failed")}
-    </p>
+    </Empty>
   {:else}
     <div class="flex flex-wrap items-center gap-2">
       <Chip pressed={onlyDifferences} onclick={() => (onlyDifferences = !onlyDifferences)}>

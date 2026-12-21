@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Empty from "#lib/components/content/Empty.svelte";
   // Library › News: the game's notices, newest first, by tag. A notice opens the game's own
   // page (or the site it names) in a new tab.
   import Chip from "#lib/components/content/Chip.svelte";
@@ -56,9 +57,9 @@
 
   <div data-results>
     {#if data.page.items.length === 0}
-      <p class="border border-line bg-surf px-4 py-6 text-sm text-muted">
+      <Empty>
         {text().t("content.empty")}
-      </p>
+      </Empty>
     {:else}
       <ul class="grid grid-cols-1 gap-px border border-line bg-line">
         {#each data.page.items as item (item.id)}

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Empty from "#lib/components/content/Empty.svelte";
   // Me › Favorites: the cards, songs and stories the visitor saved.
   import { THUMB_GRID } from "#lib/components/content/thumb-grid.js";
   import type { Region } from "@platform/sekai-domain";
@@ -58,9 +59,9 @@
 </script>
 
 {#if empty}
-  <p class="lanes border border-dashed border-line2 bg-surf px-4 py-8 text-sm text-muted">
+  <Empty dashed>
     {text().t("me.favorites.empty")}
-  </p>
+  </Empty>
 {:else}
   <div class="flex flex-col gap-5">
     {#if local.data.favoriteCards.length > 0}

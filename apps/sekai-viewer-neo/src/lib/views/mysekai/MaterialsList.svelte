@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Empty from "#lib/components/content/Empty.svelte";
   // Library › Materials: every MySekai material as an icon grid, by the game's tabs.
   import { mysekaiMaterialPath, mysekaiMaterialTabs } from "@platform/sekai-domain";
   import Chip from "#lib/components/content/Chip.svelte";
@@ -47,9 +48,9 @@
 
   <div data-results>
     {#if data.page.items.length === 0}
-      <p class="border border-line bg-surf px-4 py-6 text-sm text-muted">
+      <Empty>
         {text().t("content.empty")}
-      </p>
+      </Empty>
     {:else}
       <ul class={[ICON_GRID, "gap-3"]}>
         {#each data.page.items as material (material.id)}

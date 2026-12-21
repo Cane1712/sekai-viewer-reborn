@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Empty from "#lib/components/content/Empty.svelte";
   // One library category (spec II.4): a dense list on phones and a sortable table on desktops;
   // image categories as grids. `/library?cat=…&sort=…&order=…&q=…&<filters>`.
   import CharacterTag from "#lib/components/content/CharacterTag.svelte";
@@ -391,9 +392,9 @@
 
   <div data-results class="flex flex-col gap-3">
     {#if list.items.length === 0}
-      <p class="border border-line bg-surf px-4 py-6 text-sm text-muted">
+      <Empty>
         {text().t("content.empty")}
-      </p>
+      </Empty>
     {:else if gridCats.has(data.page.cat)}
       <ul
         class={[

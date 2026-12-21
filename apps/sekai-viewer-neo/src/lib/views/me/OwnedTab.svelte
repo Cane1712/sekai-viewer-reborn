@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Empty from "#lib/components/content/Empty.svelte";
   // Me › Owned: every owned card as a toggle. Cards switched off stay in view (to switch back)
   // until the visitor leaves; cards added in bulk carry a "New" mark until toggled.
   import CharacterTag from "#lib/components/content/CharacterTag.svelte";
@@ -65,13 +66,13 @@
   </div>
 
   {#if account.data.owned.length === 0 && shown.length === 0}
-    <p class="lanes border border-dashed border-line2 bg-surf px-4 py-8 text-sm text-muted">
+    <Empty dashed>
       {text().t("me.owned.empty")}
-    </p>
+    </Empty>
   {:else if failed}
-    <p class="border border-line bg-surf px-4 py-6 text-sm text-muted">
+    <Empty>
       {text().t("layer.failed")}
-    </p>
+    </Empty>
   {:else}
     <ul class={[THUMB_GRID, "gap-x-2 gap-y-3"]}>
       {#each visible as card (card.id)}

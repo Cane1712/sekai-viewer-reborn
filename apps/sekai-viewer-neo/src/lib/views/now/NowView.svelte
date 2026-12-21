@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Empty from "#lib/components/content/Empty.svelte";
   // Now (spec II.1, desktop D1): the event on air (or the latest and the next), quick ways into
   // it, what runs at the same time, your oshi, what's coming, and on desktops
   // the week timeline.
@@ -138,9 +139,9 @@
       {/if}
     </div>
   {:else}
-    <p data-reveal class="lanes border border-dashed border-line2 p-5 text-sm text-muted">
+    <Empty dashed data-reveal>
       {text().t("now.noEvent")}
-    </p>
+    </Empty>
   {/if}
 
   {#if mounted}

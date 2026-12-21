@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Empty from "#lib/components/content/Empty.svelte";
   // Me › History: the story to continue, the last Find and what the visitor opened lately.
   import type { Region } from "@platform/sekai-domain";
   import Section from "#lib/components/content/Section.svelte";
@@ -26,9 +27,9 @@
 </script>
 
 {#if empty}
-  <p class="lanes border border-dashed border-line2 bg-surf px-4 py-8 text-sm text-muted">
+  <Empty dashed>
     {text().t("me.history.empty")}
-  </p>
+  </Empty>
 {:else}
   <div class="flex flex-col gap-5">
     {#if reading || local.data.lastFind}

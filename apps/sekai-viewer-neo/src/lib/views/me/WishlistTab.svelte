@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Empty from "#lib/components/content/Empty.svelte";
   // Me › Want: the visitor's crystals, then each running gacha that holds wanted cards with the
   // chance of pulling them with those crystals, then the wanted cards no gacha holds now.
   import CharacterTag from "#lib/components/content/CharacterTag.svelte";
@@ -74,9 +75,9 @@
 </script>
 
 {#if account.data.wanted.length === 0}
-  <p class="lanes border border-dashed border-line2 bg-surf px-4 py-8 text-sm text-muted">
+  <Empty dashed>
     {text().t("me.wishlist.empty")}
-  </p>
+  </Empty>
 {:else}
   <div class="flex flex-col gap-5">
     <div class="flex items-center gap-2 border border-line bg-surf px-3 py-2">

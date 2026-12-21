@@ -142,6 +142,10 @@ visitor's own (color picker or hex code). The default is Hatsune Miku (`#33ccbb`
   cut edges in the ring's color (`ring-*`); a bordered chamfer sets `--chamfer-edge`.
 - Lists are rows separated by 1 px of `line` (`gap-px` over `bg-line`), inside a 1 px border.
 - The playfield `lanes` pattern (vertical lines every 48 px) backs heroes and empty states.
+- Every empty state is `Empty` (`src/lib/components/content/Empty.svelte`): one muted line in a
+  `surf` box. Plain (`line` border) when a list has nothing to show or failed to load;
+  `dashed` (dashed `line2` border over the lanes) when there is nothing here yet or the part
+  does not apply (Me's empty tabs, an event without ranking or story, no running event).
 - Nothing drawn behind a hero stands out under its text. Where the text spans the hero (below
   `md`), neither the event logo nor the drawn playfield is shown.
 
@@ -774,7 +778,7 @@ Settings › Animations › Level (`src/lib/motion/fx.ts`):
 - Game data shaping and formulas (power, skills, gacha rates, event points, schedules) live in
   `@platform/sekai-domain`, with tests; the app's loaders call it.
 - Shared content parts live in `src/lib/components/content/`: `CardThumb`, `CharAvatar`,
-  `CharacterTag`, `CharacterList`, `UnitIcon`, `AttrIcon`, `Chip`, `Tabs`, `Section`, `StatTile`, `Hero`,
+  `CharacterTag`, `CharacterList`, `UnitIcon`, `AttrIcon`, `Chip`, `Empty`, `Tabs`, `Section`, `StatTile`, `Hero`,
   `OnAir`, `EventArt`.
 - Figures and skills carry the game's own marks where it has them: the total power microphone
   (`thumbnail/total_power`) and the skill-type icons taken from the game's UI

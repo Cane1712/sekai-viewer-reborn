@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Empty from "#lib/components/content/Empty.svelte";
   // Library › Secret shop: what MySekai's secret shop sells (materials and tools), its price
   // and how many a World Pass allows. Only JP has the shop so far.
   import { mysekaiResourcePath } from "@platform/sekai-domain";
@@ -56,13 +57,13 @@
 
   <div data-results>
     {#if noShop}
-      <p class="border border-line bg-surf px-4 py-6 text-sm text-muted">
+      <Empty>
         {text().t("mysekai.shop.none")}
-      </p>
+      </Empty>
     {:else if data.page.items.length === 0}
-      <p class="border border-line bg-surf px-4 py-6 text-sm text-muted">
+      <Empty>
         {text().t("content.empty")}
-      </p>
+      </Empty>
     {:else}
       <ul class="grid grid-cols-1 gap-px border border-line bg-line lg:grid-cols-2">
         {#each data.page.items as item (item.id)}
