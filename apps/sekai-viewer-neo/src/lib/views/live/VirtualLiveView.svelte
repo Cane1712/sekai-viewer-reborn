@@ -27,6 +27,8 @@
   import { useText } from "#lib/i18n/context.js";
   import { toggle } from "#lib/local/local-data.js";
   import { local } from "#lib/local/local-store.svelte.js";
+  import NotifyGate from "#lib/reminders/NotifyGate.svelte";
+  import { notificationAccess } from "#lib/reminders/permission.svelte.js";
   import { hit } from "#lib/motion/hit.js";
   import type { VirtualLiveData } from "#lib/server/loaders/virtual-lives.js";
   import LayerLink from "../LayerLink.svelte";
@@ -96,8 +98,9 @@
   });
 
   const reminderKey = (show: VirtualLiveShow): string => `${live.id}@${show.startAt}`;
+  // Shown off while notifications are not allowed; the saved reminder comes back then.
   const reminded = (show: VirtualLiveShow): boolean =>
-    local.data.reminders.includes(reminderKey(show));
+    notificationAccess.allowed && local.data.reminders.includes(reminderKey(show));
   const toggleReminder = (show: VirtualLiveShow): void =>
     local.set("reminders", toggle(local.data.reminders, reminderKey(show)));
 
@@ -233,10 +236,12 @@
         <Switch
           label={text().t("live.remind")}
           checked={reminded(next)}
+          disabled={!notificationAccess.allowed}
           onchange={() => next && toggleReminder(next)}
         />
       {/if}
     </RowList>
+    <NotifyGate />
   {/if}
 
   {#if shows.length > 0 || data.weeklyShows.length > 0}
@@ -288,10 +293,11 @@
                   <button
                     type="button"
                     class={[
-                      "press flex min-h-14 w-full flex-col justify-center px-2 py-1.5 text-left hover:text-hi",
+                      "press flex min-h-14 w-full flex-col justify-center px-2 py-1.5 text-left enabled:hover:text-hi disabled:cursor-not-allowed",
                       state === "next" && "border-b-3 border-now"
                     ]}
                     aria-pressed={reminded(show)}
+                    disabled={!notificationAccess.allowed}
                     aria-label={text().f("live.slot.remindLabel", {
                       time: formatClock(show.startAt, text().locale, zone)
                     })}

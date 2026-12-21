@@ -554,9 +554,13 @@ stopped, at its start. Lock-screen and media keys use the Media Session API.
   The service worker writes the words from strings the page keeps for it in the interface
   language (English otherwise), and a tap opens the reminder's page in an open tab or a new
   one. Under the switches, one line says these settings are kept on the server while reminders
-  are on. A browser that can't receive push (iPhone or iPad Safari outside the Home Screen) gets
-  one line saying to add the site to the Home Screen; the web app manifest and icons make that
-  work. A failed sync says so in one line and is tried again on the next visit. The switches are
+  are on. Until the browser allows notifications every reminder control (these switches, a
+  virtual live's Remind me and its show slots) is disabled and shown off, the saved choices
+  kept for when it does, and a notice stands above them (`NotifyGate.svelte`): not asked yet,
+  "Reminders need notifications from this site" with Allow notifications (the browser's own
+  question); blocked, how to allow it in the browser's site settings; a browser that can't
+  receive push (iPhone or iPad Safari outside the Home Screen), to add the site to the Home
+  Screen first, which the web app manifest and icons make work. A failed sync says so in one line and is tried again on the next visit. The switches are
   saved in localStorage (`neo_reminders`).
 
 ## Motion

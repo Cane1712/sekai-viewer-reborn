@@ -208,7 +208,7 @@
   "settings.reminders.homeScreen": "This browser can't receive reminders. On iPhone or iPad, add this site to the Home Screen first.",
   "settings.reminders.live": "Virtual live starting",
   "settings.reminders.live.hint": "Shows you tapped “Remind me” on",
-  "settings.reminders.notAllowed": "Notifications aren't allowed yet.",
+  "settings.reminders.needAllow": "Reminders need notifications from this site.",
   "settings.reminders.note": "While reminders are on, Sekai Viewer stores these choices, My servers, your oshi and your time zone to send them.",
   "settings.reminders.oshiCard": "My oshi's new card",
   "settings.reminders.oshiCard.hint": "When its gacha opens",

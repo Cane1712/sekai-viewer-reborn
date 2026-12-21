@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { notificationAccess } from "#lib/reminders/permission.svelte.js";
   // Settings on desktops: a preview beside the settings that follows them as they change — the
   // server's current event with its end in the chosen time zone, a card with the "new" mark in
   // the accent, a story line in the story text size, the next unreleased card as the spoiler
@@ -81,6 +82,7 @@
   });
   const reminded = $derived(
     show !== null &&
+      notificationAccess.allowed &&
       prefs.current.reminders.live &&
       local.data.reminders.includes(`${show.id}@${show.at}`)
   );

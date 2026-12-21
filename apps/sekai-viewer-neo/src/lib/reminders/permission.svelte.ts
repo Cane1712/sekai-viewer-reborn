@@ -12,6 +12,11 @@ class NotificationAccess {
   /** "default" until the visitor answers the browser's question. */
   state = $state<NotificationState>("default");
 
+  /** Reminders can be shown: until then their controls are disabled. */
+  get allowed(): boolean {
+    return this.state === "granted";
+  }
+
   /** Reads the browser's answer (call in the browser). */
   refresh(): void {
     this.state = read();
