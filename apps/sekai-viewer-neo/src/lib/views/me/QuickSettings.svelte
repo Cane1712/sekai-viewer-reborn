@@ -11,7 +11,7 @@
   import { hit } from "#lib/motion/hit.js";
   import { regions } from "#lib/prefs/prefs.js";
   import { prefs } from "#lib/prefs/prefs.svelte.js";
-  import { setRegion, setShowUnreleased } from "#lib/prefs/region.js";
+  import { regionInView, setRegion, setShowUnreleased } from "#lib/prefs/region.js";
 
   const text = useText();
 </script>
@@ -24,7 +24,7 @@
         label={text().t("settings.server")}
         mono
         options={regions.map((region) => ({ value: region, label: region.toUpperCase() }))}
-        value={prefs.current.region}
+        value={regionInView()}
         onchange={setRegion}
       />
     </div>

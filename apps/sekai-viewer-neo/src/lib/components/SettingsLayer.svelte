@@ -24,7 +24,7 @@
     timeZoneModes
   } from "#lib/prefs/prefs.js";
   import { formatDateTime } from "#lib/format.js";
-  import { setRegion, setShowUnreleased, togglePlayed } from "#lib/prefs/region.js";
+  import { regionInView, setRegion, setShowUnreleased, togglePlayed } from "#lib/prefs/region.js";
   import StatTile from "./content/StatTile.svelte";
   import { exportBackup } from "#lib/local/backup.js";
   import { local } from "#lib/local/local-store.svelte.js";
@@ -265,7 +265,7 @@
             label={t("settings.server")}
             mono
             options={regions.map((region) => ({ value: region, label: region.toUpperCase() }))}
-            value={prefs.current.region}
+            value={regionInView()}
             onchange={setRegion}
           />
         </div>

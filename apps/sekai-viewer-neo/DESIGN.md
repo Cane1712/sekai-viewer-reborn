@@ -935,8 +935,10 @@ Neo runs on one origin in Europe behind Cloudflare, so the edge answers almost e
   paint; links get them as the pointer, a finger or the focus reaches them (before a preload),
   `navigate`, layers and the browser's own `fetch`es use `viewHref`; a change of either setting
   replaces the page's URL, which loads its data again with the layers left open. A server a
-  shared link names wins on the URL the visit opened on, until the visitor picks another or
-  goes elsewhere; every other URL, an older history entry included, takes the visitor's.
+  shared link names wins on the URL the visit opened on, until the visitor picks a server (the
+  saved one included) or goes elsewhere; every other URL, an older history entry included, takes
+  the visitor's. The header and Settings › Server show the server in view, so a pick always
+  switches.
 - A route that starts reading either parameter joins `regionQueryRoutes` or `spoilerQueryRoutes`
   (and the copy in `src/app.html`; a test compares them); in development a route outside the
   lists fails when it reads one.

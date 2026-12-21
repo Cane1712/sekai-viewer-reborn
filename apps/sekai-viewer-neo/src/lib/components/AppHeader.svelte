@@ -8,10 +8,8 @@
   import { useText } from "#lib/i18n/context.js";
   import { openLayer, pageUrl } from "#lib/layers/controller.js";
   import { hit } from "#lib/motion/hit.js";
-  import { prefs } from "#lib/prefs/prefs.svelte.js";
+  import { regionInView } from "#lib/prefs/region.js";
   import { librarySearchHref } from "#lib/views/library/library-query.js";
-  import { urlRegion } from "#lib/url-region.js";
-  import { page } from "$app/state";
 
   let { searchInput = $bindable() }: { searchInput?: HTMLInputElement } = $props();
 
@@ -46,12 +44,8 @@
     }, 250);
   };
 
-  // The server of what is in view: the address bar's (a card, an event…, open as a layer over
-  // the page or as the page), else the chosen one.
   // Just the code: the button's name says it is the server.
-  const regionLabel = $derived(
-    (urlRegion(page.shallow?.url ?? page.url) ?? prefs.current.region).toUpperCase()
-  );
+  const regionLabel = $derived(regionInView().toUpperCase());
 </script>
 
 <header

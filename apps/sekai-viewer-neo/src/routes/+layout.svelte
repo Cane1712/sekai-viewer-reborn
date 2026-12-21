@@ -50,6 +50,7 @@
   import { requestSearchFocus } from "#lib/search-focus.js";
   import { backgroundLoad, trackLoad } from "#lib/loading.svelte.js";
   import { currentView, viewHref } from "#lib/prefs/view-url.js";
+  import { regionPick } from "#lib/prefs/region-pick.svelte.js";
   import { viewTarget, type ViewSettings } from "#lib/view-query.js";
   import { vocalName } from "#lib/views/song/vocal-label.js";
   import type { LayoutData } from "./$types";
@@ -256,10 +257,13 @@
   let shownView: ViewSettings | null = null;
   // The URL the visit opened on, while it names its own server (a shared link): only it keeps
   // that server. Any other URL, an older history entry included, takes the visitor's.
+  // A pick of the server already saved (on a shared link showing another) lets go of it too.
   let sharedHref: string | null = null;
+  let picksSeen = 0;
   $effect(() => {
     const view = currentView();
     const url = page.url;
+    const picks = regionPick.count;
     if (!prefs.loaded || navigating.to !== null) return;
     untrack(() => {
       const changed = shownView !== null && shownView.region !== view.region;
@@ -267,8 +271,10 @@
         if (changed && shownView !== null) moveLayersToRegion(shownView.region, view.region);
         return;
       }
+      const picked = picks !== picksSeen;
+      picksSeen = picks;
       if (shownView === null) sharedHref = url.href;
-      else if (changed || url.href !== sharedHref) sharedHref = null;
+      else if (changed || picked || url.href !== sharedHref) sharedHref = null;
       shownView = view;
       const target = viewTarget(url, view, sharedHref === null);
       if (target === null) {
