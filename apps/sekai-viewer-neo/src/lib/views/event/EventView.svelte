@@ -1,6 +1,7 @@
 <script lang="ts">
   // An event (DESIGN.md › Layers; spec III.2): its header and five tabs — overview, ranking
   // borders, bonus, song pick and story. The tab lives in the view's URL (`?tab=`).
+  import AdSlot from "#lib/ads/AdSlot.svelte";
   import NotOut from "#lib/components/content/NotOut.svelte";
   import UnitIcon from "#lib/components/content/UnitIcon.svelte";
   import { eventGallery, eventPhase } from "@platform/sekai-domain";
@@ -173,4 +174,5 @@
       <EventStory {data} />
     {/if}
   </div>
+  <AdSlot place="detail" />
 </article>

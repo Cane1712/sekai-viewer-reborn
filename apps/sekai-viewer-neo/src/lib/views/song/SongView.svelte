@@ -1,4 +1,5 @@
 <script lang="ts">
+  import AdSlot from "#lib/ads/AdSlot.svelte";
   import RowList from "#lib/components/content/RowList.svelte";
   import { rowClass } from "#lib/components/content/row.js";
   // A song (DESIGN.md › Layers; spec III.3): jacket and credits, a preview and the full song of
@@ -312,4 +313,5 @@
     </Chip>
     <Chip onclick={share}>{text().t("song.share")}</Chip>
   </div>
+  <AdSlot place="detail" />
 </article>

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import AdSlot from "#lib/ads/AdSlot.svelte";
   import RowList from "#lib/components/content/RowList.svelte";
   // A card (DESIGN.md › Layers; spec III.1): its art, stats, skill, stories and what it relates to.
   import NotOut from "#lib/components/content/NotOut.svelte";
@@ -375,4 +376,5 @@
       >
     {/if}
   </div>
+  <AdSlot place="detail" />
 </article>

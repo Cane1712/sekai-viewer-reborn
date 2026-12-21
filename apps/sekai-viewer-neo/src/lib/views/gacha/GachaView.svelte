@@ -1,4 +1,5 @@
 <script lang="ts">
+  import AdSlot from "#lib/ads/AdSlot.svelte";
   import RowList from "#lib/components/content/RowList.svelte";
   import { rowClass } from "#lib/components/content/row.js";
   import KeyArt from "#lib/components/content/KeyArt.svelte";
@@ -532,4 +533,5 @@
       </li>
     </RowList>
   </Section>
+  <AdSlot place="detail" />
 </article>

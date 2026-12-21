@@ -1,4 +1,5 @@
 <script lang="ts">
+  import AdSlot from "#lib/ads/AdSlot.svelte";
   import RowList from "#lib/components/content/RowList.svelte";
   import ListCount from "#lib/components/content/ListCount.svelte";
   import { textLinkClass } from "#lib/components/content/text-link.js";
@@ -207,6 +208,8 @@
   });
   // Unreleased cards, songs, costumes and events stay in place as dated placeholders.
   const rows = <T,>(): T[] => list.items as T[];
+  /** Phones: the list's one ad comes after this many rows (desktops: under the table). */
+  const AD_AFTER = 8;
 
   const gridCats: ReadonlySet<LibraryCategory> = new Set(["costumes", "stamps", "comics"]);
   const thClass = "px-3 py-2 text-left text-xs font-bold whitespace-nowrap text-muted";
@@ -488,19 +491,22 @@
       <!-- Phones: dense rows. -->
       <RowList class="lg:hidden">
         {#if data.page.cat === "cards"}
-          {#each rows<(typeof data.page.items)[number]>() as card (card.id)}
+          {#each rows<(typeof data.page.items)[number]>() as card, index (card.id)}
             <li><CardRow {card} {region} /></li>
+            {#if index === AD_AFTER - 1}<li><AdSlot place="list" class="bg-bg py-2" /></li>{/if}
           {/each}
         {:else if data.page.cat === "songs"}
-          {#each rows<(typeof data.page.items)[number]>() as song (song.id)}
+          {#each rows<(typeof data.page.items)[number]>() as song, index (song.id)}
             <li><SongRowView {song} {region} /></li>
+            {#if index === AD_AFTER - 1}<li><AdSlot place="list" class="bg-bg py-2" /></li>{/if}
           {/each}
         {:else if data.page.cat === "events"}
-          {#each rows<(typeof data.page.items)[number]>() as event (event.id)}
+          {#each rows<(typeof data.page.items)[number]>() as event, index (event.id)}
             <li><EventRowView {event} {region} onAir={isOngoing(event, now)} /></li>
+            {#if index === AD_AFTER - 1}<li><AdSlot place="list" class="bg-bg py-2" /></li>{/if}
           {/each}
         {:else if data.page.cat === "gacha"}
-          {#each rows<(typeof data.page.items)[number]>() as gacha (gacha.id)}
+          {#each rows<(typeof data.page.items)[number]>() as gacha, index (gacha.id)}
             <li>
               <ContentRow
                 href={`/gacha/${region}/${gacha.id}`}
@@ -512,9 +518,10 @@
                 {/snippet}
               </ContentRow>
             </li>
+            {#if index === AD_AFTER - 1}<li><AdSlot place="list" class="bg-bg py-2" /></li>{/if}
           {/each}
         {:else if data.page.cat === "live"}
-          {#each rows<(typeof data.page.items)[number]>() as live (live.id)}
+          {#each rows<(typeof data.page.items)[number]>() as live, index (live.id)}
             <li>
               <ContentRow
                 href={`/live/${region}/${live.id}`}
@@ -530,6 +537,7 @@
                 {/snippet}
               </ContentRow>
             </li>
+            {#if index === AD_AFTER - 1}<li><AdSlot place="list" class="bg-bg py-2" /></li>{/if}
           {/each}
         {/if}
       </RowList>
@@ -770,6 +778,7 @@
           {/if}
         </table>
       </div>
+      <div class="hidden lg:block"><AdSlot place="list" /></div>
     {/if}
 
     <ShowMore {list} />

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import AdSlot from "#lib/ads/AdSlot.svelte";
   import SupportCard from "../about/SupportCard.svelte";
   import RowList from "#lib/components/content/RowList.svelte";
   import Section from "#lib/components/content/Section.svelte";
@@ -200,6 +201,8 @@
       </ul>
     </Section>
   {/if}
+
+  <AdSlot place="now" />
 
   <div class="flex flex-col gap-6 lg:grid lg:grid-cols-2 lg:items-start">
     <div data-reveal><OshiPanel {data} eventLive={live} /></div>

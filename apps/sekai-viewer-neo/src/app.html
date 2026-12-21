@@ -224,6 +224,15 @@
         if (Number.isFinite(supportHidden) && supportHidden > Date.now()) {
           root.dataset.supportHidden = "";
         }
+        // The ad-free perk (src/lib/ads/ads.ts, adFreeFrom): no ad box and no ad script while it runs.
+        try {
+          const entitlements = JSON.parse(readStorage("neo_entitlements") || "null");
+          const until = entitlements && entitlements.adFree && entitlements.adFree.until;
+          const time = typeof until === "string" ? Date.parse(until) : Number(until);
+          if (Number.isFinite(time) && time > Date.now()) root.dataset.adFree = "";
+        } catch {
+          // Broken entitlements show ads.
+        }
       })();
     </script>
     <style>

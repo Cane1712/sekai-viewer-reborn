@@ -522,6 +522,17 @@ stopped, at its start. Lock-screen and media keys use the Media Session API.
   (`neo_support_hidden_until`, read before first paint by `src/app.html`, which sets
   `data-support-hidden` on <html>, so it never flashes), and it tops Settings, first in the
   section list too, its title leading to `/support`.
+- Ads (`src/lib/ads/`): manual AdSense units, never Auto ads, in three places only: Now, under
+  what runs at the same time; a Library list, after its 8th row on phones and under the table on
+  desktops; and the end of a card, event, song or gacha (page or layer). Each is a small "Ad"
+  label with "Remove ads ›" (to `/support`) above a bordered box with 100 px kept for the ad.
+  The publisher and one unit per place come from `PUBLIC_ADSENSE_CLIENT` and
+  `PUBLIC_ADSENSE_SLOT_NOW|LIST|DETAIL`; a place without a valid unit renders nothing, and the
+  ad script loads only once a box is on screen. A box AdSense leaves unfilled collapses. The
+  ad-free perk hides the boxes and keeps the script out: `neo_entitlements`
+  (`{ adFree: { until } }`, written once accounts carry it; workspace
+  `docs/cross-repository/account-sync.md`) is read before first paint by `src/app.html`, which
+  sets `data-ad-free` on <html>. `static/ads.txt` names the publisher.
 - About shows the version and credits, and links to the update log (`/updates`). It and Support
   (`/support`) are plain pages with no dock entry, titled for screen readers only.
   `/updates` lists every release newest first (`src/lib/site-updates.ts`, words in `about.json`
