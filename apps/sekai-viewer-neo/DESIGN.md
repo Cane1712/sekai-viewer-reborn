@@ -499,11 +499,15 @@ stopped, at its start. Lock-screen and media keys use the Media Session API.
 - Server and language also has My servers: the servers the visitor plays (chips, several at
   once, at least one stays; `neo_played_regions`). It is the visitor's own answer, never the
   server in view: the first visit saves the server in use and opens the welcome sheet, once
-  (`WelcomeLayer.svelte`): one line on what the site is, a three-segment progress bar, then three
-  questions, one at a time, each saved at once: "Which language?" (first, so the rest reads in
-  it), "Which servers do you play?" (with Settings' per-server note) and "Who is your oshi?"
-  ("Now shows their newest cards and birthdays"; a tick on each chosen face, their names
-  below). Back, Next, Skip; the last step's button is Start. Leaving the servers step makes the
+  (`WelcomeLayer.svelte`): one line on what the site is, a progress bar with a segment per step,
+  then the questions, one at a time, each saved at once: "Which language?" (first, so the rest
+  reads in it), "Which servers do you play?" (with Settings' per-server note), "Who is your
+  oshi?" ("Now shows their newest cards and birthdays"; a tick on each chosen face, their names
+  below; a "Use my oshi's color" switch puts the first oshi's color on the theme at once,
+  on by default only with no oshi yet and the default theme, off restores the theme found) and
+  "Which reminders do you want?" (Reminders' notice and switches, as in Settings; left out
+  where notifications are blocked or unsupported, decided when the sheet opens). Back, Next,
+  Skip; the last step's button is Start. Leaving the servers step makes the
   server in use one of them. Restore defaults leaves My servers alone.
 - Server and language ends with a Welcome guide row (icon, label, ›) that opens the welcome
   sheet again over Settings, at any time.

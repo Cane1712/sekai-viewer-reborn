@@ -36,20 +36,16 @@
   import { hit } from "#lib/motion/hit.js";
   import { prefs } from "#lib/prefs/prefs.svelte.js";
   import { onMount } from "svelte";
-  import { reminderKinds, type ReminderKind } from "#lib/prefs/prefs.js";
+  import { reminderKinds } from "#lib/prefs/prefs.js";
   import Chip from "./content/Chip.svelte";
   import { notificationAccess } from "#lib/reminders/permission.svelte.js";
   import { pushStatus } from "#lib/reminders/push-status.svelte.js";
   import NotifyGate from "#lib/reminders/NotifyGate.svelte";
+  import ReminderSwitches from "#lib/reminders/ReminderSwitches.svelte";
   import SettingsPreview from "./SettingsPreview.svelte";
 
   const text = useText();
   const t = (key: string): string => text().t(key);
-  // Only the choices whose name alone does not say what they do get a line under them.
-  const reminderHints = $derived<Partial<Record<ReminderKind, string>>>({
-    oshiCard: t("settings.reminders.oshiCard.hint"),
-    live: t("settings.reminders.live.hint")
-  });
   const motionHints = $derived<Partial<Record<string, string>>>({
     subtle: t("settings.motion.hint.subtle"),
     standard: t("settings.motion.hint.standard")
@@ -127,9 +123,6 @@
   };
 
   // ---- reminders ----
-  const setReminder = (kind: ReminderKind, on: boolean): void => {
-    prefs.set("reminders", { ...prefs.current.reminders, [kind]: on });
-  };
   const anyReminder = $derived(reminderKinds.some((kind) => prefs.current.reminders[kind]));
   const playedRegions = $derived(playedRegionsFor(prefs.current));
 
@@ -470,16 +463,7 @@
       </h3>
       <NotifyGate />
       <RowList as="div">
-        {#each reminderKinds as kind (kind)}
-          <!-- Off and disabled until notifications are allowed; the saved choice comes back then. -->
-          <Switch
-            label={t(`settings.reminders.${kind}`)}
-            hint={reminderHints[kind]}
-            checked={notificationAccess.allowed && prefs.current.reminders[kind]}
-            disabled={!notificationAccess.allowed}
-            onchange={(checked) => setReminder(kind, checked)}
-          />
-        {/each}
+        <ReminderSwitches />
       </RowList>
       <p class="text-xs text-muted">{t("settings.reminders.note")}</p>
       {#if notificationAccess.state === "granted" && anyReminder && pushStatus.failed}

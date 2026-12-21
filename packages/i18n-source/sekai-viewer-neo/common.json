@@ -271,7 +271,9 @@
   "welcome.lead": "Project Sekai's cards, events, songs and more, on every server.",
   "welcome.next": "Next",
   "welcome.oshi": "Who is your oshi?",
+  "welcome.oshiColor": "Use my oshi's color",
   "welcome.oshiLine": "Now shows their newest cards and birthdays.",
+  "welcome.reminders": "Which reminders do you want?",
   "welcome.servers": "Which servers do you play?",
   "welcome.skip": "Skip",
   "welcome.start": "Start"
