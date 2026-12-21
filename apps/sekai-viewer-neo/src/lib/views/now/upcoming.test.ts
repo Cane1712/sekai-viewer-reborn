@@ -75,7 +75,7 @@ describe("buildUpcoming", () => {
     );
     expect(items.map((item) => [item.kind, item.href])).toEqual([
       // The running event and gacha 7 end in this window, but their ends are not listed: the
-      // hero and "Happening at the same time" show them.
+      // hero and "Also running" show them.
       ["live", "/live/jp/5"],
       ["gachaStart", "/gacha/jp/8"],
       ["song", "/music/jp/9"],

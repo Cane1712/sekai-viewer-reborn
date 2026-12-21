@@ -158,7 +158,7 @@
         >
       </div>
       <ul
-        class="no-scrollbar -mx-4 flex snap-x gap-2 overflow-x-auto px-4 lg:mx-0 lg:grid lg:grid-cols-3 lg:overflow-visible lg:px-0"
+        class="no-scrollbar -mx-4 flex snap-x scroll-px-4 gap-2 overflow-x-auto px-4 lg:mx-0 lg:grid lg:grid-cols-3 lg:overflow-visible lg:scroll-px-0 lg:px-0"
       >
         {#each data.currentGachas as gacha (gacha.id)}
           {@const left = remaining(gacha.endAt, now)}

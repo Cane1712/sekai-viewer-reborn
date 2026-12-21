@@ -777,7 +777,7 @@ Settings › Animations › Level (`src/lib/motion/fx.ts`):
   left fades into the surface (or `hero`) with the logo on it. It tops the event layer and the
   Now hero; with neither picture it collapses.
 - Now › Upcoming lists what has not started yet, soonest first and at most 8 rows (what runs now
-  and when it ends is in the hero and "Happening at the same time"): event starts, gacha starts, Virtual Live shows, card releases, song releases and birthdays (45 days, opening the character); items of
+  and when it ends is in the hero and "Also running"): event starts, gacha starts, Virtual Live shows, card releases, song releases and birthdays (45 days, opening the character); items of
   one kind at the same time share a row (the names, then "+N"). Events, cards and songs not out
   yet are listed only when the spoiler switch is on.
 - Now ends with News (the server's five newest notices already out, each opening the game's
