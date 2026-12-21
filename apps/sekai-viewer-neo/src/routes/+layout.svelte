@@ -46,7 +46,6 @@
     storePushText
   } from "#lib/reminders/push.js";
   import { playedRegionsFor, shouldAskToAdd, timeZoneFor } from "#lib/prefs/prefs.js";
-  import { dev } from "$app/env";
   import { displayFormat, displayTimeZone } from "#lib/prefs/display-time-zone.svelte.js";
   import { requestSearchFocus } from "#lib/search-focus.js";
   import { backgroundLoad, trackLoad } from "#lib/loading.svelte.js";
@@ -140,7 +139,9 @@
       {
         fetch,
         ready: async () => {
-          await workers.register(SERVICE_WORKER_URL, { type: dev ? "module" : "classic" });
+          // SvelteKit builds the worker as an ES module (it imports /_app/env.js), so a
+          // classic registration fails to evaluate it.
+          await workers.register(SERVICE_WORKER_URL, { type: "module" });
           return workers.ready;
         },
         existing: () => workers.getRegistration()
