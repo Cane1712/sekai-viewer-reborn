@@ -5,7 +5,9 @@
   // loading: a ring runs around their avatar until it is in. `oshi` puts a ★ on the visitor's
   // oshi (characters page).
   import { unitCodes, unitColorByCode, unitMembers } from "@platform/sekai-domain";
+  import checkIcon from "@iconify-icons/mdi/check";
   import CharAvatar from "#lib/components/content/CharAvatar.svelte";
+  import Icon from "#lib/components/Icon.svelte";
   import { characterName, unitName } from "#lib/content-labels.js";
   import { useText } from "#lib/i18n/context.js";
   import { hit } from "#lib/motion/hit.js";
@@ -19,7 +21,8 @@
     size = 44,
     label,
     busy = null,
-    oshi = []
+    oshi = [],
+    tick = false
   }: {
     selected: readonly number[];
     /** Toggle mode: called with the character tapped. */
@@ -34,6 +37,8 @@
     busy?: number | null;
     /** The visitor's oshi, each marked with a ★. */
     oshi?: readonly number[];
+    /** Toggle mode: a tick on each chosen avatar too (the welcome sheet's oshi step). */
+    tick?: boolean;
   } = $props();
   const text = useText();
 
@@ -100,7 +105,7 @@
           {:else}
             <button
               type="button"
-              class="press flex rounded-full p-0.5"
+              class="press relative flex rounded-full p-0.5"
               data-character={id}
               aria-pressed={on}
               aria-label={characterName(text(), id)}
@@ -109,6 +114,12 @@
               onclick={() => ontoggle?.(id)}
             >
               <CharAvatar {id} {size} selected={on} />
+              {#if tick && on}
+                <span
+                  class="pointer-events-none absolute -right-0.5 -bottom-0.5 flex size-4 items-center justify-center bg-hi text-bg"
+                  aria-hidden="true"><Icon icon={checkIcon} size={12} /></span
+                >
+              {/if}
             </button>
           {/if}
         {/each}

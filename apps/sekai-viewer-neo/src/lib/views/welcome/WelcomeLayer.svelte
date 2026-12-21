@@ -1,8 +1,9 @@
 <script lang="ts">
+  // The first visit's welcome sheet (DESIGN.md › Settings): a line on what the site is, then
+  // three questions, one at a time, each saved at once: the interface language, the servers the
+  // visitor plays (My servers) and their oshi. Skip or × leaves the rest as it is; My servers
+  // already holds the server in use.
   import SheetBody from "#lib/components/content/SheetBody.svelte";
-  // The first visit's welcome sheet (DESIGN.md › Settings): My servers, the interface
-  // language and the oshi, one step at a time, each saved at once. Skip or × leaves the rest as
-  // it is; My servers already holds the server in use.
   import Button from "#lib/components/content/Button.svelte";
   import CharacterList from "#lib/components/content/CharacterList.svelte";
   import Chip from "#lib/components/content/Chip.svelte";
@@ -16,18 +17,14 @@
   import { prefs } from "#lib/prefs/prefs.svelte.js";
   import { setRegion, togglePlayed } from "#lib/prefs/region.js";
   import CharacterPicker from "../characters/CharacterPicker.svelte";
+  import { welcomeSteps, welcomeStepKeys } from "./welcome-steps.js";
 
   const text = useText();
-  const steps = ["servers", "language", "oshi"] as const;
-  const titles = {
-    servers: "layer.servers",
-    language: "shared.settings.interfaceLanguage",
-    oshi: "me.oshi.title"
-  } as const;
   let step = $state(0);
-  const current = $derived(steps[step] ?? "servers");
+  const current = $derived(welcomeSteps[step] ?? "language");
+  const keys = $derived(welcomeStepKeys[current]);
   const played = $derived(playedRegionsFor(prefs.current));
-  const last = $derived(step === steps.length - 1);
+  const last = $derived(step === welcomeSteps.length - 1);
 
   const next = (): void => {
     // The server in use is one the visitor plays.
@@ -40,23 +37,25 @@
 </script>
 
 <SheetBody>
-  <div class="flex items-baseline gap-2">
-    <span class="font-mono text-xs text-muted">{step + 1}/{steps.length}</span>
-    <h3 id="welcome-step" class="text-[15px] font-black">{text().t(titles[current])}</h3>
+  <p class="text-sm">{text().t("welcome.lead")}</p>
+
+  <div class="flex gap-1" aria-hidden="true">
+    {#each welcomeSteps as name, index (name)}
+      <span class={["h-1 flex-1", index <= step ? "bg-hi" : "bg-line"]}></span>
+    {/each}
   </div>
 
-  {#if current === "servers"}
-    <div class="flex flex-wrap gap-2" role="group" aria-labelledby="welcome-step">
-      {#each regions as region (region)}
-        <Chip
-          pressed={played.includes(region)}
-          onclick={() => togglePlayed(region)}
-          class="font-mono">{region.toUpperCase()}</Chip
-        >
-      {/each}
-    </div>
-    <p class="text-sm text-muted">{text().t("me.servers.note")}</p>
-  {:else if current === "language"}
+  <div class="flex flex-col gap-1">
+    <h3 id="welcome-step" class="text-[15px] font-black">
+      <span class="sr-only">{step + 1}/{welcomeSteps.length}</span>
+      {text().t(keys.question)}
+    </h3>
+    {#if keys.line}
+      <p class="text-sm text-muted">{text().t(keys.line)}</p>
+    {/if}
+  </div>
+
+  {#if current === "language"}
     <Segmented
       label={text().t("shared.settings.interfaceLanguage")}
       options={supportedUiLocales.map((locale) => ({
@@ -67,11 +66,22 @@
       value={uiLocaleState.current}
       onchange={(value) => void switchUiLocale(value)}
     />
+  {:else if current === "servers"}
+    <div class="flex flex-wrap gap-2" role="group" aria-labelledby="welcome-step">
+      {#each regions as region (region)}
+        <Chip
+          pressed={played.includes(region)}
+          onclick={() => togglePlayed(region)}
+          class="font-mono">{region.toUpperCase()}</Chip
+        >
+      {/each}
+    </div>
   {:else}
     <CharacterPicker
       selected={local.data.oshi}
       ontoggle={local.toggleOshi}
       size={52}
+      tick
       label={text().t("me.oshi.title")}
     />
     <div class="min-h-6" role="status">
@@ -86,7 +96,7 @@
       >
     {/if}
     <Button variant="primary" size="lg" onclick={next}
-      >{text().t(last ? "me.oshi.done" : "welcome.next")}</Button
+      >{text().t(last ? "welcome.start" : "welcome.next")}</Button
     >
     {#if !last}
       <button

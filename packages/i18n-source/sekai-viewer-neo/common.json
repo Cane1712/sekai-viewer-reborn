@@ -266,6 +266,12 @@
   "unit.vbs": "Vivid BAD SQUAD",
   "unit.wxs": "Wonderlands×Showtime",
   "welcome.back": "Back",
+  "welcome.language": "Which language?",
+  "welcome.lead": "Project Sekai's cards, events, songs and more, on every server.",
   "welcome.next": "Next",
-  "welcome.skip": "Skip"
+  "welcome.oshi": "Who is your oshi?",
+  "welcome.oshiLine": "Now shows their newest cards and birthdays.",
+  "welcome.servers": "Which servers do you play?",
+  "welcome.skip": "Skip",
+  "welcome.start": "Start"
 }

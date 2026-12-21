@@ -499,8 +499,11 @@ stopped, at its start. Lock-screen and media keys use the Media Session API.
 - Server and language also has My servers: the servers the visitor plays (chips, several at
   once, at least one stays; `neo_played_regions`). It is the visitor's own answer, never the
   server in view: the first visit saves the server in use and opens the welcome sheet, once
-  (`WelcomeLayer.svelte`): My servers, the interface language and the oshi, one step at a
-  time ("1/3", Back, Next, Skip, Done), each saved at once; leaving the servers step makes the
+  (`WelcomeLayer.svelte`): one line on what the site is, a three-segment progress bar, then three
+  questions, one at a time, each saved at once: "Which language?" (first, so the rest reads in
+  it), "Which servers do you play?" (with Settings' per-server note) and "Who is your oshi?"
+  ("Now shows their newest cards and birthdays"; a tick on each chosen face, their names
+  below). Back, Next, Skip; the last step's button is Start. Leaving the servers step makes the
   server in use one of them. Restore defaults leaves My servers alone.
 - Picking a server puts it in the address bar at once, then loads the page's data, so a reload
   during the load keeps it. Open content layers (a card, an event…) move to the same item on
