@@ -1,5 +1,12 @@
 # @apps/sekai-viewer-neo
 
+## 0.6.1
+
+### Patch Changes
+
+- ef93d93: A page the edge still holds from the previous build no longer opens as an error after a deploy: when one of its build files is gone, the page reloads once to fetch the current build. Character name lines and segmented controls no longer widen the page on phones.
+- 4400a81: Remove the unused placeholder page and its "still being built" string.
+
 ## 0.6.0
 
 ### Minor Changes
