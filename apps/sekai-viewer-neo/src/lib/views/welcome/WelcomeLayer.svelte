@@ -1,4 +1,5 @@
 <script lang="ts">
+  import SheetBody from "#lib/components/content/SheetBody.svelte";
   // The first visit's welcome sheet (DESIGN.md › Settings): My servers, the interface
   // language and the oshi, one step at a time, each saved at once. Skip or × leaves the rest as
   // it is; My servers already holds the server in use.
@@ -38,7 +39,7 @@
   };
 </script>
 
-<div data-reveal class="flex flex-col gap-4 p-4 pb-8 lg:p-5">
+<SheetBody>
   <div class="flex items-baseline gap-2">
     <span class="font-mono text-xs text-muted">{step + 1}/{steps.length}</span>
     <h3 id="welcome-step" class="text-[15px] font-black">{text().t(titles[current])}</h3>
@@ -95,4 +96,4 @@
       >
     {/if}
   </div>
-</div>
+</SheetBody>

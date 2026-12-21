@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ListCount from "#lib/components/content/ListCount.svelte";
   import Empty from "#lib/components/content/Empty.svelte";
   // Library › Materials: every MySekai material as an icon grid, by the game's tabs.
   import { mysekaiMaterialPath, mysekaiMaterialTabs } from "@platform/sekai-domain";
@@ -41,9 +42,7 @@
         >
       {/each}
     </div>
-    <span class="ml-auto font-mono text-xs text-muted" role="status"
-      >{text().f("mysekai.count", { count: data.page.total })}</span
-    >
+    <ListCount>{text().f("mysekai.count", { count: data.page.total })}</ListCount>
   </div>
 
   <div data-results>

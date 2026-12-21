@@ -1,4 +1,6 @@
 <script lang="ts">
+  import ListCount from "#lib/components/content/ListCount.svelte";
+  import { textLinkClass } from "#lib/components/content/text-link.js";
   import Empty from "#lib/components/content/Empty.svelte";
   // One library category (spec II.4): a dense list on phones and a sortable table on desktops;
   // image categories as grids. `/library?cat=…&sort=…&order=…&q=…&<filters>`.
@@ -264,9 +266,7 @@
         {region}
         query={data.query}
       />{/if}
-    <span class="ml-auto font-mono text-xs text-muted" role="status"
-      >{text().f("library.count", { count: list.total })}</span
-    >
+    <ListCount>{text().f("library.count", { count: list.total })}</ListCount>
   </div>
 
   {#if filters.length > 0}
@@ -368,7 +368,7 @@
       {#if filterCount > 0}
         <button
           type="button"
-          class="self-start text-sm font-bold text-hi hover:underline"
+          class={textLinkClass}
           onclick={() =>
             go({
               characters: [],

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { textLinkClass } from "#lib/components/content/text-link.js";
   // A unit: its profile, its members (each opens the character), its newest events, cards and
   // songs (each with the Library's list of the unit), its newest virtual lives and its unit story.
   import CharacterTag from "#lib/components/content/CharacterTag.svelte";
@@ -28,7 +29,6 @@
   const profile = $derived(data.profile);
   const color = $derived(profile.color ?? unitColorByCode[profile.unit]);
   const now = Date.now();
-  const moreClass = "self-start text-sm font-bold text-hi hover:underline";
 </script>
 
 <svelte:head>
@@ -75,7 +75,7 @@
           </li>
         {/each}
       </ul>
-      <a href={`/library?cat=events&unit=${profile.unit}`} class={moreClass}
+      <a href={`/library?cat=events&unit=${profile.unit}`} class={textLinkClass}
         >{text().t("unitPage.allEvents")}</a
       >
     </Section>
@@ -97,7 +97,7 @@
           </li>
         {/each}
       </ul>
-      <a href={`/library?cat=cards&unit=${profile.unit}`} class={moreClass}
+      <a href={`/library?cat=cards&unit=${profile.unit}`} class={textLinkClass}
         >{text().t("unitPage.allCards")}</a
       >
     </Section>
@@ -110,7 +110,7 @@
           <li><SongRowView {song} region={data.region} value="date" /></li>
         {/each}
       </ul>
-      <a href={`/library?cat=songs&unit=${profile.unit}`} class={moreClass}
+      <a href={`/library?cat=songs&unit=${profile.unit}`} class={textLinkClass}
         >{text().t("unitPage.allSongs")}</a
       >
     </Section>

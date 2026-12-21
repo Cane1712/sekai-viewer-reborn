@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ListCount from "#lib/components/content/ListCount.svelte";
   import Empty from "#lib/components/content/Empty.svelte";
   // Library › Missions: normal missions, one character's missions (level ladders) or story
   // missions (read N episodes), each with its rewards.
@@ -89,9 +90,7 @@
         >
       {/each}
     </div>
-    <span class="ml-auto font-mono text-xs text-muted" role="status"
-      >{text().f("missions.count", { count: list.total })}</span
-    >
+    <ListCount>{text().f("missions.count", { count: list.total })}</ListCount>
   </div>
   {#if query.family === "characterMissionV2s"}
     <!-- One character at a time: a scrolling strip on phones, the unit groups wrapping wider. -->

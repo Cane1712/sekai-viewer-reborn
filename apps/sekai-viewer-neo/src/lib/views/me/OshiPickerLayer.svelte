@@ -1,4 +1,5 @@
 <script lang="ts">
+  import SheetBody from "#lib/components/content/SheetBody.svelte";
   // Me › My oshi › Add: the 26 characters by unit; a tap adds a character to the oshi or takes it
   // out, saved on this device at once. The visitor stays on Me.
   import Button from "#lib/components/content/Button.svelte";
@@ -11,7 +12,7 @@
   const text = useText();
 </script>
 
-<div data-reveal class="flex flex-col gap-4 p-4 pb-8 lg:p-5">
+<SheetBody>
   <CharacterPicker
     selected={local.data.oshi}
     ontoggle={local.toggleOshi}
@@ -24,4 +25,4 @@
   <Button variant="primary" size="lg" class="self-start" onclick={closeTopLayer}
     >{text().t("me.oshi.done")}</Button
   >
-</div>
+</SheetBody>

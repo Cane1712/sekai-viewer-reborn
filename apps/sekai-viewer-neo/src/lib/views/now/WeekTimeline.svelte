@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Section from "#lib/components/content/Section.svelte";
   // The week around today (desktop D1): lanes of events and gachas as long notes, virtual lives
   // and birthdays as short notes, and the accent NOW line as the judgment line (spec V).
   import CharacterTag from "#lib/components/content/CharacterTag.svelte";
@@ -74,16 +75,10 @@
   ]);
 </script>
 
-<section class="flex flex-col gap-2" aria-labelledby="now-timeline-title">
-  <div class="flex items-baseline gap-2">
-    <h3 id="now-timeline-title" class="tick-heading text-[15px] font-black">
-      {text().t("now.timeline.title")}
-    </h3>
-    <span class="font-mono text-xs text-muted"
-      >{formatMonthDay(from, text().locale)} — {formatMonthDay(to, text().locale)}</span
-    >
-  </div>
-
+<Section
+  title={text().t("now.timeline.title")}
+  meta={`${formatMonthDay(from, text().locale)} — ${formatMonthDay(to, text().locale)}`}
+>
   <div class="relative border border-line bg-surf">
     <div class="grid grid-cols-[7.5rem_1fr] border-b border-line">
       <span></span>
@@ -163,4 +158,4 @@
       </div>
     {/if}
   </div>
-</section>
+</Section>

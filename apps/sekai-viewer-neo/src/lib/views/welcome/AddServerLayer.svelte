@@ -1,4 +1,5 @@
 <script lang="ts">
+  import SheetBody from "#lib/components/content/SheetBody.svelte";
   // Asks once whether to add a server to My servers, after the visitor marked a card or song
   // on it (DESIGN.md › Local data): what they just did, and what adding it changes. Not now is
   // remembered: that server is never asked again.
@@ -30,7 +31,7 @@
   };
 </script>
 
-<div data-reveal class="flex flex-col gap-4 p-4 pb-8 lg:p-5">
+<SheetBody>
   <div class="flex flex-col gap-2">
     <p class="text-base font-bold">{text().f("servers.add.question", { server })}</p>
     <p class="text-sm text-soft">{text().f(`servers.add.why.${kind}`, { server })}</p>
@@ -44,4 +45,4 @@
       >{text().t("servers.add.decline")}</Button
     >
   </div>
-</div>
+</SheetBody>

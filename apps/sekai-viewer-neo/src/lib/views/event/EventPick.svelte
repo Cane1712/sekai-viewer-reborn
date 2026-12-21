@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { textLinkClass } from "#lib/components/content/text-link.js";
   import Empty from "#lib/components/content/Empty.svelte";
   // Event › Song pick (spec III.2.e): event points per live and per hour of every song for the
   // visitor's team (the owned cards with the highest bonus), and a plan to reach a target with
@@ -462,10 +463,8 @@
           })}
         {/if}
       </p>
-      <button
-        type="button"
-        class="self-start text-sm font-bold text-hi hover:underline"
-        onclick={() => setTab("bonus")}>{text().t("event.pick.change")} ›</button
+      <button type="button" class={textLinkClass} onclick={() => setTab("bonus")}
+        >{text().t("event.pick.change")} ›</button
       >
     </Section>
 

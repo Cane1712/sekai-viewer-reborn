@@ -1,4 +1,6 @@
 <script lang="ts">
+  import ListCount from "#lib/components/content/ListCount.svelte";
+  import { textLinkClass } from "#lib/components/content/text-link.js";
   import Empty from "#lib/components/content/Empty.svelte";
   // Library › Fixtures: MySekai furniture as a picture grid, 48 at a time, by genre, sub-genre
   // and tag (a unit, a character or a series), in ID order either way. The filters fold away on
@@ -107,9 +109,7 @@
       {text().t(query.order === "asc" ? "mysekai.fixture.idAsc" : "mysekai.fixture.idDesc")}
       <Icon icon={sortIcon} size={16} />
     </Button>
-    <span class="ml-auto font-mono text-xs text-muted" role="status"
-      >{text().f("mysekai.count", { count: list.total })}</span
-    >
+    <ListCount>{text().f("mysekai.count", { count: list.total })}</ListCount>
   </div>
 
   {#if data.filters}
@@ -200,7 +200,7 @@
           {#if !seriesOpen}
             <button
               type="button"
-              class="self-start text-sm font-bold text-hi hover:underline max-sm:hidden"
+              class={[textLinkClass, "max-sm:hidden"]}
               onclick={() => (seriesShown = true)}
               >{text().f("mysekai.material.showAll", { count: seriesTags.length })}</button
             >
@@ -211,7 +211,7 @@
       {#if filterCount > 0}
         <button
           type="button"
-          class="self-start text-sm font-bold text-hi hover:underline"
+          class={textLinkClass}
           onclick={() => go({ genre: null, sub: null, tag: null })}
           >{text().t("library.filter.clear")}</button
         >

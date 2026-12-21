@@ -117,7 +117,11 @@ visitor's own (color picker or hex code). The default is Hatsune Miku (`#33ccbb`
   letters are Archivo outlines (900, 62 % width), so the icons need no font.
 - **Body** (`font-sans`): the system UI font with CJK fallbacks. Headings 900, labels 700.
 - **Mono** (`font-mono`): JetBrains Mono for numbers, dates, IDs, server codes and meta lines.
-- Section headings carry the `tick-heading` mark (a 5 px `hi` bar).
+- Section headings carry the `tick-heading` mark (a 5 px `hi` bar): a titled block is always
+  `Section` (`meta` for a figure, `action` for a link or hint on the right, `level={2}` above a
+  page's tabs). Settings' headings, which its jump menu focuses, are the one exception.
+- A text action under a block ("All cards", "Clear filters", "‹ the gacha") takes
+  `textLinkClass` (`text-link.ts`); a list's result count closes its toolbar as `ListCount`.
 
 ## Shape
 
@@ -278,6 +282,7 @@ navigating away (`src/lib/layers`).
 
 - **`sheet`**: a bottom sheet on phones (each deeper sheet starts 32 px lower: 40, 72,
   104 px…), a 440 px side panel on desktops. The page stays in view under a scrim.
+  A small sheet of a few blocks (Welcome, Add server, Owned, Oshi) puts them in `SheetBody`.
 - **`full`**: the whole screen on phones (brand bar header); on desktops it covers the content
   area only, and the header and navigation stay usable (going to another entry leaves the
   layers behind).
@@ -785,7 +790,7 @@ Settings › Animations › Level (`src/lib/motion/fx.ts`):
 - Game data shaping and formulas (power, skills, gacha rates, event points, schedules) live in
   `@platform/sekai-domain`, with tests; the app's loaders call it.
 - Shared content parts live in `src/lib/components/content/`: `CardThumb`, `CharAvatar`,
-  `CharacterTag`, `CharacterList`, `UnitIcon`, `AttrIcon`, `Button`, `Chip`, `Empty`, `Tabs`, `Section`, `StatTile`, `Hero`,
+  `CharacterTag`, `CharacterList`, `UnitIcon`, `AttrIcon`, `Button`, `Chip`, `Empty`, `ListCount`, `Tabs`, `Section`, `SheetBody`, `StatTile`, `Hero`,
   `OnAir`, `KeyArt`, `EventArt`.
 - Figures and skills carry the game's own marks where it has them: the total power microphone
   (`thumbnail/total_power`) and the skill-type icons taken from the game's UI

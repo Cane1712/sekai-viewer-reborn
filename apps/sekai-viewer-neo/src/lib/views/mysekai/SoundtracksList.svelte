@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ListCount from "#lib/components/content/ListCount.svelte";
   import Empty from "#lib/components/content/Empty.svelte";
   // Library › Sound tracks: the BGM records MySekai's record player plays, by category, 48 at
   // a time, each playable here (one at a time).
@@ -94,9 +95,7 @@
         {/each}
       </div>
     {/if}
-    <span class="ml-auto font-mono text-xs text-muted" role="status"
-      >{text().f("mysekai.count", { count: list.total })}</span
-    >
+    <ListCount>{text().f("mysekai.count", { count: list.total })}</ListCount>
   </div>
 
   <div data-results class="flex flex-col gap-3">

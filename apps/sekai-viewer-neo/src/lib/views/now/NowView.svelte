@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Section from "#lib/components/content/Section.svelte";
   import Empty from "#lib/components/content/Empty.svelte";
   // Now (spec II.1, desktop D1): the event on air (or the latest and the next), quick ways into
   // it, what runs at the same time, your oshi, what's coming, and on desktops
@@ -149,15 +150,12 @@
   {/if}
 
   {#if data.currentGachas.length > 0 || data.nextLive || data.newestSong}
-    <section data-reveal class="flex flex-col gap-2" aria-labelledby="now-same-time">
-      <div class="flex items-baseline gap-2">
-        <h3 id="now-same-time" class="tick-heading flex-1 text-[15px] font-black">
-          {text().t("now.same.title")}
-        </h3>
-        <span class="text-xs text-muted lg:hidden" aria-hidden="true"
-          >{text().t("now.same.swipe")}</span
-        >
-      </div>
+    {#snippet swipeHint()}
+      <span class="text-xs text-muted lg:hidden" aria-hidden="true"
+        >{text().t("now.same.swipe")}</span
+      >
+    {/snippet}
+    <Section data-reveal title={text().t("now.same.title")} action={swipeHint}>
       <ul
         class="no-scrollbar -mx-4 flex snap-x scroll-px-4 gap-2 overflow-x-auto px-4 lg:mx-0 lg:grid lg:grid-cols-3 lg:overflow-visible lg:scroll-px-0 lg:px-0"
       >
@@ -197,7 +195,7 @@
           </li>
         {/if}
       </ul>
-    </section>
+    </Section>
   {/if}
 
   <div class="flex flex-col gap-6 lg:grid lg:grid-cols-2 lg:items-start">
@@ -206,10 +204,7 @@
       <div data-reveal><FavoriteSongs {region} /></div>
     {/if}
 
-    <section data-reveal class="flex flex-col gap-2" aria-labelledby="now-upcoming">
-      <h3 id="now-upcoming" class="tick-heading text-[15px] font-black">
-        {text().t("now.upcoming.title")}
-      </h3>
+    <Section data-reveal title={text().t("now.upcoming.title")}>
       {#if upcoming.length === 0}
         <p class="text-sm text-muted">{text().t("now.upcoming.none")}</p>
       {:else}
@@ -270,21 +265,18 @@
           {/each}
         </ul>
       {/if}
-    </section>
+    </Section>
 
     {#if local.data.lastFind}
       {@const find = local.data.lastFind}
-      <section data-reveal class="hidden flex-col gap-2 lg:flex" aria-labelledby="now-last-seen">
-        <h3 id="now-last-seen" class="tick-heading text-[15px] font-black">
-          {text().t("now.lastSeen.title")}
-        </h3>
+      <Section data-reveal class="max-lg:hidden" title={text().t("now.lastSeen.title")}>
         <a
           href={`/library?${find.query}`}
           class="flex min-h-14 flex-col justify-center border border-line bg-surf px-3 py-2 hover:text-hi"
         >
           <span class="truncate font-bold">{find.label}</span>
         </a>
-      </section>
+      </Section>
     {/if}
   </div>
 

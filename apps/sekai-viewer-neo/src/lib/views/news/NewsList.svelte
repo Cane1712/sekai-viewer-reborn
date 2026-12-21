@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ListCount from "#lib/components/content/ListCount.svelte";
   import Empty from "#lib/components/content/Empty.svelte";
   // Library › News: the game's notices, newest first, by tag. A notice opens the game's own
   // page (or the site it names) in a new tab.
@@ -50,9 +51,7 @@
         >
       {/each}
     </div>
-    <span class="ml-auto font-mono text-xs text-muted" role="status"
-      >{text().f("news.count", { count: data.page.total })}</span
-    >
+    <ListCount>{text().f("news.count", { count: data.page.total })}</ListCount>
   </div>
 
   <div data-results>

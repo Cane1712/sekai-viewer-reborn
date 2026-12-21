@@ -1,6 +1,7 @@
 <script lang="ts">
   // A titled block with the teal tick (DESIGN.md › Shape).
   import type { Snippet } from "svelte";
+  import type { ClassValue, HTMLAttributes } from "svelte/elements";
 
   let {
     title,
@@ -8,7 +9,9 @@
     badge,
     action,
     children,
-    class: className = ""
+    level = 3,
+    class: className,
+    ...rest
   }: {
     title: string;
     meta?: string;
@@ -16,20 +19,30 @@
     badge?: Snippet;
     action?: Snippet;
     children: Snippet;
-    class?: string;
-  } = $props();
+    /** The heading's level: 3 inside a page or a tab, 2 for a block above a page's tabs. */
+    level?: 2 | 3;
+    class?: ClassValue;
+  } & Omit<HTMLAttributes<HTMLElement>, "title" | "class" | "children"> = $props();
   const id = $props.id();
 </script>
 
-<section class={["flex flex-col gap-2", className]} aria-labelledby={id}>
+<section {...rest} class={["flex flex-col gap-2", className]} aria-labelledby={id}>
   <div class="flex min-h-8 items-center gap-2">
     {#if badge}
       <div class="flex min-w-0 flex-1 items-center gap-2">
-        <h3 {id} class="tick-heading min-w-0 truncate text-[15px] font-black">{title}</h3>
+        <svelte:element
+          this={`h${level}`}
+          {id}
+          class="tick-heading min-w-0 truncate text-[15px] font-black">{title}</svelte:element
+        >
         {@render badge()}
       </div>
     {:else}
-      <h3 {id} class="tick-heading min-w-0 flex-1 truncate text-[15px] font-black">{title}</h3>
+      <svelte:element
+        this={`h${level}`}
+        {id}
+        class="tick-heading min-w-0 flex-1 truncate text-[15px] font-black">{title}</svelte:element
+      >
     {/if}
     {#if meta}<span class="shrink-0 font-mono text-xs text-muted">{meta}</span>{/if}
     {#if action}{@render action()}{/if}

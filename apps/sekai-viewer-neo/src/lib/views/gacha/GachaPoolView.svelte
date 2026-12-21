@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { textLinkClass } from "#lib/components/content/text-link.js";
   // Every card of a gacha with its chance per pull (spec III.5): the rarity split, filters for
   // the visitor's oshi and the cards they miss, and Have/Missing toggles that write to Me › Owned.
   import Button from "#lib/components/content/Button.svelte";
@@ -230,9 +231,8 @@
 
 <article class="@container flex flex-col gap-5 p-4 lg:p-5">
   <header class="flex flex-col gap-1">
-    <LayerLink
-      href={`/gacha/${region}/${data.gacha.id}`}
-      class="self-start text-sm font-bold text-hi hover:underline">‹ {data.gacha.name}</LayerLink
+    <LayerLink href={`/gacha/${region}/${data.gacha.id}`} class={textLinkClass}
+      >‹ {data.gacha.name}</LayerLink
     >
     <h2 class="text-lg/tight font-black">
       {text().f("gacha.pool.summary", { count: cards.length })}

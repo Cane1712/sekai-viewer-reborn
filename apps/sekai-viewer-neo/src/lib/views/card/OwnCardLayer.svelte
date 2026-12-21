@@ -1,5 +1,6 @@
 <script lang="ts">
   import Button from "#lib/components/content/Button.svelte";
+  import SheetBody from "#lib/components/content/SheetBody.svelte";
   // The owned sheet (DESIGN.md › Local data): Owned on a card the visitor does not own yet
   // asks for their copy (level, training, master rank, skill level, side stories) and adds it
   // on Save; on a card they own it asks first whether to remove it or adjust the copy.
@@ -85,7 +86,7 @@
   };
 </script>
 
-<div data-reveal class="flex flex-col gap-4 p-4 pb-8 lg:p-5">
+<SheetBody>
   {#if info && detail}
     <div class="flex items-center gap-3">
       <CardThumb
@@ -124,4 +125,4 @@
   {:else}
     <div class="h-48 bg-line/40" aria-hidden="true"></div>
   {/if}
-</div>
+</SheetBody>

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Section from "#lib/components/content/Section.svelte";
   // Me › My oshi (spec II.5): avatars on phones; on desktops a band with each oshi's newest card
   // and birthday, and the backup buttons (D4). "+" opens the picker layer over Me; each oshi has
   // a remove button that asks once before taking the character out.
@@ -56,10 +57,7 @@
 </script>
 
 <!-- Phones -->
-<section class="flex flex-col gap-2 lg:hidden" aria-labelledby="me-oshi">
-  <h2 id="me-oshi" class="tick-heading flex min-h-8 items-center truncate text-[15px] font-black">
-    {text().t("me.oshi.title")}
-  </h2>
+<Section level={2} class="lg:hidden" title={text().t("me.oshi.title")}>
   <div class="flex flex-col gap-3 border border-line bg-surf p-3">
     <!-- Padded so the chosen ring (2 px + 2 px offset) is not clipped by the scroller. -->
     <ul class="no-scrollbar -m-1 flex gap-3 overflow-x-auto p-1">
@@ -99,7 +97,7 @@
     </ul>
     {@render confirmRow("border-line bg-bg", "bg-brand text-brand-fg")}
   </div>
-</section>
+</Section>
 
 <!-- Desktops -->
 <section

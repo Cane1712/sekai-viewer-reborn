@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ListCount from "#lib/components/content/ListCount.svelte";
   import Empty from "#lib/components/content/Empty.svelte";
   // Library › Secret shop: what MySekai's secret shop sells (materials and tools), its price
   // and how many a World Pass allows. Only JP has the shop so far.
@@ -50,9 +51,7 @@
         {/each}
       </div>
     {/if}
-    <span class="ml-auto font-mono text-xs text-muted" role="status"
-      >{text().f("mysekai.count", { count: data.page.total })}</span
-    >
+    <ListCount>{text().f("mysekai.count", { count: data.page.total })}</ListCount>
   </div>
 
   <div data-results>
