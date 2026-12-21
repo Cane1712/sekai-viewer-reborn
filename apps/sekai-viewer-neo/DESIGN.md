@@ -791,6 +791,10 @@ Settings › Animations › Level (`src/lib/motion/fx.ts`):
   list: the unit's logo and a Virtual Singer's support units' logos (each a row of its own,
   linking to the unit), character color (a dot and its hex), and the profile's facts (empty ones left out; the game's text-box line breaks joined). It ends
   with the self-introduction story. Body measurements are not shown.
+- The character page's Cards tab is a grid of framed thumbnails, each with the card's marks
+  (`CardMarks`, `fill`) under it: Owned, Compare and Favorite, as in the card list. Phones keep
+  four across and leave the card's name out (the thumbnail names it for screen readers); from
+  sm the tiles widen to 7.5–8rem for the marks and from lg the name shows under the art.
 - Event › Ranking: "Top 100" (place, the player's leader card, name, score and, while live, the
   gap to the place above; 10 rows at a time) or "Borders" (every border the server's data has,
   with points per hour while live), then "Over time": a chart of up to 5 chosen ranks (T10,

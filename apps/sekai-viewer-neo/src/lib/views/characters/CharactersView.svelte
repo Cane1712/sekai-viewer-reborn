@@ -5,7 +5,7 @@
   import { isUnreleased } from "#lib/spoilers.js";
   import cakeIcon from "@iconify-icons/mdi/cake-variant";
   import Icon from "#lib/components/Icon.svelte";
-  import { THUMB_GRID } from "#lib/components/content/thumb-grid.js";
+  import { MARKED_THUMB_GRID } from "#lib/components/content/thumb-grid.js";
   // Characters (spec II.3): pick one of the 26, see who they are and their cards, songs,
   // stories and events. `/characters?c=<id>&tab=cards|songs|story|events` (no tab: profile).
   import {
@@ -18,6 +18,7 @@
   import { untrack } from "svelte";
   import { derivePalette, scopedPaletteStyle } from "#lib/theme/palette.js";
   import CardThumb from "#lib/components/content/CardThumb.svelte";
+  import CardMarks from "../library/CardMarks.svelte";
   import CharAvatar from "#lib/components/content/CharAvatar.svelte";
   import Chip from "#lib/components/content/Chip.svelte";
   import Hero from "#lib/components/content/Hero.svelte";
@@ -271,17 +272,18 @@
           >
         </div>
         {#if cards.items.length > 0}
-          <ul class={[THUMB_GRID, "gap-3"]}>
+          <ul class={[MARKED_THUMB_GRID, "gap-3"]}>
             {#each cards.items as card (card.id)}
-              <li>
+              <li class="flex flex-col gap-1">
                 <LayerLink
                   href={`/card/${region}/${card.id}`}
                   class="flex flex-col gap-1 hover:text-hi"
                 >
                   <CardThumb {card} {region} alt={card.prefix} />
                   {#if isUnreleased(card)}<NotOut class="self-start" />{/if}
-                  <span class="line-clamp-2 text-xs font-bold">{card.prefix}</span>
+                  <span class="line-clamp-2 text-xs font-bold max-lg:hidden">{card.prefix}</span>
                 </LayerLink>
+                <CardMarks id={card.id} name={card.prefix} {region} fill />
               </li>
             {/each}
           </ul>

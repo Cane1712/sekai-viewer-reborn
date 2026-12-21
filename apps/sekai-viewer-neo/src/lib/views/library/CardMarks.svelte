@@ -14,18 +14,30 @@
   import { openOwnCard } from "#lib/layers/controller.js";
   import { local } from "#lib/local/local-store.svelte.js";
 
-  let { id, name, region }: { id: number; name: string; region: Region } = $props();
+  let {
+    id,
+    name,
+    region,
+    fill = false
+  }: {
+    id: number;
+    name: string;
+    region: Region;
+    /** Three equal buttons across the parent's width (under a thumbnail), not 40 px squares. */
+    fill?: boolean;
+  } = $props();
   const text = useText();
   const owned = $derived(local.account(region).isOwned(id));
   const compared = $derived(local.inCompare(id));
   const favorite = $derived(local.isFavoriteCard(id));
   const label = (key: string): string => text().f("library.mark", { mark: text().t(key), name });
+  const size = $derived(fill ? "h-10 w-full justify-center px-0!" : "size-10 justify-center");
 </script>
 
-<span class="flex shrink-0 items-center gap-1">
+<span class={fill ? "grid grid-cols-3 gap-0.5" : "flex shrink-0 items-center gap-1"}>
   <Chip
     iconOnly
-    class="size-10 justify-center"
+    class={size}
     pressed={owned}
     label={label("card.owned")}
     title={text().t("card.owned")}
@@ -34,7 +46,7 @@
   >
   <Chip
     iconOnly
-    class="size-10 justify-center"
+    class={size}
     pressed={compared}
     label={label("card.compare")}
     title={text().t("card.compare")}
@@ -42,7 +54,7 @@
   >
   <Chip
     iconOnly
-    class="size-10 justify-center"
+    class={size}
     pressed={favorite}
     label={label("card.favorite")}
     title={text().t("card.favorite")}

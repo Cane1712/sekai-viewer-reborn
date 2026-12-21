@@ -19,5 +19,13 @@ export const ICON_GRID =
 export const FIXTURE_GRID =
   "grid grid-cols-3 sm:grid-cols-[repeat(auto-fill,minmax(6rem,8rem))] lg:grid-cols-[repeat(auto-fill,minmax(6.5rem,8rem))]";
 
+/**
+ * Card thumbnails with the card's marks under them (a character's cards): four across filling
+ * the width on phones, like the card grid, then wide enough from sm for the three mark buttons
+ * under each, capped at the 128 px art.
+ */
+export const MARKED_THUMB_GRID =
+  "grid grid-cols-4 sm:grid-cols-[repeat(auto-fill,minmax(7.5rem,8rem))]";
+
 /** Five across (a ten-pull, a deck), each at most 6rem. */
 export const THUMB_ROW_OF_5 = "grid grid-cols-[repeat(5,minmax(0,6rem))]";
