@@ -1,5 +1,21 @@
 # @apps/sekai-viewer-neo
 
+## 0.8.0
+
+### Minor Changes
+
+- e36152d: Characters: the picker marks my oshi with a ★, and the character's track is interactive: hovering a note shows the card or event it stands for, and clicking it opens it.
+- f20b75d: Game notices (Now › News, Library › News) open in a layer with the game's own page framed, instead of leaving for a new tab; notices that link to another site still open a new tab.
+- 28e148f: Reminders: until the browser allows notifications, every reminder control (Settings › Reminders, a virtual live's Remind me and show slots) is disabled and shown off, with a notice above them that asks for notifications, says how to unblock them, or says to add the site to the Home Screen.
+- a8bc752: Welcome sheet: the oshi step has a "Use my oshi's color" switch that puts the first oshi's color on the theme at once, and a last step asks which reminders to get, with the notification notice (left out where notifications are blocked or unsupported).
+
+### Patch Changes
+
+- 88b29f3: Gacha › Cost: one row per kind of pull, each way to pay on a line of its own, so the list lines up on phones.
+- 505ac41: A shared link's server is switchable: the header and Settings › Server show the server in view, and picking any server, the saved one included, moves the page to it.
+- ade2dd9: Settings › Server and language: a Welcome guide row opens the welcome sheet again.
+- 00e98ff: The first-visit welcome sheet says what the site is and asks three questions in order: which language, which servers you play and who your oshi is, each with what it changes; a progress bar, ticks on chosen oshi and a Start button.
+
 ## 0.7.0
 
 ### Minor Changes
