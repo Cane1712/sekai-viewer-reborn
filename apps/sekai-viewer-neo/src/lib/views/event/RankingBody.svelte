@@ -3,7 +3,8 @@
   // with its speed per hour; and a chart of the ranks the visitor picks, with the NOW line and,
   // while the event runs, a forecast to its end with its likely range. The list and the chart's
   // ranks and time range live in the view's URL (`?list=borders`, `?chart=10,100`, `?span=1d`). While the event runs, the
-  // ranking refreshes itself (`live-ranking.svelte.ts`) and shows what moved.
+  // ranking refreshes itself (`live-ranking.svelte.ts`) and shows what moved. Under the chart,
+  // Compare lays one rank of other events over this one (`RankingCompare`).
   import { onMount, untrack } from "svelte";
   import { flip } from "svelte/animate";
   import type { RankingPoint } from "@platform/sekai-domain";
@@ -19,6 +20,7 @@
   import ShowMore from "#lib/views/library/ShowMore.svelte";
   import { useView, withParam } from "../view-context.js";
   import RankingChart from "./RankingChart.svelte";
+  import RankingCompare from "./RankingCompare.svelte";
   import RollingNumber from "./RollingNumber.svelte";
   import { borderChanges, playerKeys, tierChanges } from "./live-ranking-changes.js";
   import { LIVE_CHECK_MS, LiveRanking } from "./live-ranking.svelte.js";
@@ -153,8 +155,12 @@
       const key = `${region}/${event.id}/${rank}`;
       if (untrack(() => key in graphs)) continue;
       loadRankingGraph(region, event.id, rank).then(
-        (points) => (graphs[key] = points),
-        () => (graphs[key] = null)
+        (points) => {
+          graphs[key] = points;
+        },
+        () => {
+          graphs[key] = null;
+        }
       );
     }
   });
@@ -177,8 +183,12 @@
       const key = `${region}/${event.id}/${rank}`;
       if (untrack(() => key in forecasts)) continue;
       loadRankingForecast(region, event.id, rank).then(
-        (forecast) => (forecasts[key] = forecast),
-        () => (forecasts[key] = null)
+        (forecast) => {
+          forecasts[key] = forecast;
+        },
+        () => {
+          forecasts[key] = null;
+        }
       );
     }
   });
@@ -389,4 +399,21 @@
       onclick={clearChart}>{text().t("event.rank.chartClear")}</button
     >
   </Section>
+{/if}
+
+{#if event.startAt !== null && end !== null && options.length > 0}
+  <RankingCompare
+    {region}
+    event={{
+      id: event.id,
+      name: event.name,
+      eventType: event.eventType,
+      unit: event.unit,
+      startAt: event.startAt,
+      endAt: end
+    }}
+    ranks={options}
+    {now}
+    {live}
+  />
 {/if}

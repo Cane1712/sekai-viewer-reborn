@@ -33,7 +33,8 @@ export const toEventRow = (value: unknown): EventRow | null => {
     id,
     name: str(raw.name) ?? "",
     eventType: str(raw.eventType),
-    unit: str(raw.unit),
+    // Lists give the unit's code; an event's own record gives the unit (`{ unit, unitName }`).
+    unit: str(raw.unit) ?? str(obj(raw.unit)?.unit),
     assetBundleName: str(raw.assetbundleName),
     startAt: time(raw.startAt),
     aggregateAt: time(raw.aggregateAt),

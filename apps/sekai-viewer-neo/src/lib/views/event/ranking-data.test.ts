@@ -11,7 +11,8 @@ import {
   parseChartSpan,
   pointsInWindow,
   timeTicks,
-  toggleChartRank
+  toggleChartRank,
+  scoreGrid
 } from "./ranking-data.js";
 
 const HOUR = 3_600_000;
@@ -180,5 +181,13 @@ describe("chart range", () => {
     expect(timeTicks({ from: 0, to: D }, 0, "Asia/Tokyo").map((t) => t.at / H)).toEqual([
       3, 9, 15, 21
     ]);
+  });
+});
+
+describe("scoreGrid", () => {
+  it("steps by 1, 2 or 5 times a power of ten, about four lines", () => {
+    expect(scoreGrid(1_000_000)).toEqual([500_000, 1_000_000]);
+    expect(scoreGrid(4_000)).toEqual([1_000, 2_000, 3_000, 4_000]);
+    expect(scoreGrid(70)).toEqual([20, 40, 60]);
   });
 });

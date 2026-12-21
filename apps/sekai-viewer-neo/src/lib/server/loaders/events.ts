@@ -56,7 +56,7 @@ export type EventRanking =
   | { readonly status: "unavailable" };
 
 /** Regions with ranking data in sekai-api. */
-const rankingRegions: readonly Region[] = ["jp", "tw", "en", "kr"];
+export const rankingRegions: readonly Region[] = ["jp", "tw", "en", "kr"];
 const RANKING_TIMEOUT_MS = 8_000;
 const CHART_POINTS = 160;
 const HOUR_MS = 3_600_000;

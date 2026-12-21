@@ -12,7 +12,7 @@
   import { pauseOffscreen } from "#lib/motion/pause-offscreen.js";
   import { useText } from "#lib/i18n/context.js";
   import { shortPoints } from "./event-data.js";
-  import { pointsInWindow, timeTicks, type RankingSeries } from "./ranking-data.js";
+  import { pointsInWindow, scoreGrid, timeTicks, type RankingSeries } from "./ranking-data.js";
 
   let {
     series,
@@ -156,14 +156,7 @@
       };
     })
   );
-  // Grid lines at round steps (1, 2 or 5 × a power of ten), about four of them.
-  const grid = $derived.by(() => {
-    const highest = top / 1.05;
-    const rough = highest / 4;
-    const power = 10 ** Math.floor(Math.log10(Math.max(1, rough)));
-    const step = ([1, 2, 5, 10].find((factor) => factor * power >= rough) ?? 10) * power;
-    return Array.from({ length: Math.floor(highest / step) }, (_, index) => (index + 1) * step);
-  });
+  const grid = $derived(scoreGrid(top / 1.05));
   const ticks = $derived(timeTicks(view, start, displayTimeZone.current));
   // Every how many ticks a label goes: six at most, and never closer than LABEL_GAP.
   const labelEvery = $derived.by(() => {

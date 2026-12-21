@@ -1,11 +1,11 @@
 import { tick } from "svelte";
 import { motionOn } from "#lib/motion/motion-on.js";
 
-// A chip strip that scrolls sideways keeps its current chip (the selected tab, or the link to
-// the page in view) in the middle: at once when the strip appears, gliding with each switch
+// A chip strip that scrolls sideways keeps its current chip (the selected tab, the link to the
+// page in view, or the first pressed chip of a choice) in the middle: at once when the strip appears, gliding with each switch
 // after that. A strip that fits shows every chip and is left alone.
 
-const CURRENT = '[aria-selected="true"], [aria-current="page"]';
+const CURRENT = '[aria-selected="true"], [aria-current="page"], [aria-pressed="true"]';
 
 /** The strip's scroll offset that centres `chip`, both measured in the viewport. */
 export const centredLeft = (strip: DOMRect, chip: DOMRect, scrollLeft: number): number =>

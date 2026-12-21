@@ -203,3 +203,11 @@ export const loadRankingForecast = (
   }
   return forecast;
 };
+
+/** Grid lines up to `highest` at round steps (1, 2 or 5 × a power of ten), about four of them. */
+export const scoreGrid = (highest: number): number[] => {
+  const rough = highest / 4;
+  const power = 10 ** Math.floor(Math.log10(Math.max(1, rough)));
+  const step = ([1, 2, 5, 10].find((factor) => factor * power >= rough) ?? 10) * power;
+  return Array.from({ length: Math.floor(highest / step) }, (_, index) => (index + 1) * step);
+};

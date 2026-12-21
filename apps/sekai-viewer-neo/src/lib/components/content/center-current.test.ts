@@ -78,4 +78,11 @@ describe("centerCurrent", () => {
     centerCurrent(node, "x");
     expect(scrollTo).toHaveBeenCalledWith({ left: 700 - 120, behavior: "instant" });
   });
+
+  it("centres a pressed chip too", () => {
+    const { node, scrollTo } = strip(-1);
+    node.children[6]?.setAttribute("aria-pressed", "true");
+    centerCurrent(node, 6);
+    expect(scrollTo).toHaveBeenCalledWith({ left: 600 - 110, behavior: "instant" });
+  });
 });

@@ -31,6 +31,7 @@ export const spoilerQueryRoutes = [
   "/api/me/[region]/songs",
   "/api/now/[region]/event-bonus",
   "/api/now/[region]/latest-card",
+  "/api/ranking/[region]/events",
   "/api/schedule/[region]",
   "/characters",
   "/library",

@@ -833,6 +833,15 @@ Settings › Animations › Level (`src/lib/motion/fx.ts`):
   next stretch in view) or ends at the event's end; dragging sideways moves it within the event;
   the scores scale to what is in view, ticks are days from the start or hours of the chosen time
   zone, and the final's bracket shows when the end is in view.
+- Under it, "Compare events" lays one rank (`?crank=`, T1000 by default) of up to 4 other events
+  (`?compare=`, marked A–D) over this one's, on a shared axis: time since each event's start
+  (D1, D2…) or, with Time left (`?cmode=left`), back from each end ("2d", End). This event is the
+  solid `hi` line; the others are thinner ink lines, each with its own dash and its letter at its
+  end. A row per event gives its score at this event's latest point while it runs ("At this
+  point", NOW marked on the chart), else its final, and how far it is from this event's (±%);
+  × removes it, the name opens its ranking. "+ Event" suggests events of the same type and unit
+  (filled up with the same type), newest first, and searches by name
+  (`/api/ranking/<region>/events`, only events that have begun).
 - While an event runs, its ranking is live (`live-ranking.svelte.ts`): a Live mark by the title,
   a countdown to the next check on the right ("Next 0:42", the snapshot's time as its tooltip),
   in step with the bar under the title, and every minute while the tab is visible a check

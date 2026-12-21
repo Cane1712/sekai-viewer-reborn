@@ -131,6 +131,7 @@ export const endpointPolicies: Readonly<Record<string, EndpointPolicy>> = {
   "/api/ranking/[region]/[id]": { tier: "ranking" },
   "/api/ranking/[region]/[id]/forecast": { tier: "ranking" },
   "/api/ranking/[region]/[id]/latest": { tier: "ranking" },
+  "/api/ranking/[region]/events": { tier: "live" },
   "/api/schedule/[region]": { tier: "live" },
   "/event/[region]/[id]/pick": { tier: "live" },
   "/event/[region]/[id]/team": { tier: "live" },
