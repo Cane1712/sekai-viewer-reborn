@@ -115,11 +115,11 @@ export type Prefs = {
   storyFontSize: StoryFontSize;
   reminders: ReminderPrefs;
   /**
-   * The servers the visitor plays (Your servers: Me's server chips, the servers reminders
+   * The servers the visitor plays (My servers: Me's server chips, the servers reminders
    * cover); null until the first visit has asked (the welcome sheet).
    */
   playedRegions: readonly Region[] | null;
-  /** Servers the visitor answered "Not now" to adding to Your servers: never asked again. */
+  /** Servers the visitor answered "Not now" to adding to My servers: never asked again. */
   declinedRegions: readonly Region[];
 };
 
@@ -182,7 +182,7 @@ export const playedRegionsFor = (
 ): readonly Region[] => prefs.playedRegions ?? [prefs.region];
 
 /**
- * Whether marking something on `region` should ask to add it to Your servers: the first visit
+ * Whether marking something on `region` should ask to add it to My servers: the first visit
  * has saved them, `region` is not among them, and the visitor has not said "Not now" to it.
  */
 export const shouldAskToAdd = (
@@ -346,7 +346,7 @@ export const changedPrefCount = (prefs: Prefs): number =>
       );
     }
     if (key === "customFx" && prefs.motion !== "custom") return count;
-    // Your servers is not a setting Restore defaults resets (prefs.svelte.ts).
+    // My servers is not a setting Restore defaults resets (prefs.svelte.ts).
     if (key === "playedRegions" || key === "declinedRegions") return count;
     return count + (samePref(prefs[key], defaultPrefs[key]) ? 0 : 1);
   }, 0);

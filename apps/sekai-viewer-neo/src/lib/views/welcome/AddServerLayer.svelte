@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Asks once whether to add a server to Your servers, after the visitor marked a card or song
+  // Asks once whether to add a server to My servers, after the visitor marked a card or song
   // on it (DESIGN.md › Local data): what they just did, and what adding it changes. Not now is
   // remembered: that server is never asked again.
   import type { Region } from "@platform/sekai-domain";

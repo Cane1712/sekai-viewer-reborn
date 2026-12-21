@@ -23,7 +23,10 @@ non-visual helpers: `env-url`, `shared-settings`, `character-colors`, `i18n-pend
   its look cannot show (the clear marks) gets a labeled row and a one-time tip (`Tip`,
   `src/lib/tips/`: shown until dismissed or used, then never again in that browser,
   `neo_tips_seen`). A sheet the site opens on its own says why it opened and what each answer
-  changes.
+  changes. Labels, headings, filter options and setting names for the visitor's own things are
+  in the first person ("My servers", "My clears", "My oshi"; 我的服务器, 自分の…, 내 …);
+  sentences in which the site speaks to the visitor (questions, instructions, errors) keep
+  "you".
 - **Fast to operate with a thumb, a mouse or a keyboard.** Every action is reachable by touch
   (44 px targets), pointer and keyboard, and every motion can be turned off.
 
@@ -311,11 +314,11 @@ where the device has one) and a QR code of the link, drawn here dark on white.
   character's card list. Side stories use the same chips.
 - Stats (`CardStats.svelte`) show the power and its three figures at any level (slider with
   −/+ and Max), trained or not, with any side stories read and any master rank 0–5; nothing is
-  saved. They start at Your copy for an owned card, otherwise fully raised at master rank 0.
+  saved. They start at My copy for an owned card, otherwise fully raised at master rank 0.
   Below lg the conditions fold into one summary button ("Lv 60 · Trained · Side stories 2/2 ·
   MR 0", Adjust); from lg they stay open beside the figures. The skill section picks its level
-  (Lv 1–4, Your copy's level or the top one first) and rewrites the description.
-- For an owned card, the card layer adds Your copy (`MyCard.svelte`) before the chips: level
+  (Lv 1–4, My copy's level or the top one first) and rewrites the description.
+- For an owned card, the card layer adds My copy (`MyCard.svelte`) before the chips: level
   (−/+, typed, Max), training, master rank 0–5, skill level and side stories, each saved at
   once, with the thumbnail as it now looks, the power they give against the fully raised power,
   and the running event's bonus at that master rank (`/api/now/<region>/event-bonus`). A figure
@@ -443,12 +446,12 @@ stopped, at its start. Lock-screen and media keys use the Media Session API.
 
 - One full layer, six groups (server and language, spoilers, appearance, animations, time
   and reminders, local data) plus keyboard and about. Changes apply at once.
-- Server and language also has Your servers: the servers the visitor plays (chips, several at
+- Server and language also has My servers: the servers the visitor plays (chips, several at
   once, at least one stays; `neo_played_regions`). It is the visitor's own answer, never the
   server in view: the first visit saves the server in use and opens the welcome sheet, once
-  (`WelcomeLayer.svelte`): Your servers, the interface language and the oshi, one step at a
+  (`WelcomeLayer.svelte`): My servers, the interface language and the oshi, one step at a
   time ("1/3", Back, Next, Skip, Done), each saved at once; leaving the servers step makes the
-  server in use one of them. Restore defaults leaves Your servers alone.
+  server in use one of them. Restore defaults leaves My servers alone.
 - Picking a server puts it in the address bar at once, then loads the page's data, so a reload
   during the load keeps it. Open content layers (a card, an event…) move to the same item on
   the new server in place (the address bar follows); the page under them follows once they
@@ -473,7 +476,7 @@ stopped, at its start. Lock-screen and media keys use the Media Session API.
   section is left out.
 - From lg the layer has three columns: the section list (the section in view is marked; a
   click scrolls to it) with the count of changed settings and "Restore defaults" (confirms,
-  then resets every setting, the server included; the interface language, Your servers and
+  then resets every setting, the server included; the interface language, My servers and
   local data stay),
   the settings, and a live preview built from the server's public schedule. Phones keep one
   column.
@@ -683,7 +686,7 @@ Settings › Animations › Level (`src/lib/motion/fx.ts`):
   and its link preview (`og:image`) use the composed landscape card. `/img` reads the art from
   `SEKAI_REMOTE_ASSET_BASE_URL` (an absolute storage URL), answers 404 while the flag is off and
   sends no-store on every error.
-- Where the visitor has described an owned card (Me › Owned, Your copy), its thumbnail adds the
+- Where the visitor has described an owned card (Me › Owned, My copy), its thumbnail adds the
   level bar and the master rank diamond, as the game draws them.
 - A 3★ or 4★ card that comes already trained (`initialSpecialTrainingStatus: "done"`,
   `trainedOnly` in `@platform/sekai-domain`) has only its trained art: thumbnails and the card
@@ -797,12 +800,12 @@ overwriting: dated records (a card's copy, a clear mark) keep the newer one, lis
 crystals keep what is on the device.
 
 - An account is the server's in use where Me and Now show it (Me's server chips switch it), and
-  the server of what is in view in a layer: a card's Owned, Your copy and Want, a song's clear
+  the server of what is in view in a layer: a card's Owned, My copy and Want, a song's clear
   marks, an event's bonus and team, a gacha's pool. A change made before the data is read
   waits for it and is worked out on top of it. Bulk add goes to the account of the page under
   it (Me's `?region=`).
 - Marking a card owned or wanted, or giving a song its first clear mark, on a server that is not
-  among Your servers asks once in a sheet (`AddServerLayer.svelte`): "Do you play on TW?", what
+  among My servers asks once in a sheet (`AddServerLayer.svelte`): "Do you play on TW?", what
   the visitor just did there (owned, wishlist or clear), and that adding it puts that account on
   Me and in reminders while the mark is kept either way; "Add TW" or Not now. Not now is kept (`neo_declined_regions`) and that server is never
   asked about again; closing the sheet without answering asks again next time.
@@ -819,7 +822,7 @@ crystals keep what is on the device.
   data the API does not serve). `maxLevel` is the cap before training; the power table runs to
   the cap after it.
 - Clear marks go none → Clear → FC → AP → none with each tap (`ClearMark`; unmarked is a faint
-  dashed C), in the song layer under the difficulties (labeled "Your clears", with the one-time
+  dashed C), in the song layer under the difficulties (labeled "My clears", with the one-time
   `clears` tip until the first tap) and in Me › Clears. `ap` is their only color of their own.
 
 While the compare list holds cards, the compare tray (`CompareTray.svelte`) stays on every page
@@ -829,7 +832,7 @@ opens Me › Compare, and × to clear; tapping a thumbnail takes that card out. 
 room for it (`--compare-space`). It hides where Me already shows the comparison (its Compare tab
 on phones, Me on desktops).
 
-With more than one of Your servers, Me
+With more than one of My servers, Me
 shows a chip for each above its tabs; a tap switches the server. Me has six tabs on phones: Favorites, Owned, Want, Clears, Compare and History; desktops leave
 Compare out (it has its own column). Want holds the visitor's crystals (± a ten-pull), each
 running gacha that holds wanted cards with the chance of at least one with those crystals

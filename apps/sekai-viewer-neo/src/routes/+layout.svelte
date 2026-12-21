@@ -216,7 +216,7 @@
     });
   });
 
-  // The first visit, once its URL fits the settings: Your servers starts as the server in use
+  // The first visit, once its URL fits the settings: My servers starts as the server in use
   // and the welcome sheet opens.
   const welcomeOnce = (): void => {
     if (prefs.current.playedRegions !== null) return;
@@ -224,7 +224,7 @@
     openLayer("welcome");
   };
 
-  // Marking a card or song on a server not among Your servers asks once to add it.
+  // Marking a card or song on a server not among My servers asks once to add it.
   onMount(() =>
     local.onAccountAdd((region, kind) => {
       if (shouldAskToAdd(prefs.current, region)) openAddServer(region, kind);

@@ -17,7 +17,7 @@
   "card.lives": "{count, plural, one {Virtual Live} other {Virtual Lives}}",
   "card.masterRank": "Master rank",
   "card.masterRankShort": "MR {rank}",
-  "card.mine": "Your copy",
+  "card.mine": "My copy",
   "card.ofMax": "Max {value}",
   "card.otherGachas": "Also in {count, plural, one {# gacha} other {# gachas}}",
   "card.owned": "Owned",

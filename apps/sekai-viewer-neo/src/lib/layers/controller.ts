@@ -60,7 +60,7 @@ export const openShare = (share: ShareState): void => {
   show(stack, [...base, { id: "share", key: newKey("share"), share }]);
 };
 
-/** Opens the sheet that asks whether to add `region` to Your servers, after `addKind`. */
+/** Opens the sheet that asks whether to add `region` to My servers, after `addKind`. */
 export const openAddServer = (region: Region, addKind: AccountAddKind): void => {
   const stack = currentLayers();
   if (stack.some((entry) => entry.id === "addServer")) return;

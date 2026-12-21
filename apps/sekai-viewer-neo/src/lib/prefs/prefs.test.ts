@@ -123,7 +123,7 @@ describe("prefs", () => {
     };
     expect(changedPrefCount(changed)).toBe(4);
     expect(changedPrefCount({ ...changed, motion: "custom" })).toBe(6);
-    // Your servers is not a setting Restore defaults puts back.
+    // My servers is not a setting Restore defaults puts back.
     expect(changedPrefCount({ ...changed, playedRegions: ["jp", "en"] })).toBe(4);
   });
 
@@ -181,13 +181,13 @@ describe("prefs", () => {
 });
 
 describe("shouldAskToAdd", () => {
-  it("asks for a server outside Your servers that was not declined", () => {
+  it("asks for a server outside My servers that was not declined", () => {
     expect(shouldAskToAdd({ playedRegions: ["jp"], declinedRegions: [] }, "tw")).toBe(true);
     expect(shouldAskToAdd({ playedRegions: ["jp", "tw"], declinedRegions: [] }, "tw")).toBe(false);
     expect(shouldAskToAdd({ playedRegions: ["jp"], declinedRegions: ["tw"] }, "tw")).toBe(false);
   });
 
-  it("never asks before the first visit has saved Your servers", () => {
+  it("never asks before the first visit has saved My servers", () => {
     expect(shouldAskToAdd({ playedRegions: null, declinedRegions: [] }, "tw")).toBe(false);
   });
 });

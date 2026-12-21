@@ -15,7 +15,7 @@ export const setShowUnreleased = (show: boolean): void => {
   prefs.set("showUnreleased", show);
 };
 
-/** Me › Your servers: adds a server the visitor plays, or takes one out (one always stays). */
+/** Me › My servers: adds a server the visitor plays, or takes one out (one always stays). */
 export const togglePlayed = (region: Region): void => {
   prefs.set("playedRegions", togglePlayedRegion(playedRegionsFor(prefs.current), region));
 };

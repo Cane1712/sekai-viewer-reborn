@@ -1,7 +1,7 @@
 <script lang="ts">
-  // The first visit's welcome sheet (DESIGN.md › Settings): Your servers, the interface
+  // The first visit's welcome sheet (DESIGN.md › Settings): My servers, the interface
   // language and the oshi, one step at a time, each saved at once. Skip or × leaves the rest as
-  // it is; Your servers already holds the server in use.
+  // it is; My servers already holds the server in use.
   import CharacterList from "#lib/components/content/CharacterList.svelte";
   import Chip from "#lib/components/content/Chip.svelte";
   import Segmented from "#lib/components/Segmented.svelte";
