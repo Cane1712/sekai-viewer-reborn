@@ -155,7 +155,10 @@
     );
     const onMessage = (event: MessageEvent): void => {
       const message = readPushOpenMessage(event.data);
-      if (message && !openHref(message.href)) navigate(message.href);
+      if (!message) return;
+      // Tells the worker the page is handled here; without it, the worker loads the page.
+      event.ports[0]?.postMessage(true);
+      if (!openHref(message.href)) navigate(message.href);
     };
     workers.addEventListener("message", onMessage);
     return () => {

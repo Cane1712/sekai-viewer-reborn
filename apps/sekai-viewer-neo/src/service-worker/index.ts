@@ -5,9 +5,9 @@ import {
   parsePushReminder,
   pushNotificationText,
   PUSH_TEXT_CACHE,
-  PUSH_TEXT_URL,
-  type PushOpenMessage
+  PUSH_TEXT_URL
 } from "#lib/reminders/push-message.js";
+import { openPushHref } from "#lib/reminders/push-open.js";
 
 const worker = self as unknown as ServiceWorkerGlobalScope;
 
@@ -49,16 +49,5 @@ worker.addEventListener("notificationclick", (event) => {
   event.notification.close();
   const href = (event.notification.data as { href?: unknown } | null)?.href;
   if (typeof href !== "string" || !href.startsWith("/") || href.startsWith("//")) return;
-  event.waitUntil(
-    worker.clients.matchAll({ type: "window", includeUncontrolled: true }).then(async (windows) => {
-      const open = windows.find((client) => new URL(client.url).origin === worker.location.origin);
-      if (!open) {
-        await worker.clients.openWindow(href);
-        return;
-      }
-      await open.focus();
-      const message: PushOpenMessage = { type: "neo-push-open", href };
-      open.postMessage(message);
-    })
-  );
+  event.waitUntil(openPushHref(worker.clients, worker.location.origin, href));
 });
