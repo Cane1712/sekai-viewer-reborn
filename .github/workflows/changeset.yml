@@ -42,3 +42,6 @@ jobs:
           echo "Changes under apps/ or packages/ require a changeset."
           echo "If this change is not user-facing, add an empty changeset with 'pnpm changeset --empty'."
           exit 1
+
+      - name: Check changeset package names
+        run: node scripts/check-changeset-packages.mjs
