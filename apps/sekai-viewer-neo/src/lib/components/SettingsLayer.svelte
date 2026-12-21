@@ -3,6 +3,7 @@
   import Button from "#lib/components/content/Button.svelte";
   import keyboardIcon from "@iconify-icons/mdi/keyboard-outline";
   import chevronRight from "@iconify-icons/mdi/chevron-right";
+  import handWave from "@iconify-icons/mdi/hand-wave-outline";
   import Icon from "./Icon.svelte";
   import Segmented from "./Segmented.svelte";
   import Switch from "./Switch.svelte";
@@ -295,6 +296,16 @@
           />
         </div>
       </RowList>
+      <button
+        type="button"
+        class="press flex min-h-14 items-center gap-3 border border-line bg-surf px-3 text-left hover:border-hi"
+        use:hit
+        onclick={() => openLayer("welcome")}
+      >
+        <Icon icon={handWave} class="text-hi" />
+        <span class="flex-1 text-sm font-bold">{t("settings.welcomeAgain")}</span>
+        <Icon icon={chevronRight} class="text-muted" />
+      </button>
     </section>
 
     <section
