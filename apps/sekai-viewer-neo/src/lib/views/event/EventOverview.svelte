@@ -85,14 +85,12 @@
           <span class="font-bold">—</span>
         {/if}
         <span class="truncate text-xs text-muted">
-          {#if data.bonus.attr}{@const [before, after] = text()
-              .f("event.overview.bonusAttr", { attr: "\u0000" })
-              .split("\u0000")}{before}<AttrIcon
+          {#if data.bonus.attr}<AttrIcon
               attr={data.bonus.attr}
               size={14}
               decorative
               class="align-[-3px]"
-            />{attrName(text(), data.bonus.attr)}{after}{/if}
+            />{attrName(text(), data.bonus.attr)}{/if}
           {#if account.data.owned.length > 0 && !ownedLoading}
             · {text().f("event.overview.youOwn", { count: ownedCharacterCards.length })}
           {/if}
