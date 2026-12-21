@@ -20,7 +20,10 @@ export default defineConfig(({ mode }) => {
       sveltekit({
         adapter: adapter(),
         // A new deployment is noticed within ten minutes, as in the other apps.
-        version: { pollInterval: 600_000 }
+        version: { pollInterval: 600_000 },
+        // The reminder service worker is registered only once a visitor turns reminders on
+        // (`src/lib/reminders/push.ts`), not on every visit.
+        serviceWorker: { register: false }
       }),
       tailwindcss()
     ],

@@ -1,3 +1,4 @@
+import { reminderKinds, type ReminderKind } from "#lib/reminders/reminders.js";
 import {
   readCookie,
   readDocumentCookie,
@@ -66,9 +67,8 @@ export type ClockMode = (typeof clockModes)[number];
 export const storyFontSizes = ["s", "m", "l"] as const;
 export type StoryFontSize = (typeof storyFontSizes)[number];
 
-/** The browser reminders of settings › Time and reminders (src/lib/reminders). */
-export const reminderKinds = ["eventStart", "eventEnd", "birthday", "oshiCard", "live"] as const;
-export type ReminderKind = (typeof reminderKinds)[number];
+// The push reminders of settings › Reminders (src/lib/reminders).
+export { reminderKinds, type ReminderKind };
 export type ReminderPrefs = Readonly<Record<ReminderKind, boolean>>;
 
 export const MOTION_STORAGE_KEY = "neo_motion";

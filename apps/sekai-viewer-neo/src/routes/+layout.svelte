@@ -24,6 +24,7 @@
     currentLayers,
     moveLayersToRegion,
     openAddServer,
+    openHref,
     openLayer,
     pageUrl,
     settleLayersAfterLoad
@@ -34,8 +35,18 @@
   import { findNavEntry, navEntries } from "#lib/nav.js";
   import { local } from "#lib/local/local-store.svelte.js";
   import { prefs } from "#lib/prefs/prefs.svelte.js";
-  import { startReminders } from "#lib/reminders/scheduler.js";
-  import { shouldAskToAdd, timeZoneFor } from "#lib/prefs/prefs.js";
+  import { notificationAccess } from "#lib/reminders/permission.svelte.js";
+  import { readPushOpenMessage } from "#lib/reminders/push-message.js";
+  import { pushStatus } from "#lib/reminders/push-status.svelte.js";
+  import {
+    PushSyncer,
+    pushSettingsFor,
+    pushSupported,
+    SERVICE_WORKER_URL,
+    storePushText
+  } from "#lib/reminders/push.js";
+  import { playedRegionsFor, shouldAskToAdd, timeZoneFor } from "#lib/prefs/prefs.js";
+  import { dev } from "$app/env";
   import { displayFormat, displayTimeZone } from "#lib/prefs/display-time-zone.svelte.js";
   import { requestSearchFocus } from "#lib/search-focus.js";
   import { backgroundLoad, trackLoad } from "#lib/loading.svelte.js";
@@ -117,8 +128,56 @@
     };
   });
 
-  // Browser reminders (settings › Time and reminders), while this tab is open.
-  onMount(() => startReminders(() => text));
+  // Reminders (settings › Reminders) arrive as push messages: this browser's subscription and the
+  // settings sekai-api plans them from are kept in step while notifications are allowed, and a
+  // tapped notification opens its page here.
+  let pushSyncer: PushSyncer | null = null;
+  onMount(() => {
+    notificationAccess.refresh();
+    if (!pushSupported()) return;
+    const workers = navigator.serviceWorker;
+    pushSyncer = new PushSyncer(
+      {
+        fetch,
+        ready: async () => {
+          await workers.register(SERVICE_WORKER_URL, { type: dev ? "module" : "classic" });
+          return workers.ready;
+        },
+        existing: () => workers.getRegistration()
+      },
+      (ok) => {
+        pushStatus.failed = !ok;
+      }
+    );
+    const onMessage = (event: MessageEvent): void => {
+      const message = readPushOpenMessage(event.data);
+      if (message && !openHref(message.href)) navigate(message.href);
+    };
+    workers.addEventListener("message", onMessage);
+    return () => {
+      workers.removeEventListener("message", onMessage);
+      pushSyncer?.stop();
+      pushSyncer = null;
+    };
+  });
+
+  $effect(() => {
+    if (!local.loaded || notificationAccess.state !== "granted") return;
+    const settings = pushSettingsFor({
+      switches: prefs.current.reminders,
+      regions: playedRegionsFor(prefs.current),
+      oshi: local.data.oshi,
+      liveReminders: local.data.reminders,
+      timeZone: timeZoneFor(prefs.current)
+    });
+    pushSyncer?.request(settings);
+    if (settings) {
+      const current = text;
+      storePushText((key) => current.t(key)).catch(() => {
+        // Storage blocked: notifications are written in English.
+      });
+    }
+  });
 
   $effect(() => {
     prefs.apply(document.documentElement);

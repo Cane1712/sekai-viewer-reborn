@@ -36,6 +36,7 @@
   import { reminderKinds, type ReminderKind } from "#lib/prefs/prefs.js";
   import Chip from "./content/Chip.svelte";
   import { notificationAccess } from "#lib/reminders/permission.svelte.js";
+  import { pushStatus } from "#lib/reminders/push-status.svelte.js";
   import SettingsPreview from "./SettingsPreview.svelte";
 
   const text = useText();
@@ -466,7 +467,7 @@
       </div>
       <p class="text-xs text-muted">{t("settings.reminders.note")}</p>
       {#if notificationAccess.state === "unsupported"}
-        <p class="text-xs font-bold" role="status">{t("settings.reminders.unsupported")}</p>
+        <p class="text-xs font-bold" role="status">{t("settings.reminders.homeScreen")}</p>
       {:else if notificationAccess.state === "denied"}
         <p class="border-l-2 border-now bg-surf px-3 py-2 text-xs font-bold" role="status">
           {t("settings.reminders.denied")}
@@ -482,6 +483,10 @@
             >{t("settings.reminders.allow")}</button
           >
         </div>
+      {:else if notificationAccess.state === "granted" && anyReminder && pushStatus.failed}
+        <p class="border-l-2 border-now bg-surf px-3 py-2 text-xs font-bold" role="status">
+          {t("settings.reminders.failed")}
+        </p>
       {:else if notificationAccess.state === "granted" && anyReminder}
         <p class="text-xs text-hi" role="status">{t("settings.reminders.allowed")}</p>
       {/if}

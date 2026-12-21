@@ -502,14 +502,21 @@ stopped, at its start. Lock-screen and media keys use the Media Session API.
   localStorage: `neo_time_zone`, `neo_date_format`, `neo_clock`.
 - Reminders: an event starts (on) and ends in 1 hour (on), for every event
   of the chosen servers; the oshi's birthday at midnight (on); the oshi's new card at release
-  (off); and virtual live shows the visitor asked to be reminded of (off). They cover Your
-  servers' events and cards; notifications name the server. They are browser notifications
-  shown only while a tab of the site is open (no push server); one missed by under 15 minutes
-  still shows when a tab opens, and each shows once across reloads and tabs
-  (`neo_reminders_shown`). Data comes from the public, edge-cached `/api/schedule/<region>`
-  (events running or starting within two weeks, cards released lately or within two weeks) plus
-  local data (`src/lib/reminders`). Saved in localStorage: `neo_reminders`,
-  `neo_reminder_regions`.
+  (off); and virtual live shows the visitor asked to be reminded of (off). They cover My
+  servers' events and cards; notifications name the server. They are Web Push notifications
+  that arrive with the site closed: once a reminder is on and the browser allows notifications,
+  the browser subscribes (`src/lib/reminders/push.ts`, service worker `src/service-worker.ts`,
+  registered only then) and the switches, My servers, oshi, asked-for shows and time zone go to
+  sekai-api through `/api/push/*`; sekai-api plans each reminder from the public
+  `/api/schedule/<region>` and sends it once (workspace
+  `docs/cross-repository/web-push-reminders.md`). Every switch off removes the subscription.
+  The service worker writes the words from strings the page keeps for it in the interface
+  language (English otherwise), and a tap opens the reminder's page in an open tab or a new
+  one. Under the switches, one line says these settings are kept on the server while reminders
+  are on. A browser that can't receive push (iPhone or iPad Safari outside the Home Screen) gets
+  one line saying to add the site to the Home Screen; the web app manifest and icons make that
+  work. A failed sync says so in one line and is tried again on the next visit. The switches are
+  saved in localStorage (`neo_reminders`).
 
 ## Motion
 

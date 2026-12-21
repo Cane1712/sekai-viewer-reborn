@@ -1,9 +1,12 @@
-// Whether this site may show browser notifications (settings › Time and reminders).
+// Whether this site may show browser notifications (settings › Reminders); "unsupported" also
+// where the browser can't receive push messages (iPhone Safari outside the Home Screen).
+
+import { pushSupported } from "./push.js";
 
 export type NotificationState = NotificationPermission | "unsupported";
 
 const read = (): NotificationState =>
-  typeof Notification === "undefined" ? "unsupported" : Notification.permission;
+  typeof Notification === "undefined" || !pushSupported() ? "unsupported" : Notification.permission;
 
 class NotificationAccess {
   /** "default" until the visitor answers the browser's question. */
