@@ -1,5 +1,7 @@
 <script lang="ts">
   import Empty from "#lib/components/content/Empty.svelte";
+  import Button from "#lib/components/content/Button.svelte";
+  import { buttonClass } from "#lib/components/content/button.js";
   import CharacterTag from "#lib/components/content/CharacterTag.svelte";
   import UnitIcon from "#lib/components/content/UnitIcon.svelte";
   import NotOut from "#lib/components/content/NotOut.svelte";
@@ -144,8 +146,7 @@
     pending && pickedId === id ? pending.searchParams.get("rarity") : data.rarity
   );
 
-  const actionClass =
-    "chamfer press inline-flex min-h-10 items-center justify-center gap-1.5 bg-surf px-3 text-sm font-bold whitespace-nowrap ring-1 ring-line2 ring-inset hover:text-hi";
+  const actionClass = [buttonClass("secondary", "sm"), "whitespace-nowrap"];
 </script>
 
 <svelte:head><title>{text().f("page.title", { page: name })}</title></svelte:head>
@@ -305,16 +306,17 @@
             {/each}
           </ul>
           {#if songsShown < data.songs.length}
-            <button
-              type="button"
-              class="chamfer press min-h-11 self-center bg-surf px-5 text-sm font-bold ring-1 ring-line2 ring-inset hover:text-hi"
+            <Button
+              variant="secondary"
+              size="lg"
+              class="self-center"
               onclick={() => (songsShown += SONG_STEP)}
             >
               {text().t("content.loadMore")}
               <span class="ml-1 font-mono text-xs text-muted"
                 >{Math.min(songsShown, data.songs.length)} / {data.songs.length}</span
               >
-            </button>
+            </Button>
           {/if}
         {:else}
           <Empty>

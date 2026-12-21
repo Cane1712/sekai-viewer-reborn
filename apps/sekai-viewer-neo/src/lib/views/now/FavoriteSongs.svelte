@@ -1,5 +1,6 @@
 <script lang="ts">
   // Now › Favorite songs: the visitor's favorite songs as one queue, played in order or shuffled.
+  import Button from "#lib/components/content/Button.svelte";
   import playIcon from "@iconify-icons/mdi/play";
   import shuffleIcon from "@iconify-icons/mdi/shuffle-variant";
   import type { Region } from "@platform/sekai-domain";
@@ -86,18 +87,9 @@
     >
       <Icon icon={shuffleIcon} size={18} />
     </button>
-    <button
-      type="button"
-      class="chamfer press relative inline-flex min-h-11 shrink-0 items-center gap-1.5 overflow-hidden bg-brand px-4 text-sm font-bold text-brand-fg"
-      aria-busy={busy}
-      use:hit
-      onclick={() => void play(false)}
-    >
+    <Button variant="primary" size="lg" {busy} onclick={() => void play(false)}>
       <Icon icon={playIcon} size={16} />
       {text().t("now.favoriteSongs.play")}
-      {#if busy}
-        <span class="nav-progress absolute inset-x-0 bottom-0 h-0.75" aria-hidden="true"></span>
-      {/if}
-    </button>
+    </Button>
   </div>
 </Section>

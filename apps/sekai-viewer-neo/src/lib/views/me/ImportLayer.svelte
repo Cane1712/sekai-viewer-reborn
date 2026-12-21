@@ -1,6 +1,7 @@
 <script lang="ts">
   // The bulk-add layer (spec III.9): marks many cards owned at once by unit and rarity, and
   // restores a backup file.
+  import Button from "#lib/components/content/Button.svelte";
   import { unitCodes, unitMembers, type UnitCode } from "@platform/sekai-domain";
   import { tick } from "svelte";
   import CharAvatar from "#lib/components/content/CharAvatar.svelte";
@@ -194,11 +195,8 @@
     >
       <p class="text-sm">{text().t("me.import.restoreHint")}</p>
       <div class="flex items-center gap-3">
-        <button
-          type="button"
-          class="chamfer press min-h-10 bg-surf px-4 text-sm font-bold ring-1 ring-line2 ring-inset hover:text-hi"
-          use:hit
-          onclick={() => fileInput?.click()}>{text().t("me.import.choose")}</button
+        <Button variant="secondary" onclick={() => fileInput?.click()}
+          >{text().t("me.import.choose")}</Button
         >
         <span class="hidden text-xs text-muted lg:inline">{text().t("me.import.drop")}</span>
       </div>

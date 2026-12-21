@@ -2,6 +2,7 @@
   // The compare tray (DESIGN.md › Me › Compare): while the compare list holds cards, a small tray
   // stays on every page, above the dock on phones and at the bottom right from lg, over layers
   // too, so a card put into Compare shows where it went. Tapping a thumbnail takes it out.
+  import Button from "#lib/components/content/Button.svelte";
   import closeIcon from "@iconify-icons/mdi/close";
   import { MediaQuery } from "svelte/reactivity";
   import { scale } from "svelte/transition";
@@ -107,14 +108,10 @@
         </li>
       {/each}
     </ul>
-    <a
-      href="/me?tab=compare"
-      class="chamfer press ml-auto inline-flex min-h-11 items-center gap-1 bg-brand px-4 text-sm font-bold whitespace-nowrap text-brand-fg"
-      use:hit
-    >
+    <Button href="/me?tab=compare" variant="primary" size="lg" class="ml-auto whitespace-nowrap">
       {text().t("me.compare.open")}
       <span class="font-mono text-xs opacity-80">{ids.length}/{MAX_COMPARE}</span>
-    </a>
+    </Button>
     <button
       type="button"
       class="press flex size-11 shrink-0 items-center justify-center text-muted hover:text-hi"

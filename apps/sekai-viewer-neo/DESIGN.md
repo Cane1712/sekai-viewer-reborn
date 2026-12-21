@@ -134,6 +134,13 @@ visitor's own (color picker or hex code). The default is Hatsune Miku (`#33ccbb`
   that are pages (Library's categories on phones). A row wider than its room keeps the current
   chip centred, clamped at the ends: at once on arrival, gliding on each switch (at once with
   animations off).
+- Every action button is `Button` (`src/lib/components/content/Button.svelte`; the look alone is
+  `buttonClass()` in `button.ts`, for a `LayerLink` that must look like one): chamfered, bold
+  `text-sm`, **primary** (brand fill) for the one main action, **secondary** (`surf` with the
+  `line2` ring) otherwise; `sm` 40 px with tight padding (toolbars), `md` 40 px, `lg` 44 px (a
+  sheet's or a page's main actions, show more). `href` makes it a link; `busy` runs the loading
+  bar along its foot. Controls with their own shape (play buttons, difficulty and model pickers,
+  the week timeline, banners' buttons) stay their own.
 - An on/off setting is a `Switch` row: a chamfered 52×28 track holding a note-shaped knob
   (24×20, 5 px cut). Off: a `line2` track and a `surf` note at the start. On: a `brand` track
   and a `brand-fg` note at the end. Only the note moves (transform).
@@ -778,7 +785,7 @@ Settings › Animations › Level (`src/lib/motion/fx.ts`):
 - Game data shaping and formulas (power, skills, gacha rates, event points, schedules) live in
   `@platform/sekai-domain`, with tests; the app's loaders call it.
 - Shared content parts live in `src/lib/components/content/`: `CardThumb`, `CharAvatar`,
-  `CharacterTag`, `CharacterList`, `UnitIcon`, `AttrIcon`, `Chip`, `Empty`, `Tabs`, `Section`, `StatTile`, `Hero`,
+  `CharacterTag`, `CharacterList`, `UnitIcon`, `AttrIcon`, `Button`, `Chip`, `Empty`, `Tabs`, `Section`, `StatTile`, `Hero`,
   `OnAir`, `EventArt`.
 - Figures and skills carry the game's own marks where it has them: the total power microphone
   (`thumbnail/total_power`) and the skill-type icons taken from the game's UI

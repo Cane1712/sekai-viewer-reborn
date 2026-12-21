@@ -3,6 +3,7 @@
   // Library › Fixtures: MySekai furniture as a picture grid, 48 at a time, by genre, sub-genre
   // and tag (a unit, a character or a series), in ID order either way. The filters fold away on
   // phones behind the Filter button, as in the other Library tabs.
+  import Button from "#lib/components/content/Button.svelte";
   import sortIcon from "@iconify-icons/mdi/swap-vertical";
   import { mysekaiFixturePath, unitCodes, type MysekaiFixtureRow } from "@platform/sekai-domain";
   import { untrack } from "svelte";
@@ -12,7 +13,6 @@
   import { FIXTURE_GRID } from "#lib/components/content/thumb-grid.js";
   import { unitName } from "#lib/content-labels.js";
   import { useText } from "#lib/i18n/context.js";
-  import { hit } from "#lib/motion/hit.js";
   import { navigate } from "#lib/navigate.js";
   import { pendingUrl } from "#lib/pending-url.svelte.js";
   import type { ExtraPageData } from "#lib/server/loaders/extra-library.js";
@@ -89,27 +89,24 @@
 <div class="flex min-w-0 flex-col gap-3">
   <div class="flex flex-wrap items-center gap-2">
     {#if data.filters}
-      <button
-        type="button"
-        class={[
-          "chamfer press inline-flex min-h-10 items-center px-3 text-sm font-bold lg:hidden",
-          filterCount > 0 ? "bg-brand text-brand-fg" : "bg-surf ring-1 ring-line2 ring-inset"
-        ]}
+      <Button
+        variant={filterCount > 0 ? "primary" : "secondary"}
+        size="sm"
+        class="lg:hidden"
         aria-expanded={filtersOpen}
         aria-controls="fixture-filters"
         onclick={() => (filtersOpen = !filtersOpen)}
-        >{text().f("library.filterCount", { count: filterCount })}</button
+        >{text().f("library.filterCount", { count: filterCount })}</Button
       >
     {/if}
-    <button
-      type="button"
-      class="chamfer press inline-flex min-h-10 items-center gap-1.5 bg-surf px-3 text-sm font-bold ring-1 ring-line2 ring-inset hover:text-hi"
-      use:hit
+    <Button
+      variant="secondary"
+      size="sm"
       onclick={() => go({ order: query.order === "asc" ? "desc" : "asc" })}
     >
       {text().t(query.order === "asc" ? "mysekai.fixture.idAsc" : "mysekai.fixture.idDesc")}
       <Icon icon={sortIcon} size={16} />
-    </button>
+    </Button>
     <span class="ml-auto font-mono text-xs text-muted" role="status"
       >{text().f("mysekai.count", { count: list.total })}</span
     >

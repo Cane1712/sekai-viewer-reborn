@@ -2,6 +2,7 @@
   // The player page (`/player`, DESIGN.md › Player): what plays, with its version, position and
   // controls, then the queue to reorder, trim or jump in. The server renders it empty; the
   // queue is the visitor's own (this device) and shows once it is read.
+  import Button from "#lib/components/content/Button.svelte";
   import chevronDown from "@iconify-icons/mdi/chevron-down";
   import chevronUp from "@iconify-icons/mdi/chevron-up";
   import closeIcon from "@iconify-icons/mdi/close";
@@ -48,10 +49,8 @@
   {:else if track === null}
     <div class="lanes flex flex-col items-start gap-3 border border-line bg-surf p-5">
       <p class="text-sm text-muted" role="status">{text().t("player.empty")}</p>
-      <a
-        href="/library?cat=songs"
-        class="chamfer press inline-flex min-h-11 items-center bg-brand px-4 text-sm font-bold text-brand-fg"
-        >{text().t("player.browseSongs")}</a
+      <Button href="/library?cat=songs" variant="primary" size="lg"
+        >{text().t("player.browseSongs")}</Button
       >
     </div>
   {:else}

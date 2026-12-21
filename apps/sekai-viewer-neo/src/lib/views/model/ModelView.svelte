@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Button from "#lib/components/content/Button.svelte";
   // The model viewer (spec III.8): a character's Live2D model or chibi, with its motions,
   // expressions and costumes; on desktops also both side by side. The view (kind, costume,
   // motion, expression, background) lives in the URL query, so a copied link opens the same
@@ -1340,17 +1341,17 @@
       </div>
 
       <div class="mt-auto flex flex-col gap-1.5 pt-3">
-        <button
-          type="button"
-          class="chamfer press flex min-h-11 items-center justify-center gap-2 bg-brand px-3 text-sm font-black text-brand-fg disabled:opacity-50"
+        <Button
+          variant="primary"
+          size="lg"
           disabled={!ready || saving}
-          aria-busy={saving}
+          busy={saving}
           onclick={save}
         >
           <Icon icon={download} size={18} />{text().t(
             saving ? "model.saving" : kind === "both" ? "model.save.both" : "model.save"
           )}
-        </button>
+        </Button>
         {#if saveFailed}<p class="text-xs text-muted" role="status">
             {text().t("model.saveFailed")}
           </p>{/if}

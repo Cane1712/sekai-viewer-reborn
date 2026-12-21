@@ -1,6 +1,7 @@
 <script lang="ts">
   // A virtual live (spec III.6): its next show with a countdown and a reminder, every show by day
   // in the visitor's time or the server's, the setlist, the cheer items and the rewards.
+  import Button from "#lib/components/content/Button.svelte";
   import CharacterList from "#lib/components/content/CharacterList.svelte";
   import {
     dayKey,
@@ -402,14 +403,13 @@
       </ul>
       <div class="flex flex-wrap items-center gap-2">
         {#if data.cheerItems.length > generalItems.slice(0, 8).length}
-          <button
-            type="button"
-            class="chamfer press min-h-10 bg-surf px-4 text-sm font-bold ring-1 ring-line2 ring-inset hover:text-hi"
+          <Button
+            variant="secondary"
             aria-expanded={allItems}
             onclick={() => (allItems = !allItems)}
             >{allItems
               ? text().t("live.cheerFewer")
-              : text().f("live.cheerAll", { count: data.cheerItems.length })}</button
+              : text().f("live.cheerAll", { count: data.cheerItems.length })}</Button
           >
         {/if}
         <p class="text-xs text-muted">{text().t("live.cheerNote")}</p>

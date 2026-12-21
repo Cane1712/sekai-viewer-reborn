@@ -2,6 +2,7 @@
   // The first visit's welcome sheet (DESIGN.md › Settings): My servers, the interface
   // language and the oshi, one step at a time, each saved at once. Skip or × leaves the rest as
   // it is; My servers already holds the server in use.
+  import Button from "#lib/components/content/Button.svelte";
   import CharacterList from "#lib/components/content/CharacterList.svelte";
   import Chip from "#lib/components/content/Chip.svelte";
   import Segmented from "#lib/components/Segmented.svelte";
@@ -10,7 +11,6 @@
   import { switchUiLocale, uiLocaleState } from "#lib/i18n/ui-locale.svelte.js";
   import { closeTopLayer } from "#lib/layers/controller.js";
   import { local } from "#lib/local/local-store.svelte.js";
-  import { hit } from "#lib/motion/hit.js";
   import { playedRegionsFor, regions } from "#lib/prefs/prefs.js";
   import { prefs } from "#lib/prefs/prefs.svelte.js";
   import { setRegion, togglePlayed } from "#lib/prefs/region.js";
@@ -80,18 +80,12 @@
 
   <div class="flex flex-wrap items-center gap-2">
     {#if step > 0}
-      <button
-        type="button"
-        class="chamfer press min-h-11 bg-surf px-5 text-sm font-bold text-fg ring-1 ring-line2 ring-inset hover:text-hi"
-        use:hit
-        onclick={() => (step -= 1)}>{text().t("welcome.back")}</button
+      <Button variant="secondary" size="lg" onclick={() => (step -= 1)}
+        >{text().t("welcome.back")}</Button
       >
     {/if}
-    <button
-      type="button"
-      class="chamfer press min-h-11 bg-brand px-5 text-sm font-black text-brand-fg"
-      use:hit
-      onclick={next}>{text().t(last ? "me.oshi.done" : "welcome.next")}</button
+    <Button variant="primary" size="lg" onclick={next}
+      >{text().t(last ? "me.oshi.done" : "welcome.next")}</Button
     >
     {#if !last}
       <button

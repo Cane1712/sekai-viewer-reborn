@@ -2,6 +2,7 @@
   import Empty from "#lib/components/content/Empty.svelte";
   // Event › Bonus (spec III.2.c): the bonus characters and attribute, the visitor's owned cards
   // that match (full matches first) and the event's new cards.
+  import Button from "#lib/components/content/Button.svelte";
   import CharacterList from "#lib/components/content/CharacterList.svelte";
   import { THUMB_GRID } from "#lib/components/content/thumb-grid.js";
   import CardThumb from "#lib/components/content/CardThumb.svelte";
@@ -102,10 +103,8 @@
       {/each}
     </ul>
   {/if}
-  <a
-    href="/me?tab=owned"
-    class="chamfer press inline-flex min-h-10 items-center gap-1.5 self-start bg-surf px-3 text-sm font-bold ring-1 ring-line2 ring-inset hover:text-hi"
-    >{text().t("event.bonus.editOwned")} <span aria-hidden="true">›</span></a
+  <Button href="/me?tab=owned" variant="secondary" size="sm" class="self-start"
+    >{text().t("event.bonus.editOwned")} <span aria-hidden="true">›</span></Button
   >
 </Section>
 

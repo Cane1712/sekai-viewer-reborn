@@ -2,6 +2,7 @@
   import Empty from "#lib/components/content/Empty.svelte";
   // One library category (spec II.4): a dense list on phones and a sortable table on desktops;
   // image categories as grids. `/library?cat=…&sort=…&order=…&q=…&<filters>`.
+  import Button from "#lib/components/content/Button.svelte";
   import CharacterTag from "#lib/components/content/CharacterTag.svelte";
   import NotOut from "#lib/components/content/NotOut.svelte";
   import { eventUnreleased, isUnreleased } from "#lib/spoilers.js";
@@ -35,7 +36,6 @@
   import { formatDate, formatNumber } from "#lib/format.js";
   import { useText } from "#lib/i18n/context.js";
   import { local } from "#lib/local/local-store.svelte.js";
-  import { hit } from "#lib/motion/hit.js";
   import { navigate } from "#lib/navigate.js";
   import type { LibraryPage } from "#lib/server/loaders/library.js";
   import { eventDays, isOngoing } from "./event-time.js";
@@ -244,27 +244,20 @@
 <div class="flex min-w-0 flex-col gap-3">
   <div class="flex flex-wrap items-center gap-2">
     {#if options.length > 1}
-      <button
-        type="button"
-        class="chamfer press inline-flex min-h-10 items-center gap-1.5 bg-surf px-3 text-sm font-bold ring-1 ring-line2 ring-inset hover:text-hi"
-        use:hit
-        onclick={cycleSort}
-      >
+      <Button variant="secondary" size="sm" onclick={cycleSort}>
         {text().f("library.sortBy", { sort: sortLabel(query.sort) })}
         <Icon icon={sortIcon} size={16} />
-      </button>
+      </Button>
     {/if}
     {#if filters.length > 0}
-      <button
-        type="button"
-        class={[
-          "chamfer press inline-flex min-h-10 items-center px-3 text-sm font-bold lg:hidden",
-          filterCount > 0 ? "bg-brand text-brand-fg" : "bg-surf ring-1 ring-line2 ring-inset"
-        ]}
+      <Button
+        variant={filterCount > 0 ? "primary" : "secondary"}
+        size="sm"
+        class="lg:hidden"
         aria-expanded={filtersOpen}
         aria-controls="library-filters"
         onclick={() => (filtersOpen = !filtersOpen)}
-        >{text().f("library.filterCount", { count: filterCount })}</button
+        >{text().f("library.filterCount", { count: filterCount })}</Button
       >
     {/if}
     {#if data.query.cat === "songs" && list.total <= PLAY_ALL_MAX}<PlayAllSongs

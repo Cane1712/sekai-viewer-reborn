@@ -3,10 +3,10 @@
   // stories) opened while another server is chosen folds until tapped when that server does not
   // have it yet. The check runs in the browser only (`/api/available/…`); while it runs, the
   // content stays folded.
+  import Button from "#lib/components/content/Button.svelte";
   import type { Snippet } from "svelte";
   import { formatDate } from "#lib/format.js";
   import { useText } from "#lib/i18n/context.js";
-  import { hit } from "#lib/motion/hit.js";
   import { prefs } from "#lib/prefs/prefs.svelte.js";
   import { checksJpFirst, isJpFirst, jpFirstTarget } from "#lib/spoilers.js";
 
@@ -71,11 +71,8 @@
               date: formatDate(checked.at, text().locale)
             })}
       </p>
-      <button
-        type="button"
-        class="chamfer press mt-1 min-h-11 bg-brand px-4 text-sm font-bold text-brand-fg"
-        use:hit
-        onclick={() => (shownFor = key)}>{text().t("spoilers.jpFirst.show")}</button
+      <Button variant="primary" size="lg" class="mt-1" onclick={() => (shownFor = key)}
+        >{text().t("spoilers.jpFirst.show")}</Button
       >
     </section>
   </div>

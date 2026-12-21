@@ -3,6 +3,7 @@
   // (characters, attribute) and the search field's text; the query lives in the URL
   // (`/library?c=17,20&attr=cute&q=…`). Results: a few of every kind that matches, each
   // leading to its category for the rest (`src/lib/server/loaders/find.ts`).
+  import Button from "#lib/components/content/Button.svelte";
   import CharacterTag from "#lib/components/content/CharacterTag.svelte";
   import NotOut from "#lib/components/content/NotOut.svelte";
   import { isUnreleased } from "#lib/spoilers.js";
@@ -235,10 +236,8 @@
               >
                 <CharacterTag {id} size={36} class="gap-x-3 font-bold" />
               </a>
-              <a
-                href={`/characters?c=${id}&tab=story`}
-                class="chamfer press flex min-h-10 shrink-0 items-center bg-surf px-3 text-sm font-bold ring-1 ring-line2 ring-inset hover:text-hi"
-                >{text().t("find.stories")}</a
+              <Button href={`/characters?c=${id}&tab=story`} variant="secondary" size="sm"
+                >{text().t("find.stories")}</Button
               >
             </li>
           {/each}

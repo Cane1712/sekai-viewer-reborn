@@ -2,6 +2,7 @@
   import Empty from "#lib/components/content/Empty.svelte";
   // Me › Owned: every owned card as a toggle. Cards switched off stay in view (to switch back)
   // until the visitor leaves; cards added in bulk carry a "New" mark until toggled.
+  import Button from "#lib/components/content/Button.svelte";
   import CharacterTag from "#lib/components/content/CharacterTag.svelte";
   import { THUMB_GRID } from "#lib/components/content/thumb-grid.js";
   import { untrack } from "svelte";
@@ -142,11 +143,8 @@
   {/if}
 
   <div class="flex flex-wrap items-center justify-end gap-3 border-t border-line pt-3">
-    <button
-      type="button"
-      class="chamfer press min-h-10 bg-brand px-4 text-sm font-bold text-brand-fg"
-      use:hit
-      onclick={() => openLayer("import")}>{text().t("me.owned.bulkAdd")}</button
+    <Button variant="primary" onclick={() => openLayer("import")}
+      >{text().t("me.owned.bulkAdd")}</Button
     >
   </div>
 </div>

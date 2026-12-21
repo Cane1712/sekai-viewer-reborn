@@ -1,6 +1,7 @@
 <script lang="ts">
   // A gacha (spec III.4): what it is and until when, its pick-up cards, the real rates, how many
   // pulls a pick-up takes, what it costs, a simulated ten-pull and what it relates to.
+  import Button from "#lib/components/content/Button.svelte";
   import CharacterTag from "#lib/components/content/CharacterTag.svelte";
   import CharacterList from "#lib/components/content/CharacterList.svelte";
   import { THUMB_GRID, THUMB_ROW_OF_5 } from "#lib/components/content/thumb-grid.js";
@@ -25,7 +26,6 @@
   import { formatDateTime, formatNumber, formatPercent, remaining } from "#lib/format.js";
   import { useText } from "#lib/i18n/context.js";
   import { local } from "#lib/local/local-store.svelte.js";
-  import { hit } from "#lib/motion/hit.js";
   import type { GachaData, GachaPoolCard } from "#lib/server/loaders/gachas.js";
   import LayerLink from "../LayerLink.svelte";
   import GallerySection from "../gallery/GallerySection.svelte";
@@ -456,11 +456,8 @@
   {#if pool.cards.length > 0}
     <Section title={text().t("gacha.trialTitle")}>
       {#snippet action()}
-        <button
-          type="button"
-          class="chamfer press min-h-10 bg-brand px-4 text-sm font-bold text-brand-fg"
-          use:hit
-          onclick={pullTen}>{text().t(tally ? "gacha.trial.again" : "gacha.trial.pull")}</button
+        <Button variant="primary" onclick={pullTen}
+          >{text().t(tally ? "gacha.trial.again" : "gacha.trial.pull")}</Button
         >
       {/snippet}
       <ul class={[THUMB_ROW_OF_5, "gap-1.5"]} aria-live="polite">

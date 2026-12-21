@@ -2,6 +2,7 @@
   // The share sheet (DESIGN.md › Layers): the item, its link with Copy, the sites that take a
   // link (each opens its own share page in a new tab), mail, the system sheet where the device
   // has one, and a QR code of the link drawn here.
+  import Button from "#lib/components/content/Button.svelte";
   import blueskyIcon from "@iconify-icons/simple-icons/bluesky";
   import facebookIcon from "@iconify-icons/simple-icons/facebook";
   import lineIcon from "@iconify-icons/simple-icons/line";
@@ -14,7 +15,6 @@
   import { encode } from "uqr";
   import Icon from "#lib/components/Icon.svelte";
   import { useText } from "#lib/i18n/context.js";
-  import { hit } from "#lib/motion/hit.js";
   import { prefs } from "#lib/prefs/prefs.svelte.js";
   import type { ShareState } from "./share-state.js";
   import {
@@ -103,16 +103,11 @@
       class="min-h-11 min-w-0 flex-1 border border-line2 bg-bg px-3 font-mono text-xs"
       onfocus={(event) => event.currentTarget.select()}
     />
-    <button
-      type="button"
-      class="chamfer press min-h-11 shrink-0 bg-brand px-4 text-sm font-bold text-brand-fg"
-      use:hit
-      onclick={() => void copy()}
-    >
+    <Button variant="primary" size="lg" onclick={() => void copy()}>
       {text().t(
         copied === "done" ? "share.copied" : copied === "failed" ? "share.copyFailed" : "share.copy"
       )}
-    </button>
+    </Button>
     <span class="sr-only" aria-live="polite"
       >{copied === "done"
         ? text().t("share.copied")

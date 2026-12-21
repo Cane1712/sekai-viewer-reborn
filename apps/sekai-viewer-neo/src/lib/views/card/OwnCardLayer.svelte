@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Button from "#lib/components/content/Button.svelte";
   // The owned sheet (DESIGN.md › Local data): Owned on a card the visitor does not own yet
   // asks for their copy (level, training, master rank, skill level, side stories) and adds it
   // on Save; on a card they own it asks first whether to remove it or adjust the copy.
@@ -8,7 +9,6 @@
   import { closeTopLayer, closeTopLayerThen } from "#lib/layers/controller.js";
   import { assumedDetail, fitDetail, type CardDetailInput } from "#lib/local/card-detail.js";
   import { local } from "#lib/local/local-store.svelte.js";
-  import { hit } from "#lib/motion/hit.js";
   import { viewHref } from "#lib/prefs/view-url.js";
   import type { CardOwnInfo } from "#lib/server/loaders/cards.js";
   import CardDetailEditor from "./CardDetailEditor.svelte";
@@ -83,10 +83,6 @@
       if (target.isOwned(cardId)) target.toggleOwned(cardId);
     });
   };
-
-  const primary = "chamfer press min-h-11 bg-brand px-5 text-sm font-black text-brand-fg";
-  const secondary =
-    "chamfer press min-h-11 bg-surf px-5 text-sm font-bold text-fg ring-1 ring-line2 ring-inset hover:text-hi";
 </script>
 
 <div data-reveal class="flex flex-col gap-4 p-4 pb-8 lg:p-5">
@@ -106,21 +102,20 @@
     </div>
     {#if mode === "ask"}
       <div class="flex flex-wrap gap-2">
-        <button type="button" class={primary} use:hit onclick={() => (mode = "edit")}
-          >{text().t("card.own.adjust")}</button
+        <Button variant="primary" size="lg" onclick={() => (mode = "edit")}
+          >{text().t("card.own.adjust")}</Button
         >
-        <button type="button" class={secondary} use:hit onclick={remove}
-          >{text().t("card.own.remove")}</button
+        <Button variant="secondary" size="lg" onclick={remove}>{text().t("card.own.remove")}</Button
         >
       </div>
     {:else}
       <CardDetailEditor range={info.range} stories={info.stories} {detail} onchange={change} />
       <div class="flex flex-wrap gap-2">
-        <button type="button" class={primary} use:hit onclick={save}
-          >{text().t(adding ? "card.own.add" : "card.own.save")}</button
+        <Button variant="primary" size="lg" onclick={save}
+          >{text().t(adding ? "card.own.add" : "card.own.save")}</Button
         >
-        <button type="button" class={secondary} use:hit onclick={closeTopLayer}
-          >{text().t("card.own.cancel")}</button
+        <Button variant="secondary" size="lg" onclick={closeTopLayer}
+          >{text().t("card.own.cancel")}</Button
         >
       </div>
     {/if}

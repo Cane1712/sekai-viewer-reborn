@@ -4,6 +4,7 @@
   // visitor's team (the owned cards with the highest bonus), and a plan to reach a target with
   // the fewest plays, the shortest time or the least overflow. JP community formula, as the
   // tools site uses it (packages/sekai-domain › event-points, event-plan).
+  import Button from "#lib/components/content/Button.svelte";
   import { THUMB_ROW_OF_5 } from "#lib/components/content/thumb-grid.js";
   import {
     livePlayTime,
@@ -425,10 +426,8 @@
           </tbody>
         </table>
         {#if ranked.length > shown}
-          <button
-            type="button"
-            class="chamfer press min-h-10 self-start bg-surf px-4 text-sm font-bold ring-1 ring-line2 ring-inset hover:text-hi"
-            onclick={() => (shown += 40)}>{text().t("content.loadMore")}</button
+          <Button variant="secondary" class="self-start" onclick={() => (shown += 40)}
+            >{text().t("content.loadMore")}</Button
           >
         {/if}
       {/if}

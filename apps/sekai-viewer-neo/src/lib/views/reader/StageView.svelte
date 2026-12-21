@@ -7,6 +7,7 @@
   // closing the reader or changing the chapter stops its sound. As in the game: a tap while Auto
   // or Fast (skip mode) is on stops it, the text box can be hidden (a tap brings it back), the log
   // replays a line's voice, and Skip ends the chapter after asking.
+  import Button from "#lib/components/content/Button.svelte";
   import chevronLeft from "@iconify-icons/mdi/chevron-left";
   import chevronRight from "@iconify-icons/mdi/chevron-right";
   import closeIcon from "@iconify-icons/mdi/close";
@@ -438,11 +439,7 @@
             <p class="text-sm font-bold">{text().t("reader.stage.skip.confirm")}</p>
             <div class="flex justify-end gap-2">
               <Chip onclick={() => (askSkip = false)}>{text().t("reader.stage.skip.cancel")}</Chip>
-              <button
-                type="button"
-                class="chamfer press min-h-10 bg-brand px-4 text-sm font-bold text-brand-fg"
-                onclick={skip}>{text().t("reader.stage.skip.go")}</button
-              >
+              <Button variant="primary" onclick={skip}>{text().t("reader.stage.skip.go")}</Button>
             </div>
           </div>
         </div>

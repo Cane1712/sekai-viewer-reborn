@@ -1,6 +1,7 @@
 <script lang="ts">
   // A MySekai material: what it is, where it is gathered, whose it is, and the fixtures it
   // builds (with how many each takes).
+  import Button from "#lib/components/content/Button.svelte";
   import CharacterTag from "#lib/components/content/CharacterTag.svelte";
   import {
     mysekaiFixturePath,
@@ -11,7 +12,6 @@
   import { FIXTURE_GRID } from "#lib/components/content/thumb-grid.js";
   import { formatNumber } from "#lib/format.js";
   import { useText } from "#lib/i18n/context.js";
-  import { hit } from "#lib/motion/hit.js";
   import type { loadMysekaiMaterial } from "#lib/server/loaders/mysekai.js";
   import LayerLink from "../LayerLink.svelte";
   import Thumb from "../library/Thumb.svelte";
@@ -127,12 +127,12 @@
         {/each}
       </ul>
       {#if usedBy.length < material.usedBy.length}
-        <button
-          type="button"
-          class="chamfer press min-h-11 self-center bg-surf px-5 text-sm font-bold ring-1 ring-line2 ring-inset hover:text-hi"
-          use:hit
+        <Button
+          variant="secondary"
+          size="lg"
+          class="self-center"
           onclick={() => (showAllOf = material.id)}
-          >{text().f("mysekai.material.showAll", { count: material.usedBy.length })}</button
+          >{text().f("mysekai.material.showAll", { count: material.usedBy.length })}</Button
         >
       {/if}
     {/if}

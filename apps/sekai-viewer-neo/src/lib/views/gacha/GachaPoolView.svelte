@@ -1,6 +1,7 @@
 <script lang="ts">
   // Every card of a gacha with its chance per pull (spec III.5): the rarity split, filters for
   // the visitor's oshi and the cards they miss, and Have/Missing toggles that write to Me › Owned.
+  import Button from "#lib/components/content/Button.svelte";
   import CharacterTag from "#lib/components/content/CharacterTag.svelte";
   import { chanceAtLeastOne, pullTarget, rarityRank, type PoolCard } from "@platform/sekai-domain";
   import { CARD_PAGE_SIZE } from "#lib/card-paging.js";
@@ -489,14 +490,14 @@
           </tbody>
         </table>
         {#if group.shown.length > limit}
-          <button
-            type="button"
-            class="chamfer press min-h-10 self-start bg-surf px-4 text-sm font-bold ring-1 ring-line2 ring-inset hover:text-hi"
+          <Button
+            variant="secondary"
+            class="self-start"
             onclick={() => (limits[group.key] = limit + STEP)}
             >{text().f("gacha.pool.showMore", {
               count: Math.min(STEP, group.shown.length - limit),
               rest: group.shown.length - limit
-            })}</button
+            })}</Button
           >
         {/if}
       {/if}

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Button from "#lib/components/content/Button.svelte";
   import { page } from "$app/state";
   import { useText } from "#lib/i18n/context.js";
 
@@ -26,17 +27,10 @@
       </p>
     {/if}
     <div class="mt-2 flex flex-wrap gap-2">
-      <a
-        href="/"
-        class="chamfer press flex min-h-11 items-center bg-brand px-5 font-bold text-brand-fg"
-        >{text().t("shared.action.backToHome")}</a
-      >
+      <Button variant="primary" size="lg" href="/">{text().t("shared.action.backToHome")}</Button>
       {#if unexpected}
-        <a
-          href={currentUrl}
-          data-sveltekit-reload
-          class="press flex min-h-11 items-center border border-line2 px-5 font-bold"
-          >{text().t("shared.action.retry")}</a
+        <Button size="lg" href={currentUrl} data-sveltekit-reload
+          >{text().t("shared.action.retry")}</Button
         >
       {/if}
     </div>

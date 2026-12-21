@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Button from "#lib/components/content/Button.svelte";
   import keyboardIcon from "@iconify-icons/mdi/keyboard-outline";
   import chevronRight from "@iconify-icons/mdi/chevron-right";
   import Icon from "./Icon.svelte";
@@ -475,12 +476,8 @@
       {:else if notificationAccess.state === "default" && anyReminder}
         <div class="flex flex-wrap items-center gap-2" role="status">
           <span class="text-xs font-bold">{t("settings.reminders.notAllowed")}</span>
-          <button
-            type="button"
-            class="chamfer press min-h-10 bg-brand px-4 text-sm font-bold text-brand-fg"
-            use:hit
-            onclick={() => void notificationAccess.request()}
-            >{t("settings.reminders.allow")}</button
+          <Button variant="primary" onclick={() => void notificationAccess.request()}
+            >{t("settings.reminders.allow")}</Button
           >
         </div>
       {:else if notificationAccess.state === "granted" && anyReminder && pushStatus.failed}
@@ -634,17 +631,9 @@
         />
       </div>
       <div class="flex flex-wrap gap-2">
-        <button
-          type="button"
-          class="chamfer press min-h-10 bg-brand px-4 text-sm font-bold text-brand-fg"
-          use:hit
-          onclick={onExport}>{t("settings.data.export")}</button
-        >
-        <button
-          type="button"
-          class="chamfer press min-h-10 bg-surf px-4 text-sm font-bold ring-1 ring-line2 ring-inset hover:text-hi"
-          use:hit
-          onclick={() => openLayer("import")}>{t("settings.data.restore")}</button
+        <Button variant="primary" onclick={onExport}>{t("settings.data.export")}</Button>
+        <Button variant="secondary" onclick={() => openLayer("import")}
+          >{t("settings.data.restore")}</Button
         >
       </div>
       <p class="text-xs text-muted" role="status">
@@ -667,14 +656,12 @@
             <span class="text-xs text-muted">{t("settings.data.clearHint")}</span>
           </span>
           {#if !confirmClear}
-            <button
-              type="button"
-              class="chamfer press min-h-10 shrink-0 bg-surf px-4 text-sm font-bold ring-1 ring-line2 ring-inset hover:text-hi"
-              use:hit
+            <Button
+              variant="secondary"
               onclick={() => {
                 confirmClear = true;
                 cleared = false;
-              }}>{t("settings.data.clearAsk")}</button
+              }}>{t("settings.data.clearAsk")}</Button
             >
           {/if}
         </div>
@@ -686,11 +673,8 @@
               class="press min-h-10 px-4 text-sm font-bold hover:text-hi"
               onclick={() => (confirmClear = false)}>{t("settings.data.cancel")}</button
             >
-            <button
-              type="button"
-              class="chamfer press min-h-10 bg-brand px-4 text-sm font-bold text-brand-fg"
-              use:hit
-              onclick={onClear}>{t("settings.data.clearConfirmButton")}</button
+            <Button variant="primary" onclick={onClear}
+              >{t("settings.data.clearConfirmButton")}</Button
             >
           </div>
         {:else if cleared}
