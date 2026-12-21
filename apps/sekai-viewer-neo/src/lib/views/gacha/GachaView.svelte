@@ -1,4 +1,5 @@
 <script lang="ts">
+  import KeyArt from "#lib/components/content/KeyArt.svelte";
   // A gacha (spec III.4): what it is and until when, its pick-up cards, the real rates, how many
   // pulls a pick-up takes, what it costs, a simulated ten-pull and what it relates to.
   import Button from "#lib/components/content/Button.svelte";
@@ -49,12 +50,7 @@
   );
   const permanent = $derived(isPermanentEnd(gacha.endAt));
 
-  let bannerFailed = $state(false);
   const banner = $derived(assets.gachaBanner(gacha.id, region));
-  $effect(() => {
-    void banner;
-    bannerFailed = false;
-  });
 
   // The gacha screen's background (2520x1440, the character near the middle). Its file is
   // usually `bg_gacha{id}_1.webp` and sometimes `bg_gacha{id}.webp`, so a failed load tries
@@ -63,12 +59,6 @@
     const first = assets.gachaBackground(gacha.assetBundleName, gacha.id, region);
     return first ? [first, first.replace(/_1\.webp$/, ".webp")] : [];
   });
-  let backgroundTry = $state(0);
-  $effect(() => {
-    void backgrounds;
-    backgroundTry = 0;
-  });
-  const background = $derived(backgrounds[backgroundTry] ?? null);
 
   $effect(() => {
     local.viewed({ kind: "gacha", href: `/gacha/${region}/${gacha.id}`, title: gacha.name });
@@ -217,47 +207,35 @@
 
 <article class="flex flex-col gap-5 p-4 lg:p-5">
   <Hero class="-mx-4 -mt-4 border-x-0 border-t-0 lg:-mx-5 lg:-mt-5">
-    {#if background}
-      <img
-        src={background}
-        alt=""
-        class="pointer-events-none absolute inset-y-0 right-0 size-full object-cover object-center opacity-40 sm:w-3/4 sm:opacity-100"
-        onerror={() => (backgroundTry += 1)}
-      />
-      <span
-        class="pointer-events-none absolute inset-y-0 left-0 hidden w-[55%] bg-linear-to-r from-surf from-45% to-transparent sm:block"
-        aria-hidden="true"
-      ></span>
-    {/if}
-    <div class="relative flex flex-col gap-2 p-4 pb-10 lg:p-5 lg:pb-10">
-      {#if banner && !bannerFailed}
-        <img
-          src={banner}
-          alt=""
-          class="aspect-488/208 w-full max-w-md object-contain object-left"
-          onerror={() => (bannerFailed = true)}
-        />
-      {/if}
-      <div class="flex flex-wrap items-center gap-1.5">
-        <span class="bg-brand px-1.5 py-0.5 text-xs font-bold text-brand-fg"
-          >{kindName(text(), data.kind)}</span
-        >
-        {#if timeTag}
-          <span
-            class={[
-              "border px-1.5 py-0.5 font-mono text-xs font-bold",
-              status === "ongoing" && !permanent ? "border-now text-now" : "border-line2 text-muted"
-            ]}>{timeTag}</span
-          >
-        {/if}
-      </div>
-      <p class="text-xs text-muted">
-        {text().t(data.exchange ? "gacha.hero.exchangeable" : "gacha.hero.gacha")}
-      </p>
-      <h2 class="text-xl/tight font-black">{gacha.name}</h2>
-      {#if period}<p class="font-mono text-xs text-muted">{period}</p>{/if}
-    </div>
+    <KeyArt
+      art={backgrounds}
+      logo={banner}
+      name={gacha.name}
+      position="center"
+      class="aspect-2/1 w-full sm:aspect-16/7"
+    />
   </Hero>
+
+  <header class="flex flex-col gap-2">
+    <div class="flex flex-wrap items-center gap-1.5">
+      <span class="bg-brand px-1.5 py-0.5 text-xs font-bold text-brand-fg"
+        >{kindName(text(), data.kind)}</span
+      >
+      {#if timeTag}
+        <span
+          class={[
+            "border px-1.5 py-0.5 font-mono text-xs font-bold",
+            status === "ongoing" && !permanent ? "border-now text-now" : "border-line2 text-muted"
+          ]}>{timeTag}</span
+        >
+      {/if}
+    </div>
+    <p class="text-xs text-muted">
+      {text().t(data.exchange ? "gacha.hero.exchangeable" : "gacha.hero.gacha")}
+    </p>
+    <h2 class="text-xl/tight font-black">{gacha.name}</h2>
+    {#if period}<p class="font-mono text-xs text-muted">{period}</p>{/if}
+  </header>
 
   {#if data.pickups.length > 0}
     <Section title={text().t("gacha.pickups")}>

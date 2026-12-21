@@ -786,14 +786,16 @@ Settings › Animations › Level (`src/lib/motion/fx.ts`):
   `@platform/sekai-domain`, with tests; the app's loaders call it.
 - Shared content parts live in `src/lib/components/content/`: `CardThumb`, `CharAvatar`,
   `CharacterTag`, `CharacterList`, `UnitIcon`, `AttrIcon`, `Button`, `Chip`, `Empty`, `Tabs`, `Section`, `StatTile`, `Hero`,
-  `OnAir`, `EventArt`.
+  `OnAir`, `KeyArt`, `EventArt`.
 - Figures and skills carry the game's own marks where it has them: the total power microphone
   (`thumbnail/total_power`) and the skill-type icons taken from the game's UI
   (`src/lib/assets/game-icons/`), in `StatTile` before the value.
-- An event's art (`EventArt`) is laid out as the game's banner: the screen picture, which
-  carries the characters, fills the right three quarters from its top (faces stay whole), the
-  left fades into the surface (or `hero`) with the logo on it. It tops the event layer and the
-  Now hero; with neither picture it collapses.
+- Key art (`KeyArt`; `EventArt` for events) is laid out as the game's banner: the screen
+  picture, which carries the characters, fills the right three quarters (from its top for
+  events, its middle for gachas), the left fades into the surface (or `hero`) with the logo (a
+  gacha's banner) on it. It tops the event and gacha layers and the Now hero, as a band of its
+  own: the badges, title and dates follow below it, never on the picture. With neither picture
+  it collapses.
 - Now › Upcoming lists what has not started yet, soonest first and at most 8 rows (what runs now
   and when it ends is in the hero and "Also running"): event starts, gacha starts, Virtual Live shows, card releases, song releases and birthdays (45 days, opening the character); items of
   one kind at the same time share a row (the names, then "+N"). Events, cards and songs not out
