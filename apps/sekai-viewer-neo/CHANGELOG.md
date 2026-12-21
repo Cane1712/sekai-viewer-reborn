@@ -1,5 +1,12 @@
 # @apps/sekai-viewer-neo
 
+## 0.5.1
+
+### Patch Changes
+
+- 5b0404e: New app icon: the SEKAI VIEWER wordmark on Miku teal for the Home Screen, notifications and the web app manifest, and the SV monogram as the favicon.
+- e672f69: Reminders can now be set up: the service worker registers as a module, the way SvelteKit builds it, instead of failing to load in production.
+
 ## 0.5.0
 
 ### Minor Changes
