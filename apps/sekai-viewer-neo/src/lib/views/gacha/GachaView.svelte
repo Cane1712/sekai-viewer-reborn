@@ -410,16 +410,15 @@
 
   {#if costGroups.length > 0}
     <Section title={text().t("gacha.costs")}>
-      <RowList cols="grid-cols-2 sm:grid-cols-3">
+      <!-- One row per pull: its name, then each way to pay on a line of its own. -->
+      <RowList>
         {#each costGroups as group (group[0].id)}
-          <li class="flex flex-col gap-0.5 bg-surf px-3 py-2">
-            <span class="text-xs text-muted">{behaviorName(text(), group[0])}</span>
-            <span class="flex flex-wrap items-center gap-x-1 text-sm font-black">
+          <li class={[rowClass("md"), "items-start justify-between"]}>
+            <span class="py-0.5 text-sm text-muted">{behaviorName(text(), group[0])}</span>
+            <span class="flex flex-col items-end gap-1 text-right text-sm font-black tabular-nums">
               {#each group as behavior, index (behavior.id)}
-                {#if index > 0}<span class="font-normal text-muted"
-                    >{text().t("gacha.cost.or").trim()}</span
-                  >{/if}
-                <span class="inline-flex items-center gap-1">
+                <span class="inline-flex min-h-6 items-center gap-1.5">
+                  {#if index > 0}<span class="sr-only">{text().t("gacha.cost.or")}</span>{/if}
                   {#if costIcon(behavior)}
                     <img src={costIcon(behavior)} alt="" class="size-5 shrink-0" loading="lazy" />
                   {/if}

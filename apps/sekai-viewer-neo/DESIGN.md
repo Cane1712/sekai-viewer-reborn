@@ -810,6 +810,8 @@ Settings › Animations › Level (`src/lib/motion/fx.ts`):
   gacha's banner) on it. It tops the event and gacha layers and the Now hero, as a band of its
   own: the badges, title and dates follow below it, never on the picture. With neither picture
   it collapses.
+- A gacha's Cost is one row per kind of pull at every width: its name on the left, each way to
+  pay on a line of its own on the right (the item's icon, then the amount), with no "or" in view.
 - Now › Upcoming lists what has not started yet, soonest first and at most 8 rows (what runs now
   and when it ends is in the hero and "Also running"): event starts, gacha starts, Virtual Live shows, card releases, song releases and birthdays (45 days, opening the character); items of
   one kind at the same time share a row (the names, then "+N"). Events, cards and songs not out
