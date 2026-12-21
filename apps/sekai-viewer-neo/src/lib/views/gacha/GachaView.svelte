@@ -1,4 +1,6 @@
 <script lang="ts">
+  import RowList from "#lib/components/content/RowList.svelte";
+  import { rowClass } from "#lib/components/content/row.js";
   import KeyArt from "#lib/components/content/KeyArt.svelte";
   // A gacha (spec III.4): what it is and until when, its pick-up cards, the real rates, how many
   // pulls a pick-up takes, what it costs, a simulated ten-pull and what it relates to.
@@ -285,7 +287,7 @@
 
   {#if pool.rarities.length > 0}
     <Section title={text().t("gacha.rates")}>
-      <ul class="flex flex-col gap-px border border-line bg-line">
+      <RowList>
         {#each rateRows as row (row.rarity)}
           <li class="flex flex-col gap-1 bg-surf px-3 py-2">
             <div class="flex items-center gap-3">
@@ -330,7 +332,7 @@
             <span aria-hidden="true">›</span>
           </LayerLink>
         </li>
-      </ul>
+      </RowList>
       <p class="text-xs text-muted">
         {#if lowest}{text().f("gacha.note.floor", { rarity: rarityName(text(), lowest) })}{/if}
         {#if level > 0}
@@ -408,7 +410,7 @@
 
   {#if costGroups.length > 0}
     <Section title={text().t("gacha.costs")}>
-      <ul class="grid grid-cols-2 gap-px border border-line bg-line sm:grid-cols-3">
+      <RowList cols="grid-cols-2 sm:grid-cols-3">
         {#each costGroups as group (group[0].id)}
           <li class="flex flex-col gap-0.5 bg-surf px-3 py-2">
             <span class="text-xs text-muted">{behaviorName(text(), group[0])}</span>
@@ -427,7 +429,7 @@
             </span>
           </li>
         {/each}
-      </ul>
+      </RowList>
     </Section>
   {/if}
 
@@ -510,13 +512,10 @@
   <GallerySection title={gacha.name} images={gallery} />
 
   <Section title={text().t("gacha.related")}>
-    <ul class="flex flex-col gap-px border border-line bg-line">
+    <RowList>
       {#if data.event}
         <li>
-          <LayerLink
-            href={`/event/${region}/${data.event.id}`}
-            class="flex min-h-14 items-center gap-3 bg-surf px-3 py-2 hover:text-hi"
-          >
+          <LayerLink href={`/event/${region}/${data.event.id}`} class={rowClass("lg", true)}>
             <span class="w-24 shrink-0 text-xs text-muted">{text().t("gacha.samePeriod")}</span>
             <span class="min-w-0 flex-1 truncate font-bold">{data.event.name}</span>
             {#if eventStatus === "ongoing"}<OnAir label={text().t("content.onAir")} />{/if}
@@ -525,16 +524,13 @@
         </li>
       {/if}
       <li>
-        <LayerLink
-          href={poolHref}
-          class="flex min-h-14 items-center gap-3 bg-surf px-3 py-2 hover:text-hi"
-        >
+        <LayerLink href={poolHref} class={rowClass("lg", true)}>
           <span class="min-w-0 flex-1 font-bold"
             >{text().f("gacha.allCards", { count: pool.cards.length })}</span
           >
           <span aria-hidden="true">›</span>
         </LayerLink>
       </li>
-    </ul>
+    </RowList>
   </Section>
 </article>

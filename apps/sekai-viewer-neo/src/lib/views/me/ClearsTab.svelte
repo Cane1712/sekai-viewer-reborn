@@ -20,6 +20,7 @@
 </script>
 
 <script lang="ts">
+  import RowList from "#lib/components/content/RowList.svelte";
   // Me › Clears: each difficulty's AP, FC and Clear share of the region's songs, then the songs
   // of the chosen difficulty with their marks, tapped to change (DESIGN.md › Local data).
   import {
@@ -96,7 +97,7 @@
   {#if failed}
     <p class="py-6 text-center text-sm text-muted">{text().t("layer.failed")}</p>
   {:else}
-    <ul class="flex flex-col gap-px border border-line bg-line">
+    <RowList>
       {#each songs === null ? [] : tallies as tally (tally.difficulty)}
         {@const chosen = tally.difficulty === difficulty}
         <li>
@@ -141,7 +142,7 @@
           <li class="h-12 animate-pulse bg-surf" aria-hidden="true"></li>
         {/each}
       {/each}
-    </ul>
+    </RowList>
     <p class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted" aria-hidden="true">
       <span class="flex items-center gap-1.5"><span class="size-2.5 bg-ap"></span>AP</span>
       <span class="flex items-center gap-1.5"><span class="size-2.5 bg-brand"></span>FC</span>
@@ -164,7 +165,7 @@
       {#if rows.length === 0}
         <p class="py-6 text-center text-sm text-muted">{text().t("me.clears.none")}</p>
       {:else}
-        <ul class="flex flex-col gap-px border border-line bg-line">
+        <RowList>
           {#each visible as row (row.song.id)}
             <li class="flex min-h-13 items-center gap-3 bg-surf pr-1.5 pl-3">
               <span class="w-7 shrink-0 font-mono text-sm font-bold">{row.level}</span>
@@ -181,7 +182,7 @@
               />
             </li>
           {/each}
-        </ul>
+        </RowList>
         <ShowMore
           list={{
             items: visible,

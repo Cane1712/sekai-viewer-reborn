@@ -1,4 +1,5 @@
 <script lang="ts">
+  import RowList from "#lib/components/content/RowList.svelte";
   // The update log (`/updates`): every release, newest first, the running one marked Current.
   import { version } from "../../../../package.json";
   import { useText } from "#lib/i18n/context.js";
@@ -13,7 +14,7 @@
 
 <div data-reveal class="mx-auto flex w-full max-w-3xl flex-col gap-6 p-4 lg:p-8">
   <h1 class="sr-only">{text().t("updates.title")}</h1>
-  <ol class="flex flex-col gap-px border border-line bg-line">
+  <RowList as="ol">
     {#each siteUpdates as update (update.version)}
       {@const id = `update-${update.version}`}
       <li>
@@ -41,5 +42,5 @@
         </article>
       </li>
     {/each}
-  </ol>
+  </RowList>
 </div>

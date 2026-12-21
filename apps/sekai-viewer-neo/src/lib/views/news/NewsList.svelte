@@ -1,4 +1,5 @@
 <script lang="ts">
+  import RowList from "#lib/components/content/RowList.svelte";
   import ListCount from "#lib/components/content/ListCount.svelte";
   import Empty from "#lib/components/content/Empty.svelte";
   // Library › News: the game's notices, newest first, by tag. A notice opens the game's own
@@ -60,7 +61,7 @@
         {text().t("content.empty")}
       </Empty>
     {:else}
-      <ul class="grid grid-cols-1 gap-px border border-line bg-line">
+      <RowList>
         {#each data.page.items as item (item.id)}
           <li>
             <svelte:element
@@ -85,7 +86,7 @@
             </svelte:element>
           </li>
         {/each}
-      </ul>
+      </RowList>
     {/if}
   </div>
 </div>

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import RowList from "#lib/components/content/RowList.svelte";
   import Empty from "#lib/components/content/Empty.svelte";
   // Now › News: the game's newest notices on this server, each opening the game's own page in a
   // new tab; "All news" opens Library › News.
@@ -27,7 +28,7 @@
         {text().t(items === null ? "now.news.failed" : "content.empty")}
       </Empty>
     {:else}
-      <ul class="flex flex-col gap-px border border-line bg-line">
+      <RowList>
         {#each items as item (item.id)}
           <li>
             <svelte:element
@@ -52,7 +53,7 @@
             </svelte:element>
           </li>
         {/each}
-      </ul>
+      </RowList>
     {/if}
   {/await}
 </Section>

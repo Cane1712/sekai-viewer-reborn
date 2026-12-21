@@ -1,4 +1,5 @@
 <script lang="ts">
+  import RowList from "#lib/components/content/RowList.svelte";
   import Button from "#lib/components/content/Button.svelte";
   // The model viewer (spec III.8): a character's Live2D model or chibi, with its motions,
   // expressions and costumes; on desktops also both side by side. The view (kind, costume,
@@ -978,7 +979,7 @@
 {/snippet}
 
 {#snippet costumeRows(items: readonly string[])}
-  <ul class="flex flex-col gap-px border border-line bg-line">
+  <RowList>
     {#each items as item (item)}
       {@const chosen = item === (kind === "chibi" ? chibiTarget : live2dItem?.modelBase)}
       <li>
@@ -993,7 +994,7 @@
         >
       </li>
     {/each}
-  </ul>
+  </RowList>
 {/snippet}
 
 {#snippet costumeList()}

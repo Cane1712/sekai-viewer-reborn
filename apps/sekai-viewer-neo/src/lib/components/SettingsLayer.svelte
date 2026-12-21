@@ -1,4 +1,5 @@
 <script lang="ts">
+  import RowList from "#lib/components/content/RowList.svelte";
   import Button from "#lib/components/content/Button.svelte";
   import keyboardIcon from "@iconify-icons/mdi/keyboard-outline";
   import chevronRight from "@iconify-icons/mdi/chevron-right";
@@ -257,7 +258,7 @@
       >
         {t("settings.regionAndLanguage")}
       </h3>
-      <div class="flex flex-col gap-px border border-line bg-line">
+      <RowList as="div">
         <div class="flex flex-col gap-2 bg-surf px-3 py-2.5">
           <span class="text-sm font-bold">{t("settings.server")}</span>
           <Segmented
@@ -293,7 +294,7 @@
             onchange={(value) => void switchUiLocale(value)}
           />
         </div>
-      </div>
+      </RowList>
     </section>
 
     <section
@@ -309,13 +310,13 @@
       >
         {t("settings.spoilers")}
       </h3>
-      <div class="flex flex-col gap-px border border-line bg-line">
+      <RowList as="div">
         <Switch
           label={t("settings.spoilers.show")}
           checked={prefs.current.showUnreleased}
           onchange={setShowUnreleased}
         />
-      </div>
+      </RowList>
     </section>
 
     <section
@@ -327,7 +328,7 @@
       <h3 id="settings-look" tabindex="-1" class="tick-heading outline-none text-[15px] font-black">
         {t("settings.appearance")}
       </h3>
-      <div class="flex flex-col gap-px border border-line bg-line">
+      <RowList as="div">
         <div class="flex flex-col gap-2 bg-surf px-3 py-2.5">
           <span class="text-sm font-bold">{t("shared.theme.mode")}</span>
           <Segmented
@@ -389,7 +390,7 @@
             {t("settings.storyFontSample")}
           </p>
         </div>
-      </div>
+      </RowList>
     </section>
 
     <section
@@ -401,7 +402,7 @@
       <h3 id="settings-time" tabindex="-1" class="tick-heading outline-none text-[15px] font-black">
         {t("settings.time")}
       </h3>
-      <div class="flex flex-col gap-px border border-line bg-line">
+      <RowList as="div">
         <div class="flex flex-col gap-2 bg-surf px-3 py-2.5">
           <span class="text-sm font-bold">{t("settings.time.showIn")}</span>
           <Segmented
@@ -440,7 +441,7 @@
             >{text().f("settings.time.example", { time: exampleTime })}</span
           >
         </div>
-      </div>
+      </RowList>
     </section>
 
     <section
@@ -456,7 +457,7 @@
       >
         {t("settings.reminders")}
       </h3>
-      <div class="flex flex-col gap-px border border-line bg-line">
+      <RowList as="div">
         {#each reminderKinds as kind (kind)}
           <Switch
             label={t(`settings.reminders.${kind}`)}
@@ -465,7 +466,7 @@
             onchange={(checked) => setReminder(kind, checked)}
           />
         {/each}
-      </div>
+      </RowList>
       <p class="text-xs text-muted">{t("settings.reminders.note")}</p>
       {#if notificationAccess.state === "unsupported"}
         <p class="text-xs font-bold" role="status">{t("settings.reminders.homeScreen")}</p>
@@ -502,7 +503,7 @@
       >
         {t("settings.motion")}
       </h3>
-      <div class="flex flex-col gap-px border border-line bg-line">
+      <RowList as="div">
         <div class="flex flex-col gap-2 bg-surf px-3 py-2.5">
           <span class="text-sm font-bold">{t("settings.motion.level")}</span>
           <Segmented
@@ -571,7 +572,7 @@
             />
           {/each}
         {/if}
-      </div>
+      </RowList>
     </section>
 
     <section
@@ -696,7 +697,7 @@
       >
         {t("settings.about")}
       </h3>
-      <dl class="flex flex-col gap-px border border-line bg-line">
+      <RowList as="dl">
         <div class="flex items-center gap-3 bg-surf px-3 py-2.5">
           <dt class="flex-1 text-sm font-bold">{t("settings.about.version")}</dt>
           <dd class="font-mono text-sm">{version}</dd>
@@ -705,8 +706,8 @@
           <dt class="text-sm font-bold">{t("settings.about.credits")}</dt>
           <dd class="text-xs text-muted">{t("settings.about.creditsText")}</dd>
         </div>
-      </dl>
-      <ul class="flex flex-col gap-px border border-line bg-line">
+      </RowList>
+      <RowList>
         {#each [{ href: "/updates", key: "updates.title" }, { href: "/support", key: "support.title" }] as link (link.href)}
           <li>
             <a
@@ -716,7 +717,7 @@
             >
           </li>
         {/each}
-      </ul>
+      </RowList>
     </section>
   </div>
 

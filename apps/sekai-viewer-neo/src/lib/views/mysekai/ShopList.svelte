@@ -1,4 +1,6 @@
 <script lang="ts">
+  import RowList from "#lib/components/content/RowList.svelte";
+  import { rowClass } from "#lib/components/content/row.js";
   import ListCount from "#lib/components/content/ListCount.svelte";
   import Empty from "#lib/components/content/Empty.svelte";
   // Library › Secret shop: what MySekai's secret shop sells (materials and tools), its price
@@ -64,9 +66,9 @@
         {text().t("content.empty")}
       </Empty>
     {:else}
-      <ul class="grid grid-cols-1 gap-px border border-line bg-line lg:grid-cols-2">
+      <RowList cols="grid-cols-1 lg:grid-cols-2">
         {#each data.page.items as item (item.id)}
-          <li class="flex min-h-16 items-center gap-3 bg-surf px-3 py-2">
+          <li class={rowClass("xl")}>
             {#each item.resources.slice(0, 1) as resource (resource.resourceId)}
               <Thumb
                 src={mysekaiAsset(mysekaiResourcePath(resource))}
@@ -124,7 +126,7 @@
             </span>
           </li>
         {/each}
-      </ul>
+      </RowList>
     {/if}
   </div>
 </div>

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import RowList from "#lib/components/content/RowList.svelte";
   // A MySekai fixture (furniture): its picture, genre and tags, size and placement, the
   // materials its blueprint takes, how the blueprint is obtained, what it breaks down into,
   // the characters it gives a bonus and its colors.
@@ -137,7 +138,7 @@
       </Section>
     {/if}
     <Section title={text().t("mysekai.fixture.obtain")}>
-      <dl class="grid grid-cols-1 gap-px border border-line bg-line sm:grid-cols-2">
+      <RowList as="dl" cols="grid-cols-1 sm:grid-cols-2">
         <div class="flex items-center justify-between gap-3 bg-surf px-3 py-2 text-sm">
           <dt class="text-muted">{text().t("mysekai.fixture.sketchable")}</dt>
           <dd class="font-bold">{yesNo(fixture.blueprint.sketchable)}</dd>
@@ -146,7 +147,7 @@
           <dt class="text-muted">{text().t("mysekai.fixture.byConvert")}</dt>
           <dd class="font-bold">{yesNo(fixture.blueprint.byConvert)}</dd>
         </div>
-      </dl>
+      </RowList>
     </Section>
   {/if}
 

@@ -1,4 +1,6 @@
 <script lang="ts">
+  import RowList from "#lib/components/content/RowList.svelte";
+  import { rowClass } from "#lib/components/content/row.js";
   // A virtual live (spec III.6): its next show with a countdown and a reminder, every show by day
   // in the visitor's time or the server's, the setlist, the cheer items and the rewards.
   import Button from "#lib/components/content/Button.svelte";
@@ -208,7 +210,7 @@
   </Hero>
 
   {#if next && now.current !== null}
-    <div class="flex flex-col gap-px border border-line bg-line">
+    <RowList as="div">
       <div class="flex items-center gap-3 bg-surf p-3">
         <span class="h-10 w-1.5 shrink-0 bg-now" aria-hidden="true"></span>
         <div class="flex min-w-0 flex-1 flex-col">
@@ -234,7 +236,7 @@
           onchange={() => next && toggleReminder(next)}
         />
       {/if}
-    </div>
+    </RowList>
   {/if}
 
   {#if shows.length > 0 || data.weeklyShows.length > 0}
@@ -261,7 +263,7 @@
           onchange={(value) => view.setUrl(withParam(view.url(), "day", value))}
         />
         <div role="tabpanel" aria-labelledby={`live-${live.id}-day-${day}`}>
-          <ul class="grid grid-cols-3 gap-px border border-line bg-line sm:grid-cols-6">
+          <RowList cols="grid-cols-3 sm:grid-cols-6">
             {#each dayShows as show (show.startAt)}
               {@const state = slotState(show)}
               <li class="bg-surf">
@@ -318,7 +320,7 @@
                 {/if}
               </li>
             {/each}
-          </ul>
+          </RowList>
         </div>
       {/if}
     </Section>
@@ -326,15 +328,12 @@
 
   {#if data.setlist.length > 0}
     <Section title={text().t("live.setlist")} meta={text().f("live.setlistMeta", { songs, talks })}>
-      <ol class="flex flex-col gap-px border border-line bg-line">
+      <RowList as="ol">
         {#each data.setlist as entry, index (entry.id)}
           {@const number = String(index + 1).padStart(2, "0")}
           <li>
             {#if entry.kind === "song" && entry.song}
-              <LayerLink
-                href={`/music/${region}/${entry.song.id}`}
-                class="flex min-h-14 items-center gap-3 bg-surf px-3 py-2 hover:text-hi"
-              >
+              <LayerLink href={`/music/${region}/${entry.song.id}`} class={rowClass("lg", true)}>
                 <span class="w-6 shrink-0 font-mono text-xs text-muted">{number}</span>
                 <span
                   class="w-12 shrink-0 bg-brand px-1 text-center text-[11px] font-bold text-brand-fg"
@@ -356,7 +355,7 @@
             {:else if entry.kind === "mc" && entry.mcPart !== null}
               <LayerLink
                 href={`/story/${region}/live/${live.id}-${entry.mcPart}`}
-                class="flex min-h-12 items-center gap-3 bg-surf px-3 py-2 hover:text-hi"
+                class={rowClass("md", true)}
               >
                 <span class="w-6 shrink-0 font-mono text-xs text-muted">{number}</span>
                 <span
@@ -369,7 +368,7 @@
                 <span aria-hidden="true">›</span>
               </LayerLink>
             {:else}
-              <div class="flex min-h-12 items-center gap-3 bg-surf px-3 py-2">
+              <div class={rowClass("md")}>
                 <span class="w-6 shrink-0 font-mono text-xs text-muted">{number}</span>
                 <span
                   class="w-12 shrink-0 border border-line2 px-1 text-center text-[11px] font-bold text-muted"
@@ -382,13 +381,13 @@
             {/if}
           </li>
         {/each}
-      </ol>
+      </RowList>
     </Section>
   {/if}
 
   {#if data.cheerItems.length > 0}
     <Section title={text().t("live.cheer")}>
-      <ul class="grid grid-cols-2 gap-px border border-line bg-line sm:grid-cols-4">
+      <RowList cols="grid-cols-2 sm:grid-cols-4">
         {#each shownItems as item (item.id)}
           <li class="flex flex-col gap-0.5 bg-surf px-3 py-2">
             <span class="truncate text-sm font-bold">{item.name}</span>
@@ -400,7 +399,7 @@
             {/if}
           </li>
         {/each}
-      </ul>
+      </RowList>
       <div class="flex flex-wrap items-center gap-2">
         {#if data.cheerItems.length > generalItems.slice(0, 8).length}
           <Button
@@ -419,7 +418,7 @@
 
   {#if data.rewards.length > 0 || data.screenSong}
     <Section title={text().t("live.related")}>
-      <ul class="flex flex-col gap-px border border-line bg-line">
+      <RowList>
         {#each data.rewards as reward, index (index)}
           <li class="flex items-start gap-3 bg-surf px-3 py-2">
             <span class="w-28 shrink-0 pt-0.5 text-xs text-muted">{rewardTitle(reward.type)}</span>
@@ -445,17 +444,14 @@
         {/each}
         {#if data.screenSong}
           <li>
-            <LayerLink
-              href={`/music/${region}/${data.screenSong.id}`}
-              class="flex min-h-14 items-center gap-3 bg-surf px-3 py-2 hover:text-hi"
-            >
+            <LayerLink href={`/music/${region}/${data.screenSong.id}`} class={rowClass("lg", true)}>
               <span class="w-28 shrink-0 text-xs text-muted">{text().t("live.screenMv")}</span>
               <span class="min-w-0 flex-1 truncate font-bold">{data.screenSong.title}</span>
               <span aria-hidden="true">›</span>
             </LayerLink>
           </li>
         {/if}
-      </ul>
+      </RowList>
     </Section>
   {/if}
 </article>

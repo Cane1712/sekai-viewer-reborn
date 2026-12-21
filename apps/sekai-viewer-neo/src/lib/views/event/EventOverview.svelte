@@ -1,4 +1,6 @@
 <script lang="ts">
+  import RowList from "#lib/components/content/RowList.svelte";
+  import { rowClass } from "#lib/components/content/row.js";
   // Event › Overview (spec III.2.a): the day and progress of a running event, the period, and rows
   // that lead to the other tabs and to the event's gacha, songs and virtual live. The type and the
   // time left are in the event's header, on every tab.
@@ -48,8 +50,8 @@
     ).length
   );
 
-  const rowClass =
-    "flex min-h-14 w-full items-center gap-3 bg-surf px-3 py-2 text-left hover:text-hi";
+  // Rows that open a tab or a layer; buttons need the full width and left-aligned text.
+  const linkRow = [rowClass("lg", true), "w-full text-left"];
 </script>
 
 {#if phase === "ongoing" && progress}
@@ -74,9 +76,9 @@
   {formatDateTime(event.startAt, text().locale)} → {formatDateTime(end, text().locale)}
 </p>
 
-<ul class="flex flex-col gap-px border border-line bg-line">
+<RowList>
   <li>
-    <button type="button" class={rowClass} onclick={() => setTab("bonus")}>
+    <button type="button" class={linkRow} onclick={() => setTab("bonus")}>
       <span class="w-20 shrink-0 text-xs text-muted">{text().t("event.tab.bonus")}</span>
       <span class="flex min-w-0 flex-1 flex-col">
         {#if data.bonus.characters.length > 0}
@@ -100,7 +102,7 @@
     </button>
   </li>
   <li>
-    <button type="button" class={rowClass} onclick={() => setTab("rank")}>
+    <button type="button" class={linkRow} onclick={() => setTab("rank")}>
       <span class="w-20 shrink-0 text-xs text-muted">{text().t("event.tab.rank")}</span>
       <span class="flex min-w-0 flex-1 flex-col">
         {#await data.ranking}
@@ -130,7 +132,7 @@
     </button>
   </li>
   <li>
-    <button type="button" class={rowClass} onclick={() => setTab("story")}>
+    <button type="button" class={linkRow} onclick={() => setTab("story")}>
       <span class="w-20 shrink-0 text-xs text-muted">{text().t("event.tab.story")}</span>
       <span class="flex min-w-0 flex-1 flex-col">
         <span class="truncate font-bold"
@@ -150,7 +152,7 @@
   </li>
   {#if data.gacha}
     <li>
-      <LayerLink href={`/gacha/${region}/${data.gacha.id}`} class={rowClass}>
+      <LayerLink href={`/gacha/${region}/${data.gacha.id}`} class={linkRow}>
         <span class="w-20 shrink-0 text-xs text-muted">{text().t("event.overview.gacha")}</span>
         <span class="min-w-0 flex-1 truncate font-bold">{data.gacha.name}</span>
         <span aria-hidden="true">›</span>
@@ -159,7 +161,7 @@
   {/if}
   {#each data.songs as song (song.id)}
     <li>
-      <LayerLink href={`/music/${region}/${song.id}`} class={rowClass}>
+      <LayerLink href={`/music/${region}/${song.id}`} class={linkRow}>
         <span class="w-20 shrink-0 text-xs text-muted">{text().t("event.overview.song")}</span>
         <span class="flex min-w-0 flex-1 flex-col">
           <span class="truncate font-bold">{song.title}</span>
@@ -171,7 +173,7 @@
   {/each}
   {#if data.virtualLive}
     <li>
-      <LayerLink href={`/live/${region}/${data.virtualLive.id}`} class={rowClass}>
+      <LayerLink href={`/live/${region}/${data.virtualLive.id}`} class={linkRow}>
         <span class="w-20 shrink-0 text-xs text-muted">{text().t("event.overview.live")}</span>
         <span class="min-w-0 flex-1 truncate font-bold">{data.virtualLive.name}</span>
         <span aria-hidden="true">›</span>
@@ -179,14 +181,14 @@
     </li>
   {/if}
   {#if data.rewardTiers}
-    <li class="flex min-h-14 items-center gap-3 bg-surf px-3 py-2">
+    <li class={rowClass()}>
       <span class="w-20 shrink-0 text-xs text-muted">{text().t("event.overview.rewards")}</span>
       <span class="min-w-0 flex-1 truncate text-sm"
         >{text().f("event.overview.rewardTiers", { count: data.rewardTiers })}</span
       >
     </li>
   {/if}
-</ul>
+</RowList>
 
 {#if data.story.outline}
   <Section title={text().t("event.overview.outline")}>

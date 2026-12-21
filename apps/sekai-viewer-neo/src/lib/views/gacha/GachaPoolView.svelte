@@ -1,4 +1,5 @@
 <script lang="ts">
+  import RowList from "#lib/components/content/RowList.svelte";
   import { textLinkClass } from "#lib/components/content/text-link.js";
   // Every card of a gacha with its chance per pull (spec III.5): the rarity split, filters for
   // the visitor's oshi and the cards they miss, and Have/Missing toggles that write to Me › Owned.
@@ -315,7 +316,7 @@
       {:else if oshiRows.length === 0}
         <p class="text-sm text-muted">{text().t("gacha.pool.oshiNone")}</p>
       {:else}
-        <ul class="flex flex-col gap-px border border-line bg-line">
+        <RowList>
           {#each oshiRows as row (row.id)}
             <li class="flex items-center gap-3 bg-surf px-3 py-2">
               <CharAvatar id={row.id} size={32} />
@@ -332,7 +333,7 @@
               <span class="font-mono text-sm font-bold">{percent(row.chance)}</span>
             </li>
           {/each}
-        </ul>
+        </RowList>
         <p class="text-xs text-muted">{text().t("gacha.pool.oshiNote")}</p>
       {/if}
     </Section>
@@ -397,7 +398,7 @@
         </p>
       {:else}
         <!-- Phones and narrow panels: rows. -->
-        <ul class="flex flex-col gap-px border border-line bg-line @2xl:hidden">
+        <RowList class="@2xl:hidden">
           {#each rows as card (card.id)}
             {@const oshi = isOshiCard(card)}
             <li class="flex items-center gap-3 bg-surf px-3 py-2">
@@ -424,7 +425,7 @@
               {@render owned(card)}
             </li>
           {/each}
-        </ul>
+        </RowList>
         <!-- Wide: a table with the weights. -->
         <table class="hidden w-full border border-line text-sm @2xl:table">
           <thead class="bg-bg text-left text-xs text-muted">

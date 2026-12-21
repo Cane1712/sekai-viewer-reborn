@@ -1,4 +1,5 @@
 <script lang="ts">
+  import RowList from "#lib/components/content/RowList.svelte";
   import ListCount from "#lib/components/content/ListCount.svelte";
   import Empty from "#lib/components/content/Empty.svelte";
   // Library › Missions: normal missions, one character's missions (level ladders) or story
@@ -120,7 +121,7 @@
         {text().t("content.empty")}
       </Empty>
     {:else}
-      <ul class="grid grid-cols-1 gap-px border border-line bg-line">
+      <RowList>
         {#each list.items as mission (mission.id)}
           <li
             class="flex flex-col gap-1.5 bg-surf px-4 py-2.5 sm:flex-row sm:items-center sm:gap-4"
@@ -159,7 +160,7 @@
             {/if}
           </li>
         {/each}
-      </ul>
+      </RowList>
     {/if}
     <ShowMore {list} />
   </div>

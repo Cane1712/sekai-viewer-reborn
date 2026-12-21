@@ -1,4 +1,5 @@
 <script lang="ts">
+  import RowList from "#lib/components/content/RowList.svelte";
   // The library's All tab (formerly Find, spec II.2): conditions composed by tapping
   // (characters, attribute) and the search field's text; the query lives in the URL
   // (`/library?c=17,20&attr=cute&q=…`). Results: a few of every kind that matches, each
@@ -227,7 +228,7 @@
   <div data-results class="flex flex-col gap-6">
     {#if data.characters.length > 0}
       <Section title={text().t("nav.characters")}>
-        <ul class="grid grid-cols-1 gap-px border border-line bg-line lg:grid-cols-2">
+        <RowList cols="grid-cols-1 lg:grid-cols-2">
           {#each data.characters as id (id)}
             <li class="flex min-h-14 items-center gap-3 bg-surf px-3 py-1.5">
               <a
@@ -241,7 +242,7 @@
               >
             </li>
           {/each}
-        </ul>
+        </RowList>
       </Section>
     {/if}
 
@@ -284,11 +285,11 @@
             meta={formatNumber(page.total, text().locale)}
           >
             {#snippet action()}{@render more("events", page)}{/snippet}
-            <ul class="grid grid-cols-1 gap-px border border-line bg-line lg:grid-cols-2">
+            <RowList cols="grid-cols-1 lg:grid-cols-2">
               {#each page.items as event (event.id)}
                 <li><EventRowView {event} {region} onAir={isOngoing(event, now)} /></li>
               {/each}
-            </ul>
+            </RowList>
           </Section>
         {/if}
       {/await}
@@ -304,11 +305,11 @@
             meta={formatNumber(page.total, text().locale)}
           >
             {#snippet action()}{@render more("songs", page)}{/snippet}
-            <ul class="grid grid-cols-1 gap-px border border-line bg-line lg:grid-cols-2">
+            <RowList cols="grid-cols-1 lg:grid-cols-2">
               {#each page.items as song (song.id)}
                 <li><SongRowView {song} {region} value="date" /></li>
               {/each}
-            </ul>
+            </RowList>
           </Section>
         {/if}
       {/await}
@@ -324,7 +325,7 @@
             meta={formatNumber(page.total, text().locale)}
           >
             {#snippet action()}{@render more("gacha", page)}{/snippet}
-            <ul class="grid grid-cols-1 gap-px border border-line bg-line lg:grid-cols-2">
+            <RowList cols="grid-cols-1 lg:grid-cols-2">
               {#each page.items as gacha (gacha.id)}
                 <li>
                   <ContentRow
@@ -338,7 +339,7 @@
                   </ContentRow>
                 </li>
               {/each}
-            </ul>
+            </RowList>
           </Section>
         {/if}
       {/await}
@@ -354,7 +355,7 @@
             meta={formatNumber(page.total, text().locale)}
           >
             {#snippet action()}{@render more("live", page)}{/snippet}
-            <ul class="grid grid-cols-1 gap-px border border-line bg-line lg:grid-cols-2">
+            <RowList cols="grid-cols-1 lg:grid-cols-2">
               {#each page.items as live (live.id)}
                 <li>
                   <ContentRow
@@ -371,7 +372,7 @@
                   </ContentRow>
                 </li>
               {/each}
-            </ul>
+            </RowList>
           </Section>
         {/if}
       {/await}

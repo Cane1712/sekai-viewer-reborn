@@ -1,4 +1,5 @@
 <script lang="ts">
+  import RowList from "#lib/components/content/RowList.svelte";
   import Section from "#lib/components/content/Section.svelte";
   import Empty from "#lib/components/content/Empty.svelte";
   // Now (spec II.1, desktop D1): the event on air (or the latest and the next), quick ways into
@@ -208,7 +209,7 @@
       {#if upcoming.length === 0}
         <p class="text-sm text-muted">{text().t("now.upcoming.none")}</p>
       {:else}
-        <ul class="flex flex-col gap-px border border-line bg-line">
+        <RowList>
           {#each upcoming as item (item.key)}
             <li>
               {#snippet body()}
@@ -263,7 +264,7 @@
               {/if}
             </li>
           {/each}
-        </ul>
+        </RowList>
       {/if}
     </Section>
 

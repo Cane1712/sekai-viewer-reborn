@@ -1,4 +1,6 @@
 <script lang="ts">
+  import RowList from "#lib/components/content/RowList.svelte";
+  import { rowClass } from "#lib/components/content/row.js";
   import Empty from "#lib/components/content/Empty.svelte";
   // Me › Favorites: the cards, songs and stories the visitor saved.
   import { THUMB_GRID } from "#lib/components/content/thumb-grid.js";
@@ -93,13 +95,10 @@
 
     {#if local.data.favoriteSongs.length > 0 || local.data.favoriteStories.length > 0}
       <Section title={text().t("me.favorites.songsAndStories")}>
-        <ul class="flex flex-col gap-px border border-line bg-line">
+        <RowList>
           {#each songs as song (song.id)}
             <li>
-              <LayerLink
-                href={`/music/${region}/${song.id}`}
-                class="flex min-h-14 items-center gap-3 bg-surf px-3 py-2 hover:text-hi"
-              >
+              <LayerLink href={`/music/${region}/${song.id}`} class={rowClass("lg", true)}>
                 <span class="min-w-0 flex-1 truncate font-bold">{song.title || "—"}</span>
                 <span class="shrink-0 text-xs text-muted">{text().t("layer.song")}</span>
                 <span aria-hidden="true">›</span>
@@ -108,10 +107,7 @@
           {/each}
           {#each local.data.favoriteStories as key (key)}
             <li>
-              <LayerLink
-                href={storyHref(region, key)}
-                class="flex min-h-14 items-center gap-3 bg-surf px-3 py-2 hover:text-hi"
-              >
+              <LayerLink href={storyHref(region, key)} class={rowClass("lg", true)}>
                 <span class="min-w-0 flex-1 truncate font-bold"
                   ><StoryLabel {key} title={local.data.reading[key]?.title} /></span
                 >
@@ -120,7 +116,7 @@
               </LayerLink>
             </li>
           {/each}
-        </ul>
+        </RowList>
       </Section>
     {/if}
   </div>

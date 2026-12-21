@@ -1,4 +1,5 @@
 <script lang="ts">
+  import RowList from "#lib/components/content/RowList.svelte";
   // Event › Ranking once the snapshot is in: the top 100 with their leader cards, or every border
   // with its speed per hour; and a chart of the ranks the visitor picks, with the NOW line and,
   // while the event runs, a forecast to its end with its likely range. The list and the chart's
@@ -270,7 +271,7 @@
     />
   {/if}
   {#if list === "top" && top.length > 0}
-    <ol class="flex flex-col gap-px border border-line bg-line">
+    <RowList as="ol">
       {#each top.slice(0, limit) as { tier, key }, index (key)}
         {@const gap = live ? gapAbove(topTiers, index) : null}
         {@const change = changes?.get(key)}
@@ -310,7 +311,7 @@
           </span>
         </li>
       {/each}
-    </ol>
+    </RowList>
     <ShowMore
       list={{
         items: topTiers.slice(0, limit),
@@ -324,7 +325,7 @@
       }}
     />
   {:else}
-    <ul class="flex flex-col gap-px border border-line bg-line">
+    <RowList>
       {#each borders.length > 0 ? borders : feed.tiers as tier (tier.rank)}
         <li class="relative grid grid-cols-[4.5rem_1fr_auto] items-center gap-3 bg-surf px-3 py-2">
           {#key feed.updatedAt}
@@ -345,7 +346,7 @@
           </span>
         </li>
       {/each}
-    </ul>
+    </RowList>
   {/if}
 </Section>
 

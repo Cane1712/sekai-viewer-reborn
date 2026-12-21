@@ -1,4 +1,5 @@
 <script lang="ts">
+  import RowList from "#lib/components/content/RowList.svelte";
   // The profile tab: the character's art (beside the rest from lg, above it on phones), the name
   // in the server's language with its reading, the introduction, then the facts in two columns
   // and the self-introduction story. Values are the chosen server's own text; empty ones are
@@ -164,7 +165,7 @@
       </div>
     {/if}
 
-    <dl class="grid grid-cols-2 gap-px border border-line bg-line">
+    <RowList as="dl" cols="grid-cols-2">
       {#if unit}{@render cell(text().t("characters.profile.unit"), unitValue, true)}{/if}
       {#if supportUnits.length > 0}
         {@render cell(text().t("characters.profile.supportUnits"), supportValue, true)}
@@ -179,9 +180,9 @@
           index === rows.length - 1 && (1 + rows.length) % 2 === 1
         )}
       {/each}
-    </dl>
+    </RowList>
 
-    <ul class="grid grid-cols-1 gap-px border border-line bg-line">
+    <RowList>
       <li>
         <ContentRow
           href={storyPath(region, { kind: "character", id, no: 1 })}
@@ -189,6 +190,6 @@
           value={`▶ ${text().t("characters.story.read")}`}
         />
       </li>
-    </ul>
+    </RowList>
   </div>
 </div>

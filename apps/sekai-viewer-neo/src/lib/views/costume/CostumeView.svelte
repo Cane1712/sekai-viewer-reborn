@@ -1,4 +1,5 @@
 <script lang="ts">
+  import RowList from "#lib/components/content/RowList.svelte";
   // A 3D outfit: its name, designer and release, who wears it, and its parts in the chosen
   // color (`?color=`), each with the characters who wear that part and how it is obtained.
   import CharacterList from "#lib/components/content/CharacterList.svelte";
@@ -80,7 +81,7 @@
         {/each}
       </div>
     {/if}
-    <ul class="grid grid-cols-1 gap-px border border-line bg-line">
+    <RowList>
       {#each parts as part (`${part.partType}/${part.thumbnail}`)}
         <li class="flex items-center gap-3 bg-surf px-3 py-2">
           <Thumb
@@ -98,6 +99,6 @@
           </span>
         </li>
       {/each}
-    </ul>
+    </RowList>
   </Section>
 </article>

@@ -1,4 +1,6 @@
 <script lang="ts">
+  import RowList from "#lib/components/content/RowList.svelte";
+  import { rowClass } from "#lib/components/content/row.js";
   // A song (DESIGN.md › Layers; spec III.3): jacket and credits, a preview and the full song of
   // each vocal version, its difficulties and singers, and what it relates to.
   import NotOut from "#lib/components/content/NotOut.svelte";
@@ -261,9 +263,9 @@
   {/if}
 
   <Section title={text().t("song.related")}>
-    <dl class="flex flex-col gap-px border border-line bg-line">
+    <RowList as="dl">
       {#if videos.length > 0}
-        <div class="flex min-h-12 items-center gap-3 bg-surf px-3 py-2">
+        <div class={rowClass("md")}>
           <dt class="w-24 shrink-0 text-xs text-muted">{text().t("song.mv")}</dt>
           <dd class="min-w-0 flex-1 font-bold">
             {videos.map((kind) => text().t(videoLabelKeys[kind].labelKey)).join(" · ")}
@@ -271,7 +273,7 @@
         </div>
       {/if}
       {#if data.originalVideo}
-        <div class="flex min-h-12 items-center gap-3 bg-surf px-3 py-2">
+        <div class={rowClass("md")}>
           <dt class="w-24 shrink-0 text-xs text-muted">{text().t("song.original")}</dt>
           <dd class="min-w-0 flex-1">
             <a
@@ -284,21 +286,21 @@
           </dd>
         </div>
       {/if}
-      <div class="flex min-h-12 items-center gap-3 bg-surf px-3 py-2">
+      <div class={rowClass("md")}>
         <dt class="w-24 shrink-0 text-xs text-muted">{text().t("song.released")}</dt>
         <dd class="min-w-0 flex-1 font-mono font-bold">
           {formatDate(music.publishedAt, text().locale)}
         </dd>
       </div>
       {#if data.availableRegions && data.availableRegions.length > 0}
-        <div class="flex min-h-12 items-center gap-3 bg-surf px-3 py-2">
+        <div class={rowClass("md")}>
           <dt class="w-24 shrink-0 text-xs text-muted">{text().t("song.servers")}</dt>
           <dd class="min-w-0 flex-1 font-mono font-bold">
             {formatRegionList(data.availableRegions)}
           </dd>
         </div>
       {/if}
-    </dl>
+    </RowList>
   </Section>
 
   <div class="flex flex-wrap gap-2">

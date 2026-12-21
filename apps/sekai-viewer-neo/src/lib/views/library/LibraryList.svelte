@@ -1,4 +1,5 @@
 <script lang="ts">
+  import RowList from "#lib/components/content/RowList.svelte";
   import ListCount from "#lib/components/content/ListCount.svelte";
   import { textLinkClass } from "#lib/components/content/text-link.js";
   import Empty from "#lib/components/content/Empty.svelte";
@@ -462,7 +463,7 @@
         {/if}
       </ul>
     {:else if data.page.cat === "honors"}
-      <ul class="grid grid-cols-1 gap-px border border-line bg-line lg:grid-cols-2">
+      <RowList cols="grid-cols-1 lg:grid-cols-2">
         {#each rows<(typeof data.page.items)[number]>() as honor (honor.id)}
           <li class="flex min-h-16 items-center gap-3 bg-surf px-4 py-2">
             {#if honor.assetBundleName && honor.honorType !== "event"}
@@ -482,10 +483,10 @@
             </span>
           </li>
         {/each}
-      </ul>
+      </RowList>
     {:else}
       <!-- Phones: dense rows. -->
-      <ul class="grid grid-cols-1 gap-px border border-line bg-line lg:hidden">
+      <RowList class="lg:hidden">
         {#if data.page.cat === "cards"}
           {#each rows<(typeof data.page.items)[number]>() as card (card.id)}
             <li><CardRow {card} {region} /></li>
@@ -531,7 +532,7 @@
             </li>
           {/each}
         {/if}
-      </ul>
+      </RowList>
 
       <!-- Desktops: a sortable table; a row opens its layer, the table keeps its place. -->
       <div class="hidden overflow-x-auto border border-line bg-surf lg:block">

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import RowList from "#lib/components/content/RowList.svelte";
   import Empty from "#lib/components/content/Empty.svelte";
   import Button from "#lib/components/content/Button.svelte";
   import { buttonClass } from "#lib/components/content/button.js";
@@ -300,11 +301,11 @@
           <p class="font-mono text-xs text-muted">
             {text().f("characters.songsMeta", { count: data.songs.length })}
           </p>
-          <ul class="grid grid-cols-1 gap-px border border-line bg-line">
+          <RowList>
             {#each data.songs.slice(0, songsShown) as song (song.id)}
               <li><SongRowView {song} {region} value="date" /></li>
             {/each}
-          </ul>
+          </RowList>
           {#if songsShown < data.songs.length}
             <Button
               variant="secondary"
@@ -325,7 +326,7 @@
         {/if}
       {:else if data.tab === "story"}
         <Section title={text().t("characters.story.self")}>
-          <ul class="grid grid-cols-1 gap-px border border-line bg-line">
+          <RowList>
             <li>
               <ContentRow
                 href={storyPath(region, { kind: "character", id, no: 1 })}
@@ -333,11 +334,11 @@
                 value={`▶ ${text().t("characters.story.read")}`}
               />
             </li>
-          </ul>
+          </RowList>
         </Section>
         {#if data.unitChapters.length > 0}
           <Section title={text().t("characters.story.unit")}>
-            <ul class="grid grid-cols-1 gap-px border border-line bg-line">
+            <RowList>
               {#each data.unitChapters as chapter (chapter.id)}
                 <li>
                   <ContentRow
@@ -348,7 +349,7 @@
                   />
                 </li>
               {/each}
-            </ul>
+            </RowList>
           </Section>
         {/if}
         {#if data.cardStories.length > 0}
@@ -356,7 +357,7 @@
             title={text().t("characters.story.card")}
             meta={text().t("characters.story.cardMeta")}
           >
-            <ul class="grid grid-cols-1 gap-px border border-line bg-line">
+            <RowList>
               {#each data.cardStories as story (story.cardId)}
                 {@const card = data.cards.items.find((item) => item.id === story.cardId)}
                 {#if card}
@@ -378,7 +379,7 @@
                   </li>
                 {/if}
               {/each}
-            </ul>
+            </RowList>
           </Section>
         {/if}
         {#if ledEvents.length > 0}
@@ -386,7 +387,7 @@
             title={text().t("characters.story.event")}
             meta={text().t("characters.story.eventMeta")}
           >
-            <ul class="grid grid-cols-1 gap-px border border-line bg-line">
+            <RowList>
               {#each ledEvents as event (event.id)}
                 <li>
                   <EventRowView
@@ -397,13 +398,13 @@
                   />
                 </li>
               {/each}
-            </ul>
+            </RowList>
           </Section>
         {/if}
       {:else if data.tab === "events"}
         {#if data.events.length > 0}
           <p class="font-mono text-xs text-muted">{text().t("characters.events.meta")}</p>
-          <ul class="grid grid-cols-1 gap-px border border-line bg-line">
+          <RowList>
             {#each data.events as event (event.id)}
               {@const live = data.current?.id === event.id}
               <li>
@@ -418,7 +419,7 @@
                 />
               </li>
             {/each}
-          </ul>
+          </RowList>
         {:else}
           <Empty>
             {text().t("content.empty")}
@@ -457,7 +458,7 @@
       </Section>
       {#if mates.length > 0}
         <Section title={text().t("characters.members")}>
-          <ul class="grid grid-cols-1 gap-px border border-line bg-line">
+          <RowList>
             {#each mates as mate (mate)}
               <li>
                 <a
@@ -469,7 +470,7 @@
                 </a>
               </li>
             {/each}
-          </ul>
+          </RowList>
         </Section>
       {/if}
     </aside>

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import RowList from "#lib/components/content/RowList.svelte";
   import Kbd from "./Kbd.svelte";
   import Switch from "./Switch.svelte";
   import { useText } from "#lib/i18n/context.js";
@@ -17,7 +18,7 @@
 </script>
 
 <div class="flex flex-col gap-4 px-4 pt-4 pb-8">
-  <dl class="flex flex-col gap-px border border-line bg-line">
+  <RowList as="dl">
     {#each list as shortcut, index (index)}
       <div class="flex min-h-11 items-center justify-between gap-3 bg-surf px-3">
         <dt class="text-sm">
@@ -30,7 +31,7 @@
         </dd>
       </div>
     {/each}
-  </dl>
+  </RowList>
   <div class="border border-line">
     <Switch
       label={text().t("settings.shortcuts")}

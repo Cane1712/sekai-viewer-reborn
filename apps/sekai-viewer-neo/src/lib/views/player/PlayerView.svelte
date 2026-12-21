@@ -1,4 +1,5 @@
 <script lang="ts">
+  import RowList from "#lib/components/content/RowList.svelte";
   // The player page (`/player`, DESIGN.md › Player): what plays, with its version, position and
   // controls, then the queue to reorder, trim or jump in. The server renders it empty; the
   // queue is the visitor's own (this device) and shows once it is read.
@@ -167,7 +168,7 @@
           onclick={() => player.clear()}>{text().t("player.clear")}</button
         >
       {/snippet}
-      <ol class="flex flex-col gap-px border border-line bg-line">
+      <RowList as="ol">
         {#each items as item, index (item.id)}
           {@const isCurrent = index === player.state.index}
           <li
@@ -233,7 +234,7 @@
             </button>
           </li>
         {/each}
-      </ol>
+      </RowList>
     </Section>
   {/if}
 </div>

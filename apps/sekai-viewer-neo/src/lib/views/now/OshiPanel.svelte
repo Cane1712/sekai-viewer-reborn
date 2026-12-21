@@ -1,4 +1,6 @@
 <script lang="ts">
+  import RowList from "#lib/components/content/RowList.svelte";
+  import { rowClass } from "#lib/components/content/row.js";
   // Now › Your oshi (spec II.1): one oshi at a time (tabs when there are several): their newest
   // card, how many of their cards the visitor owns, the 4★ still missing, the card stories not
   // read yet, whether they give this event's bonus, and their birthday countdown. The oshi and
@@ -112,7 +114,7 @@
         onchange={(value) => (picked = Number(value))}
       />
     {/if}
-    <ul class="flex flex-col gap-px border border-line bg-line">
+    <RowList>
       <li>
         {#if card}
           {@const [before, after] = text()
@@ -121,10 +123,7 @@
               attr: "\u0000"
             })
             .split("\u0000")}
-          <LayerLink
-            href={`/card/${data.region}/${card.id}`}
-            class="flex min-h-16 items-center gap-3 bg-surf px-3 py-2 hover:text-hi"
-          >
+          <LayerLink href={`/card/${data.region}/${card.id}`} class={rowClass("xl", true)}>
             <CardThumb {card} region={data.region} class="w-12 shrink-0" ring alt={card.prefix} />
             <span class="flex min-w-0 flex-1 flex-col">
               <span class="text-xs text-muted"
@@ -140,7 +139,7 @@
             <span class="shrink-0 text-sm font-bold text-hi">{text().t("content.preview")} ›</span>
           </LayerLink>
         {:else}
-          <div class="flex min-h-16 items-center gap-3 bg-surf px-3 py-2">
+          <div class={rowClass("xl")}>
             <CharAvatar id={oshi} size={40} />
             <span class="text-sm text-muted">{loading ? "…" : text().t("now.oshi.noCard")}</span>
           </div>
@@ -233,6 +232,6 @@
           >
         </li>
       {/if}
-    </ul>
+    </RowList>
   </Section>
 {/if}

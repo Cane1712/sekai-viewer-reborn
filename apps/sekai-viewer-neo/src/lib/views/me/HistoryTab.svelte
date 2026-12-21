@@ -1,4 +1,6 @@
 <script lang="ts">
+  import RowList from "#lib/components/content/RowList.svelte";
+  import { rowClass } from "#lib/components/content/row.js";
   import Empty from "#lib/components/content/Empty.svelte";
   // Me › History: the story to continue, the last Find and what the visitor opened lately.
   import type { Region } from "@platform/sekai-domain";
@@ -34,7 +36,7 @@
   <div class="flex flex-col gap-5">
     {#if reading || local.data.lastFind}
       <Section title={text().t("me.history.continue")}>
-        <ul class="flex flex-col gap-px border border-line bg-line">
+        <RowList>
           {#if reading}
             <li>
               <LayerLink
@@ -60,7 +62,7 @@
             <li>
               <a
                 href={`/library${find.query ? `?${find.query.replace(/^\?/, "")}` : ""}`}
-                class="flex min-h-14 items-center gap-3 bg-surf px-3 py-2 hover:text-hi"
+                class={rowClass("lg", true)}
               >
                 <span class="min-w-0 flex-1 truncate font-bold"
                   >{text().f("me.history.lastFind", { query: find.label })}</span
@@ -69,19 +71,16 @@
               </a>
             </li>
           {/if}
-        </ul>
+        </RowList>
       </Section>
     {/if}
 
     {#if local.data.viewed.length > 0}
       <Section title={text().t("me.history.viewed")} meta={String(local.data.viewed.length)}>
-        <ul class="flex flex-col gap-px border border-line bg-line">
+        <RowList>
           {#each local.data.viewed as item (item.href)}
             <li>
-              <LayerLink
-                href={item.href}
-                class="flex min-h-14 items-center gap-3 bg-surf px-3 py-2 hover:text-hi"
-              >
+              <LayerLink href={item.href} class={rowClass("lg", true)}>
                 <span class="w-20 shrink-0 text-xs text-muted"
                   >{text().t(kinds[item.kind]?.labelKey ?? "layer.card")}</span
                 >
@@ -93,7 +92,7 @@
               </LayerLink>
             </li>
           {/each}
-        </ul>
+        </RowList>
       </Section>
     {/if}
   </div>

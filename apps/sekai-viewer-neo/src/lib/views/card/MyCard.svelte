@@ -19,6 +19,7 @@
 </script>
 
 <script lang="ts">
+  import RowList from "#lib/components/content/RowList.svelte";
   // The card layer's "Owned" section (DESIGN.md › Local data): an owned card's level, training,
   // master rank, skill level and side stories, saved at once, with the power they give and the
   // running event's bonus. Shown only for an owned card.
@@ -138,7 +139,7 @@
   <CardDetailEditor {range} {stories} {detail} onchange={save} />
 
   {#if stats || eventRate}
-    <dl class={["grid gap-px border border-line bg-line", stats && eventRate && "grid-cols-2"]}>
+    <RowList as="dl" cols={stats && eventRate ? "grid-cols-2" : "grid-cols-1"}>
       {#if stats}
         <div class="flex flex-col gap-1.5 bg-surf px-3 py-2">
           <dt class="text-xs text-muted">{text().t("card.power")}</dt>
@@ -163,6 +164,6 @@
           <dd class="truncate text-xs text-muted">{eventRate.name}</dd>
         </div>
       {/if}
-    </dl>
+    </RowList>
   {/if}
 </Section>

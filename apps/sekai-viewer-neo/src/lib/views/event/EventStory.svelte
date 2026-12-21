@@ -1,4 +1,6 @@
 <script lang="ts">
+  import RowList from "#lib/components/content/RowList.svelte";
+  import { rowClass } from "#lib/components/content/row.js";
   import Empty from "#lib/components/content/Empty.svelte";
   // Event › Story (spec III.2.d): the event's episodes with the visitor's reading state; each
   // opens the reader as a layer.
@@ -34,13 +36,10 @@
     {text().t("event.story.none")}
   </Empty>
 {:else}
-  <ul class="flex flex-col gap-px border border-line bg-line">
+  <RowList>
     {#each chapters as chapter (chapter.episodeNo)}
       <li>
-        <LayerLink
-          href={chapter.href}
-          class="flex min-h-14 items-center gap-3 bg-surf px-3 py-2 hover:text-hi"
-        >
+        <LayerLink href={chapter.href} class={rowClass("lg", true)}>
           <span class="w-8 shrink-0 font-mono text-lg font-black text-muted"
             >{String(chapter.episodeNo).padStart(2, "0")}</span
           >
@@ -67,5 +66,5 @@
         </LayerLink>
       </li>
     {/each}
-  </ul>
+  </RowList>
 {/if}

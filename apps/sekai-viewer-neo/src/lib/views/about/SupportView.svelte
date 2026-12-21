@@ -1,4 +1,5 @@
 <script lang="ts">
+  import RowList from "#lib/components/content/RowList.svelte";
   // Support (`/support`): the donation links the deployment sets, the supporters from Patreon
   // and Ko-fi by site and tier (when set up), then following and contributing. Every link opens the other
   // site in a new window.
@@ -48,7 +49,7 @@
 >
 
 {#snippet links(items: readonly Link[])}
-  <ul class="flex flex-col gap-px border border-line bg-line">
+  <RowList>
     {#each items as link (link.href)}
       <li>
         <a
@@ -67,7 +68,7 @@
         </a>
       </li>
     {/each}
-  </ul>
+  </RowList>
 {/snippet}
 
 <div data-reveal class="mx-auto flex w-full max-w-3xl flex-col gap-6 p-4 lg:p-8">
@@ -83,7 +84,7 @@
     {:then sites}
       {#if sites.length > 0}
         <Section title={text().t("support.supporters")}>
-          <div class="flex flex-col gap-px border border-line bg-line">
+          <RowList as="div">
             {#each sites as entry (entry.site)}
               <h4 class="bg-bg px-3 py-1.5 text-[11px] font-black tracking-wider text-muted">
                 {entry.site}
@@ -100,7 +101,7 @@
                 </div>
               {/each}
             {/each}
-          </div>
+          </RowList>
         </Section>
       {/if}
     {/await}

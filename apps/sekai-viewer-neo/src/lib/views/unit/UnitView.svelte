@@ -1,4 +1,5 @@
 <script lang="ts">
+  import RowList from "#lib/components/content/RowList.svelte";
   import { textLinkClass } from "#lib/components/content/text-link.js";
   // A unit: its profile, its members (each opens the character), its newest events, cards and
   // songs (each with the Library's list of the unit), its newest virtual lives and its unit story.
@@ -68,13 +69,13 @@
       title={text().t("unitPage.events")}
       meta={formatNumber(data.eventTotal, text().locale)}
     >
-      <ul class="grid grid-cols-1 gap-px border border-line bg-line">
+      <RowList>
         {#each data.events as event (event.id)}
           <li>
             <EventRowView {event} region={data.region} onAir={isOngoing(event, now)} />
           </li>
         {/each}
-      </ul>
+      </RowList>
       <a href={`/library?cat=events&unit=${profile.unit}`} class={textLinkClass}
         >{text().t("unitPage.allEvents")}</a
       >
@@ -105,11 +106,11 @@
 
   {#if data.songs.length > 0}
     <Section title={text().t("unitPage.songs")} meta={formatNumber(data.songTotal, text().locale)}>
-      <ul class="grid grid-cols-1 gap-px border border-line bg-line">
+      <RowList>
         {#each data.songs as song (song.id)}
           <li><SongRowView {song} region={data.region} value="date" /></li>
         {/each}
-      </ul>
+      </RowList>
       <a href={`/library?cat=songs&unit=${profile.unit}`} class={textLinkClass}
         >{text().t("unitPage.allSongs")}</a
       >
@@ -118,7 +119,7 @@
 
   {#if data.lives.length > 0}
     <Section title={text().t("unitPage.lives")} meta={formatNumber(data.liveTotal, text().locale)}>
-      <ul class="grid grid-cols-1 gap-px border border-line bg-line">
+      <RowList>
         {#each data.lives as live (live.id)}
           <li>
             <ContentRow
@@ -135,13 +136,13 @@
             </ContentRow>
           </li>
         {/each}
-      </ul>
+      </RowList>
     </Section>
   {/if}
 
   {#if data.chapters.length > 0}
     <Section title={text().t("characters.story.unit")}>
-      <ul class="grid grid-cols-1 gap-px border border-line bg-line">
+      <RowList>
         {#each data.chapters as chapter (chapter.id)}
           <li>
             <ContentRow
@@ -152,7 +153,7 @@
             />
           </li>
         {/each}
-      </ul>
+      </RowList>
     </Section>
   {/if}
 </article>

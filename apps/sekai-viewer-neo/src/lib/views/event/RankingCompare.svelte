@@ -1,4 +1,6 @@
 <script lang="ts">
+  import RowList from "#lib/components/content/RowList.svelte";
+  import { rowClass } from "#lib/components/content/row.js";
   // Event › Ranking › Compare: one rank's cutoff in this event and up to four others on a shared
   // axis (time since the start, or time left), with each event's score at this event's point
   // (while it runs) or its final, and how far it is from this event's. "+ Event" suggests events
@@ -279,8 +281,8 @@
         >
       {/each}
     </div>
-    <ul class="flex flex-col gap-px border border-line bg-line">
-      <li class="flex min-h-14 items-center gap-3 bg-surf px-3 py-2">
+    <RowList>
+      <li class={rowClass()}>
         {@render swatch(null)}
         <span class="flex min-w-0 flex-1 flex-col">
           <span class="truncate font-bold">{event.name}</span>
@@ -290,7 +292,7 @@
         <span class="size-11 shrink-0" aria-hidden="true"></span>
       </li>
       {#each rows as row (row.event.id)}
-        <li class="flex min-h-14 items-center gap-3 bg-surf px-3 py-2">
+        <li class={rowClass()}>
           {@render swatch(row.dash)}
           <span class="w-3 shrink-0 font-mono text-sm font-bold">{row.letter}</span>
           <a
@@ -309,7 +311,7 @@
           </button>
         </li>
       {/each}
-    </ul>
+    </RowList>
     {#if ids.length < MAX_COMPARE_EVENTS}
       {#if picking}
         <div class="flex flex-col gap-2 border border-line bg-surf p-2">
@@ -347,7 +349,7 @@
           {:else if choices.length === 0}
             <Empty>{text().t("content.empty")}</Empty>
           {:else}
-            <ul class="flex flex-col gap-px border border-line bg-line">
+            <RowList>
               {#each choices as choice (choice.id)}
                 <li>
                   <button
@@ -372,7 +374,7 @@
                   </button>
                 </li>
               {/each}
-            </ul>
+            </RowList>
           {/if}
         </div>
       {:else}

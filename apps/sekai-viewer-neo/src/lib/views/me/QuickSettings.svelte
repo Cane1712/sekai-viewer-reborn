@@ -1,4 +1,5 @@
 <script lang="ts">
+  import RowList from "#lib/components/content/RowList.svelte";
   // Me › Settings: the server, spoilers and the way to every setting.
   import chevronRight from "@iconify-icons/mdi/chevron-right";
   import Icon from "#lib/components/Icon.svelte";
@@ -16,7 +17,7 @@
 </script>
 
 <Section title={text().t("settings.title")}>
-  <div class="flex flex-col gap-px border border-line bg-line">
+  <RowList as="div">
     <div class="flex flex-col gap-2 bg-surf px-3 py-2.5">
       <span class="text-sm font-bold">{text().t("settings.server")}</span>
       <Segmented
@@ -41,5 +42,5 @@
       <span class="min-w-0 flex-1 text-sm font-bold">{text().t("me.settings.all")}</span>
       <Icon icon={chevronRight} class="text-muted" />
     </button>
-  </div>
+  </RowList>
 </Section>

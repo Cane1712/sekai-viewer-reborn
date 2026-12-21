@@ -1,4 +1,5 @@
 <script lang="ts">
+  import RowList from "#lib/components/content/RowList.svelte";
   // One chapter in the reader: header with progress, the script, chapters, and the controls.
   // Lines are buttons that make a line the current one; Auto walks the lines (with their voices
   // when Voice is on). Progress is saved on this device as the visitor reads (spec VIII).
@@ -690,7 +691,7 @@
             })}</span
           >
         </p>
-        <ol class="flex flex-col gap-px border border-line bg-line">
+        <RowList as="ol">
           {#each data.chapters as chapter (chapter.readingKey)}
             {@const state = chapterState(chapter)}
             <li>
@@ -715,7 +716,7 @@
               </a>
             </li>
           {/each}
-        </ol>
+        </RowList>
         <p class="text-xs text-muted">{text().t("reader.savedHere")}</p>
       </nav>
     {/if}

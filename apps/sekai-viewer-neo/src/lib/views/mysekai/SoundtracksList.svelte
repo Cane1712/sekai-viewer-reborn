@@ -1,4 +1,5 @@
 <script lang="ts">
+  import RowList from "#lib/components/content/RowList.svelte";
   import ListCount from "#lib/components/content/ListCount.svelte";
   import Empty from "#lib/components/content/Empty.svelte";
   // Library › Sound tracks: the BGM records MySekai's record player plays, by category, 48 at
@@ -104,7 +105,7 @@
         {text().t("content.empty")}
       </Empty>
     {:else}
-      <ul class="grid grid-cols-1 gap-px border border-line bg-line lg:grid-cols-2">
+      <RowList cols="grid-cols-1 lg:grid-cols-2">
         {#each list.items as track (track.id)}
           {@const category = track.categoryId === null ? null : categories.get(track.categoryId)}
           {@const current = playing === track.id}
@@ -146,7 +147,7 @@
             </button>
           </li>
         {/each}
-      </ul>
+      </RowList>
     {/if}
     <ShowMore {list} />
   </div>

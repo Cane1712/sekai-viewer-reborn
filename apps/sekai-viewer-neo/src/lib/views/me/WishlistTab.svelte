@@ -1,4 +1,5 @@
 <script lang="ts">
+  import RowList from "#lib/components/content/RowList.svelte";
   import Empty from "#lib/components/content/Empty.svelte";
   // Me › Want: the visitor's crystals, then each running gacha that holds wanted cards with the
   // chance of pulling them with those crystals, then the wanted cards no gacha holds now.
@@ -194,7 +195,7 @@
 
       {#if waiting.length > 0 || loading}
         <Section title={text().t("me.wishlist.waiting")} meta={String(waiting.length)}>
-          <ul class="flex flex-col gap-px border border-line bg-line">
+          <RowList>
             {#each waiting as card (card.id)}
               <li>
                 <LayerLink
@@ -213,7 +214,7 @@
                 </LayerLink>
               </li>
             {/each}
-          </ul>
+          </RowList>
         </Section>
       {/if}
     {/if}

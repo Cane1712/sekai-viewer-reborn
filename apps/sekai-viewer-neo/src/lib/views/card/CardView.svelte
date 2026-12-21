@@ -1,4 +1,5 @@
 <script lang="ts">
+  import RowList from "#lib/components/content/RowList.svelte";
   // A card (DESIGN.md › Layers; spec III.1): its art, stats, skill, stories and what it relates to.
   import NotOut from "#lib/components/content/NotOut.svelte";
   import { isUnreleased } from "#lib/spoilers.js";
@@ -273,32 +274,32 @@
        event's virtual live. -->
   {#if data.events.length > 0}
     <Section title={text().f("card.events", { count: data.events.length })}>
-      <ul class="flex flex-col gap-px border border-line bg-line">
+      <RowList>
         {#each data.events as event (event.id)}
           <li><EventRowView {event} {region} /></li>
         {/each}
-      </ul>
+      </RowList>
     </Section>
   {/if}
 
   {#if data.gachas.length > 0}
     <Section title={text().f("card.gachas", { count: data.gachas.length })}>
-      <ul class="flex flex-col gap-px border border-line bg-line">
+      <RowList>
         {#each data.gachas as gacha (gacha.id)}
           {@render gachaRow(gacha)}
         {/each}
-      </ul>
+      </RowList>
     </Section>
   {/if}
 
   {#if otherGachas.total > 0}
     <Section title={text().f("card.otherGachas", { count: otherGachas.total })}>
       {#if otherGachas.items.length > 0}
-        <ul class="flex flex-col gap-px border border-line bg-line">
+        <RowList>
           {#each otherGachas.items as gacha (gacha.id)}
             {@render gachaRow(gacha)}
           {/each}
-        </ul>
+        </RowList>
       {/if}
       <ShowMore list={otherGachas} />
     </Section>
@@ -306,7 +307,7 @@
 
   {#if data.virtualLives.length > 0}
     <Section title={text().f("card.lives", { count: data.virtualLives.length })}>
-      <ul class="flex flex-col gap-px border border-line bg-line">
+      <RowList>
         {#each data.virtualLives as live (live.id)}
           <li>
             <ContentRow
@@ -324,7 +325,7 @@
             </ContentRow>
           </li>
         {/each}
-      </ul>
+      </RowList>
     </Section>
   {/if}
 
