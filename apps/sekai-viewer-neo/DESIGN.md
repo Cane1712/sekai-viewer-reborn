@@ -322,23 +322,23 @@ where the device has one) and a QR code of the link, drawn here dark on white.
   (`src/lib/server/loaders/units.ts`).
 - The card layer ends with its actions in one row of chips, short words only: Owned, Compare,
   Favorite, Want (filled while on; the words stay), Share, then "<name>'s cards", which opens the
-  character's card list. Side stories use the same chips. Owned adds the card at once (My copy
-  appears to edit); on an owned card it opens the owned sheet's question instead, so one tap
+  character's card list. Side stories use the same chips. Owned adds the card at once (its Owned
+  section appears to edit); on an owned card it opens the owned sheet's question instead, so one tap
   never takes a card out.
 - The owned sheet (`OwnCardLayer.svelte`, from a list's Owned mark or an owned card's Owned
-  chip): on a card not owned, the copy's controls (`CardDetailEditor.svelte`, the same as My
-  copy's) start fully raised at master rank 0 (or at the copy kept from before), and "Add to
+  chip): on a card not owned, the copy's controls (`CardDetailEditor.svelte`, the same as the
+  Owned section's) start fully raised at master rank 0 (or at the copy kept from before), and "Add to
   owned" saves both, then the add-server sheet may follow; on an owned card it shows the copy
-  ("Lv 60 · Trained · Side stories 2/2 · MR 2") and asks: Adjust My copy (the controls, Save)
+  ("Lv 60 · Trained · Side stories 2/2 · MR 2") and asks: Edit (the controls, Save)
   or Remove from owned (the copy is kept for a later add). Cancel or closing changes nothing.
   Its data comes from `/api/card/<region>/<id>/own`.
 - Stats (`CardStats.svelte`) show the power and its three figures at any level (slider with
   −/+ and Max), trained or not, with any side stories read and any master rank 0–5; nothing is
-  saved. They start at My copy for an owned card, otherwise fully raised at master rank 0.
+  saved. They start at the owned copy for an owned card, otherwise fully raised at master rank 0.
   Below lg the conditions fold into one summary button ("Lv 60 · Trained · Side stories 2/2 ·
   MR 0", Adjust); from lg they stay open beside the figures. The skill section picks its level
-  (Lv 1–4, My copy's level or the top one first) and rewrites the description.
-- For an owned card, the card layer adds My copy (`MyCard.svelte`) before the chips: level
+  (Lv 1–4, the owned copy's level or the top one first) and rewrites the description.
+- For an owned card, the card layer adds an Owned section (`MyCard.svelte`) before the chips: level
   (−/+, typed, Max), training, master rank 0–5, skill level and side stories, each saved at
   once, with the thumbnail as it now looks, the power they give against the fully raised power,
   and the running event's bonus at that master rank (`/api/now/<region>/event-bonus`). A figure
@@ -714,7 +714,7 @@ Settings › Animations › Level (`src/lib/motion/fx.ts`):
   and its link preview (`og:image`) use the composed landscape card. `/img` reads the art from
   `SEKAI_REMOTE_ASSET_BASE_URL` (an absolute storage URL), answers 404 while the flag is off and
   sends no-store on every error.
-- Where the visitor has described an owned card (Me › Owned, My copy), its thumbnail adds the
+- Where the visitor has described an owned card (Me › Owned, a card's Owned section), its thumbnail adds the
   level bar and the master rank diamond, as the game draws them.
 - A 3★ or 4★ card that comes already trained (`initialSpecialTrainingStatus: "done"`,
   `trainedOnly` in `@platform/sekai-domain`) has only its trained art: thumbnails and the card
@@ -832,7 +832,7 @@ overwriting: dated records (a card's copy, a clear mark) keep the newer one, lis
 crystals keep what is on the device.
 
 - An account is the server's in use where Me and Now show it (Me's server chips switch it), and
-  the server of what is in view in a layer: a card's Owned, My copy and Want, a song's clear
+  the server of what is in view in a layer: a card's Owned mark and section and Want, a song's clear
   marks, an event's bonus and team, a gacha's pool. A change made before the data is read
   waits for it and is worked out on top of it. Bulk add goes to the account of the page under
   it (Me's `?region=`).

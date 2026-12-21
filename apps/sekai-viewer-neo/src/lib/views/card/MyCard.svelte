@@ -19,7 +19,7 @@
 </script>
 
 <script lang="ts">
-  // The card layer's "My copy" (DESIGN.md › Local data): an owned card's level, training,
+  // The card layer's "Owned" section (DESIGN.md › Local data): an owned card's level, training,
   // master rank, skill level and side stories, saved at once, with the power they give and the
   // running event's bonus. Shown only for an owned card.
   import {
@@ -125,7 +125,7 @@
   });
 </script>
 
-<Section title={text().t("card.mine")}>
+<Section title={text().t("card.owned")}>
   {#snippet action()}
     <CardThumb
       {card}

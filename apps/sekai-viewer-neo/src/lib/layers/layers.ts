@@ -25,7 +25,7 @@ export const layerRegistry = {
   oshi: { presentation: "sheet", titleKey: "layer.oshi" },
   welcome: { presentation: "sheet", titleKey: "layer.welcome" },
   addServer: { presentation: "sheet", titleKey: "layer.servers" },
-  ownCard: { presentation: "sheet", titleKey: "card.mine" },
+  ownCard: { presentation: "sheet", titleKey: "card.owned" },
   player: { presentation: "sheet", titleKey: "player.title" },
   reader: { presentation: "full", titleKey: "layer.reader" },
   model: { presentation: "full", titleKey: "layer.model" },

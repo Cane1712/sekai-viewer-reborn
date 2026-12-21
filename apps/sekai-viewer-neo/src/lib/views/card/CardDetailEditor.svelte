@@ -1,6 +1,6 @@
 <script lang="ts">
   // The controls of an owned card's copy (DESIGN.md › Local data): level, training, master
-  // rank, skill level and side stories. My copy saves each change at once; the owned sheet
+  // rank, skill level and side stories. The Owned section saves each change at once; the owned sheet
   // keeps them until Save.
   import Segmented from "#lib/components/Segmented.svelte";
   import Chip from "#lib/components/content/Chip.svelte";

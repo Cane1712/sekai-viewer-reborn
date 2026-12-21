@@ -350,7 +350,7 @@
 
   <div class="flex flex-wrap gap-2">
     <!-- Toggles: the filled state says it is on; the words stay the same. -->
-    <!-- Owned adds at once (My copy appears to edit); on an owned card it asks first. -->
+    <!-- Owned adds at once (its Owned section appears to edit); on an owned card it asks first. -->
     <Chip
       pressed={account.isOwned(card.id)}
       onclick={() =>
