@@ -757,6 +757,14 @@ Settings › Animations › Level (`src/lib/motion/fx.ts`):
   each choice), the unit groups wrapping wider. Cards take several characters;
   costumes and stamps one (the API matches a single character there); character missions
   always one (tapping the current character keeps it).
+- On the Characters page the picker marks the visitor's oshi with a small `hi` ★ square on the
+  avatar's corner (the same star as the oshi button), and names them "… (My oshi)".
+- A character's track (Characters › profile, from `lg`; `CharacterTrack.svelte`): the last year and the
+  next month as two lanes, new cards as short notes (cards out the same day share one) and the
+  events with the character on their banner as long notes, NOW as the judgment line. Each note
+  is a link that opens its card (the first of the day) or event as a layer; hover or focus shows
+  a tooltip (rarity and name of each card and the day; the event's name and period), opening
+  inward near either end.
 - The attribute filter narrows events by their deck bonus attribute (an event whose bonus
   covers every attribute matches each), in the Library's events list and in All.
 - These list filters (events `attr`, virtual lives `character`) need master-api with #223;

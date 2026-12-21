@@ -165,6 +165,7 @@
       hrefFor={(other) => `/characters?c=${other}`}
       size={44}
       busy={switching ? pickedId : null}
+      oshi={local.data.oshi}
     />
   </div>
   <div class="hidden lg:block">
@@ -175,6 +176,7 @@
       hrefFor={(other) => `/characters?c=${other}`}
       size={40}
       busy={switching ? pickedId : null}
+      oshi={local.data.oshi}
     />
   </div>
 
@@ -453,6 +455,7 @@
           events={ledEvents}
           {color}
           now={data.now}
+          {region}
           label={text().f("characters.track", { name })}
         />
       </Section>

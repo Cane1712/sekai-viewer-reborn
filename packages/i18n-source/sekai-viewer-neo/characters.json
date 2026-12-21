@@ -44,6 +44,5 @@
   "characters.tab.story": "Story",
   "characters.tabsLabel": "About {name}",
   "characters.track": "{name}'s track",
-  "characters.track.hint": "Short notes are new cards; long notes are events with them on the banner.",
   "characters.track.now": "NOW"
 }
