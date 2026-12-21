@@ -88,21 +88,22 @@
       </span>
     {/each}
   </span>
-  <!-- The line as it would be with full names, and with given names, to measure them. -->
-  <span
-    class="pointer-events-none invisible absolute top-0 left-0 flex w-max flex-nowrap"
-    style:gap="{gapPx}px"
-    aria-hidden="true"
-    bind:clientWidth={neededFull}
-  >
-    {@render measure("full")}
-  </span>
-  <span
-    class="pointer-events-none invisible absolute top-0 left-0 flex w-max flex-nowrap"
-    style:gap="{gapPx}px"
-    aria-hidden="true"
-    bind:clientWidth={neededShort}
-  >
-    {@render measure("short")}
+  <!-- The line as it would be with full names, and with given names, to measure them. The
+       clip keeps the wider line from widening the page. -->
+  <span class="pointer-events-none invisible absolute inset-0 overflow-hidden" aria-hidden="true">
+    <span
+      class="absolute top-0 left-0 flex w-max flex-nowrap"
+      style:gap="{gapPx}px"
+      bind:clientWidth={neededFull}
+    >
+      {@render measure("full")}
+    </span>
+    <span
+      class="absolute top-0 left-0 flex w-max flex-nowrap"
+      style:gap="{gapPx}px"
+      bind:clientWidth={neededShort}
+    >
+      {@render measure("short")}
+    </span>
   </span>
 </span>

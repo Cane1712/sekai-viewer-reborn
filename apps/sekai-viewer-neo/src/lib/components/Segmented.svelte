@@ -99,14 +99,17 @@
       aria-hidden="true"
       bind:clientWidth={room}
     ></span>
-    <span class="pointer-events-none invisible absolute top-0 left-0 flex" aria-hidden="true">
+    <span
+      class="pointer-events-none invisible absolute inset-0 flex overflow-hidden"
+      aria-hidden="true"
+    >
       {#each options as option, i (option.value)}
         <span
-          class="w-max text-[13px] font-bold whitespace-nowrap"
+          class="w-max shrink-0 text-[13px] font-bold whitespace-nowrap"
           bind:clientWidth={labelWidths[i]}>{option.label}</span
         >
         <span
-          class="w-max text-[13px] font-bold whitespace-nowrap"
+          class="w-max shrink-0 text-[13px] font-bold whitespace-nowrap"
           bind:clientWidth={shortWidths[i]}>{option.shortLabel ?? option.label}</span
         >
       {/each}

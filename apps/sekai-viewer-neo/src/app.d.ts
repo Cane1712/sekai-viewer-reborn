@@ -1,6 +1,10 @@
 import type { LayerEntry } from "#lib/layers/layers.js";
 
 declare global {
+  interface Window {
+    /** Reloads once when `reason` is a failed build-file load (src/app.html › #neo-build-skew). */
+    neoReloadForNewBuild?: (reason: unknown) => boolean;
+  }
   namespace App {
     interface Error {
       /** Correlation id of an unexpected server error, matching its server log entry. */

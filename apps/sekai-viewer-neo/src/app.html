@@ -7,6 +7,37 @@
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <script id="neo-build-skew">
+      (() => {
+        // After a deploy the edge may still hand out a page of the previous build, whose
+        // /_app/immutable/ files are gone: loading them fails and the page would stay broken.
+        // Reload it once (per path, per minute) to fetch the current build's page.
+        // src/hooks.client.ts calls this for a failure SvelteKit catches itself.
+        const KEY = "neo_build_reload";
+        const FAILED =
+          /dynamically imported module|Importing a module script failed|error loading dynamically imported module/i;
+        window.neoReloadForNewBuild = (reason) => {
+          if (!FAILED.test(String((reason && reason.message) || reason))) return false;
+          try {
+            const last = JSON.parse(sessionStorage.getItem(KEY) || "null");
+            if (last && last.path === location.pathname && Date.now() - last.at < 60000) {
+              return false;
+            }
+            sessionStorage.setItem(
+              KEY,
+              JSON.stringify({ path: location.pathname, at: Date.now() })
+            );
+          } catch {
+            return false;
+          }
+          location.reload();
+          return true;
+        };
+        addEventListener("unhandledrejection", (event) => {
+          window.neoReloadForNewBuild(event.reason);
+        });
+      })();
+    </script>
     <script id="neo-view-query">
       (() => {
         // A page that reads the visitor's server or spoiler switch from its URL is replaced,

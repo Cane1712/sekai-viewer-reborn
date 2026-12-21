@@ -655,6 +655,9 @@ Cloudflare needs, for the Neo host:
 4. A purge by cache tag `neo-pages` after each deploy (purge by tag is on every plan; Free allows
    5 purge requests a minute): cached HTML names its build's `/_app/immutable/` files and may be
    served stale for up to seven days. The purge leaves `/img/` pictures cached.
+   Without the purge, a page whose build files are gone reloads itself once
+   (`src/app.html` › `#neo-build-skew`), which usually brings the current build's page; the purge
+   is still what keeps visitors from loading a stale page at all.
 
 `COMPOSED_IMAGE_ALLOWED_REFERERS` is checked only when the origin draws a picture; a cached
 picture is served to any page, so hotlink protection, if wanted, is a Cloudflare rule.
