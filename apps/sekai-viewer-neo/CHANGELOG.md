@@ -1,5 +1,17 @@
 # @apps/sekai-viewer-neo
 
+## 0.6.0
+
+### Minor Changes
+
+- 45cbb0a: A character's Cards tab marks cards straight from the grid: Owned, Compare and Favorite under each thumbnail, as in the card list. Phones keep four across and leave the card names out.
+
+### Patch Changes
+
+- f364481: Now: the section beside the current event is titled "Also running", and its card row on phones keeps its left inset instead of snapping the first card to the screen edge.
+- cb110ac: On/off switches are redrawn: a larger chamfered track with a note-shaped knob, a solid quiet track when off (it no longer looks disabled) and the brand track with a dark note when on.
+- c7f6853: Choosing the interface language works in the welcome sheet and in Settings: the welcome sheet opens once the visitor's language has loaded, a language change keeps the open sheets instead of dropping them (which let Back bring the welcome sheet or Settings up again, and kept Skip from closing it), and a navigation that interrupts a language load loads it again.
+
 ## 0.5.1
 
 ### Patch Changes
