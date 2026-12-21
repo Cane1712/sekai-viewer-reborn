@@ -1,5 +1,24 @@
 # @apps/sekai-viewer-neo
 
+## 0.7.0
+
+### Minor Changes
+
+- 398be3f: Event › Ranking › Compare events: lay one rank's cutoff of up to four other events over this one's, by time since the start or time left, with each event's score at the same point (or its final) and how far it is from this event's. Similar events are suggested; any can be found by name.
+
+### Patch Changes
+
+- 353686a: The event overview's Bonus row and the Bonus tab drop the word "attribute": the attribute's icon and name already say it.
+- c1f9e2a: Action buttons are one `Button` component: primary or secondary, in 40 px (tight or regular) and 44 px sizes, as a button or a link, with the loading bar built in. Sheet buttons that were a heavier weight now match the rest.
+- d2f1f2a: Empty states are one `Empty` component: a plain box when a list has nothing to show or failed, a dashed one over the lanes when there is nothing here yet; all share the same padding.
+- a2753ea: The gacha page's top is laid out like an event's: the screen art and banner as a band of their own, with the badges, title and dates below it instead of printed over the picture.
+- 67af674: A live ranking's header counts down to the next check ("Next 0:42"), in step with the bar under the title, instead of counting up the snapshot's age; the snapshot's time is its tooltip.
+- 2c71541: The owned sheet and the card layer's section for an owned card are titled "Owned", the word on the button that opens them; "Adjust My copy" reads "Edit".
+- e6d44fb: Tapping a reminder opens its page when the app is already open in the background: the page no longer depends on the browser granting focus, and a tab that does not answer is sent to the page.
+- ad9f8a1: Row lists are one `RowList` component, and one-line rows share `rowClass()` in three heights.
+- af0f905: The last hand-made block headings use `Section`, and text actions, list counts and small sheet bodies share one definition each (`textLinkClass`, `ListCount`, `SheetBody`).
+- 5965f4a: Every row of tab chips (Event, Me, the character page, a virtual live's days and Library's categories on phones) is one `Tabs` component and keeps the current chip in view: centred at once when the page opens on a later tab, gliding with each switch.
+
 ## 0.6.1
 
 ### Patch Changes
