@@ -1,7 +1,7 @@
 <script lang="ts">
   import { goToView, navigate } from "#lib/navigate.js";
   import "../app.css";
-  import { beforeNavigate, onNavigate, replaceState } from "$app/navigation";
+  import { afterNavigate, beforeNavigate, onNavigate, replaceState } from "$app/navigation";
   import { navigating, page } from "$app/state";
   import { revealPendingUiText } from "@platform/i18n-runtime";
   import { onMount, tick, untrack, type Snippet } from "svelte";
@@ -17,7 +17,7 @@
   import { resolveVisitorUiLocale } from "#lib/i18n/client-locale.js";
   import { setTextContext } from "#lib/i18n/context.js";
   import { createNeoText } from "#lib/i18n/runtime.js";
-  import { showUiLocale } from "#lib/i18n/ui-locale.svelte.js";
+  import { showUiLocale, uiLocaleState } from "#lib/i18n/ui-locale.svelte.js";
   import { isTypingTarget, matchShortcut } from "#lib/keyboard/shortcuts.js";
   import LayerHost from "#lib/layers/LayerHost.svelte";
   import {
@@ -57,6 +57,8 @@
   let { data, children }: { data: LayoutData; children: Snippet } = $props();
 
   const text = $derived(createNeoText(data.uiLocale, data.i18nMessages));
+  // Set once the startup language load has settled.
+  let uiReady = $state(false);
   setTextContext(() => text);
 
   const layers = $derived(currentLayers());
@@ -100,6 +102,7 @@
       } catch (error: unknown) {
         console.error("sekai-viewer-neo: failed to load the interface language", error);
       } finally {
+        uiReady = true;
         requestAnimationFrame(() => {
           revealPendingUiText();
           // The launch animation (src/app.html) holds until the page is ready.
@@ -277,12 +280,29 @@
   });
 
   // The first visit, once its URL fits the settings: My servers starts as the server in use
-  // and the welcome sheet opens.
+  // and the welcome sheet opens, once the interface language has loaded (opening it is a
+  // navigation, which would drop the language's load).
+  let welcomeDue = $state(false);
   const welcomeOnce = (): void => {
     if (prefs.current.playedRegions !== null) return;
     prefs.set("playedRegions", [prefs.current.region]);
-    openLayer("welcome");
+    welcomeDue = true;
   };
+  $effect(() => {
+    if (!welcomeDue || !uiReady || navigating.to !== null) return;
+    welcomeDue = false;
+    untrack(() => openLayer("welcome"));
+  });
+
+  // A navigation (opening a layer is one) drops a language load still running: once it has
+  // landed, the chosen language loads again if the text is still another's.
+  afterNavigate(() => {
+    if (uiReady && data.uiLocale !== uiLocaleState.current) {
+      void showUiLocale(uiLocaleState.current).catch((error: unknown) => {
+        console.error("sekai-viewer-neo: failed to load the interface language", error);
+      });
+    }
+  });
 
   // Marking a card or song on a server not among My servers asks once to add it.
   onMount(() =>

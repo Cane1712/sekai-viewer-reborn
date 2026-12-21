@@ -18,7 +18,9 @@ export const showUiLocale = async (locale: SupportedUiLocale): Promise<void> => 
   const changed = uiLocaleState.current !== locale;
   uiLocaleState.current = locale;
   if (changed || locale !== DEFAULT_UI_LOCALE) {
-    await trackLoad(() => invalidate(UI_LOCALE_DEPENDENCY));
+    // Keep `page.state`: it holds the open layers, which a reset would drop from the page while
+    // their history entries stay, so Back would bring them up again.
+    await trackLoad(() => invalidate(UI_LOCALE_DEPENDENCY, true));
   }
 };
 
