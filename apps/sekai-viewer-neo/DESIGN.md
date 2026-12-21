@@ -129,6 +129,11 @@ visitor's own (color picker or hex code). The default is Hatsune Miku (`#33ccbb`
   (`chamfer` utility). Never a parallelogram slant, never pills. Chips and tabs that are off
   sit on `surf` with a 1 px `line2` ring (`ring-1 ring-inset`), so each reads as a control on
   any surface; on, they fill with `brand`.
+- Every row of tab chips is `Tabs` (`src/lib/components/content/Tabs.svelte`): buttons for
+  tabs within a page (Event, Me, the character page, a virtual live's days), links for tabs
+  that are pages (Library's categories on phones). A row wider than its room keeps the current
+  chip centred, clamped at the ends: at once on arrival, gliding on each switch (at once with
+  animations off).
 - An on/off setting is a `Switch` row: a chamfered 52×28 track holding a note-shaped knob
   (24×20, 5 px cut). Off: a `line2` track and a `surf` note at the start. On: a `brand` track
   and a `brand-fg` note at the end. Only the note moves (transform).
@@ -201,8 +206,7 @@ is All. `/find` and `/find?…` redirect permanently (308) to `/library?…` wit
 - **Tabs**: All, then the categories in four groups, Content (Cards, Songs, Events, Gacha,
   Virtual Lives), Collection (Costumes, Titles, Stamps, Comics), MySekai (Fixtures, Materials,
   Photo frames, Secret shop, Sound tracks) and Game (Missions, News): chips on phones, a list
-  in the left column from `lg`. The phone's chip strip keeps the current tab centred (clamped
-  at the ends): at once on arrival, gliding on each switch (at once with animations off).
+  in the left column from `lg`. The phone's chip strip is a `Tabs` row of links.
 - **All** (formerly Find): characters (several, by unit, `CharacterPicker`, with "My oshi"
   choosing every oshi at once once local data is in), attribute, and the text. Characters and
   an attribute the text names show chosen in their pickers; units, a rarity, a kind All cannot

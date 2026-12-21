@@ -9,8 +9,7 @@
   import Icon from "#lib/components/Icon.svelte";
   import { useText } from "#lib/i18n/context.js";
   import { pageUrl } from "#lib/layers/controller.js";
-  import { hit } from "#lib/motion/hit.js";
-  import { motionOn } from "#lib/motion/motion-on.js";
+  import Tabs from "#lib/components/content/Tabs.svelte";
   import { navigate } from "#lib/navigate.js";
   import { pendingUrl } from "#lib/pending-url.svelte.js";
   import { takeSearchFocusRequest } from "#lib/search-focus.js";
@@ -112,21 +111,6 @@
   $effect(() => recordLibraryVisit(visited));
   const tabHref = (value: Tab): string => rememberedTabHref(value, memory);
 
-  // The phones' chip strip centres the current tab: at once on arrival, then gliding with each
-  // switch.
-  let chips = $state<HTMLElement>();
-  let chipsPlaced = false;
-  $effect(() => {
-    if (!chips) return;
-    const current = chips.querySelector<HTMLElement>(`[data-tab="${tab}"]`);
-    if (!current) return;
-    const strip = chips.getBoundingClientRect();
-    const chip = current.getBoundingClientRect();
-    const left = chips.scrollLeft + chip.left - strip.left - (strip.width - chip.width) / 2;
-    chips.scrollTo({ left, behavior: chipsPlaced && motionOn() ? "smooth" : "instant" });
-    chipsPlaced = true;
-  });
-
   // The phone's own field (the layout focuses `#library-query`; desktops use the header's). It
   // follows the address; typing overrides it until the address changes again.
   let field = $state<HTMLInputElement>();
@@ -196,24 +180,15 @@
   </form>
 
   <!-- Tabs: chips on phones, a grouped list on desktops. -->
-  <nav aria-label={text().t("library.categories")} class="lg:hidden">
-    <ul bind:this={chips} class="no-scrollbar -mx-4 flex gap-1.5 overflow-x-auto px-4">
-      {#each allTabs as item (item.tab)}
-        <li data-tab={item.tab}>
-          <a
-            href={tabHref(item.tab)}
-            aria-current={item.tab === tab ? "page" : undefined}
-            class={[
-              "chamfer press inline-flex min-h-10 items-center px-3.5 text-sm font-bold whitespace-nowrap",
-              item.tab === tab ? "bg-brand text-brand-fg" : "bg-surf ring-1 ring-line2 ring-inset"
-            ]}
-            data-sveltekit-reset="false"
-            use:hit>{text().t(item.labelKey)}</a
-          >
-        </li>
-      {/each}
-    </ul>
-  </nav>
+  <div class="lg:hidden">
+    <Tabs
+      label={text().t("library.categories")}
+      tabs={allTabs.map((item) => ({ value: item.tab, label: text().t(item.labelKey) }))}
+      value={tab}
+      href={tabHref}
+      class="-mx-4 px-4"
+    />
+  </div>
   <nav aria-label={text().t("library.categories")} class="hidden lg:block">
     <div class="sticky top-[calc(var(--shell-top)+2rem)] flex flex-col gap-4">
       {#each groups as group (group.labelKey)}
