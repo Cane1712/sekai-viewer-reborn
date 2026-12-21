@@ -12,6 +12,7 @@
   import WelcomeLayer from "#lib/views/welcome/WelcomeLayer.svelte";
   import GalleryViewer from "#lib/views/gallery/GalleryViewer.svelte";
   import ShareLayer from "#lib/share/ShareLayer.svelte";
+  import NewsLayer from "#lib/news/NewsLayer.svelte";
   import ContentLayer from "./ContentLayer.svelte";
   import LayerFrame from "./LayerFrame.svelte";
   import { closeLayersTo, closeTopLayer } from "./controller.js";
@@ -28,7 +29,7 @@
   const loadingByKey = $state<Record<string, boolean>>({});
 
   const titleOf = (entry: LayerEntry): string =>
-    text().t(layerTitleKey(entry.id, entry.href?.split(/[?#]/)[0]));
+    entry.news?.title ?? text().t(layerTitleKey(entry.id, entry.href?.split(/[?#]/)[0]));
   const crumbsFor = (index: number) => [
     { label: pageLabel, depth: 0 },
     ...stack.slice(0, index).map((entry, depth) => ({ label: titleOf(entry), depth: depth + 1 }))
@@ -139,6 +140,8 @@
         <OwnCardLayer region={entry.region} cardId={entry.cardId} />
       {:else if entry.share}
         <ShareLayer share={entry.share} />
+      {:else if entry.news}
+        <NewsLayer news={entry.news} />
       {/if}
     </LayerFrame>
   {/if}

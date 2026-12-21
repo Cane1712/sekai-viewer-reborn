@@ -13,6 +13,7 @@ import {
   openGallery,
   openHref,
   openLayer,
+  openNews,
   openShare,
   pageUrl,
   replaceTopHref,
@@ -117,6 +118,24 @@ describe("openGallery and openShare", () => {
     openShare({ url: "http://x" } as never);
     const options = nav.mock.calls[0][1] as { state: { layers: LayerEntry[] } };
     expect(options.state.layers.map((entry) => entry.id)).toEqual(["settings", "share"]);
+  });
+});
+
+describe("openNews", () => {
+  it("stacks a notice, replacing one already on top", () => {
+    const news = { title: "B", url: "https://production-web.sekai.colorfulpalette.org/b" };
+    state({ layers: [settings, { id: "news", key: "n", news: { ...news, title: "A" } }] });
+    openNews(news);
+    const options = nav.mock.calls[0][1] as { state: { layers: LayerEntry[] } };
+    expect(options.state.layers.map((entry) => entry.id)).toEqual(["settings", "news"]);
+    expect(options.state.layers[1].news).toBe(news);
+  });
+
+  it("adds a notice over any other top layer", () => {
+    state({ layers: [settings] });
+    openNews({ title: "A", url: "https://production-web.sekai.colorfulpalette.org/a" });
+    const options = nav.mock.calls[0][1] as { state: { layers: LayerEntry[] } };
+    expect(options.state.layers.map((entry) => entry.id)).toEqual(["settings", "news"]);
   });
 });
 

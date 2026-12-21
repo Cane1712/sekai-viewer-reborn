@@ -3,6 +3,7 @@
 // Content layers (a card, an event…) have their own URL: it shows in the address bar while the
 // layer is on top, and visiting it directly renders the same content as a full page.
 import { isRegion, type Region } from "@platform/sekai-domain";
+import { isNewsFrameState, type NewsFrameState } from "#lib/news/news-frame.js";
 import { isShareState, type ShareState } from "#lib/share/share-state.js";
 import { isGalleryState, type GalleryState } from "./gallery-state.js";
 import { isAccountAddKind, type AccountAddKind } from "#lib/local/local-data.js";
@@ -30,7 +31,8 @@ export const layerRegistry = {
   reader: { presentation: "full", titleKey: "layer.reader" },
   model: { presentation: "full", titleKey: "layer.model" },
   gallery: { presentation: "viewer", titleKey: "gallery.title" },
-  share: { presentation: "sheet", titleKey: "share.title" }
+  share: { presentation: "sheet", titleKey: "share.title" },
+  news: { presentation: "sheet", titleKey: "layer.news" }
 } as const satisfies Record<string, { presentation: LayerPresentation; titleKey: string }>;
 
 /**
@@ -84,6 +86,8 @@ export type LayerEntry = {
   readonly gallery?: GalleryState;
   /** What the share sheet shares (the `share` layer only). */
   readonly share?: ShareState;
+  /** The game notice the news layer frames (the `news` layer only). */
+  readonly news?: NewsFrameState;
   /** The server the add-server sheet asks about, or the owned sheet's card is on. */
   readonly region?: Region;
   /** The card the owned sheet adds or changes (the `ownCard` layer only). */
@@ -106,6 +110,7 @@ export const readLayerStack = (state: App.PageState | undefined): LayerEntry[] =
       (entry.href === undefined || typeof entry.href === "string") &&
       (entry.id === "gallery") === isGalleryState(entry.gallery) &&
       (entry.id === "share") === isShareState(entry.share) &&
+      (entry.id === "news") === isNewsFrameState(entry.news) &&
       (entry.id === "addServer" || entry.id === "ownCard") === isRegion(entry.region) &&
       (entry.id === "ownCard") ===
         (Number.isSafeInteger(entry.cardId) && (entry.cardId ?? 0) > 0) &&

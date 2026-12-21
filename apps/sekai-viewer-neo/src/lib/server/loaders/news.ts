@@ -1,5 +1,6 @@
 import { num, obj, objs, str, type MasterApi, type Region } from "@platform/sekai-domain";
 import { newsTags, type NewsQuery, type NewsTag } from "#lib/views/extra/extra-query.js";
+import { newsBases } from "#lib/news/news-frame.js";
 import type { ListPage } from "./events-list.js";
 
 /** An in-game notice: its tag, title, period and where it opens. */
@@ -12,16 +13,6 @@ export type NewsItem = {
   /** The notice's page (the game's own web view, or an external site); null when unsafe. */
   readonly url: string | null;
   readonly external: boolean;
-};
-
-// The game's web views, which `internal` notices name by a path. TW, KR and CN use the JP
-// host, as the old site did (apps/content-site/src/lib/server/game-news.ts).
-const internalBases: Readonly<Record<Region, string>> = {
-  jp: "https://production-web.sekai.colorfulpalette.org/",
-  tw: "https://production-web.sekai.colorfulpalette.org/",
-  en: "https://n-production-web.sekai-en.com/",
-  kr: "https://production-web.sekai.colorfulpalette.org/",
-  cn: "https://production-web.sekai.colorfulpalette.org/"
 };
 
 /** Seconds or milliseconds since the epoch, as milliseconds. */
@@ -39,7 +30,7 @@ export const newsUrl = (
 ): string | null => {
   if (!path) return null;
   try {
-    const base = new URL(internalBases[region]);
+    const base = new URL(newsBases[region]);
     if (browseType === "internal") {
       const url = new URL(path, base);
       return url.origin === base.origin ? url.href : null;

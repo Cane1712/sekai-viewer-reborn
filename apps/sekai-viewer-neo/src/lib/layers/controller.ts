@@ -12,6 +12,7 @@ import {
   type LayerId
 } from "./layers.js";
 import type { GalleryState } from "./gallery-state.js";
+import type { NewsFrameState } from "#lib/news/news-frame.js";
 import type { ShareState } from "#lib/share/share-state.js";
 import type { Region } from "@platform/sekai-domain";
 import type { AccountAddKind } from "#lib/local/local-data.js";
@@ -58,6 +59,13 @@ export const openShare = (share: ShareState): void => {
   const stack = currentLayers();
   const base = stack.at(-1)?.id === "share" ? stack.slice(0, -1) : stack;
   show(stack, [...base, { id: "share", key: newKey("share"), share }]);
+};
+
+/** Opens game notice `news` in the news layer on top; another notice on top gives way to it. */
+export const openNews = (news: NewsFrameState): void => {
+  const stack = currentLayers();
+  const base = stack.at(-1)?.id === "news" ? stack.slice(0, -1) : stack;
+  show(stack, [...base, { id: "news", key: newKey("news"), news }]);
 };
 
 /** Opens the sheet that asks whether to add `region` to My servers, after `addKind`. */

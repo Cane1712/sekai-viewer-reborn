@@ -336,6 +336,11 @@ where the device has one) and a QR code of the link, drawn here dark on white.
 | Story reader | `full`  | `/story/<region>/<kind>/<key>` (event, card, unit, character, live) |
 | Model viewer | `full`  | `/model/card-<id>`, `/model/character-<id>`                         |
 
+- A game notice (Now › News, Library › News) opens in the news layer (a `news` sheet): the
+  notice's title as its name, an "Open in a new tab" link, and the game's own page framed under
+  it (`src/lib/news/`). Only the game's web view hosts load in the frame; a notice linking to
+  another site (X, YouTube, the official site) opens in a new tab
+  (row mark ↗, › for the layer). A click with a modifier is left to the browser.
 - Links to content use `LayerLink` (`src/lib/views`): a plain click opens the layer, a
   modified click (new tab) follows the URL. Its data is the page's own load, fetched with
   `preloadData` (also on hover or focus, ahead of the click).
@@ -809,8 +814,8 @@ Settings › Animations › Level (`src/lib/motion/fx.ts`):
   and when it ends is in the hero and "Also running"): event starts, gacha starts, Virtual Live shows, card releases, song releases and birthdays (45 days, opening the character); items of
   one kind at the same time share a row (the names, then "+N"). Events, cards and songs not out
   yet are listed only when the spoiler switch is on.
-- Now ends with News (the server's five newest notices already out, each opening the game's
-  page in a new tab; "All news" opens Library › News) and Game versions (every server's app,
+- Now ends with News (the server's five newest notices already out; "All news" opens
+  Library › News) and Game versions (every server's app,
   data and asset versions from `versions`, the server in view first). Both stream in after the
   page; News shows a failure line, Game versions disappears when unread.
 - The character page opens on Profile (tabs Profile, Cards, Songs, Story, Events; no `tab` is

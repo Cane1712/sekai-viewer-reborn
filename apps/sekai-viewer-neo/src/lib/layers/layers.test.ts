@@ -56,6 +56,24 @@ describe("readLayerStack", () => {
     expect(readLayerStack(state)).toEqual([share]);
   });
 
+  it("keeps a news layer only on a game notice page", () => {
+    const news: LayerEntry = {
+      id: "news",
+      key: "n1",
+      news: {
+        title: "Maintenance",
+        url: "https://production-web.sekai.colorfulpalette.org/information/index.html?id=a"
+      }
+    };
+    const broken = [
+      { id: "news", key: "x" },
+      { ...news, news: { ...news.news, url: "https://evil.example/" } },
+      { id: "settings", key: "s", news: news.news }
+    ];
+    const state = { layers: [news, ...broken] } as unknown as App.PageState;
+    expect(readLayerStack(state)).toEqual([news]);
+  });
+
   it("keeps a gallery only with its images", () => {
     const gallery: LayerEntry = {
       id: "gallery",
