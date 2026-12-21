@@ -515,8 +515,15 @@ stopped, at its start. Lock-screen and media keys use the Media Session API.
   during the load keeps it. Open content layers (a card, an event…) move to the same item on
   the new server in place (the address bar follows); the page under them follows once they
   close.
-- About shows the version and credits, and links to the update log (`/updates`) and Support
-  (`/support`). Both are plain pages with no dock entry, titled for screen readers only.
+- Support is asked for in the brand color (`SupportCard.svelte`, the brand background with
+  brand-fg text, chamfered): a heart, then the donation buttons (Patreon, Ko-fi, each opening a
+  new window; one button to `/support` when neither is set). It tops Now as a band ("Sekai Viewer
+  is free and fan-run.") whose × hides it on this device for 30 days
+  (`neo_support_hidden_until`, read before first paint by `src/app.html`, which sets
+  `data-support-hidden` on <html>, so it never flashes), and it tops Settings, first in the
+  section list too, its title leading to `/support`.
+- About shows the version and credits, and links to the update log (`/updates`). It and Support
+  (`/support`) are plain pages with no dock entry, titled for screen readers only.
   `/updates` lists every release newest first (`src/lib/site-updates.ts`, words in `about.json`
   under `updates.<version>.*`) and marks the running version Current: each release adds its
   entry for the version it sets. `/support` shows the donation links the deployment sets

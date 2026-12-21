@@ -219,6 +219,11 @@
         }
         const accent = readStorage("neo_accent") || autoAccent;
         if (accent && /^(coral|amber)$/.test(accent)) root.dataset.accent = accent;
+        // Now's support band stays hidden until the time its × saved (src/lib/support-links.ts).
+        const supportHidden = Number(readStorage("neo_support_hidden_until"));
+        if (Number.isFinite(supportHidden) && supportHidden > Date.now()) {
+          root.dataset.supportHidden = "";
+        }
       })();
     </script>
     <style>

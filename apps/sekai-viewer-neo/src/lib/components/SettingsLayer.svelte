@@ -41,6 +41,7 @@
   import { notificationAccess } from "#lib/reminders/permission.svelte.js";
   import { pushStatus } from "#lib/reminders/push-status.svelte.js";
   import NotifyGate from "#lib/reminders/NotifyGate.svelte";
+  import SupportCard from "#lib/views/about/SupportCard.svelte";
   import ReminderSwitches from "#lib/reminders/ReminderSwitches.svelte";
   import SettingsPreview from "./SettingsPreview.svelte";
 
@@ -57,6 +58,7 @@
 
   // ---- sections: the desktop navigation lists them and marks the one in view ----
   const sections = [
+    { id: "support", labelKey: "support.title" },
     { id: "region", labelKey: "settings.regionAndLanguage" },
     { id: "spoilers", labelKey: "settings.spoilers" },
     { id: "look", labelKey: "settings.appearance" },
@@ -68,7 +70,7 @@
     { id: "about", labelKey: "settings.about" }
   ] as const;
   type SectionId = (typeof sections)[number]["id"];
-  let currentSection = $state<SectionId>("region");
+  let currentSection = $state<SectionId>("support");
   let root = $state<HTMLDivElement>();
   /** Until then the navigation keeps the section clicked while the scroll runs to it. */
   let holdUntil = 0;
@@ -239,6 +241,15 @@
   </nav>
 
   <div data-reveal class="flex w-full min-w-0 flex-col gap-6 px-4 pt-4 pb-10 lg:px-7 lg:pt-6">
+    <section
+      id="settings-sec-support"
+      data-settings-section
+      class="scroll-mt-4"
+      aria-label={t("support.title")}
+    >
+      <SupportCard variant="settings" />
+    </section>
+
     <section
       id="settings-sec-region"
       data-settings-section
@@ -693,7 +704,7 @@
         </div>
       </RowList>
       <RowList>
-        {#each [{ href: "/updates", key: "updates.title" }, { href: "/support", key: "support.title" }] as link (link.href)}
+        {#each [{ href: "/updates", key: "updates.title" }] as link (link.href)}
           <li>
             <a
               href={link.href}
