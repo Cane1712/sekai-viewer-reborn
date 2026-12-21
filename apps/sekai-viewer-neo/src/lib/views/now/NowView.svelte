@@ -1,6 +1,7 @@
 <script lang="ts">
   import AdSlot from "#lib/ads/AdSlot.svelte";
   import SupportCard from "../about/SupportCard.svelte";
+  import SpecialThanks from "#lib/support/SpecialThanks.svelte";
   import RowList from "#lib/components/content/RowList.svelte";
   import Section from "#lib/components/content/Section.svelte";
   import Empty from "#lib/components/content/Empty.svelte";
@@ -292,4 +293,5 @@
     <div data-reveal><NowNews news={data.news} /></div>
     <div data-reveal><GameVersions versions={data.versions} {region} /></div>
   </div>
+  <SpecialThanks class="text-muted" />
 </div>

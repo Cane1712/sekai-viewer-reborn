@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
+  afdianUrl,
   donationLinks,
   kofiUrl,
   patreonUrl,
@@ -39,6 +40,26 @@ describe("donation links", () => {
       { site: "Ko-fi", href: "https://ko-fi.com/y" }
     ]);
     expect(donationLinks("https://evil.example/x", undefined)).toEqual([]);
+  });
+
+  it("adds 爱发电, first for mainland China", () => {
+    const patreon = "https://www.patreon.com/c/x";
+    const afdian = "https://afdian.com/a/sekaiviewer";
+    expect(donationLinks(patreon, undefined, afdian).map((link) => link.site)).toEqual([
+      "Patreon",
+      "afdian"
+    ]);
+    expect(donationLinks(patreon, undefined, afdian, true).map((link) => link.site)).toEqual([
+      "afdian",
+      "Patreon"
+    ]);
+  });
+
+  it("keeps only afdian's own https links", () => {
+    expect(afdianUrl("https://afdian.net/@sekaiviewer")).toBe("https://afdian.net/@sekaiviewer");
+    expect(afdianUrl("https://ifdian.net/a/x")).toBe("https://ifdian.net/a/x");
+    expect(afdianUrl("http://afdian.com/a/x")).toBeNull();
+    expect(afdianUrl("https://afdian.com.evil.example/a/x")).toBeNull();
   });
 });
 

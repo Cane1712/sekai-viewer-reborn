@@ -1,9 +1,25 @@
 <script lang="ts">
   import RowList from "#lib/components/content/RowList.svelte";
-  // Support (`/support`): the donation links the deployment sets, the supporters from Patreon
-  // and Ko-fi by site and tier (when set up), then following and contributing. Every link opens the other
+  // Support (`/support`): the donation links the deployment sets (爱发电 first for mainland
+  // China), what supporting brings, the supporters from Patreon and Ko-fi by site and tier (when
+  // set up), then following and contributing. Every link opens the other
   // site in a new window.
-  import { PUBLIC_KOFI_URL, PUBLIC_PATREON_URL } from "$app/env/public";
+  import {
+    PUBLIC_ADSENSE_CLIENT,
+    PUBLIC_ADSENSE_SLOT_DETAIL,
+    PUBLIC_ADSENSE_SLOT_LIST,
+    PUBLIC_ADSENSE_SLOT_NOW,
+    PUBLIC_AFDIAN_URL,
+    PUBLIC_KOFI_URL,
+    PUBLIC_PATREON_URL
+  } from "$app/env/public";
+  import accountHeart from "@iconify-icons/mdi/account-heart";
+  import adsOff from "@iconify-icons/mdi/advertisements-off";
+  import lightning from "@iconify-icons/mdi/lightning-bolt";
+  import star from "@iconify-icons/mdi/star-shooting";
+  import { onMount } from "svelte";
+  import { adConfig, adsOn } from "#lib/ads/ads.js";
+  import { visitorCountry } from "#lib/support/country.svelte.js";
   import type { IconifyIcon } from "@iconify/svelte";
   import coffee from "@iconify-icons/mdi/coffee";
   import github from "@iconify-icons/mdi/github";
@@ -13,7 +29,7 @@
   import Icon from "#lib/components/Icon.svelte";
   import Section from "#lib/components/content/Section.svelte";
   import { useText } from "#lib/i18n/context.js";
-  import { kofiUrl, patreonUrl } from "#lib/support-links.js";
+  import { donationLinks } from "#lib/support-links.js";
   import type { SupporterSite } from "#lib/supporters.js";
 
   let {
@@ -28,11 +44,32 @@
   type Link = { readonly href: string; readonly icon: IconifyIcon; readonly label: string };
 
   const text = useText();
-  const donations = $derived(
+  const siteIcons = { Patreon: patreon, "Ko-fi": coffee, afdian: lightning } as const;
+  // 爱发电 comes first for visitors from mainland China (`/api/visitor/country`).
+  onMount(() => visitorCountry.load());
+  const donations = $derived<Link[]>(
+    donationLinks(PUBLIC_PATREON_URL, PUBLIC_KOFI_URL, PUBLIC_AFDIAN_URL, visitorCountry.china).map(
+      (link) => ({
+        href: link.href,
+        icon: siteIcons[link.site],
+        label: link.site === "afdian" ? text().t("support.afdian") : link.site
+      })
+    )
+  );
+  // What supporting brings (`support.perk.*`): ad-free only while ads run.
+  const showAdFree = adsOn(
+    adConfig(PUBLIC_ADSENSE_CLIENT, {
+      now: PUBLIC_ADSENSE_SLOT_NOW,
+      list: PUBLIC_ADSENSE_SLOT_LIST,
+      detail: PUBLIC_ADSENSE_SLOT_DETAIL
+    })
+  );
+  const perks = $derived(
     [
-      { href: patreonUrl(PUBLIC_PATREON_URL), icon: patreon, label: "Patreon" },
-      { href: kofiUrl(PUBLIC_KOFI_URL), icon: coffee, label: "Ko-fi" }
-    ].filter((link): link is Link => link.href !== null)
+      showAdFree && { icon: adsOff, key: "support.perk.adFree" },
+      { icon: accountHeart, key: "support.perk.name" },
+      { icon: star, key: "support.perk.top" }
+    ].filter((perk): perk is { icon: IconifyIcon; key: string } => Boolean(perk))
   );
   const others = $derived<Link[]>([
     { href: "https://twitter.com/SekaiViewer", icon: twitter, label: text().t("support.followX") },
@@ -76,6 +113,16 @@
   {#if donations.length > 0}
     <Section title={text().t("support.donate")}>{@render links(donations)}</Section>
   {/if}
+  <Section title={text().t("support.perks")}>
+    <RowList>
+      {#each perks as perk (perk.key)}
+        <li class="flex min-h-14 items-center gap-3 bg-surf px-3 py-2">
+          <Icon icon={perk.icon} size={22} class="shrink-0 text-hi" />
+          <span class="text-sm font-bold">{text().t(perk.key)}</span>
+        </li>
+      {/each}
+    </RowList>
+  </Section>
   {#if enabled}
     {#await supporters}
       <Section title={text().t("support.supporters")}>

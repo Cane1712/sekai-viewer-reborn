@@ -133,6 +133,8 @@ export const endpointPolicies: Readonly<Record<string, EndpointPolicy>> = {
   "/api/ranking/[region]/[id]/latest": { tier: "ranking" },
   "/api/ranking/[region]/events": { tier: "live" },
   "/api/schedule/[region]": { tier: "live" },
+  "/api/supporters/top": { tier: "live" },
+  "/api/visitor/country": { never: "visitor country: one visitor's location" },
   "/event/[region]/[id]/pick": { tier: "live" },
   "/event/[region]/[id]/team": { tier: "live" },
   "/healthz": { never: "container probe: it must reach the pod" },

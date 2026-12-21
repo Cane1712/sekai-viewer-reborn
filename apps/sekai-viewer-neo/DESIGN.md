@@ -516,12 +516,20 @@ stopped, at its start. Lock-screen and media keys use the Media Session API.
   the new server in place (the address bar follows); the page under them follows once they
   close.
 - Support is asked for in the brand color (`SupportCard.svelte`, the brand background with
-  brand-fg text, chamfered): a heart, then the donation buttons (Patreon, Ko-fi, each opening a
-  new window; one button to `/support` when neither is set). It tops Now as a band ("Sekai Viewer
-  is free and fan-run.") whose × hides it on this device for 30 days
+  brand-fg text, chamfered): a heart, then the donation buttons (Patreon, Ko-fi and 爱发电 from
+  `PUBLIC_AFDIAN_URL`, each opening a new window; one button to `/support` when none is set).
+  爱发电 comes first for visitors from mainland China: `/api/visitor/country` (never cached)
+  passes Cloudflare's `cf-ipcountry` on, asked once per browser session. It tops Now as a band
+  whose line is one slogan picked at random each page load (`src/lib/support/slogans.ts`; the
+  ad-free ones only while ads run), and whose × hides it on this device for 30 days
   (`neo_support_hidden_until`, read before first paint by `src/app.html`, which sets
-  `data-support-hidden` on <html>, so it never flashes), and it tops Settings, first in the
-  section list too, its title leading to `/support`.
+  `data-support-hidden` on <html>, so it never flashes). It tops Settings too, first in the
+  section list, its title leading to `/support`, with Special thanks under the buttons.
+- Special thanks (`SpecialThanks.svelte`): the top tier's names, Patreon's best-paying tier with
+  members (`/api/supporters/top`, edge-cached like the live pages), as one line at the very end
+  of Now and inside Settings' Support card; nothing shows while they load or when there are
+  none. `/support` adds "What you get" after the donation links: no ads while signed in (only
+  while ads run), the name on `/support`, and for the top tier the name on Now and in Settings.
 - Ads (`src/lib/ads/`): manual AdSense units, never Auto ads, in three places only: Now, under
   what runs at the same time; a Library list, after its 8th row on phones and under the table on
   desktops; and the end of a card, event, song or gacha (page or layer). Each is a small "Ad"

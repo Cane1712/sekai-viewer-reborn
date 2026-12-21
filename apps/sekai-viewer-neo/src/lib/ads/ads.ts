@@ -30,6 +30,10 @@ export const adConfig = (
   return { client: publisher, slots: valid };
 };
 
+/** Whether any place shows ads, so the ad-free perk applies. */
+export const adsOn = (config: AdConfig | null): boolean =>
+  config !== null && Object.keys(config.slots).length > 0;
+
 export const ADSENSE_SCRIPT = "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js";
 
 /** The ad script's address for a publisher. */
