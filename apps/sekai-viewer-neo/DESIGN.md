@@ -111,6 +111,10 @@ visitor's own (color picker or hex code). The default is Hatsune Miku (`#33ccbb`
 
 - **Display** (`font-display`): Archivo, condensed (`font-stretch-62%`), weight 900. The
   wordmark, big numbers (countdowns, points), hero titles.
+- **App icon**: the wordmark stacked (SEKAI in `fg` ink, VIEWER in light `brand-tint`) over a
+  judgment-line bar, on the default brand teal; the maskable icon keeps it inside the 80 %
+  safe circle. The favicon is the SV monogram in the same letters on a chamfered tile. The
+  letters are Archivo outlines (900, 62 % width), so the icons need no font.
 - **Body** (`font-sans`): the system UI font with CJK fallbacks. Headings 900, labels 700.
 - **Mono** (`font-mono`): JetBrains Mono for numbers, dates, IDs, server codes and meta lines.
 - Section headings carry the `tick-heading` mark (a 5 px `hi` bar).
