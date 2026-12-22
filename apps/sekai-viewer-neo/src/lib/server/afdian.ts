@@ -72,25 +72,27 @@ export const afdianRequest = (user: string, token: string, page: number, now: nu
 
 const readAll = async (fetcher: typeof fetch, user: string, token: string) => {
   const signal = AbortSignal.timeout(TIMEOUT_MS);
-  const pages: unknown[] = [];
-  let total = 1;
-  while (pages.length < Math.min(total, MAX_PAGES)) {
+  const read = async (page: number): Promise<Record<string, unknown>> => {
     const response = await fetcher(API, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify(afdianRequest(user, token, pages.length + 1, Date.now())),
+      body: JSON.stringify(afdianRequest(user, token, page, Date.now())),
       signal
     });
     if (!response.ok) throw new Error(`afdian sponsors: HTTP ${response.status}`);
-    const page = obj(await response.json());
+    const body = obj(await response.json());
     // errors come with HTTP 200 and their own code; its details echo the request, so only the code
-    if (page?.ec !== 200) throw new Error(`afdian sponsors: code ${String(page?.ec)}`);
-    const data = obj(page.data);
-    if (!Array.isArray(data?.list)) throw new Error("afdian sponsors: no list");
-    pages.push(page);
-    total = num(data.total_page) ?? 1;
-  }
-  return afdianTiers(pages, Date.now());
+    if (body?.ec !== 200) throw new Error(`afdian sponsors: code ${String(body?.ec)}`);
+    if (!Array.isArray(obj(body.data)?.list)) throw new Error("afdian sponsors: no list");
+    return body;
+  };
+  // a page takes about half a second, so the rest are read together
+  const first = await read(1);
+  const total = Math.min(num(obj(first.data)?.total_page) ?? 1, MAX_PAGES);
+  const rest = await Promise.all(
+    Array.from({ length: Math.max(total - 1, 0) }, (_, index) => read(index + 2))
+  );
+  return afdianTiers([first, ...rest], Date.now());
 };
 
 let cached: { readonly at: number; readonly tiers: SupporterTier[] } | null = null;

@@ -152,6 +152,22 @@ describe("loadAfdianSupporters", () => {
     ]);
   });
 
+  it("reads the pages after the first together, under one deadline", async () => {
+    setUp();
+    const { loadAfdianSupporters } = await import("./afdian.js");
+    const answers: ((response: Response) => void)[] = [];
+    const fetcher = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(Response.json(page([sponsor("1", "Yuki", small)], 3)))
+      .mockImplementation(() => new Promise((resolve) => answers.push(resolve)));
+    const tiers = loadAfdianSupporters(fetcher);
+    await vi.waitFor(() => expect(answers).toHaveLength(2));
+    answers[1]?.(Response.json(page([sponsor("3", "Rin", small)], 3)));
+    answers[0]?.(Response.json(page([sponsor("2", "ann", big)], 3)));
+    expect((await tiers)?.map((tier) => tier.names)).toEqual([["ann"], ["Rin", "Yuki"]]);
+    expect(new Set(fetcher.mock.calls.map(([, init]) => init?.signal)).size).toBe(1);
+  });
+
   it("shares one read, keeps every page that missed it out of the edge cache, then pauses", async () => {
     setUp();
     const { loadAfdianSupporters } = await import("./afdian.js");
