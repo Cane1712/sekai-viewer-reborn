@@ -1,5 +1,20 @@
 # @apps/sekai-viewer-neo
 
+## 0.9.0
+
+### Minor Changes
+
+- e53b29a: Account: sign in with Keycloak (Settings › Account, Me › Settings) and my oshi, favorites, owned cards, reminders and the account-level settings follow the account across devices. The first sign-in on a device joins its data with the account's; after that the newer change wins. Shown only where the deployment sets `PUBLIC_OIDC_ISSUER_URL` and `PUBLIC_OIDC_CLIENT_ID`.
+- 2a39cc1: Ads: AdSense slots on Now, in Library lists (after the 8th row on phones, under the table on desktops) and at the end of card, event, song and gacha pages, each labelled "Ad" with "Remove ads ›" to Support; shown only when the deployment sets the AdSense publisher and units, hidden with no ad script for visitors with the ad-free perk. Adds ads.txt.
+- 6e95ab9: Support: /support also lists 爱发电 supporters, by tier and then recent one-off support, once the deployment sets its API user id and token; the list is read at most once an hour.
+- 53bdd24: Settings › Account has My passkeys while signed in: add and remove passkeys on Keycloak's page, then sign in with one instead of the password.
+- 9cbc745: Support: a brand-coloured band tops Now ("Sekai Viewer is free and fan-run." with Patreon and Ko-fi buttons; × hides it on this device for 30 days), and a Support card tops Settings, first in its section list.
+- d6fee3c: Support: the band on Now shows a random slogan each visit (the ad-free ones only while ads run), 爱发电 joins Patreon and Ko-fi and comes first for visitors from mainland China, the top tier's names show as Special thanks at the end of Now and in Settings' Support card, and /support lists what supporting brings.
+
+### Patch Changes
+
+- 2b2c180: Unit stories: VIRTUAL SINGER's unit story opens from the unit page and the character Stories tab (it led to "Page not found"), and its chapter list counts from 1 like the header.
+
 ## 0.8.0
 
 ### Minor Changes
