@@ -988,6 +988,8 @@ follows the account (`src/lib/account`). Without them nothing of this shows.
   to register). Signed in: the name, one line for the sync (Syncing…, Synced at 12:34, or
   "Couldn't sync · Retry", which makes the block a retry button) and "Sign out". A sign-in that
   comes back without one says so on the row once. No header entry.
+- Keycloak's pages wear Sekai Viewer's look (the `sekai-viewer` theme in `sekai-k3s-infra`, which
+  copies the default palette above: change both). Sign-in passes Neo's language on (`ui_locales`).
 - Passkeys: Keycloak's sign-in page takes a passkey or the password. While signed in, Settings'
   Account group has a second row, "My passkeys" (`PasskeysRow.svelte`), to Keycloak's own page
   for adding and removing them, which links back to the page the visitor left. Not in Me.

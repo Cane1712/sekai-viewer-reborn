@@ -3,6 +3,7 @@
 import { browser } from "$app/env";
 import { PUBLIC_OIDC_CLIENT_ID, PUBLIC_OIDC_ISSUER_URL } from "$app/env/public";
 import { localDataKeys } from "#lib/local/local-data.js";
+import { uiLocaleState } from "#lib/i18n/ui-locale.svelte.js";
 import { local } from "#lib/local/local-store.svelte.js";
 import {
   SETTINGS_STAMP_STORAGE_KEY,
@@ -160,7 +161,7 @@ class AccountState {
   signIn = (): void => {
     if (!this.config) return;
     this.signInFailed = false;
-    void this.#sessionOf(this.config).signIn(window.location.href);
+    void this.#sessionOf(this.config).signIn(window.location.href, uiLocaleState.current);
   };
 
   /** Goes to Keycloak's page for adding and removing passkeys. */

@@ -120,8 +120,8 @@ export class Session {
     } satisfies Stored);
   }
 
-  /** Starts a sign-in: off to Keycloak, back to `href` (the page in view). */
-  async signIn(href: string): Promise<void> {
+  /** Starts a sign-in: off to Keycloak in Neo's language, back to `href` (the page in view). */
+  async signIn(href: string, locale: string): Promise<void> {
     const pending: Pending = {
       state: randomToken(),
       nonce: randomToken(),
@@ -133,7 +133,8 @@ export class Session {
         redirectUri: returnUri(href),
         state: pending.state,
         nonce: pending.nonce,
-        challenge: await pkceChallenge(pending.verifier)
+        challenge: await pkceChallenge(pending.verifier),
+        locale
       })
     );
   }

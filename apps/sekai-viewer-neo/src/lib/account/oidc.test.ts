@@ -58,7 +58,8 @@ describe("URLs", () => {
         redirectUri: "https://neo.test/me",
         state: "s",
         nonce: "n",
-        challenge: "c"
+        challenge: "c",
+        locale: "ja-JP"
       })
     );
     expect(url.origin + url.pathname).toBe(
@@ -73,7 +74,8 @@ describe("URLs", () => {
       state: "s",
       nonce: "n",
       code_challenge: "c",
-      code_challenge_method: "S256"
+      code_challenge_method: "S256",
+      ui_locales: "ja-JP"
     });
   });
 

@@ -46,7 +46,7 @@ const tokenAnswer = (claims: Record<string, unknown> = { sub: "u1", preferred_us
 
 /** Starts a sign-in and gives the URL Keycloak would send the browser back to. */
 const returnWith = async (target: Session, answer: (state: string) => string): Promise<string> => {
-  await target.signIn(PAGE);
+  await target.signIn(PAGE, "ja-JP");
   const state = new URL(go.mock.calls.at(-1)?.[0] as string).searchParams.get("state") ?? "";
   return `${PAGE}#${answer(state)}`;
 };
@@ -70,10 +70,11 @@ beforeEach(() => {
 
 describe("signing in", () => {
   it("goes to Keycloak with PKCE, remembering the attempt for this tab", async () => {
-    await make().signIn(`${PAGE}#old`);
+    await make().signIn(`${PAGE}#old`, "ja-JP");
     const url = new URL(go.mock.calls[0]?.[0] as string);
     expect(url.searchParams.get("redirect_uri")).toBe(PAGE);
     expect(url.searchParams.get("code_challenge_method")).toBe("S256");
+    expect(url.searchParams.get("ui_locales")).toBe("ja-JP");
     const pending = JSON.parse(session.getItem(PENDING_STORAGE_KEY) ?? "{}");
     expect(pending.state).toBe(url.searchParams.get("state"));
     expect(pending.verifier).toMatch(/^[\w-]{64}$/);
@@ -101,7 +102,7 @@ describe("signing in", () => {
   it("leaves fragments alone that answer no sign-in of this tab", async () => {
     const target = make();
     expect(await complete(target, `${PAGE}#state=x&code=y`)).toBe("none");
-    await target.signIn(PAGE);
+    await target.signIn(PAGE, "ja-JP");
     expect(await complete(target, `${PAGE}#state=other&code=y`)).toBe("none");
     expect(await complete(target, `${PAGE}#about`)).toBe("none");
     expect(fetch).not.toHaveBeenCalled();

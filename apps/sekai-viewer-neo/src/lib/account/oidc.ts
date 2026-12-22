@@ -50,6 +50,8 @@ export type AuthorizeRequest = {
   readonly state: string;
   readonly nonce: string;
   readonly challenge: string;
+  /** Neo's language, for Keycloak's own pages. */
+  readonly locale: string;
 };
 
 /** Keycloak's sign-in page for this request (its own page also offers to register). */
@@ -63,7 +65,8 @@ export const authorizeUrl = (config: OidcConfig, request: AuthorizeRequest): str
     state: request.state,
     nonce: request.nonce,
     code_challenge: request.challenge,
-    code_challenge_method: "S256"
+    code_challenge_method: "S256",
+    ui_locales: request.locale
   });
   return `${endpoint(config, "auth")}?${params.toString()}`;
 };
