@@ -4,6 +4,7 @@
   import { onDestroy, tick } from "svelte";
   import chevronRight from "@iconify-icons/mdi/chevron-right";
   import heartIcon from "@iconify-icons/mdi/heart-outline";
+  import voteIcon from "@iconify-icons/mdi/vote-outline";
   import { account } from "#lib/account/account.svelte.js";
   import { problemKey, supporter } from "#lib/account/supporter.svelte.js";
   import Icon from "#lib/components/Icon.svelte";
@@ -16,6 +17,7 @@
   import SupporterBadge from "#lib/support/SupporterBadge.svelte";
   import AccountRow from "./AccountRow.svelte";
   import LinkRow from "./LinkRow.svelte";
+  import RetryRow from "./RetryRow.svelte";
   import RedeemRow from "./RedeemRow.svelte";
   import { focusIsFree } from "./row-steps.svelte.js";
   import SupportEnd from "./SupportEnd.svelte";
@@ -51,14 +53,6 @@
   );
 </script>
 
-{#snippet retry(load: () => void)}
-  <button
-    type="button"
-    class={[rowClass(), "press w-full text-left text-xs font-bold text-now underline"]}
-    onclick={load}>{t("support.link.retry")}</button
-  >
-{/snippet}
-
 <SheetBody>
   {#if supporter.patreonProblem !== null}
     <p class="text-xs font-bold text-now" role="alert">
@@ -88,6 +82,11 @@
           <Icon icon={chevronRight} class="shrink-0 text-muted" />
         </a>
       {/if}
+      <a href="/vote" class={rowClass("lg", true)}>
+        <Icon icon={voteIcon} class="shrink-0 text-hi" />
+        <span class="min-w-0 flex-1 text-sm font-bold">{t("vote.title")}</span>
+        <Icon icon={chevronRight} class="shrink-0 text-muted" />
+      </a>
     </RowList>
     <Section title={t("support.tickets")}>
       <RowList>
@@ -95,7 +94,7 @@
           <TicketRow {ticket} onused={showLevel} />
         {/each}
         {#if supporter.ticketsFailed}
-          <li>{@render retry(() => supporter.loadTickets())}</li>
+          <li><RetryRow onclick={() => supporter.loadTickets()} /></li>
         {:else if !supporter.tickets}
           <li class="lanes h-14 bg-surf" aria-busy="true"></li>
         {/if}
@@ -111,7 +110,7 @@
         </RowList>
       {:else if supporter.linksFailed}
         <RowList as="div">
-          {@render retry(() => supporter.loadLinks())}
+          <RetryRow onclick={() => supporter.loadLinks()} />
         </RowList>
       {:else}
         <div class="lanes h-14 border border-line bg-surf" aria-busy="true"></div>

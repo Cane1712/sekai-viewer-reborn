@@ -10,7 +10,7 @@
   import { fieldClass } from "./field.js";
   import type { TicketChanges } from "./ticket-changes.svelte.js";
 
-  let { changes, onchanged }: { changes: TicketChanges; onchanged: () => void } = $props();
+  let { changes }: { changes: TicketChanges } = $props();
   const text = useText();
   const t = (key: string): string => text().t(key);
   const id = $props.id();
@@ -72,9 +72,9 @@
     </form>
   </li>
   {#each found?.members ?? [] as member (member.key)}
-    <MemberRow {member} {onchanged} />
+    <MemberRow {member} />
   {/each}
   {#each found?.tickets ?? [] as ticket (ticket.id)}
-    <SupportTicketRow {ticket} {changes} {onchanged} />
+    <SupportTicketRow {ticket} {changes} />
   {/each}
 </RowList>

@@ -12,11 +12,7 @@
   import { RowSteps } from "#lib/views/account/row-steps.svelte.js";
   import type { TicketChanges } from "./ticket-changes.svelte.js";
 
-  let {
-    ticket,
-    changes,
-    onchanged
-  }: { ticket: AdminTicket; changes: TicketChanges; onchanged: () => void } = $props();
+  let { ticket, changes }: { ticket: AdminTicket; changes: TicketChanges } = $props();
   const text = useText();
   const t = (key: string): string => text().t(key);
   const id = $props.id();
@@ -61,9 +57,6 @@
       } catch (error) {
         if (problemOf(error) !== "NOTHING_TO_CHANGE") throw error;
         gone = true;
-      } finally {
-        // Also after a failure: only the answer may have been lost.
-        onchanged();
       }
     };
     const done = (): Promise<void> => steps.show("none", code ? "button" : "[data-facts]");

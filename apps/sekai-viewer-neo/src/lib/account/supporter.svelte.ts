@@ -302,7 +302,13 @@ const problemKeys: Readonly<Record<string, string>> = {
   TOO_MANY_CODES: "support.link.problem.tooMany",
   INVALID_TICKET_CODE: "support.link.problem.code",
   TOO_MANY_TRIES: "support.link.problem.tooMany",
-  UNKNOWN_TICKET: "support.ticket.problem.gone"
+  UNKNOWN_TICKET: "support.ticket.problem.gone",
+  POLL_CLOSED: "vote.problem.closed",
+  UNKNOWN_POLL: "vote.problem.closed",
+  NOT_ENOUGH_VOTES: "vote.problem.notEnough",
+  INVALID_POLL: "admin.poll.problem.invalid",
+  HAS_VOTES: "admin.poll.problem.hasVotes",
+  TOO_LATE_TO_REOPEN: "admin.poll.problem.tooLate"
 };
 
 /** The text that says what went wrong, `other` when sekai-api did not say. */

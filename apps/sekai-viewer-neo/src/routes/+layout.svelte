@@ -72,6 +72,7 @@
     if (pathname === "/admin") return text.t("admin.title");
     if (pathname === "/support") return text.t("support.title");
     if (pathname === "/link/patreon" || pathname === "/redeem") return text.t("support.mine");
+    if (pathname === "/vote") return text.t("vote.title");
     if (pathname === "/updates") return text.t("updates.title");
     // A content page (a card, an event…) is named like its layer.
     const content = contentLayerFor(pathname);

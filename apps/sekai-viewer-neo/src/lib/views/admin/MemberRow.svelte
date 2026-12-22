@@ -10,7 +10,7 @@
   import AskRow from "#lib/views/account/AskRow.svelte";
   import { RowSteps } from "#lib/views/account/row-steps.svelte.js";
 
-  let { member, onchanged }: { member: AdminMember; onchanged: () => void } = $props();
+  let { member }: { member: AdminMember } = $props();
   const text = useText();
   const t = (key: string): string => text().t(key);
   const id = $props.id();
@@ -30,9 +30,6 @@
       } catch (error) {
         if (problemOf(error) !== "NOTHING_TO_CHANGE") throw error;
         gone = true;
-      } finally {
-        // Also after a failure: only the answer may have been lost.
-        onchanged();
       }
     };
     const done = (): Promise<void> => steps.show("none", "[data-facts]");

@@ -92,15 +92,13 @@ describe("the admin page", () => {
     await button("admin.issue");
   });
 
-  it("makes a code for a payer who got none, and reads the record again", async () => {
+  it("makes a code for a payer who got none", async () => {
     answers["admin/tickets/undelivered"] = { body: { tickets: [ticket("t1", { payer: "tx-1" })] } };
     answers["admin/tickets/t1/code"] = { body: { code: "CODE-1" } };
     render(AdminView);
     expect(await screen.findByText(/tx-1/)).toBeTruthy();
-    await waitFor(() => expect(sent("actions")).toHaveLength(1));
     await press("support.ticket.newCode");
     expect(await screen.findByText("CODE-1")).toBeTruthy();
-    await waitFor(() => expect(sent("actions")).toHaveLength(2));
     // It asks before it replaces that one.
     await press("support.ticket.newCode");
     await screen.findByText("support.ticket.newCodeAsk");
@@ -159,6 +157,7 @@ describe("the admin page", () => {
       }
     };
     render(AdminView);
+    await fireEvent.click(await screen.findByRole("tab", { name: "admin.records" }));
     const [first, second] = (await screen.findByText(/miku/)).closest("ul")!.children;
     expect(within(first as HTMLElement).getByText("Lv. 2 · Rin")).toBeTruthy();
     expect(within(second as HTMLElement).getByText("something.new")).toBeTruthy();
@@ -170,13 +169,10 @@ describe("the admin page", () => {
     await press("admin.issue");
     await screen.findByText("CODE-9");
     await waitFor(() => expect(document.activeElement?.textContent).toContain("share.copy"));
-    await waitFor(() => expect(sent("actions")).toHaveLength(2));
     answers["admin/tickets"] = { status: 502, body: {} };
     await press("admin.issue");
     await screen.findByRole("alert");
     expect(screen.queryByText("CODE-9")).toBeNull();
-    // The ticket may exist all the same.
-    await waitFor(() => expect(sent("actions")).toHaveLength(3));
   });
 
   it("shows what was done to a ticket in both lists that hold it", async () => {
@@ -255,5 +251,144 @@ describe("the admin page", () => {
     await press("admin.end");
     await waitFor(() => expect(screen.getAllByText("admin.problem.gone")).toHaveLength(2));
     expect(screen.queryByRole("button", { name: "admin.end" })).toBeNull();
+  });
+
+  it("makes a poll in several languages", async () => {
+    const poll = {
+      id: "p1",
+      title: { en: "What next?" },
+      opensAt: at,
+      closesAt: "2027-01-01T00:00:00.000Z",
+      options: [
+        { id: "a", text: { en: "A" }, votes: 0 },
+        { id: "b", text: { en: "B" }, votes: 0 }
+      ]
+    };
+    answers["admin/polls"] = { body: { polls: [poll] } };
+    answers["admin/polls/p1"] = { body: poll };
+    render(AdminView);
+    await fireEvent.click(await screen.findByRole("tab", { name: "admin.polls" }));
+    await screen.findByText("What next?");
+    const type = (label: string, value: string) =>
+      fireEvent.input(screen.getByLabelText(label), { target: { value } });
+
+    await press("admin.poll.new");
+    expect(document.activeElement).toBe(screen.getByLabelText("admin.poll.title"));
+    await type("admin.poll.title", "Q");
+    await fireEvent.click(screen.getByRole("radio", { name: "日本語" }));
+    await type("admin.poll.title", "問");
+    await fireEvent.click(screen.getByRole("radio", { name: "EN" }));
+    const [first, second] = screen.getAllByLabelText("admin.poll.option");
+    await fireEvent.input(first!, { target: { value: "One" } });
+    expect((await button("admin.poll.save")).hasAttribute("disabled")).toBe(true);
+    await fireEvent.input(second!, { target: { value: "Two" } });
+    // The list and the new poll come from the same path here.
+    answers["admin/polls"] = { body: { ...poll, polls: [poll] } };
+    await press("admin.poll.save");
+    await waitFor(() => expect(sent("polls").filter(Boolean)).toHaveLength(1));
+    expect(sent("polls").find(Boolean)).toMatchObject({
+      title: { en: "Q", ja: "問" },
+      options: [{ text: { en: "One" } }, { text: { en: "Two" } }]
+    });
+    await waitFor(() => expect(document.activeElement?.textContent).toContain("admin.poll.new"));
+  });
+
+  it("asks before it deletes a poll, and offers no delete once it has votes", async () => {
+    const poll = (id: string, votes: number) => ({
+      id,
+      title: { en: `Question ${id}` },
+      opensAt: at,
+      closesAt: "2027-01-01T00:00:00.000Z",
+      options: ["a", "b"].map((each) => ({ id: `${id}${each}`, text: { en: each }, votes }))
+    });
+    answers["admin/polls"] = { body: { polls: [poll("p1", 0), poll("p2", 1)] } };
+    answers["admin/polls/p1"] = { body: null };
+    render(AdminView);
+    await fireEvent.click(await screen.findByRole("tab", { name: "admin.polls" }));
+    const [first, second] = await screen.findAllByRole("button", { name: "admin.poll.edit" });
+    await fireEvent.click(second!);
+    expect(screen.queryByRole("button", { name: "admin.poll.delete" })).toBeNull();
+    await fireEvent.click(first!);
+    await press("admin.poll.delete");
+    expect(sent("polls/p1")).toHaveLength(0);
+    await press("admin.poll.delete");
+    await waitFor(() => expect(sent("polls/p1")).toHaveLength(1));
+    await waitFor(() =>
+      expect(screen.queryByRole("button", { name: "admin.poll.save" })).toBeNull()
+    );
+  });
+
+  it("sends a new poll once, and looks for it when the answer was lost", async () => {
+    answers["admin/polls"] = { body: { polls: [] } };
+    render(AdminView);
+    await fireEvent.click(await screen.findByRole("tab", { name: "admin.polls" }));
+    await press("admin.poll.new");
+    const type = (field: HTMLElement, value: string) =>
+      fireEvent.input(field, { target: { value } });
+    await type(screen.getByLabelText("admin.poll.title"), "Q");
+    for (const field of screen.getAllByLabelText("admin.poll.option")) await type(field, "O");
+
+    // The form stays as it is while another tab is open.
+    await fireEvent.click(screen.getByRole("tab", { name: "admin.records" }));
+    await fireEvent.click(screen.getByRole("tab", { name: "admin.polls" }));
+    expect(screen.getByLabelText<HTMLInputElement>("admin.poll.title").value).toBe("Q");
+
+    answers["admin/polls"] = { status: 502, body: {} };
+    const reads = () => sent("polls").filter((body) => body === null).length;
+    const before = reads();
+    await press("admin.poll.save");
+    await waitFor(() => expect(reads()).toBe(before + 1));
+
+    const poll = {
+      id: "p1",
+      title: { en: "Q" },
+      opensAt: at,
+      closesAt: "2027-01-01T00:00:00.000Z",
+      options: ["a", "b"].map((id) => ({ id, text: { en: "O" }, votes: 0 }))
+    };
+    answers["admin/polls"] = { body: poll };
+    await press("admin.poll.save");
+    // Closed with the answer, not after the list was read again.
+    await screen.findByRole("button", { name: "admin.poll.edit" });
+    expect(screen.queryByRole("button", { name: "admin.poll.save" })).toBeNull();
+  });
+
+  it("reads the record again after a change that was still under way", async () => {
+    let answer = (): void => {};
+    fetch.mockImplementationOnce(async () => Response.json({ tickets: [] }));
+    render(AdminView);
+    await button("admin.issue");
+    fetch.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          answer = () => resolve(Response.json({ id: "t9", code: "CODE-9" }));
+        })
+    );
+    await press("admin.issue");
+    await fireEvent.click(screen.getByRole("tab", { name: "admin.records" }));
+    await waitFor(() => expect(sent("actions")).toHaveLength(1));
+    answer();
+    await waitFor(() => expect(sent("actions")).toHaveLength(2));
+  });
+
+  it("closes the form of a poll that is gone", async () => {
+    const poll = {
+      id: "p1",
+      title: { en: "Q" },
+      opensAt: at,
+      closesAt: "2027-01-01T00:00:00.000Z",
+      options: ["a", "b"].map((id) => ({ id, text: { en: "O" }, votes: 0 }))
+    };
+    answers["admin/polls"] = { body: { polls: [poll] } };
+    render(AdminView);
+    await fireEvent.click(await screen.findByRole("tab", { name: "admin.polls" }));
+    await press("admin.poll.edit");
+    await press("admin.poll.delete");
+    answers["admin/polls"] = { body: { polls: [] } };
+    // Its answer is lost: `admin/polls/p1` has none here.
+    await press("admin.poll.delete");
+    await waitFor(async () =>
+      expect((await button("admin.poll.new")).hasAttribute("disabled")).toBe(false)
+    );
   });
 });

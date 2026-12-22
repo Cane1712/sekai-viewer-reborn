@@ -1,15 +1,15 @@
 <script lang="ts">
   // The latest changes admins made.
+  import { obj } from "@platform/sekai-domain";
   import { adminApi, type AdminAction } from "#lib/admin/admin-api.js";
+  import { record } from "#lib/admin/record.svelte.js";
   import Empty from "#lib/components/content/Empty.svelte";
   import RowList from "#lib/components/content/RowList.svelte";
   import { formatDateTime } from "#lib/format.js";
   import { useText } from "#lib/i18n/context.js";
   import { displayTimeZone } from "#lib/prefs/display-time-zone.svelte.js";
-  import Retry from "./Retry.svelte";
+  import RetryRow from "#lib/views/account/RetryRow.svelte";
 
-  /** `changes` goes up when there is something new to read. */
-  let { changes }: { changes: number } = $props();
   const text = useText();
 
   let actions = $state.raw<readonly AdminAction[] | null>(null);
@@ -26,7 +26,7 @@
     }
   };
   $effect(() => {
-    void changes;
+    void record.changes;
     void load();
   });
 
@@ -34,17 +34,21 @@
     "ticket.issue": { labelKey: "admin.newTicket" },
     "ticket.code": { labelKey: "support.ticket.newCode" },
     "ticket.revoke": { labelKey: "admin.revoke" },
-    "member.end": { labelKey: "admin.action.memberEnd" }
+    "member.end": { labelKey: "admin.action.memberEnd" },
+    "poll.create": { labelKey: "admin.poll.new" },
+    "poll.edit": { labelKey: "admin.action.pollEdit" },
+    "poll.delete": { labelKey: "admin.action.pollDelete" }
   };
   const labelOf = (action: string): string => {
     const label = labels[action];
     return label ? text().t(label.labelKey) : action;
   };
-  const factsOf = ({ level, days, note, ticket }: AdminAction["details"]): string =>
+  const factsOf = ({ level, days, note, ticket, title }: AdminAction["details"]): string =>
     [
       typeof level === "number" ? `Lv. ${level}` : "",
       typeof days === "number" ? text().f("support.ticket.days", { days }) : "",
       typeof note === "string" ? note : "",
+      String(obj(title)?.en ?? ""),
       typeof ticket === "string" ? ticket : ""
     ]
       .filter(Boolean)
@@ -52,7 +56,7 @@
 </script>
 
 {#if failed}
-  <RowList as="div"><Retry onclick={load} /></RowList>
+  <RowList as="div"><RetryRow onclick={load} /></RowList>
 {:else if actions === null}
   <div class="lanes h-14 border border-line bg-surf" aria-busy="true"></div>
 {:else if actions.length === 0}

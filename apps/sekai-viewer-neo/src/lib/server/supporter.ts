@@ -7,8 +7,9 @@ import { obj } from "@platform/sekai-domain";
 import { bearerOf, emptyAnswer, noStore } from "./account.js";
 import { payloadOf, sekaiApiBase } from "./sekai-api.js";
 
-/** Room for an email, an order number or Patreon's answer. */
+/** Room for an email, an order number or Patreon's answer; an admin's poll is longer. */
 export const MAX_SUPPORTER_BODY_BYTES = 4096;
+const MAX_ADMIN_BODY_BYTES = 128 * 1024;
 /** Codes and links wait for Patreon or 爱发电 to answer sekai-api. */
 const TIMEOUT_MS = 20_000;
 
@@ -34,7 +35,8 @@ export const forwardSupporter = async (
       return emptyAnswer(415);
     }
     body = await request.text();
-    if (new TextEncoder().encode(body).byteLength > MAX_SUPPORTER_BODY_BYTES) {
+    const maxBytes = root === "admin" ? MAX_ADMIN_BODY_BYTES : MAX_SUPPORTER_BODY_BYTES;
+    if (new TextEncoder().encode(body).byteLength > maxBytes) {
       return emptyAnswer(413);
     }
   }

@@ -3,9 +3,10 @@ import { forwardSupporter } from "#lib/server/supporter.js";
 import type { RequestHandler } from "./$types";
 
 const ALLOWED = [
-  /^GET (tickets\/undelivered|actions)$/,
-  /^POST (support\/find|tickets|members\/end)$/,
-  /^POST tickets\/[\da-f-]{36}\/(code|revoke)$/
+  /^GET (tickets\/undelivered|actions|polls)$/,
+  /^POST (support\/find|tickets|members\/end|polls)$/,
+  /^POST tickets\/[\da-f-]{36}\/(code|revoke)$/,
+  /^(PUT|DELETE) polls\/[\da-f-]{36}$/
 ];
 
 /** An admin's request (DESIGN.md › Admin); sekai-api checks the role. */
@@ -16,3 +17,5 @@ const forward: RequestHandler = ({ fetch, request, params: { path } }) =>
 
 export const GET: RequestHandler = forward;
 export const POST: RequestHandler = forward;
+export const PUT: RequestHandler = forward;
+export const DELETE: RequestHandler = forward;

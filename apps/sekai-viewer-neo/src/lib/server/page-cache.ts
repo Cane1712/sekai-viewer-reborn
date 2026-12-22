@@ -82,7 +82,8 @@ export const pageTiers: Readonly<Record<string, EdgeTier>> = {
   "/story/[region]/[kind]/[key]": "catalogue",
   "/support": "catalogue",
   "/unit/[region]/[unit]": "catalogue",
-  "/updates": "catalogue"
+  "/updates": "catalogue",
+  "/vote": "ranking"
 };
 
 /** Page routes the edge never keeps, with the reason. */
@@ -147,6 +148,8 @@ export const endpointPolicies: Readonly<Record<string, EndpointPolicy>> = {
   "/api/account/tickets": { never: "supporter tickets: one visitor's, read with their token" },
   "/api/account/tickets/[id]/[action]": { never: "supporter tickets: used with their token" },
   "/api/account/tickets/redeem": { never: "supporter tickets: used with a visitor's token" },
+  "/api/account/votes": { never: "votes: one visitor's, read with their token" },
+  "/api/account/votes/[id]": { never: "votes: cast with a visitor's token" },
   "/api/available/[region]/[kind]/[id]": { tier: "catalogue" },
   "/api/card/[region]/[id]/gachas": { tier: "live" },
   "/api/card/[region]/[id]/own": { tier: "catalogue" },
@@ -163,6 +166,7 @@ export const endpointPolicies: Readonly<Record<string, EndpointPolicy>> = {
   "/api/player/[region]/songs": { tier: "catalogue" },
   "/api/push/key": { never: "push key: read only when a visitor turns reminders on" },
   "/api/push/subscription": { never: "push subscription: one browser's settings" },
+  "/api/polls": { tier: "ranking" },
   "/api/ranking/[region]/[id]": { tier: "ranking" },
   "/api/ranking/[region]/[id]/forecast": { tier: "ranking" },
   "/api/ranking/[region]/[id]/latest": { tier: "ranking" },

@@ -16,7 +16,9 @@
   import accountHeart from "@iconify-icons/mdi/account-heart";
   import adsOff from "@iconify-icons/mdi/advertisements-off";
   import badge from "@iconify-icons/mdi/decagram";
+  import chevronRight from "@iconify-icons/mdi/chevron-right";
   import star from "@iconify-icons/mdi/star-shooting";
+  import voteIcon from "@iconify-icons/mdi/vote-outline";
   import { onMount } from "svelte";
   import { adConfig, adsOn } from "#lib/ads/ads.js";
   import { visitorCountry } from "#lib/support/country.svelte.js";
@@ -26,6 +28,7 @@
   import twitter from "@iconify-icons/mdi/twitter";
   import Icon from "#lib/components/Icon.svelte";
   import Section from "#lib/components/content/Section.svelte";
+  import { rowClass } from "#lib/components/content/row.js";
   import { useText } from "#lib/i18n/context.js";
   import { donationLinks, type DonationSite } from "#lib/support-links.js";
   import { levelOfTier } from "#lib/support/entitlements.js";
@@ -69,9 +72,10 @@
     [
       showAdFree && { icon: adsOff, key: "support.perk.adFreeFrom" },
       { icon: badge, key: "support.perk.badge" },
+      { icon: voteIcon, key: "support.perk.vote", href: "/vote" },
       { icon: accountHeart, key: "support.perk.name" },
       { icon: star, key: "support.perk.top" }
-    ].filter((perk): perk is { icon: IconifyIcon; key: string } => Boolean(perk))
+    ].filter((perk): perk is { icon: IconifyIcon; key: string; href?: string } => Boolean(perk))
   );
   const others = $derived<Link[]>([
     { href: "https://twitter.com/SekaiViewer", icon: twitter, label: text().t("support.followX") },
@@ -118,9 +122,16 @@
   <Section title={text().t("support.perks")}>
     <RowList>
       {#each perks as perk (perk.key)}
-        <li class="flex min-h-14 items-center gap-3 bg-surf px-3 py-2">
-          <Icon icon={perk.icon} size={22} class="shrink-0 text-hi" />
-          <span class="text-sm font-bold">{text().t(perk.key)}</span>
+        <li class="grid bg-surf">
+          <svelte:element
+            this={perk.href ? "a" : "div"}
+            href={perk.href}
+            class={rowClass("lg", perk.href !== undefined)}
+          >
+            <Icon icon={perk.icon} size={22} class="shrink-0 text-hi" />
+            <span class="min-w-0 flex-1 text-sm font-bold">{text().t(perk.key)}</span>
+            {#if perk.href}<Icon icon={chevronRight} class="shrink-0 text-muted" />{/if}
+          </svelte:element>
         </li>
       {/each}
     </RowList>

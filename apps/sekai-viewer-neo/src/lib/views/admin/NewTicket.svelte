@@ -10,7 +10,6 @@
   import { RowSteps } from "#lib/views/account/row-steps.svelte.js";
   import { fieldClass } from "./field.js";
 
-  let { onchanged }: { onchanged: () => void } = $props();
   const text = useText();
   const t = (key: string): string => text().t(key);
   const id = $props.id();
@@ -36,12 +35,7 @@
     // The code of the ticket before must not pass for this one's.
     code = "";
     const ask = async (): Promise<void> => {
-      try {
-        code = await adminApi.issue(ticket);
-      } finally {
-        // Also after a failure: only the answer may have been lost.
-        onchanged();
-      }
+      code = await adminApi.issue(ticket);
     };
     const done = (): Promise<void> => {
       note = "";

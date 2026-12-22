@@ -3,6 +3,8 @@
 import { obj, objs } from "@platform/sekai-domain";
 import { accountRequest, readAnswer } from "#lib/account/supporter-api.js";
 import { supporter } from "#lib/account/supporter.svelte.js";
+import { record } from "./record.svelte.js";
+import { pollOf, pollsOf, type Poll, type PollTexts } from "#lib/polls/polls.js";
 import { isSupporterLevel, type SupporterLevel } from "#lib/support/entitlements.js";
 
 export const ticketStates = ["unused", "used", "ended", "revoked"] as const;
@@ -26,6 +28,14 @@ export type AdminMember = {
   readonly key: string;
   readonly level: SupporterLevel;
   readonly until: string;
+};
+
+/** A poll as an admin sends it: an option with an `id` is one it has already. */
+export type PollInput = {
+  readonly title: PollTexts;
+  readonly opensAt: string;
+  readonly closesAt: string;
+  readonly options: readonly { readonly id?: string; readonly text: PollTexts }[];
 };
 
 export type Found = {
@@ -71,6 +81,14 @@ const ask = <T>(
   );
 const change = (path: string, body: Readonly<Record<string, unknown>> = {}): Promise<void> =>
   supporter.as(async (token) => void (await send(token, `admin/${path}`, "POST", body)));
+/** Also after a failure: only the answer may have been lost. */
+const recorded = async <T>(request: Promise<T>): Promise<T> => {
+  try {
+    return await request;
+  } finally {
+    record.changes += 1;
+  }
+};
 const codeOf = ({ code }: Record<string, unknown>): string | null =>
   typeof code === "string" && code ? code : null;
 
@@ -88,11 +106,21 @@ export const adminApi = {
     ),
   /** Makes a ticket by hand; answers its code. */
   issue: (ticket: { level: SupporterLevel; days: number; note: string }): Promise<string> =>
-    ask(codeOf, "tickets", "POST", ticket),
-  newCode: (id: string): Promise<string> => ask(codeOf, `tickets/${id}/code`, "POST", {}),
-  revoke: (id: string): Promise<void> => change(`tickets/${id}/revoke`),
+    recorded(ask(codeOf, "tickets", "POST", ticket)),
+  newCode: (id: string): Promise<string> => recorded(ask(codeOf, `tickets/${id}/code`, "POST", {})),
+  revoke: (id: string): Promise<void> => recorded(change(`tickets/${id}/revoke`)),
   /** Ends a Ko-fi membership, which Ko-fi never reports as refunded. */
-  endMember: (key: string): Promise<void> => change("members/end", { key }),
+  endMember: (key: string): Promise<void> => recorded(change("members/end", { key })),
+  polls: (): Promise<Poll[]> => ask(pollsOf, "polls"),
+  /** Creates a poll, or replaces the one with `id`. */
+  savePoll: (id: string | null, poll: PollInput): Promise<Poll> =>
+    recorded(
+      id === null ? ask(pollOf, "polls", "POST", poll) : ask(pollOf, `polls/${id}`, "PUT", poll)
+    ),
+  deletePoll: (id: string): Promise<void> =>
+    recorded(
+      supporter.as(async (token) => void (await send(token, `admin/polls/${id}`, "DELETE")))
+    ),
   actions: (): Promise<AdminAction[]> =>
     ask(
       (root) =>

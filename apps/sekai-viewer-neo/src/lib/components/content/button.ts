@@ -15,7 +15,8 @@ const sizes: Record<ButtonSize, string> = {
 
 const variants: Record<ButtonVariant, string> = {
   primary: "bg-brand text-brand-fg disabled:opacity-50",
-  secondary: "bg-surf text-fg ring-1 ring-line2 ring-inset hover:text-hi disabled:text-muted"
+  secondary:
+    "bg-surf text-fg ring-1 ring-line2 ring-inset hover:text-hi disabled:text-muted aria-disabled:text-muted"
 };
 
 export const buttonClass = (

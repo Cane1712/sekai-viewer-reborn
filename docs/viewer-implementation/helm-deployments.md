@@ -641,7 +641,7 @@ cookies.
 | ----------- | ------------------------------------------------------------------------------------------- | -------------------------------------------- |
 | `live`      | Now, Library, event, gacha and virtual live pages; schedule, wanted, Now and pick endpoints | `max-age=60, stale-while-revalidate=3600`    |
 | `catalogue` | every other page, the old site's 301/308 redirects, the other GET endpoints                 | `max-age=300, stale-while-revalidate=604800` |
-| `ranking`   | `/api/ranking/…` (graph, forecast, latest)                                                  | `max-age=30, stale-while-revalidate=60`      |
+| `ranking`   | `/api/ranking/…` (graph, forecast, latest), `/vote`, `/api/polls`                           | `max-age=30, stale-while-revalidate=60`      |
 
 Pages and the `__data.json` of layers and client navigations are read to their end before the
 headers go out (at most 3 s from the request's start and 4 MB): an answer that completes,
