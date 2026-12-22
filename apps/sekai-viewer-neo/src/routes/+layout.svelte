@@ -69,6 +69,7 @@
     const entry = findNavEntry(pathname);
     if (entry) return text.t(entry.labelKey);
     if (pathname === "/player") return text.t("player.title");
+    if (pathname === "/admin") return text.t("admin.title");
     if (pathname === "/support") return text.t("support.title");
     if (pathname === "/link/patreon" || pathname === "/redeem") return text.t("support.mine");
     if (pathname === "/updates") return text.t("updates.title");

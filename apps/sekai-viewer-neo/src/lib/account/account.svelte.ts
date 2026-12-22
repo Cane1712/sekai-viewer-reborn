@@ -11,7 +11,14 @@ import {
   writeStorage
 } from "#lib/prefs/prefs.js";
 import { prefs } from "#lib/prefs/prefs.svelte.js";
-import { oidcConfig, passkeysUrl, returnUri, type OidcConfig, type Profile } from "./oidc.js";
+import {
+  isAdminToken,
+  oidcConfig,
+  passkeysUrl,
+  returnUri,
+  type OidcConfig,
+  type Profile
+} from "./oidc.js";
 import { AUTH_STORAGE_KEY, Session } from "./session.js";
 import { SETTINGS_KEY, type Entries, type Settings } from "./sync-doc.js";
 import { supporter } from "./supporter.svelte.js";
@@ -83,6 +90,8 @@ class AccountState {
   /** Who is signed in; null when nobody is. */
   profile = $state<Profile | null>(null);
   status = $state<SyncStatus>("idle");
+  /** The visitor may use /admin. */
+  admin = $state(false);
   /** When the last sync finished. */
   syncedAt = $state<number | null>(null);
   /** The last sign-in came back without one (cancelled or refused). */
@@ -145,6 +154,7 @@ class AccountState {
     this.#engine?.stop();
     this.#engine = null;
     this.profile = profile;
+    this.admin = false;
     this.deletion = "idle";
     this.status = "idle";
     this.syncedAt = null;
@@ -153,6 +163,7 @@ class AccountState {
     const token = async (): Promise<string | null> => {
       const current = await session.accessToken();
       if (!current) this.#refresh();
+      else if (this.profile?.sub === profile.sub) this.admin = isAdminToken(current);
       return current;
     };
     supporter.follow({ sub: profile.sub, token });
@@ -246,6 +257,7 @@ class AccountState {
     this.#engine?.stop();
     this.#engine = null;
     this.profile = null;
+    this.admin = false;
     this.status = "idle";
     this.syncedAt = null;
     this.deletion = "idle";

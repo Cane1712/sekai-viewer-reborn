@@ -63,6 +63,7 @@ export const EDGE_HOLD_MAX_BYTES = 4 * 1024 * 1024;
  */
 export const pageTiers: Readonly<Record<string, EdgeTier>> = {
   "/": "live",
+  "/admin": "catalogue",
   "/event/[region]/[id]": "live",
   "/gacha/[region]/[id]": "live",
   "/gacha/[region]/[id]/pool": "live",
@@ -137,6 +138,7 @@ export const redirectPageRoutes: readonly string[] = [
 export type EndpointPolicy = { tier: EdgeTier } | { image: true } | { never: string };
 
 export const endpointPolicies: Readonly<Record<string, EndpointPolicy>> = {
+  "/api/account/admin/[...path]": { never: "admin: asked with an admin's token" },
   "/api/account/data": { never: "account data: one visitor's, sent with their token" },
   "/api/account/entitlements": { never: "entitlements: one visitor's, read with their token" },
   "/api/account/links": { never: "supporter links: one visitor's, read with their token" },

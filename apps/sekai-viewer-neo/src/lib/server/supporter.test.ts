@@ -74,6 +74,23 @@ describe("forwardSupporter", () => {
     expect(await down.json()).toEqual({ code: null });
   });
 
+  it("forwards to the admin routes, with their answers", async () => {
+    const answer = (status: number, body: object) =>
+      forwardSupporter(
+        vi.fn(async (url) => {
+          expect(url).toBe("https://api.test/admin/tickets");
+          return Response.json(body, { status });
+        }),
+        request("POST", "{}"),
+        "tickets",
+        "admin"
+      );
+    const made = await answer(201, { status: "success", data: { code: "x" } });
+    expect([made.status, await made.json()]).toEqual([200, { code: "x" }]);
+    const refused = await answer(403, { status: "fail", code: "NOT_ADMIN" });
+    expect([refused.status, await refused.json()]).toEqual([403, { code: "NOT_ADMIN" }]);
+  });
+
   it("refuses what it cannot forward without asking sekai-api", async () => {
     const fetch = vi.fn();
     const status = async (each: Request) => (await forwardSupporter(fetch, each, "links")).status;

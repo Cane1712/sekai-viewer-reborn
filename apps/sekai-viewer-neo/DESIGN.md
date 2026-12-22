@@ -1092,6 +1092,18 @@ levels, sources and rules are in the workspace `docs/cross-repository/supporter-
 - The browser asks through `/api/account/entitlements`, `/api/account/links…` and
   `/api/account/tickets…`, which forward its token to sekai-api and are never cached.
 
+### Admin
+
+- `/admin` is for users with the Keycloak realm role `neo-admin`. The page is the same for everyone;
+  sekai-api checks the role on every request, and anyone else reads that the page is for admins.
+  Settings' Account group links to it when the access token names the role (`AdminRow.svelte`).
+- In order (`src/lib/views/admin`): codes that were not delivered (only when there are any), a
+  search by anything a payer can name, a ticket made by hand, and the record of every change.
+- A row (`SupportTicketRow.svelte`, `MemberRow.svelte`) works in place like those of My support:
+  "New code" on an unused ticket shows the code once, "Take back" and "End" ask first.
+- The browser asks through `/api/account/admin/…`, which forwards only the listed requests to
+  sekai-api's `/admin` and is never cached.
+
 ## Edge caching
 
 Neo runs on one origin in Europe behind Cloudflare, so the edge answers almost every request

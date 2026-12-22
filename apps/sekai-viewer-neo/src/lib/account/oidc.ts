@@ -141,6 +141,15 @@ export const claimsOf = (jwt: string): Record<string, unknown> | null => {
   }
 };
 
+/** The Keycloak realm role that opens /admin; sekai-api's `OIDC_ADMIN_ROLE`. */
+const ADMIN_ROLE = "neo-admin";
+
+/** Whether an access token names an admin: only for what the page shows, sekai-api checks it. */
+export const isAdminToken = (accessToken: string): boolean => {
+  const access = claimsOf(accessToken)?.realm_access as { roles?: unknown } | null | undefined;
+  return Array.isArray(access?.roles) && access.roles.includes(ADMIN_ROLE);
+};
+
 export type Tokens = {
   readonly accessToken: string;
   /** Epoch ms. */

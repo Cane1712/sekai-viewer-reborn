@@ -27,6 +27,10 @@ const templateKeys = [
     keys: ["shared.theme.auto", "shared.theme.light", "shared.theme.dark"]
   },
   {
+    pattern: /`admin\.ticket\.state\.\$\{/,
+    keys: ["unused", "used", "ended", "revoked"].map((state) => `admin.ticket.state.${state}`)
+  },
+  {
     pattern: /`settings\.accent\.\$\{/,
     keys: [
       "settings.accent.auto",

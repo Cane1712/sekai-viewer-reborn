@@ -188,6 +188,25 @@ describe("account", () => {
     expect(fake.store.base).toMatchObject({ sub: "u1", doc: accountDoc.data, pending: null });
   });
 
+  it("offers /admin to who has the role, until they sign out", async () => {
+    const others = fetch as unknown as typeof globalThis.fetch;
+    vi.stubGlobal("fetch", async (input: string, init?: RequestInit) =>
+      input.endsWith("/token")
+        ? Response.json({
+            access_token: jwt({ sub: "u1", realm_access: { roles: ["x", "neo-admin"] } }),
+            expires_in: 300,
+            refresh_token: "r2"
+          })
+        : others(input, init)
+    );
+    signedIn();
+    const { account } = await fresh();
+    await account.start();
+    await vi.waitFor(() => expect(account.admin).toBe(true));
+    account.forget();
+    expect(account.admin).toBe(false);
+  });
+
   it("reads the support of who signs in and forgets it with the sign-in", async () => {
     const until = new Date(Date.now() + 60_000).toISOString();
     const entitlements = { level: 2, until, adFree: { until }, sources: ["kofi"] };

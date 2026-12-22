@@ -99,7 +99,7 @@ class SupporterState {
   }
 
   /** Runs `ask` with a token; its answer counts only while the same sign-in is followed. */
-  async #as<T>(ask: (token: string) => Promise<T>): Promise<T> {
+  async as<T>(ask: (token: string) => Promise<T>): Promise<T> {
     const who = this.#who;
     const token = await who?.token().catch(() => null);
     // Another tab may have signed in as someone else since: never act for them here.
@@ -116,7 +116,7 @@ class SupporterState {
   ): Promise<void> {
     const asked = ++this.#asked;
     const changes = this.#changes;
-    const entitlements = await this.#as(ask);
+    const entitlements = await this.as(ask);
     if (kind === "change") {
       // Another change was answered meanwhile, so either answer can be the older one.
       if (changes !== this.#changes) queueMicrotask(() => void this.#readAgain());
@@ -147,7 +147,7 @@ class SupporterState {
     const who = this.#who;
     const marks = this.#marks;
     try {
-      const links = await this.#as(api.links);
+      const links = await this.as(api.links);
       // Asked for before a link was made or ended here: ask again.
       if (marks !== this.#marks) return await this.loadLinks();
       this.links = links;
@@ -172,7 +172,7 @@ class SupporterState {
     const turn = ++this.#ticketTurn;
     const marks = this.#ticketMarks;
     try {
-      const tickets = await this.#as(api.tickets);
+      const tickets = await this.as(api.tickets);
       if (turn !== this.#ticketTurn) return;
       // Asked for before they changed here: ask again.
       if (marks !== this.#ticketMarks) return await this.loadTickets();
@@ -211,7 +211,7 @@ class SupporterState {
 
   /** Takes a ticket out as a code to give away. */
   async ticketCode(id: string): Promise<string> {
-    const code = await this.#as((token) => api.ticketCode(token, id));
+    const code = await this.as((token) => api.ticketCode(token, id));
     this.#changeTickets((tickets) =>
       tickets.map((each) => (each.id === id ? { ...each, hasCode: true } : each))
     );
@@ -228,7 +228,7 @@ class SupporterState {
   async startPatreon(from: string): Promise<void> {
     this.patreonProblem = null;
     const redirectUri = window.location.origin + PATREON_RETURN_PATH;
-    const url = await this.#as((token) => api.startPatreon(token, redirectUri));
+    const url = await this.as((token) => api.startPatreon(token, redirectUri));
     try {
       sessionStorage.setItem(LINK_FROM_KEY, from);
     } catch {
@@ -275,7 +275,7 @@ class SupporterState {
   /** Has a code sent to the supporter `input` names (Ko-fi: email, 爱发电: order number). */
   sendCode(provider: CodeSite, input: string): Promise<void> {
     const language = repoLocaleByUiLocale[uiLocaleState.current];
-    return this.#as((token) => api.sendCode(token, provider, input, language));
+    return this.as((token) => api.sendCode(token, provider, input, language));
   }
 
   /** Links the account the code was sent to. */
@@ -285,7 +285,7 @@ class SupporterState {
   }
 
   async unlink(provider: LinkProvider): Promise<void> {
-    await this.#as((token) => api.unlink(token, provider));
+    await this.as((token) => api.unlink(token, provider));
     this.#mark(provider, false);
     await this.#readAgain();
   }

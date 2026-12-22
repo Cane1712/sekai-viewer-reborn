@@ -22,12 +22,14 @@ export class SupporterError extends Error {
 
 export type CodeSite = Exclude<LinkProvider, "patreon">;
 
-export const supporterApi = (fetch: typeof globalThis.fetch) => {
-  const send = async (
+/** Asks a route of Neo's server under `/api/account` with the visitor's token. */
+export const accountRequest =
+  (fetch: typeof globalThis.fetch) =>
+  async (
     token: string,
     path: string,
     method = "GET",
-    body?: Record<string, string>
+    body?: Readonly<Record<string, unknown>>
   ): Promise<unknown> => {
     let response: Response;
     let answer: unknown;
@@ -50,13 +52,16 @@ export const supporterApi = (fetch: typeof globalThis.fetch) => {
     const code = obj(answer)?.code;
     throw new SupporterError(typeof code === "string" ? code : null);
   };
-  /** The answer read by `parse`; one it cannot read is a failure. */
-  const read = <T>(answer: unknown, parse: (value: unknown) => T | null): T => {
-    const value = parse(answer);
-    if (value === null) throw new SupporterError(null);
-    return value;
-  };
+/** The answer read by `parse`; one it cannot read is a failure. */
+export const readAnswer = <T>(answer: unknown, parse: (value: unknown) => T | null): T => {
+  const value = parse(answer);
+  if (value === null) throw new SupporterError(null);
+  return value;
+};
 
+export const supporterApi = (fetch: typeof globalThis.fetch) => {
+  const send = accountRequest(fetch);
+  const read = readAnswer;
   return {
     entitlements: async (token: string): Promise<Entitlements> =>
       read(await send(token, "entitlements"), entitlementsOf),

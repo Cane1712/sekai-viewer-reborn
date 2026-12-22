@@ -1,6 +1,7 @@
 // The server side of My support (DESIGN.md › My support): Neo forwards the browser's request,
 // with its Keycloak access token, to sekai-api's `/me/entitlements`, `/me/links` and
-// `/me/tickets`. sekai-api checks the token and every value; nothing here is cached or logged.
+// `/me/tickets`, and an admin's to `/admin`. sekai-api checks the token, the admin role and every
+// value; nothing here is cached or logged.
 import { json } from "@sveltejs/kit";
 import { obj } from "@platform/sekai-domain";
 import { bearerOf, emptyAnswer, noStore } from "./account.js";
@@ -11,23 +12,24 @@ export const MAX_SUPPORTER_BODY_BYTES = 4096;
 /** Codes and links wait for Patreon or 爱发电 to answer sekai-api. */
 const TIMEOUT_MS = 20_000;
 
-const PASSED_ON: ReadonlySet<number> = new Set([400, 401, 404, 429, 502, 503]);
+const PASSED_ON: ReadonlySet<number> = new Set([400, 401, 403, 404, 409, 429, 502, 503]);
 
 /**
- * Forwards a supporter request to sekai-api's `path` under `/me`; answers its payload, or its
+ * Forwards a supporter request to sekai-api's `path` under `/me` (or `root`); answers its payload, or its
  * error's `code`.
  */
 export const forwardSupporter = async (
   fetch: typeof globalThis.fetch,
   request: Request,
-  path: string
+  path: string,
+  root: "me" | "admin" = "me"
 ): Promise<Response> => {
   const base = sekaiApiBase();
   if (!base) return emptyAnswer(503);
   const authorization = bearerOf(request);
   if (authorization === null) return emptyAnswer(401);
   let body: string | undefined;
-  if (request.method === "POST") {
+  if (request.method === "POST" || request.method === "PUT") {
     if (!(request.headers.get("content-type") ?? "").startsWith("application/json")) {
       return emptyAnswer(415);
     }
@@ -37,7 +39,7 @@ export const forwardSupporter = async (
     }
   }
   try {
-    const response = await fetch(`${base}/me/${path}`, {
+    const response = await fetch(`${base}/${root}/${path}`, {
       method: request.method,
       headers: {
         authorization,
@@ -48,7 +50,7 @@ export const forwardSupporter = async (
       signal: AbortSignal.timeout(TIMEOUT_MS)
     });
     if (response.status === 202 || response.status === 204) return emptyAnswer(204);
-    if (response.status === 200) {
+    if (response.status === 200 || response.status === 201) {
       return json(payloadOf(await response.json()), { headers: noStore });
     }
     if (!PASSED_ON.has(response.status)) return emptyAnswer(502);

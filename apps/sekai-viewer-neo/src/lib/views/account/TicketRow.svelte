@@ -8,6 +8,8 @@
   import { displayTimeZone } from "#lib/prefs/display-time-zone.svelte.js";
   import type { SupporterTicket } from "#lib/support/entitlements.js";
   import SupporterBadge from "#lib/support/SupporterBadge.svelte";
+  import AskRow from "./AskRow.svelte";
+  import CodeLine from "./CodeLine.svelte";
   import { RowSteps } from "./row-steps.svelte.js";
 
   let { ticket, onused }: { ticket: SupporterTicket; onused: () => void } = $props();
@@ -17,7 +19,6 @@
 
   let row = $state<HTMLElement>();
   let code = $state("");
-  let copied = $state<"no" | "yes" | "failed">("no");
   /** It was used or taken back elsewhere: there is nothing left to do with it. */
   let gone = $state(false);
   const steps = new RowSteps<"none" | "use" | "code">("none", () => row);
@@ -38,7 +39,6 @@
   const take = (): void => {
     // The code shown may stop working even if the answer with the new one is lost.
     code = "";
-    copied = "no";
     run(
       async () => {
         code = await supporter.ticketCode(ticket.id);
@@ -46,46 +46,10 @@
       () => steps.show("none")
     );
   };
-  const copy = async (): Promise<void> => {
-    try {
-      await navigator.clipboard.writeText(code);
-      copied = "yes";
-    } catch {
-      copied = "failed";
-    }
-  };
 </script>
 
-{#snippet confirm(ask: string, label: string, run: () => void)}
-  <p class="text-sm font-bold">{ask}</p>
-  <div class="flex gap-2">
-    <button
-      type="button"
-      class="press min-h-11 px-4 text-sm font-bold hover:text-hi"
-      disabled={busy}
-      data-cancel
-      onclick={() => steps.cancel("none")}>{t("settings.data.cancel")}</button
-    >
-    <Button size="lg" variant="primary" {busy} disabled={busy} onclick={run}>{label}</Button>
-  </div>
-{/snippet}
-
 <li bind:this={row} class="flex min-h-14 flex-col justify-center gap-3 bg-surf px-3 py-2">
-  {#if code && !gone}
-    <div class="flex items-center gap-3">
-      <span
-        id={`${id}-code`}
-        class="min-w-0 flex-1 font-mono text-base font-bold break-all select-all">{code}</span
-      >
-      <Button size="lg" aria-describedby={`${id}-code`} onclick={copy}
-        ><span aria-live="polite"
-          >{t(
-            copied === "yes" ? "share.copied" : copied === "no" ? "share.copy" : "share.copyFailed"
-          )}</span
-        ></Button
-      >
-    </div>
-  {/if}
+  {#if code && !gone}<CodeLine {code} />{/if}
   <div class="flex flex-wrap items-center gap-3">
     <SupporterBadge level={ticket.level} size={24} />
     <span id={`${id}-ticket`} class="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -119,14 +83,21 @@
       </div>
     {/if}
   </div>
-  {#if step === "use" && !gone}
-    {@render confirm(
-      t(ticket.hasCode ? "support.ticket.useAskCode" : "support.ticket.useAsk"),
-      t("support.ticket.use"),
-      use
-    )}
-  {:else if step === "code" && !gone}
-    {@render confirm(t("support.ticket.newCodeAsk"), t("support.ticket.newCode"), take)}
+  {#if step !== "none" && !gone}
+    {@const using = step === "use"}
+    <AskRow
+      ask={t(
+        !using
+          ? "support.ticket.newCodeAsk"
+          : ticket.hasCode
+            ? "support.ticket.useAskCode"
+            : "support.ticket.useAsk"
+      )}
+      label={t(using ? "support.ticket.use" : "support.ticket.newCode")}
+      {busy}
+      onconfirm={using ? use : take}
+      oncancel={() => steps.cancel("none")}
+    />
   {/if}
   {#if problem}<p class="text-xs font-bold text-now" role="alert">{t(problem)}</p>{/if}
 </li>
