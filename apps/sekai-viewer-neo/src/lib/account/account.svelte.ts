@@ -180,10 +180,12 @@ class AccountState {
     local.whenLoaded(() => void engine.run());
   }
 
-  signIn = (): void => {
+  /** Off to Keycloak, and back to this page or to `path`. */
+  signIn = (path?: string): void => {
     if (!this.config) return;
     this.signInFailed = false;
-    void this.#sessionOf(this.config).signIn(window.location.href, uiLocaleState.current);
+    const back = new URL(path ?? "", window.location.href).href;
+    void this.#sessionOf(this.config).signIn(back, uiLocaleState.current);
   };
 
   /** Goes to Keycloak's page for adding and removing passkeys. */

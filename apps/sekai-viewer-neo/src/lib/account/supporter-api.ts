@@ -1,12 +1,14 @@
-// The supporter routes of Neo's server (`/api/account/entitlements`, `/api/account/links`), which
-// forwards them to sekai-api with the visitor's token.
+// The supporter routes of Neo's server (`/api/account/entitlements`, `/api/account/links`,
+// `/api/account/tickets`), which forwards them to sekai-api with the visitor's token.
 import { obj } from "@platform/sekai-domain";
 import {
   entitlementsOf,
   linksOf,
+  ticketsOf,
   type Entitlements,
   type LinkProvider,
-  type SupporterLinks
+  type SupporterLinks,
+  type SupporterTicket
 } from "#lib/support/entitlements.js";
 
 const TIMEOUT_MS = 20_000;
@@ -85,7 +87,20 @@ export const supporterApi = (fetch: typeof globalThis.fetch) => {
       read(await send(token, `links/${provider}`, "POST", { code }), entitlementsOf),
     unlink: async (token: string, provider: LinkProvider): Promise<void> => {
       await send(token, `links/${provider}`, "DELETE");
-    }
+    },
+    tickets: async (token: string): Promise<SupporterTicket[]> =>
+      read(await send(token, "tickets"), ticketsOf),
+    /** Uses a ticket for the visitor. */
+    useTicket: async (token: string, id: string): Promise<Entitlements> =>
+      read(await send(token, `tickets/${id}/use`, "POST", {}), entitlementsOf),
+    /** A new code for a ticket; the one before stops working. */
+    ticketCode: async (token: string, id: string): Promise<string> =>
+      read(await send(token, `tickets/${id}/code`, "POST", {}), (value) => {
+        const code = obj(value)?.code;
+        return typeof code === "string" && code ? code : null;
+      }),
+    redeem: async (token: string, code: string): Promise<Entitlements> =>
+      read(await send(token, "tickets/redeem", "POST", { code }), entitlementsOf)
   };
 };
 

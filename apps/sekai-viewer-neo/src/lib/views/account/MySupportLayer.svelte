@@ -1,7 +1,7 @@
 <script lang="ts">
-  // My support (DESIGN.md › My support): the level and when it ends, then the supporter accounts
-  // to link and unlink. Signed out, the way to sign in.
-  import { onDestroy } from "svelte";
+  // My support (DESIGN.md › My support): the level and when it ends, my tickets with the code
+  // field, then the supporter accounts to link and unlink. Signed out, the way to sign in.
+  import { onDestroy, tick } from "svelte";
   import chevronRight from "@iconify-icons/mdi/chevron-right";
   import heartIcon from "@iconify-icons/mdi/heart-outline";
   import { account } from "#lib/account/account.svelte.js";
@@ -16,7 +16,10 @@
   import SupporterBadge from "#lib/support/SupporterBadge.svelte";
   import AccountRow from "./AccountRow.svelte";
   import LinkRow from "./LinkRow.svelte";
+  import RedeemRow from "./RedeemRow.svelte";
+  import { focusIsFree } from "./row-steps.svelte.js";
   import SupportEnd from "./SupportEnd.svelte";
+  import TicketRow from "./TicketRow.svelte";
 
   const text = useText();
   const t = (key: string): string => text().t(key);
@@ -24,12 +27,21 @@
   // Asked for whenever someone is signed in here, also when the page opens with this layer.
   const sub = $derived(account.profile?.sub);
   $effect(() => {
-    if (sub) void supporter.loadLinks();
+    if (!sub) return;
+    void supporter.loadLinks();
+    void supporter.loadTickets();
   });
   // Said once: opening the sheet again does not repeat it.
   onDestroy(() => {
     supporter.patreonProblem = null;
   });
+
+  /** The level's row, focused once a ticket was used: it then says what the visitor has. */
+  let levelRow = $state<HTMLElement>();
+  const showLevel = async (row?: HTMLElement): Promise<void> => {
+    await tick();
+    if (focusIsFree(row) || focusIsFree(levelRow)) levelRow?.focus();
+  };
 
   /** The sites to link, and any linked one this deployment cannot link any more. */
   const providers = $derived(
@@ -39,6 +51,14 @@
   );
 </script>
 
+{#snippet retry(load: () => void)}
+  <button
+    type="button"
+    class={[rowClass(), "press w-full text-left text-xs font-bold text-now underline"]}
+    onclick={load}>{t("support.link.retry")}</button
+  >
+{/snippet}
+
 <SheetBody>
   {#if supporter.patreonProblem !== null}
     <p class="text-xs font-bold text-now" role="alert">
@@ -46,11 +66,15 @@
     </p>
   {/if}
   {#if !account.profile}
-    <RowList as="div"><AccountRow /></RowList>
+    <RowList as="div"><AccountRow returnTo="/redeem" /></RowList>
   {:else}
     <RowList as="div">
       {#if supporter.level}
-        <div class={rowClass()}>
+        <div
+          class={[rowClass(), "outline-hi focus-visible:outline-2"]}
+          bind:this={levelRow}
+          tabindex="-1"
+        >
           <SupporterBadge level={supporter.level} size={28} decorative />
           <span class="min-w-0 flex-1 text-sm font-bold"
             >{text().f("support.badge", { level: supporter.level })}</span
@@ -65,6 +89,19 @@
         </a>
       {/if}
     </RowList>
+    <Section title={t("support.tickets")}>
+      <RowList>
+        {#each supporter.tickets ?? [] as ticket (ticket.id)}
+          <TicketRow {ticket} onused={showLevel} />
+        {/each}
+        {#if supporter.ticketsFailed}
+          <li>{@render retry(() => supporter.loadTickets())}</li>
+        {:else if !supporter.tickets}
+          <li class="lanes h-14 bg-surf" aria-busy="true"></li>
+        {/if}
+        {#key sub}<RedeemRow onused={showLevel} />{/key}
+      </RowList>
+    </Section>
     <Section title={t("support.link.accounts")}>
       {#if supporter.links}
         <RowList>
@@ -74,11 +111,7 @@
         </RowList>
       {:else if supporter.linksFailed}
         <RowList as="div">
-          <button
-            type="button"
-            class={[rowClass(), "press w-full text-left text-xs font-bold text-now underline"]}
-            onclick={() => supporter.loadLinks()}>{t("support.link.retry")}</button
-          >
+          {@render retry(() => supporter.loadLinks())}
         </RowList>
       {:else}
         <div class="lanes h-14 border border-line bg-surf" aria-busy="true"></div>

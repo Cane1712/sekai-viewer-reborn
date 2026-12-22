@@ -28,13 +28,26 @@ export type Entitlements = {
   /** When the level ends (ISO time). */
   readonly until: string | null;
   readonly adFree: { readonly until: string | null };
-  readonly sources: readonly LinkProvider[];
+  /** The linked sites it comes from, and used tickets. */
+  readonly sources: readonly (LinkProvider | "ticket")[];
 };
 
 export type SupporterLinks = {
   /** The sites this deployment can link. */
   readonly available: readonly LinkProvider[];
   readonly linked: readonly LinkProvider[];
+};
+
+/** What one-off support gave and nobody used yet (`GET /me/tickets`). */
+export type SupporterTicket = {
+  readonly id: string;
+  readonly level: SupporterLevel;
+  /** How long the level lasts once the ticket is used. */
+  readonly days: number;
+  /** Until when it can be used (ISO time). */
+  readonly expiresAt: string;
+  /** A code was taken out for it. */
+  readonly hasCode: boolean;
 };
 
 const time = (value: unknown): string | null =>
@@ -48,7 +61,7 @@ export const entitlementsOf = (value: unknown): Entitlements | null => {
     level: root.level,
     until: time(root.until),
     adFree: { until: time(obj(root.adFree)?.until) },
-    sources: arr(root.sources).filter(isLinkProvider)
+    sources: arr(root.sources).filter((each) => each === "ticket" || isLinkProvider(each))
   };
 };
 
@@ -62,6 +75,18 @@ export const linksOf = (value: unknown): SupporterLinks | null => {
       .map((link) => link.provider)
       .filter(isLinkProvider)
   };
+};
+
+/** sekai-api's tickets, or null when the answer is not a list of them. */
+export const ticketsOf = (value: unknown): SupporterTicket[] | null => {
+  const root = obj(value);
+  if (!Array.isArray(root?.tickets)) return null;
+  return objs(root.tickets).flatMap(({ id, level, days, expiresAt, hasCode }) => {
+    const until = time(expiresAt);
+    return typeof id === "string" && isSupporterLevel(level) && typeof days === "number" && until
+      ? [{ id, level, days, expiresAt: until, hasCode: hasCode === true }]
+      : [];
+  });
 };
 
 /** The level still running at `now`. */

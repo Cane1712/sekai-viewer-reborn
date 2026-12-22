@@ -1071,8 +1071,15 @@ levels, sources and rules are in the workspace `docs/cross-repository/supporter-
   `/support`; read aloud it is "Supporter Lv. N".
 - Settings' Account group has a "My support" row after the name (`MySupportRow.svelte`), with the
   end date while support runs. It opens the `supporter` sheet (`MySupportLayer.svelte`): the badge,
-  level and end date (without support, the way to `/support`), then "My supporter accounts", a row
-  for each site the deployment can link.
+  level and end date (without support, the way to `/support`), then "My tickets", then "My supporter
+  accounts", a row for each site the deployment can link.
+- One-off support gives a ticket (`TicketRow.svelte`): its days and the date to use it by. "Use"
+  asks once in place; "Get code" shows a code to copy and give away until the sheet closes, and
+  "New code" asks before it replaces one.
+  The code field (`RedeemRow.svelte`) ends the list and is always there. After a use the focus is
+  on the level's row, which says what the visitor now has, unless it is on another control.
+  `/redeem`, named in the messages that carry a code, opens the sheet over Me; signing in from the
+  sheet comes back there.
 - A row (`LinkRow.svelte`) links in place. Patreon asks on its own page and comes back to
   `/link/patreon`, which finishes the link and returns to the page the visitor left, with the
   sheet open. Ko-fi asks for the visitor's email there and 爱发电 for an order number; each then
@@ -1080,10 +1087,10 @@ levels, sources and rules are in the workspace `docs/cross-repository/supporter-
   Unlink asks once in place. A failure is said under its row, Patreon's above the list.
 - sekai-api's answer is kept as `neo_entitlements` (`{ sub, level, until, adFree, sources }`): read
   on sign-in and on every load, with a finished sync once it is five minutes old, and after a
-  link or unlink. It goes on sign-out and with Clear local data, and is only shown to the account
+  link, an unlink or a used ticket. It goes on sign-out and with Clear local data, and is only shown to the account
   it was saved for. It decides what this browser shows; sekai-api checks every perk itself.
-- The browser asks through `/api/account/entitlements` and `/api/account/links…`, which forward
-  its token to sekai-api and are never cached.
+- The browser asks through `/api/account/entitlements`, `/api/account/links…` and
+  `/api/account/tickets…`, which forward its token to sekai-api and are never cached.
 
 ## Edge caching
 

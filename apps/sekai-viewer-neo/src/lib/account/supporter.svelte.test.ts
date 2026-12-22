@@ -235,6 +235,143 @@ describe("links", () => {
   });
 });
 
+describe("tickets", () => {
+  const ticket = (id: string) => ({ id, level: 2, days: 31, expiresAt: until, hasCode: false });
+  const ids = (tickets: readonly { id: string }[] | null) => tickets?.map((each) => each.id);
+  const signedIn = async () => {
+    answers["GET /api/account/tickets"] = { body: { tickets: [ticket("a"), ticket("b")] } };
+    const { supporter } = await fresh();
+    supporter.follow(who());
+    await supporter.loadTickets();
+    return supporter;
+  };
+
+  it("are read, used and dropped with the sign-in", async () => {
+    answers["POST /api/account/tickets/a/use"] = { body: { ...running, level: 3 } };
+    const supporter = await signedIn();
+    expect(ids(supporter.tickets)).toEqual(["a", "b"]);
+    await supporter.useTicket("a");
+    expect(ids(supporter.tickets)).toEqual(["b"]);
+    expect(supporter.level).toBe(3);
+    supporter.leave();
+    expect(supporter.tickets).toBeNull();
+  });
+
+  it("give a code to pass on", async () => {
+    answers["POST /api/account/tickets/b/code"] = { body: { code: "7K3M-9QXA-2B4C-HJ5T" } };
+    const supporter = await signedIn();
+    await expect(supporter.ticketCode("b")).resolves.toBe("7K3M-9QXA-2B4C-HJ5T");
+    expect(supporter.tickets?.map((each) => each.hasCode)).toEqual([false, true]);
+    answers["POST /api/account/tickets/b/code"] = { body: {} };
+    await expect(supporter.ticketCode("b")).rejects.toThrow();
+  });
+
+  it("are read again after a code was redeemed or an account linked", async () => {
+    answers["POST /api/account/tickets/redeem"] = { body: { ...running, level: 1 } };
+    answers["POST /api/account/links/kofi"] = { body: running };
+    const supporter = await signedIn();
+    answers["GET /api/account/tickets"] = { body: { tickets: [] } };
+    await supporter.redeem("x");
+    expect(supporter.level).toBe(1);
+    await vi.waitFor(() => expect(supporter.tickets).toEqual([]));
+    answers["GET /api/account/tickets"] = { body: { tickets: [ticket("c")] } };
+    await supporter.finishCode("kofi", "123456");
+    await vi.waitFor(() => expect(ids(supporter.tickets)).toEqual(["c"]));
+  });
+
+  it("drop an answer asked for before one was used", async () => {
+    answers["POST /api/account/tickets/a/use"] = { body: running };
+    const supporter = await signedIn();
+    const old = hold("GET /api/account/tickets");
+    const loading = supporter.loadTickets();
+    await supporter.useTicket("a");
+    answers["GET /api/account/tickets"] = { body: { tickets: [ticket("b")] } };
+    old({ body: { tickets: [ticket("a"), ticket("b")] } });
+    await loading;
+    expect(ids(supporter.tickets)).toEqual(["b"]);
+  });
+
+  it("are asked for again when an account was linked while they were read", async () => {
+    answers["POST /api/account/links/kofi"] = { body: running };
+    const { supporter } = await fresh();
+    supporter.follow(who());
+    const old = hold("GET /api/account/tickets");
+    const loading = supporter.loadTickets();
+    await supporter.finishCode("kofi", "123456");
+    answers["GET /api/account/tickets"] = { body: { tickets: [ticket("c")] } };
+    old({ body: { tickets: [] } });
+    await loading;
+    expect(ids(supporter.tickets)).toEqual(["c"]);
+  });
+
+  it("keep the newest list when an older answer or failure comes late", async () => {
+    answers["POST /api/account/tickets/redeem"] = { body: running };
+    for (const late of [{ body: { tickets: [ticket("a")] } }, { status: 502 }]) {
+      const supporter = await signedIn();
+      const old = hold("GET /api/account/tickets");
+      const loading = supporter.loadTickets();
+      await vi.waitFor(() => expect(calls("GET /api/account/tickets").length).toBeGreaterThan(1));
+      answers["GET /api/account/tickets"] = { body: { tickets: [ticket("b")] } };
+      await supporter.redeem("x");
+      await vi.waitFor(() => expect(ids(supporter.tickets)).toEqual(["b"]));
+      old(late);
+      await loading;
+      expect(ids(supporter.tickets)).toEqual(["b"]);
+      expect(supporter.ticketsFailed).toBe(false);
+      fetch.mockClear();
+      answers["GET /api/account/tickets"] = { body: { tickets: [ticket("a"), ticket("b")] } };
+    }
+  });
+
+  it("show what the visitor has when the answer to a use is lost", async () => {
+    answers["GET /api/account/entitlements"] = { body: none };
+    for (const [path, run] of [
+      ["a/use", (each) => each.useTicket("a")],
+      ["redeem", (each) => each.redeem("x")]
+    ] as [string, (each: Awaited<ReturnType<typeof signedIn>>) => Promise<void>][]) {
+      const supporter = await signedIn();
+      await vi.waitFor(() => expect(saved()?.level).toBe(0));
+      answers[`POST /api/account/tickets/${path}`] = { status: 502 };
+      answers["GET /api/account/entitlements"] = { body: running };
+      answers["GET /api/account/tickets"] = { body: { tickets: [ticket("b")] } };
+      await expect(run(supporter)).rejects.toThrow();
+      await vi.waitFor(() => expect(supporter.level).toBe(2));
+      await vi.waitFor(() => expect(ids(supporter.tickets)).toEqual(["b"]));
+      answers["GET /api/account/entitlements"] = { body: none };
+      supporter.leave();
+    }
+  });
+
+  it("leave the entitlements alone when a code was refused for another reason", async () => {
+    const supporter = await signedIn();
+    answers["POST /api/account/tickets/redeem"] = { status: 429, body: { code: "TOO_MANY_TRIES" } };
+    await expect(supporter.redeem("x")).rejects.toThrow();
+    await settle();
+    expect(calls("GET /api/account/entitlements")).toHaveLength(1);
+  });
+
+  it("end on the newest entitlements when two were used at once", async () => {
+    const supporter = await signedIn();
+    const first = hold("POST /api/account/tickets/a/use");
+    const second = hold("POST /api/account/tickets/b/use");
+    const uses = [supporter.useTicket("a"), supporter.useTicket("b")];
+    await vi.waitFor(() => expect(calls("POST /api/account/tickets/b/use")).toHaveLength(1));
+    answers["GET /api/account/entitlements"] = { body: { ...running, level: 4 } };
+    second({ body: { ...running, level: 4 } });
+    first({ body: running });
+    await Promise.all(uses);
+    await vi.waitFor(() => expect(supporter.level).toBe(4));
+  });
+
+  it("say when they cannot be read", async () => {
+    const supporter = await signedIn();
+    answers["GET /api/account/tickets"] = { status: 502 };
+    await supporter.loadTickets();
+    expect(supporter.ticketsFailed).toBe(true);
+    expect(ids(supporter.tickets)).toEqual(["a", "b"]);
+  });
+});
+
 describe("Patreon", () => {
   const redirectUri = `${window.location.origin}/link/patreon`;
 

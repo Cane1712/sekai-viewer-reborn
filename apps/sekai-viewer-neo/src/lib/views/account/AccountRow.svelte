@@ -14,6 +14,8 @@
   import { displayTimeZone } from "#lib/prefs/display-time-zone.svelte.js";
   import SupporterBadge from "#lib/support/SupporterBadge.svelte";
 
+  /** The page to come back to after signing in, when not this one. */
+  let { returnTo }: { returnTo?: string } = $props();
   const text = useText();
   const t = (key: string): string => text().t(key);
 
@@ -64,7 +66,7 @@
     type="button"
     class="press flex min-h-14 w-full items-center gap-3 bg-surf px-3 py-2 text-left hover:text-hi"
     use:hit
-    onclick={account.signIn}
+    onclick={() => account.signIn(returnTo)}
   >
     <Icon icon={signInIcon} class="shrink-0 text-hi" />
     <span class="flex min-w-0 flex-1 flex-col gap-0.5">

@@ -5,15 +5,23 @@ import {
   linksOf,
   runningLevel,
   savedEntitlements,
+  ticketsOf,
   type Entitlements
 } from "./entitlements.js";
 
 const until = "2027-01-22T00:00:00.000Z";
-const running: Entitlements = { level: 3, until, adFree: { until }, sources: ["patreon"] };
+const running: Entitlements = {
+  level: 3,
+  until,
+  adFree: { until },
+  sources: ["patreon", "ticket"]
+};
 
 describe("entitlementsOf", () => {
   it("reads sekai-api's answer", () => {
-    expect(entitlementsOf({ ...running, sources: ["patreon", "new-site"] })).toEqual(running);
+    expect(entitlementsOf({ ...running, sources: ["patreon", "new-site", "ticket"] })).toEqual(
+      running
+    );
     expect(entitlementsOf({ level: 0, until: null, adFree: { until: null }, sources: [] })).toEqual(
       { level: 0, until: null, adFree: { until: null }, sources: [] }
     );
@@ -29,6 +37,16 @@ describe("entitlementsOf", () => {
       adFree: { until: null },
       sources: []
     });
+  });
+});
+
+describe("ticketsOf", () => {
+  it("keeps the tickets it can read", () => {
+    const ticket = { id: "t1", level: 2, days: 31, expiresAt: until, hasCode: false };
+    expect(
+      ticketsOf({ tickets: [ticket, { ...ticket, level: 9 }, { ...ticket, expiresAt: "x" }, null] })
+    ).toEqual([ticket]);
+    for (const value of [null, {}, { tickets: "x" }]) expect(ticketsOf(value)).toBeNull();
   });
 });
 

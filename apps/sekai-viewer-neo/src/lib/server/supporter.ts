@@ -1,6 +1,6 @@
 // The server side of My support (DESIGN.md › My support): Neo forwards the browser's request,
-// with its Keycloak access token, to sekai-api's `/me/entitlements` and `/me/links`. sekai-api
-// checks the token and every value; nothing here is cached or logged.
+// with its Keycloak access token, to sekai-api's `/me/entitlements`, `/me/links` and
+// `/me/tickets`. sekai-api checks the token and every value; nothing here is cached or logged.
 import { json } from "@sveltejs/kit";
 import { obj } from "@platform/sekai-domain";
 import { bearerOf, emptyAnswer, noStore } from "./account.js";

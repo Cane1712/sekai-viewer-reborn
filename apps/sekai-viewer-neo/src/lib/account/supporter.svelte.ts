@@ -12,7 +12,8 @@ import {
   type Entitlements,
   type LinkProvider,
   type SupporterLevel,
-  type SupporterLinks
+  type SupporterLinks,
+  type SupporterTicket
 } from "#lib/support/entitlements.js";
 import { claimsOf } from "./oidc.js";
 import { SupporterError, supporterApi, type CodeSite } from "./supporter-api.js";
@@ -34,6 +35,9 @@ class SupporterState {
   links = $state.raw<SupporterLinks | null>(null);
   /** The links could not be read. */
   linksFailed = $state(false);
+  /** The unused tickets of the linked accounts, soonest to end first. */
+  tickets = $state.raw<readonly SupporterTicket[] | null>(null);
+  ticketsFailed = $state(false);
   /** Why the last visit to Patreon did not link it (an error code, "" without one). */
   patreonProblem = $state<string | null>(null);
   #who: SignedIn | null = null;
@@ -44,6 +48,12 @@ class SupporterState {
   #taken = 0;
   /** Goes up whenever a link was made or ended here. */
   #marks = 0;
+  /** Goes up whenever the tickets are asked for: only the last answer counts. */
+  #ticketTurn = 0;
+  /** Goes up whenever the tickets change here. */
+  #ticketMarks = 0;
+  /** How many changes of the entitlements were answered. */
+  #changes = 0;
 
   /** The level still running, or null. */
   get level(): SupporterLevel | null {
@@ -74,6 +84,9 @@ class SupporterState {
     this.#readAt = -Infinity;
     this.links = null;
     this.linksFailed = false;
+    this.#ticketTurn += 1;
+    this.tickets = null;
+    this.ticketsFailed = false;
     this.patreonProblem = null;
   }
 
@@ -102,7 +115,13 @@ class SupporterState {
     ask: (token: string) => Promise<Entitlements>
   ): Promise<void> {
     const asked = ++this.#asked;
+    const changes = this.#changes;
     const entitlements = await this.#as(ask);
+    if (kind === "change") {
+      // Another change was answered meanwhile, so either answer can be the older one.
+      if (changes !== this.#changes) queueMicrotask(() => void this.#readAgain());
+      this.#changes += 1;
+    }
     const turn = kind === "change" ? ++this.#asked : asked;
     if (turn < this.#taken) return;
     this.#taken = turn;
@@ -139,9 +158,70 @@ class SupporterState {
 
   #mark(provider: LinkProvider, linked: boolean): void {
     this.#marks += 1;
+    // The tickets are those of the linked accounts.
+    this.#ticketMarks += 1;
+    if (this.tickets) void this.loadTickets();
     if (!this.links) return;
     const others = this.links.linked.filter((each) => each !== provider);
     this.links = { ...this.links, linked: linked ? [...others, provider] : others };
+  }
+
+  /** Reads the visitor's unused tickets. */
+  async loadTickets(): Promise<void> {
+    this.ticketsFailed = false;
+    const turn = ++this.#ticketTurn;
+    const marks = this.#ticketMarks;
+    try {
+      const tickets = await this.#as(api.tickets);
+      if (turn !== this.#ticketTurn) return;
+      // Asked for before they changed here: ask again.
+      if (marks !== this.#ticketMarks) return await this.loadTickets();
+      this.tickets = tickets;
+    } catch {
+      if (turn === this.#ticketTurn) this.ticketsFailed = true;
+    }
+  }
+
+  #changeTickets(change: (tickets: readonly SupporterTicket[]) => SupporterTicket[]): void {
+    this.#ticketMarks += 1;
+    if (this.tickets) this.tickets = change(this.tickets);
+  }
+
+  /**
+   * Uses a ticket one way or another. When it fails without a reason, or because there is no such
+   * ticket (any more), it may have been used here with the answer lost: what the visitor has now
+   * is read again.
+   */
+  async #useUp(ask: (token: string) => Promise<Entitlements>): Promise<void> {
+    try {
+      await this.#take("change", ask);
+    } catch (error) {
+      const problem = problemOf(error);
+      if (problem === "") void this.loadTickets();
+      if (["", "UNKNOWN_TICKET", "INVALID_TICKET_CODE"].includes(problem)) void this.#readAgain();
+      throw error;
+    }
+  }
+
+  /** Uses a ticket for the visitor. */
+  async useTicket(id: string): Promise<void> {
+    await this.#useUp((token) => api.useTicket(token, id));
+    this.#changeTickets((tickets) => tickets.filter((each) => each.id !== id));
+  }
+
+  /** Takes a ticket out as a code to give away. */
+  async ticketCode(id: string): Promise<string> {
+    const code = await this.#as((token) => api.ticketCode(token, id));
+    this.#changeTickets((tickets) =>
+      tickets.map((each) => (each.id === id ? { ...each, hasCode: true } : each))
+    );
+    return code;
+  }
+
+  /** Uses the ticket a code stands for, which can be one of the visitor's own. */
+  async redeem(code: string): Promise<void> {
+    await this.#useUp((token) => api.redeem(token, code));
+    void this.loadTickets();
   }
 
   /** Off to Patreon; it comes back to `PATREON_RETURN_PATH`, then to `from` (path and query). */
@@ -219,11 +299,14 @@ const problemKeys: Readonly<Record<string, string>> = {
   INVALID_EMAIL: "support.link.problem.email",
   INVALID_ORDER_NUMBER: "support.link.problem.order",
   INVALID_LINK_CODE: "support.link.problem.code",
-  TOO_MANY_CODES: "support.link.problem.tooMany"
+  TOO_MANY_CODES: "support.link.problem.tooMany",
+  INVALID_TICKET_CODE: "support.link.problem.code",
+  TOO_MANY_TRIES: "support.link.problem.tooMany",
+  UNKNOWN_TICKET: "support.ticket.problem.gone"
 };
 
-/** The text that says what went wrong. */
-export const problemKey = (code: string): string =>
-  problemKeys[code] ?? "support.link.problem.other";
+/** The text that says what went wrong, `other` when sekai-api did not say. */
+export const problemKey = (code: string, other = "support.link.problem.other"): string =>
+  problemKeys[code] ?? other;
 
 export const supporter = new SupporterState();

@@ -113,8 +113,9 @@ them. The client's redirect URIs and post-logout redirect URIs must cover the si
 (`https://<host>/*`) and its web origin the site's origin. The browser forwards the synced data
 through Neo's `/api/account/data` to sekai-api's `/me/data` (under `SEKAI_API_BASE_URL`), which
 checks the token; see the workspace `docs/cross-repository/account-sync.md`.
-My support works the same way: `/api/account/entitlements` and `/api/account/links…` reach
-sekai-api's `/me/entitlements` and `/me/links`. Linking Patreon comes back to
+My support works the same way: `/api/account/entitlements`, `/api/account/links…` and
+`/api/account/tickets…` reach sekai-api's `/me/entitlements`, `/me/links` and `/me/tickets`.
+sekai-api's `SUPPORTER_SITE_URL` is this site's origin: its messages point to `/redeem`. Linking Patreon comes back to
 `https://<host>/link/patreon`, which sekai-api's `PATREON_REDIRECT_URIS` and the Patreon client
 must both list; see the workspace `docs/cross-repository/supporter-ad-free.md`.
 

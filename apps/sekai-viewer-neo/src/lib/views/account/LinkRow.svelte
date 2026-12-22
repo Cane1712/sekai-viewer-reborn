@@ -2,14 +2,14 @@
   // One site in My support (DESIGN.md › My support): links or unlinks the visitor's account
   // there. Patreon asks on its own page; Ko-fi and 爱发电 send a code to the supporter that the
   // email or the order number names. Unlinking asks once in place.
-  import { tick } from "svelte";
-  import { problemKey, problemOf, supporter } from "#lib/account/supporter.svelte.js";
+  import { supporter } from "#lib/account/supporter.svelte.js";
   import Icon from "#lib/components/Icon.svelte";
   import Button from "#lib/components/content/Button.svelte";
   import { useText } from "#lib/i18n/context.js";
   import { pageUrl } from "#lib/layers/controller.js";
   import { siteOfProvider, type LinkProvider } from "#lib/support/entitlements.js";
   import { siteIcons } from "#lib/support/site-icons.js";
+  import { RowSteps } from "./row-steps.svelte.js";
 
   let { provider, linked }: { provider: LinkProvider; linked: boolean } = $props();
   const text = useText();
@@ -19,54 +19,21 @@
   const site = $derived(siteOfProvider[provider]);
   const name = $derived(site === "afdian" ? t("support.afdian") : site);
 
-  /** What the row shows under its name. */
-  let step = $state<"none" | "account" | "code" | "unlink">("none");
   let input = $state("");
   let code = $state("");
-  let busy = $state(false);
-  let problem = $state<string | null>(null);
   let row = $state<HTMLElement>();
-
-  /** Whether the focus is nowhere or in this row: never take it from another control. */
-  const focusIsFree = (): boolean =>
-    !document.activeElement ||
-    document.activeElement === document.body ||
-    row?.contains(document.activeElement) === true;
-
-  /** Shows a step with the focus on its first control (the row's button when it closes). */
-  const show = async (next: typeof step): Promise<void> => {
-    const free = focusIsFree();
-    step = next;
-    problem = null;
-    code = "";
-    await tick();
-    if (free) row?.querySelector<HTMLElement>("input, button")?.focus();
-  };
+  const steps = new RowSteps<"none" | "account" | "code" | "unlink">("none", () => row);
+  const { step, busy, problem } = $derived(steps);
 
   /** The code as digits, however it was pasted ("123 456", full-width). */
   const digits = $derived(code.normalize("NFKC").replace(/\D/g, ""));
 
-  /** Runs one request at a time, then shows `next`; a failure is said under the row, with the
-   *  focus back on the control that asked (it was disabled meanwhile). */
-  const run = async (
-    ask: () => Promise<void>,
-    next: typeof step,
-    failed?: string
-  ): Promise<void> => {
-    if (busy) return;
-    const asked = document.activeElement;
-    busy = true;
-    problem = null;
-    try {
-      await ask();
-    } catch (error) {
-      problem = failed ?? problemKey(problemOf(error));
-    }
-    busy = false;
-    if (problem === null) return show(next);
-    await tick();
-    if (focusIsFree() && asked instanceof HTMLElement && row?.contains(asked)) asked.focus();
+  const show = (next: typeof steps.step): Promise<void> => {
+    code = "";
+    return steps.show(next);
   };
+  const run = (ask: () => Promise<void>, next: typeof steps.step, failed?: string) =>
+    steps.run(ask, () => show(next), { failed });
 
   const start = (): void => {
     if (provider !== "patreon") void show("account");
