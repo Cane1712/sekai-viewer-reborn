@@ -13,8 +13,7 @@ vi.mock("$app/env/public", () => ({
 
 const { PictureRendererBusyError, PictureSourceMissingError } =
   await import("@platform/image-composer/server");
-const { COMPLETE_CACHE, createComposedImageHandler, serverAssetBase } =
-  await import("./composed-image.js");
+const { COMPLETE_CACHE, createComposedImageHandler } = await import("./composed-image.js");
 
 const PATH = "/img/card/thumbnail/jp/res003_no046_normal.webp?r=4&a=cute&v=3";
 const picture: RenderedPicture = {
@@ -32,14 +31,6 @@ const ask = (
   const url = new URL(path, "https://neo.test");
   return handler(new Request(url, { headers }), url);
 };
-
-describe("serverAssetBase", () => {
-  it("takes the first absolute base", () => {
-    expect(serverAssetBase(undefined, "/storage")).toBeNull();
-    expect(serverAssetBase(" https://a.test ", "https://b.test")).toBe("https://a.test");
-    expect(serverAssetBase("", "https://b.test")).toBe("https://b.test");
-  });
-});
 
 describe("createComposedImageHandler", () => {
   it("serves a picture with an immutable cache", async () => {

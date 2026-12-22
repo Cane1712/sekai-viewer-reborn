@@ -1,6 +1,13 @@
 import type { Json, MasterApi, Region } from "@platform/sekai-domain";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+const env = vi.hoisted(() => ({
+  private: { PAGE_CACHE: "", SEKAI_REMOTE_ASSET_BASE_URL: "" },
+  public: { PUBLIC_REMOTE_ASSET_BASE_URL: "" }
+}));
+vi.mock("$app/env/private", () => env.private);
+vi.mock("$app/env/public", () => env.public);
+
 type Loader = typeof import("./event-pick.js");
 
 /** A fresh copy of the module: its metas and songs caches are module state. */
@@ -68,6 +75,8 @@ const musicApi = (songs: Json[], total = songs.length) => {
 beforeEach(() => {
   vi.useFakeTimers();
   vi.setSystemTime(NOW);
+  env.private.SEKAI_REMOTE_ASSET_BASE_URL = "https://internal-assets.test";
+  env.public.PUBLIC_REMOTE_ASSET_BASE_URL = "https://assets.test";
 });
 
 afterEach(() => {
@@ -113,7 +122,7 @@ describe("loadPickRows", () => {
 
     expect(calls).toEqual([{ path: "musics/jp/list", params: { page: 1, page_size: 100 } }]);
     expect(fetch).toHaveBeenCalledWith(
-      "https://storage.sekai.best/sekai-best-assets/music_metas.json",
+      "https://internal-assets.test/sekai-best-assets/music_metas.json",
       expect.objectContaining({ signal: expect.any(AbortSignal) })
     );
     // score = floor(1 * 10000 * 4) = 40000; points = floor((100 + 2) * rate / 100) * 5
@@ -144,6 +153,36 @@ describe("loadPickRows", () => {
         }
       ]
     });
+  });
+
+  it.each([
+    ["the private base first", "https://internal-assets.test/", "https://internal-assets.test"],
+    ["the public base without a private one", "", "https://assets.test"]
+  ])("reads the song records from %s", async (_, internal, expected) => {
+    env.private.SEKAI_REMOTE_ASSET_BASE_URL = internal;
+    const { loadPickRows } = await load();
+    const fetch = fakeFetch([meta(1, "master")]);
+
+    await loadPickRows(musicApi([song(1)]).api, fetch, "jp", request);
+
+    expect(fetch).toHaveBeenCalledExactlyOnceWith(
+      `${expected}/sekai-best-assets/music_metas.json`,
+      expect.anything()
+    );
+  });
+
+  it("reads the song records from the storage host when the only base is a path", async () => {
+    env.private.SEKAI_REMOTE_ASSET_BASE_URL = "";
+    env.public.PUBLIC_REMOTE_ASSET_BASE_URL = "/storage";
+    const { loadPickRows } = await load();
+    const fetch = fakeFetch([meta(1, "master")]);
+
+    await loadPickRows(musicApi([song(1)]).api, fetch, "jp", request);
+
+    expect(fetch).toHaveBeenCalledExactlyOnceWith(
+      "https://storage.sekai.best/sekai-best-assets/music_metas.json",
+      expect.anything()
+    );
   });
 
   it("applies the mode, bonus and skills of the request", async () => {

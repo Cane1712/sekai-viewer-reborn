@@ -596,7 +596,7 @@ and a set `COMPOSED_IMAGE_ALLOWED_REFERERS` must list lower-case host names, or 
 | --------------------------------------- | ------------------------------------ | ------- | -------------------------------------------------------------------------------------------------------- |
 | `SEKAI_MASTER_API_BASE_URL`             | content, tools, media-lab            | private | Master-data loads and endpoints return 500 and log the variable name; media-lab Live2D names are omitted |
 | `SEKAI_API_BASE_URL`                    | all                                  | private | Global notices are hidden; tools-site tracker pages return 500 and log the variable name                 |
-| `SEKAI_REMOTE_ASSET_BASE_URL`           | content, media-lab                   | private | Server-side asset fetches use the public asset origin (see below)                                        |
+| `SEKAI_REMOTE_ASSET_BASE_URL`           | content, media-lab, neo              | private | Server-side asset fetches use the public asset origin (see below)                                        |
 | `PUBLIC_REMOTE_ASSET_BASE_URL`          | content (required), tools, media-lab | public  | content: startup fails; tools: event banners are hidden; media-lab: `https://storage.sekai.best`         |
 | `PUBLIC_SEKAI_I18N_BASE_URL`            | content, tools, media-lab            | public  | `https://sekai-world.github.io/sekai-i18n-reborn`                                                        |
 | `PUBLIC_TOOLS_SITE_BASE_URL`            | content                              | public  | Event Tracker and Music Recommender links are hidden                                                     |
@@ -620,6 +620,9 @@ the browser keep the public origin. When it is unset or empty, content-site
 downloads and composes `/img/` pictures from `PUBLIC_REMOTE_ASSET_BASE_URL`; media-lab-site fetches story
 scenarios and story Live2D model data from `PUBLIC_REMOTE_ASSET_BASE_URL` (or its
 `https://storage.sekai.best` fallback) and the Live2D catalog and asset relay from
+`https://storage.sekai.best`. sekai-viewer-neo reads the art of its `/img/` pictures
+and the event song pick's `music_metas.json` from `SEKAI_REMOTE_ASSET_BASE_URL`, else from an
+absolute `PUBLIC_REMOTE_ASSET_BASE_URL`; with neither, it reads the song data from
 `https://storage.sekai.best`.
 
 ### Neo edge caching

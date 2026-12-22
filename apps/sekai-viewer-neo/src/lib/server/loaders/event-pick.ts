@@ -1,6 +1,9 @@
+import { SEKAI_REMOTE_ASSET_BASE_URL } from "$app/env/private";
+import { PUBLIC_REMOTE_ASSET_BASE_URL } from "$app/env/public";
 import {
   canTrain,
   cardMaxStats,
+  createAssetUrls,
   liveYield,
   num,
   objs,
@@ -21,14 +24,23 @@ import {
   type Region,
   type UnitCode
 } from "@platform/sekai-domain";
+import { serverAssetBase } from "../asset-base.js";
 import { skipEdgeCache } from "../page-cache.js";
 
 // Event › Song pick (spec III.2.e): per-live event points of every song for a team, with the JP
 // community formula over `music_metas.json` (as the tools site does). TW, EN and KR use the JP
 // values of the songs they share with JP; CN is not covered.
 
-/** The song data the tools site validated (see docs/viewer-implementation). */
-const MUSIC_METAS_URL = "https://storage.sekai.best/sekai-best-assets/music_metas.json";
+/** The storage host read when no absolute base is set (local dev proxies a path-only one). */
+const DEFAULT_ASSET_BASE = "https://storage.sekai.best";
+/**
+ * The song data the tools site validated (see docs/viewer-implementation), from the server's own
+ * asset base when it has one: the public host can refuse requests that come from a server.
+ */
+const musicMetasUrl = (): string =>
+  createAssetUrls(
+    serverAssetBase(SEKAI_REMOTE_ASSET_BASE_URL, PUBLIC_REMOTE_ASSET_BASE_URL) ?? DEFAULT_ASSET_BASE
+  ).url("best", "music_metas.json");
 const METAS_TTL_MS = 6 * 3_600_000;
 const SONGS_TTL_MS = 600_000;
 const REQUEST_TIMEOUT_MS = 10_000;
@@ -44,7 +56,7 @@ const metaKey = (musicId: number, difficulty: string): string => `${musicId}:${d
 /** The song records, by song and difficulty; fetched at most every few hours. */
 const loadMetas = (fetch: typeof globalThis.fetch): Promise<Map<string, MusicMeta>> => {
   if (metasCache && Date.now() - metasCache.at < METAS_TTL_MS) return metasCache.value;
-  const value = fetch(MUSIC_METAS_URL, { signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) })
+  const value = fetch(musicMetasUrl(), { signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) })
     .then((response) => {
       if (!response.ok) throw new Error(`music_metas: ${response.status}`);
       return response.json() as Promise<unknown>;

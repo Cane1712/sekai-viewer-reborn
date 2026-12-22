@@ -21,18 +21,10 @@ import {
 } from "@platform/image-composer/server";
 import { createAssetUrls, type Region } from "@platform/sekai-domain";
 import { COMPOSED_IMAGE_BASE, composedImagesOn } from "#lib/composed-image.js";
+import { serverAssetBase } from "./asset-base.js";
 import { composedImageCacheHeaders } from "./page-cache.js";
 
 export type ComposedImageRenderer = { render: (spec: PictureSpec) => Promise<RenderedPicture> };
-
-/** The absolute asset base for server reads, or null when only a path-only base is set. */
-export const serverAssetBase = (
-  internal: string | undefined,
-  external: string | undefined
-): string | null =>
-  [internal, external]
-    .map((value) => value?.trim() ?? "")
-    .find((value) => /^https?:\/\//i.test(value)) ?? null;
 
 class MissingAssetBaseError extends Error {}
 
