@@ -1,6 +1,7 @@
 <script lang="ts">
   // The six difficulty buttons, each with its level; the chosen one is filled with its color.
   import {
+    formatMusicLevel,
     musicDifficultyColors,
     type MusicDifficulty,
     type MusicDifficultyName
@@ -39,7 +40,7 @@
       aria-pressed={chosen}
       aria-label={text().f("song.difficultyLevel", {
         difficulty: text().t(difficultyLabelKeys[item.difficulty].labelKey),
-        level: item.level
+        level: formatMusicLevel(item)
       })}
       use:hit
       onclick={() => onchange(item.difficulty)}
@@ -51,7 +52,9 @@
       <span class="text-[11px] font-bold tracking-wide"
         >{text().t(difficultyShortKeys[item.difficulty].labelKey)}</span
       >
-      <span class="font-display text-xl/none font-black font-stretch-62%">{item.level}</span>
+      <span class="font-display text-xl/none font-black font-stretch-62%"
+        >{formatMusicLevel(item)}</span
+      >
     </button>
   {/each}
 </div>

@@ -54,7 +54,7 @@ describe("library rows", () => {
       availableRegions: ["jp"],
       difficulties: [
         { musicDifficulty: "expert", playLevel: 25 },
-        { musicDifficulty: "master", playLevel: 30 }
+        { musicDifficulty: "master", playLevel: 30, isPlus: true }
       ],
       vocalCharacterIds: ["5", "6", "21", "21"]
     });
@@ -63,6 +63,10 @@ describe("library rows", () => {
       unit: "idol",
       masterLevel: 30,
       appendLevel: null,
+      levels: [
+        { difficulty: "expert", level: 25, plus: false },
+        { difficulty: "master", level: 30, plus: true }
+      ],
       vocalCharacterIds: [5, 6, 21]
     });
     expect(songsSungBy(song ? [song] : [], [21])).toHaveLength(1);

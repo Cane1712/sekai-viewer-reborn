@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  formatMusicLevel,
   musicChartRegion,
   musicLength,
   musicUnit,
@@ -13,14 +14,14 @@ describe("toMusicDifficulties", () => {
   it("reads detail and list shapes into game order", () => {
     expect(
       toMusicDifficulties([
-        { musicDifficulty: "master", playLevel: 26, totalNoteCount: 1147 },
-        { musicDifficulty: "easy", playLevel: 5, totalNoteCount: 220 },
+        { musicDifficulty: "master", playLevel: 26, isPlus: true, totalNoteCount: 1147 },
+        { musicDifficulty: "easy", playLevel: 5, isPlus: false, totalNoteCount: 220 },
         { difficulty: "APPEND", level: 25 }
       ])
     ).toEqual([
-      { difficulty: "easy", level: 5, noteCount: 220 },
-      { difficulty: "master", level: 26, noteCount: 1147 },
-      { difficulty: "append", level: 25, noteCount: null }
+      { difficulty: "easy", level: 5, plus: false, noteCount: 220 },
+      { difficulty: "master", level: 26, plus: true, noteCount: 1147 },
+      { difficulty: "append", level: 25, plus: false, noteCount: null }
     ]);
   });
 
@@ -33,8 +34,15 @@ describe("toMusicDifficulties", () => {
         { musicDifficulty: "expert", playLevel: 99 },
         "expert"
       ])
-    ).toEqual([{ difficulty: "expert", level: 22, noteCount: null }]);
+    ).toEqual([{ difficulty: "expert", level: 22, plus: false, noteCount: null }]);
     expect(toMusicDifficulties(null)).toEqual([]);
+  });
+});
+
+describe("formatMusicLevel", () => {
+  it("adds the plus marker after the level", () => {
+    expect(formatMusicLevel({ level: 29, plus: true })).toBe("29+");
+    expect(formatMusicLevel({ level: 29, plus: false })).toBe("29");
   });
 });
 
@@ -82,7 +90,7 @@ describe("toMusic", () => {
       unit: "piapro",
       publishedAt: 1700000000000,
       fillerSec: 9,
-      difficulties: [{ difficulty: "master", level: 30, noteCount: null }],
+      difficulties: [{ difficulty: "master", level: 30, plus: false, noteCount: null }],
       availableRegions: ["en", "kr", "tw"],
       regionLimited: true
     });

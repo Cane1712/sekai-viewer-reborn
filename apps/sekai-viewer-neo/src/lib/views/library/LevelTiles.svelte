@@ -1,6 +1,10 @@
 <script lang="ts">
   // A song's levels as small tiles in the difficulty colours, in game order (the lists).
-  import { musicDifficultyColors, type MusicDifficultyName } from "@platform/sekai-domain";
+  import {
+    formatMusicLevel,
+    musicDifficultyColors,
+    type MusicDifficulty
+  } from "@platform/sekai-domain";
   import { useText } from "#lib/i18n/context.js";
   import { difficultyLabelKeys, inkOn } from "../song/song-labels.js";
 
@@ -8,7 +12,7 @@
     levels,
     topOnPhones = false
   }: {
-    levels: readonly { readonly difficulty: MusicDifficultyName; readonly level: number }[];
+    levels: readonly Pick<MusicDifficulty, "difficulty" | "level" | "plus">[];
     /** Below `sm`, show only the MASTER and APPEND tiles, leaving the row's title room. */
     topOnPhones?: boolean;
   } = $props();
@@ -18,7 +22,7 @@
       .map((item) =>
         text().f("song.difficultyLevel", {
           difficulty: text().t(difficultyLabelKeys[item.difficulty].labelKey),
-          level: item.level
+          level: formatMusicLevel(item)
         })
       )
       .join(", ")
@@ -38,7 +42,7 @@
         inkOn(color) === "white" ? "text-white" : "text-black"
       ]}
       style:background={color}
-      title={text().t(difficultyLabelKeys[item.difficulty].labelKey)}>{item.level}</span
+      title={text().t(difficultyLabelKeys[item.difficulty].labelKey)}>{formatMusicLevel(item)}</span
     >
   {/each}
 </span>

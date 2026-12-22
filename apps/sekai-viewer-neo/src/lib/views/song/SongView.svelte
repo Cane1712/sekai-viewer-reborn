@@ -8,6 +8,7 @@
   import UnitIcon from "#lib/components/content/UnitIcon.svelte";
   import { isUnreleased } from "#lib/spoilers.js";
   import {
+    formatMusicLevel,
     formatRegionList,
     musicChartRegion,
     musicLength,
@@ -203,7 +204,7 @@
             mark={account.clearMark(music.id, item.difficulty)}
             label={text().f("song.difficultyLevel", {
               difficulty: text().t(difficultyLabelKeys[item.difficulty].labelKey),
-              level: item.level
+              level: formatMusicLevel(item)
             })}
             onclick={() => {
               account.cycleClear(music.id, item.difficulty);

@@ -24,6 +24,7 @@
   // Me › Clears: each difficulty's AP, FC and Clear share of the region's songs, then the songs
   // of the chosen difficulty with their marks, tapped to change (DESIGN.md › Local data).
   import {
+    formatMusicLevel,
     musicDifficultyColors,
     type MusicDifficultyName,
     type Region
@@ -168,7 +169,7 @@
         <RowList>
           {#each visible as row (row.song.id)}
             <li class="flex min-h-13 items-center gap-3 bg-surf pr-1.5 pl-3">
-              <span class="w-7 shrink-0 font-mono text-sm font-bold">{row.level}</span>
+              <span class="w-7 shrink-0 font-mono text-sm font-bold">{formatMusicLevel(row)}</span>
               <LayerLink
                 href={`/music/${region}/${row.song.id}${difficulty === "master" ? "" : `?difficulty=${difficulty}`}`}
                 class="min-w-0 flex-1 truncate py-2 text-sm font-bold hover:text-hi"
@@ -177,7 +178,7 @@
               </LayerLink>
               <ClearMark
                 mark={row.mark}
-                label={`${row.song.title} · ${name(difficulty)} ${row.level}`}
+                label={`${row.song.title} · ${name(difficulty)} ${formatMusicLevel(row)}`}
                 onclick={() => account.cycleClear(row.song.id, difficulty)}
               />
             </li>

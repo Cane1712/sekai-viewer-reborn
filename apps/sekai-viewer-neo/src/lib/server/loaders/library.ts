@@ -11,7 +11,7 @@ import {
   type CostumeSummary,
   type HonorSummary,
   type MasterApi,
-  type MusicDifficultyName,
+  type MusicDifficulty,
   type Region,
   type StampSummary,
   type UnitCode
@@ -43,7 +43,7 @@ export type SongRow = {
   readonly masterLevel: number | null;
   readonly appendLevel: number | null;
   /** Every difficulty's level, in game order. */
-  readonly levels: readonly { readonly difficulty: MusicDifficultyName; readonly level: number }[];
+  readonly levels: readonly Pick<MusicDifficulty, "difficulty" | "level" | "plus">[];
   /** Characters who sing any of the song's versions. */
   readonly vocalCharacterIds: number[];
   readonly availableRegions: readonly string[] | null;
@@ -64,7 +64,7 @@ export const toSongRow = (value: unknown): SongRow | null => {
     publishedAt: music.publishedAt,
     masterLevel: level("master"),
     appendLevel: level("append"),
-    levels: music.difficulties.map(({ difficulty, level }) => ({ difficulty, level })),
+    levels: music.difficulties.map(({ difficulty, level, plus }) => ({ difficulty, level, plus })),
     vocalCharacterIds: [
       ...new Set(
         (Array.isArray(raw?.vocalCharacterIds) ? raw.vocalCharacterIds : [])

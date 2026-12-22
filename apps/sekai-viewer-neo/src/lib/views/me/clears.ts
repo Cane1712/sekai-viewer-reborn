@@ -1,13 +1,17 @@
 // Me › Clears: how many songs of each difficulty the visitor has cleared, full-comboed and
 // all-perfected (`LocalData.clears`), and the songs a filter leaves. Pure helpers.
-import { musicDifficulties, type MusicDifficultyName } from "@platform/sekai-domain";
+import {
+  musicDifficulties,
+  type MusicDifficulty,
+  type MusicDifficultyName
+} from "@platform/sekai-domain";
 import { clearKey, type ClearMark, type ClearRecord } from "#lib/local/local-data.js";
 
 export type ClearSong = {
   readonly id: number;
   readonly title: string;
   readonly unit: string | null;
-  readonly levels: readonly { readonly difficulty: MusicDifficultyName; readonly level: number }[];
+  readonly levels: readonly Pick<MusicDifficulty, "difficulty" | "level" | "plus">[];
 };
 
 export type ClearTally = {
@@ -52,6 +56,7 @@ export const clearTallies = (
 export type ClearRow = {
   readonly song: ClearSong;
   readonly level: number;
+  readonly plus: boolean;
   readonly mark: ClearMark | null;
 };
 
@@ -65,10 +70,11 @@ export const clearRows = (
   const below = filter === "notFullCombo" ? 2 : filter === "notAllPerfect" ? 3 : Infinity;
   return songs
     .flatMap((song): ClearRow[] => {
-      const level = song.levels.find((item) => item.difficulty === difficulty)?.level;
-      if (level === undefined) return [];
+      const found = song.levels.find((item) => item.difficulty === difficulty);
+      if (!found) return [];
+      const { level, plus } = found;
       const mark = markOf(clears, song.id, difficulty);
-      return (mark ?? 0) < below ? [{ song, level, mark }] : [];
+      return (mark ?? 0) < below ? [{ song, level, plus, mark }] : [];
     })
     .sort((left, right) => right.level - left.level || right.song.id - left.song.id);
 };

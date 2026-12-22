@@ -25,6 +25,8 @@ export const musicDifficultyColors: Readonly<Record<MusicDifficultyName, string>
 export type MusicDifficulty = {
   readonly difficulty: MusicDifficultyName;
   readonly level: number;
+  /** The chart is at the upper end of its level, which the game shows as "29+". */
+  readonly plus: boolean;
   /** Notes in the chart; null where the API leaves it out (list items). */
   readonly noteCount: number | null;
 };
@@ -33,8 +35,20 @@ const toMusicDifficulty = (raw: Json): MusicDifficulty | null => {
   const difficulty = (str(raw.musicDifficulty) ?? str(raw.difficulty))?.toLowerCase();
   const level = num(raw.playLevel) ?? num(raw.level);
   if (!isMusicDifficulty(difficulty) || level === null) return null;
-  return { difficulty, level, noteCount: num(raw.totalNoteCount) ?? num(raw.noteCount) };
+  return {
+    difficulty,
+    level,
+    // Servers before game version 7.2.0 do not send the marker.
+    plus: raw.isPlus === true,
+    noteCount: num(raw.totalNoteCount) ?? num(raw.noteCount)
+  };
 };
+
+/** A difficulty's level as the game writes it: `29`, or `29+` with the plus marker. */
+export const formatMusicLevel = ({
+  level,
+  plus
+}: Pick<MusicDifficulty, "level" | "plus">): string => `${level}${plus ? "+" : ""}`;
 
 /** A song's difficulties in game order, one per difficulty. */
 export const toMusicDifficulties = (value: unknown): MusicDifficulty[] => {

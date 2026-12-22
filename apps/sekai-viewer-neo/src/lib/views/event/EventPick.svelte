@@ -8,6 +8,7 @@
   import Button from "#lib/components/content/Button.svelte";
   import { THUMB_ROW_OF_5 } from "#lib/components/content/thumb-grid.js";
   import {
+    formatMusicLevel,
     livePlayTime,
     musicDifficultyColors,
     planEventTarget,
@@ -403,7 +404,10 @@
                         <span
                           class="px-1 font-bold text-white"
                           style:background={musicDifficultyColors[shownDifficulty]}
-                          >{shownDifficulty.slice(0, 2).toUpperCase()} {row.level ?? ""}</span
+                          >{shownDifficulty.slice(0, 2).toUpperCase()}
+                          {row.level === null
+                            ? ""
+                            : formatMusicLevel({ level: row.level, plus: row.plus })}</span
                         >
                         {formatDuration(row.musicTime)}
                       </span>
