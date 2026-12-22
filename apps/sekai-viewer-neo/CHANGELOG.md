@@ -1,5 +1,18 @@
 # @apps/sekai-viewer-neo
 
+## 0.12.0
+
+### Minor Changes
+
+- 217ac88: My support: link Patreon, Ko-fi or 爱发电 to the account in Settings. Supporters get a badge by their name, and no ads from $5 / ¥30 a month.
+- db45643: Supporters vote on what comes next at /vote, with more votes at higher tiers; everyone sees the counts.
+- 506ea18: Admins find, make and take back supporter tickets on their own page.
+- 9347b4e: One-off support gives a ticket for supporter perks: use it in My support, or take out a code for a friend.
+
+### Patch Changes
+
+- 758c577: List the supporters of Patreon, Ko-fi and 爱发电 as one, with their pictures, and thank the top tier on the home page. Supporters can take themselves off the list, and admins can hide anyone.
+
 ## 0.11.0
 
 ### Minor Changes
