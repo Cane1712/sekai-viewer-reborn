@@ -1,5 +1,11 @@
 # @platform/sekai-domain
 
+## 0.1.2
+
+### Patch Changes
+
+- 1794c71: Songs: levels the game marks with a plus show it (29+), in the song layer, the library, Me › Clears and the event song picks.
+
 ## 0.1.1
 
 ### Patch Changes
