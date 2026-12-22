@@ -1,5 +1,16 @@
 # @apps/sekai-viewer-neo
 
+## 0.11.0
+
+### Minor Changes
+
+- 7bfb598: Addresses of the old tools site and Media Lab (tracker, music recommender, stories, Live2D and chibi models) lead to the matching page.
+
+### Patch Changes
+
+- cf417f9: After an update, a page the edge kept from the previous version now recovers by itself: it reloads past the cache instead of getting the same page again.
+- d49969c: On Now's event card, the falling notes land on the progress bar as on the judgment line.
+
 ## 0.10.0
 
 ### Minor Changes
