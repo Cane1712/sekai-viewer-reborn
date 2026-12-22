@@ -75,14 +75,16 @@ export const pageTiers: Readonly<Record<string, EdgeTier>> = {
 };
 
 /**
- * Page routes that only redirect (the old site's list pages, `#lib/server/legacy-routes`). Their
- * permanent redirects name the same place for everyone, so the edge keeps them like a catalogue
- * page.
+ * Page routes that only redirect (the old sites' pages, `#lib/server/legacy-routes` and
+ * `#lib/server/old-sites`). Their permanent redirects name the same place for everyone, so the
+ * edge keeps them like a catalogue page; the temporary ones (307) are not kept.
  */
 export const redirectPageRoutes: readonly string[] = [
   "/cards/[[region]]",
   "/character/[region]/[id]",
   "/characters/[region]",
+  "/chibi",
+  "/chibi/[modelName]",
   "/comics/[[region]]",
   "/costumes/[[region]]",
   "/events/[[region]]",
@@ -90,7 +92,11 @@ export const redirectPageRoutes: readonly string[] = [
   "/find",
   "/gachas/[[region]]",
   "/honors/[[region]]",
+  "/live2d",
+  "/live2d/[modelId]",
+  "/live2d/story-reader/[region]/[storyType]/[storyId]",
   "/missions/[[region]]",
+  "/music-recommender",
   "/musics/[[region]]",
   "/mysekai/fixtures/[[region]]",
   "/mysekai/materials/[[region]]",
@@ -99,6 +105,10 @@ export const redirectPageRoutes: readonly string[] = [
   "/mysekai/soundtracks/[[region]]",
   "/news/[[region]]",
   "/stamps/[[region]]",
+  "/story-reader",
+  "/story-reader/[region]/[storyType]/[storyId]",
+  "/story-reader/[storyType]",
+  "/tracker/[[region]]",
   "/virtual-live/[region]/[id]",
   "/virtual-lives/[[region]]"
 ];

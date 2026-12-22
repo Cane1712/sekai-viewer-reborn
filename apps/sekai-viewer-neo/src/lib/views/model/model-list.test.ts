@@ -3,6 +3,7 @@ import {
   assetCharacterId,
   characterModels,
   costumeLabel,
+  costumeModel,
   defaultModel,
   parseModelList,
   type Live2dListItem
@@ -16,6 +17,15 @@ const item = (modelBase: string, modelName = modelBase, folder = "main"): Live2d
 });
 
 describe("model list", () => {
+  it("finds the model a query names, by its costume or by a version's own name", () => {
+    const list = [item("clb01_21miku", "21miku_t1"), item("clb01_21miku", "21miku_t2")];
+    const models = characterModels(list, 21);
+    expect(costumeModel(list, models, "clb01_21miku")?.modelName).toBe("21miku_t2");
+    expect(costumeModel(list, models, "21miku_t1")?.modelName).toBe("21miku_t2");
+    expect(costumeModel(list, models, "other")).toBeNull();
+    expect(costumeModel(list, models, null)).toBeNull();
+  });
+
   it("reads the character from asset names", () => {
     expect(assetCharacterId("v2_20mizuki_casual")).toBe(20);
     expect(assetCharacterId("clb01_21miku")).toBe(21);

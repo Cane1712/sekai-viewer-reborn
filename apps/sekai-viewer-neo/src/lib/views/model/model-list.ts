@@ -52,6 +52,20 @@ export const characterModels = (
   return [...byBase.values()];
 };
 
+/**
+ * The model a `costume` query names: by its costume (`modelBase`), or by one version's own name
+ * (`21miku_collabo01_t2`, the old Media Lab addresses), which leads to its costume.
+ */
+export const costumeModel = (
+  list: readonly Live2dListItem[],
+  models: readonly Live2dListItem[],
+  costume: string | null
+): Live2dListItem | null => {
+  if (costume === null) return null;
+  const base = list.find((item) => item.modelName === costume)?.modelBase;
+  return models.find((model) => model.modelBase === costume || model.modelBase === base) ?? null;
+};
+
 /** The short unit names Virtual Singer costumes use, by master-data unit code. */
 const unitCostume: Readonly<Record<string, string>> = {
   light_sound: "band",

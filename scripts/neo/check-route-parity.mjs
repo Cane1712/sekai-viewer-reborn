@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// Checks that every page of the Reborn content site (apps/content-site) has a counterpart in
+// Checks that every page of the old Reborn sites (content, tools, Media Lab) has a counterpart in
 // Sekai Viewer Neo (apps/sekai-viewer-neo) at the same path: a page, or a load or endpoint that
-// redirects (Neo serves the old list pages as Library tabs). Only path shapes are compared.
+// redirects (Neo serves the old list pages as Library tabs, the tracker as an event's ranking). Only path shapes are compared.
 // Pages listed in NOT_PORTED are reported but do not fail the check.
 //
 //   pnpm neo:check-routes
@@ -58,25 +58,31 @@ export const compareRoutes = (rebornIds, neoIds, notPorted = NOT_PORTED) => {
   };
 };
 
+/** The sites whose addresses lead to Neo. */
+const OLD_SITES = ["content-site", "tools-site", "media-lab-site"];
+
 const main = () => {
-  const rebornDir = path.join(repoRoot, "apps/content-site/src/routes");
-  const neoDir = path.join(repoRoot, "apps/sekai-viewer-neo/src/routes");
-  for (const dir of [rebornDir, neoDir]) {
-    if (!existsSync(dir)) {
-      console.error(`Missing route folder: ${path.relative(repoRoot, dir)}`);
+  const routesOf = (app) => path.join(repoRoot, "apps", app, "src/routes");
+  for (const app of [...OLD_SITES, "sekai-viewer-neo"]) {
+    if (!existsSync(routesOf(app))) {
+      console.error(`Missing route folder: ${path.relative(repoRoot, routesOf(app))}`);
       process.exit(1);
     }
   }
-  const reborn = listRoutes(rebornDir, REBORN_PAGE_FILES);
-  const neo = listRoutes(neoDir, NEO_ROUTE_FILES);
-  const { missing, notPorted } = compareRoutes(reborn, neo);
+  const neo = listRoutes(routesOf("sekai-viewer-neo"), NEO_ROUTE_FILES);
   console.log("Comparing page paths only; what a page shows is not compared.");
-  console.log(
-    `content-site: ${reborn.length} page(s); ${reborn.length - missing.length - notPorted.length} with a Neo page or redirect, ${notPorted.length} not ported by decision, ${missing.length} missing.`
-  );
-  for (const id of notPorted) console.log(`  not ported: ${id} (${NOT_PORTED[toUrlShape(id)]})`);
-  for (const id of missing) console.log(`  no Neo page or redirect for ${id}`);
-  if (missing.length > 0) process.exit(1);
+  let failed = false;
+  for (const app of OLD_SITES) {
+    const pages = listRoutes(routesOf(app), REBORN_PAGE_FILES);
+    const { missing, notPorted } = compareRoutes(pages, neo);
+    console.log(
+      `${app}: ${pages.length} page(s); ${pages.length - missing.length - notPorted.length} with a Neo page or redirect, ${notPorted.length} not ported by decision, ${missing.length} missing.`
+    );
+    for (const id of notPorted) console.log(`  not ported: ${id} (${NOT_PORTED[toUrlShape(id)]})`);
+    for (const id of missing) console.log(`  no Neo page or redirect for ${id}`);
+    failed ||= missing.length > 0;
+  }
+  if (failed) process.exit(1);
 };
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) main();

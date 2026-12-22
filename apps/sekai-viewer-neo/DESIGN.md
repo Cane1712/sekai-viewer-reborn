@@ -193,6 +193,20 @@ visitor's own (color picker or hex code). The default is Hatsune Miku (`#33ccbb`
 `src/lib/nav.ts` is the single list; the dock, the side navigation, the shortcuts and the page
 transitions read it. A path belongs to an entry when it is the entry's path or below it.
 
+### Addresses of the old sites
+
+The old content, tools and Media Lab sites send their visitors to the same path on Neo, so each
+of their paths leads somewhere (`pnpm neo:check-routes`):
+
+| Old path                                                   | Neo                                                                                                               |
+| ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| list pages (`/cards/jp`…)                                  | the Library tab (308)                                                                                             |
+| `/tracker/<region>?eventId=<id>`                           | that event's Ranking (308); without an event, the current one's (307)                                             |
+| `/music-recommender`                                       | the current event's song pick (307)                                                                               |
+| `/live2d/<model>`, `/chibi/<model>`                        | the character's model viewer with that costume (308); a side character's, Characters                              |
+| `/story-reader/<region>/<type>/<id>`, also below `/live2d` | the same story in the reader (307); area talks and special stories, which Neo does not have, Characters › Stories |
+| `/live2d`, `/chibi`, `/story-reader`                       | Characters (308)                                                                                                  |
+
 ### Library
 
 Find and the Library are one entry: the place to search and browse every kind of content

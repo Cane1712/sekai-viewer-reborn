@@ -51,6 +51,7 @@
   import {
     characterModels,
     costumeLabel,
+    costumeModel,
     defaultModel,
     parseModelList,
     type Live2dListItem
@@ -145,7 +146,7 @@
   // `costume` names a Live2D model (Live2D, side by side) or a chibi (chibi): the names differ.
   const costumeParam = $derived(params.get("costume"));
   const live2dModel = $derived(
-    models.find((model) => model.modelBase === costumeParam) ?? defaultModel(models, supportUnit)
+    costumeModel(list ?? [], models, costumeParam) ?? defaultModel(models, supportUnit)
   );
   const namedChibi = $derived(data.chibis.find((chibi) => chibi.name === costumeParam)?.name);
   /** A chibi named by the URL, else the one of the Live2D costume, else the first. */

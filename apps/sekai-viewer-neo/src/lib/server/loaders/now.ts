@@ -21,6 +21,7 @@ import {
 } from "@platform/sekai-domain";
 import { listSpoiler, optional } from "../api.js";
 import { fetchCardPage } from "./cards.js";
+import { findHeroEvent } from "./hero-event.js";
 
 // Now (spec II.1): the current event (or the latest and the next), what runs beside it, the
 // characters' birthdays, the week around today for the desktop timeline, and what is announced
@@ -153,13 +154,7 @@ export const loadNow = async (api: MasterApi, region: Region, now = Date.now()) 
   const events = objs(eventList?.items)
     .map(toEventSummary)
     .filter((event): event is EventSummary => event !== null);
-  const started = events.filter((event) => eventPhase(event, now) !== "upcoming");
-  const current =
-    started.find((event) => {
-      const phase = eventPhase(event, now);
-      return phase === "ongoing" || phase === "aggregating";
-    }) ?? null;
-  const latest = current ? null : (started[0] ?? null);
+  const { current, latest } = findHeroEvent(events, now);
   const upcomingEvents = events
     .filter((event) => eventPhase(event, now) === "upcoming")
     .sort((left, right) => (left.startAt ?? 0) - (right.startAt ?? 0));
