@@ -47,9 +47,9 @@ describe("classic hooks: old addresses", () => {
     expect(resolve).not.toHaveBeenCalled();
   });
 
-  it("moves a media address that is the same for everyone permanently", async () => {
+  it("moves a media address that is the same for everyone, not permanently", async () => {
     const { response } = await run("/classic/l2d/v2_01ichika?x=1");
-    expect(response.status).toBe(308);
+    expect(response.status).toBe(307);
     expect(response.headers.get("location")).toBe("/classic/live2d/v2_01ichika?x=1");
     expect(response.headers.get("cache-control")).toBeNull();
   });

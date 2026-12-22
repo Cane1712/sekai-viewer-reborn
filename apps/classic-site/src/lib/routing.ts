@@ -81,11 +81,22 @@ export type LegacyTarget = {
   /** The page to send the visitor to, root-relative, with its query. */
   location: string;
   /**
-   * Whether the target depends on the visitor's saved region, so the answer is theirs and must
-   * not be cached for everyone.
+   * Whether the answer must not be cached: the target depends on the visitor's saved region, or
+   * the address may get a page of its own again.
    */
   personal: boolean;
 };
+
+/**
+ * First segments of the original viewer's pages that ended with its accounts and Strapi: the
+ * user pages, sign-in callbacks, announcements and the translation editor.
+ */
+const retiredSegments: ReadonlySet<string> = new Set([
+  "user",
+  "connect",
+  "announcement",
+  "translation"
+]);
 
 const decode = (segment: string): string | null => {
   try {
@@ -126,6 +137,10 @@ export const resolveLegacyPath = (
     .filter((segment) => segment.length > 0)
     .map(decode);
   if (!segments.every((segment): segment is string => segment !== null)) return null;
+  // The query is dropped: a sign-in callback carries tokens in it.
+  if (segments[0] !== undefined && retiredSegments.has(segments[0])) {
+    return { location: "/", personal: true };
+  }
   const app = rebornAppOfSegment(segments[0]);
   if (app === "tools") {
     const location = getLegacyToolRedirectPath(pathname, new URLSearchParams(search), readRegion);

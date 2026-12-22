@@ -82,6 +82,19 @@ describe("legacyRedirectLocation: content addresses", () => {
   });
 
   it.each([
+    "/user",
+    "/user/login",
+    "/user/forgot/callback?code=secret",
+    "/connect/discord/redirect?access_token=secret",
+    "/announcement",
+    "/announcement/12",
+    "/translation",
+    "/translation/announcement-1"
+  ])("sends the ended page %s home, without its query and uncached", (path) => {
+    expect(targetFor(path, "jp", "")).toEqual({ location: "/", personal: true });
+  });
+
+  it.each([
     "/card/jp",
     "/card/jp/1",
     "/card/01",

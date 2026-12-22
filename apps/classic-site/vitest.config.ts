@@ -59,9 +59,9 @@ export default defineConfig({
     exclude: ["**/node_modules/**", "**/.svelte-kit/**", "**/build/**"],
     include: ["src/**/*.test.ts", "*.test.ts"],
     // SonarCloud reads this report (`pnpm test:coverage`); `.svelte` files are outside its
-    // coverage, so only TypeScript modules are measured.
+    // coverage, so only modules are measured.
     coverage: {
-      include: ["src/**/*.ts"],
+      include: ["src/**/*.ts", "src/lib/legacy-viewer/retire-worker.js"],
       exclude: ["src/**/*.test.ts", "src/lib/test/**", "src/**/*.d.ts"],
       reporter: ["lcov", "json-summary"]
     },

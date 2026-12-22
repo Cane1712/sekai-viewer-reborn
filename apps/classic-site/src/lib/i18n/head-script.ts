@@ -25,6 +25,10 @@ import * as tools from "#tools/lib/i18n/runtime.js";
 import { REGION_QUERY_ROUTE_IDS } from "#content/lib/region-query.js";
 import { SPOILER_QUERY_ROUTE_IDS } from "#content/lib/spoiler-query.js";
 import { CONTENT_DISPLAY_STORAGE_KEY } from "#classic/settings/classic-settings.svelte.js";
+import {
+  createLegacySettingsScript,
+  LEGACY_SETTINGS_PLACEHOLDER
+} from "../legacy-viewer/import-settings";
 import { rebornAppOf } from "../reborn-apps";
 import { toRebornLocale, type ClassicLocale } from "./locales";
 import { offeredClassicLocales } from "./messages";
@@ -300,7 +304,7 @@ export const createClassicPageQueryScript = (pathname: string): string => {
   return `<script>\n(${pageQueryScriptSource})(${toScriptJson(config)});\n</script>\n`;
 };
 
-/** A `transformPageChunk` that writes the script for `pathname` in place of the placeholder. */
+/** A `transformPageChunk` that writes the scripts for `pathname` in place of the placeholders. */
 export const createClassicHeadScriptTransform = (
   pathname: string
 ): ((input: { html: string }) => string) => {
@@ -308,9 +312,11 @@ export const createClassicHeadScriptTransform = (
   return ({ html }) => {
     if (filled || !html.includes(UI_LOCALE_HEAD_SCRIPT_PLACEHOLDER)) return html;
     filled = true;
-    return html.replace(
-      UI_LOCALE_HEAD_SCRIPT_PLACEHOLDER,
-      () => createClassicPageQueryScript(pathname) + createClassicHeadScript(pathname)
-    );
+    return html
+      .replace(LEGACY_SETTINGS_PLACEHOLDER, createLegacySettingsScript)
+      .replace(
+        UI_LOCALE_HEAD_SCRIPT_PLACEHOLDER,
+        () => createClassicPageQueryScript(pathname) + createClassicHeadScript(pathname)
+      );
   };
 };

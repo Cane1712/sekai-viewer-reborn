@@ -22,8 +22,8 @@ const applyRobotsNoindex = (response: Response): Response =>
 
 /**
  * An address of the original viewer (`/card/12`, `/eventtracker`, `/l2d`) moves to today's page.
- * Where the region comes from the visitor's saved setting, the answer is theirs and is not
- * cached; a move that is the same for everyone is permanent.
+ * No move is permanent: a browser would keep it after another viewer takes this host over again.
+ * One that must not be cached at all (`LegacyTarget.personal`) says so.
  */
 const legacyRedirect = (
   method: string,
@@ -36,7 +36,7 @@ const legacyRedirect = (
   const target = legacyRedirectLocation(pathname, url.search, readRegion, base);
   if (target === null) return null;
   return new Response(null, {
-    status: target.personal ? 307 : 308,
+    status: 307,
     headers: {
       location: target.location,
       ...(target.personal ? { "cache-control": "private, no-store" } : {})

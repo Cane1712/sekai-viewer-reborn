@@ -295,6 +295,31 @@ disabled by default, with its variables described in `values.yaml`. To serve it:
 4. Set `PUBLIC_CLASSIC_SITE_BASE_URL` (the classic host) on each Reborn site. Until then Reborn
    shows no switch.
 
+## Taking over the original viewer's address
+
+The site can be served on the host the original viewer had. `src/lib/legacy-viewer/` holds what
+its returning visitors need there; browsers without its worker or settings are not affected.
+
+- **Service worker.** The original viewer's worker answers page loads from its cache, so its
+  visitors would never reach this site. `/service-worker.js`, the address it is registered at,
+  serves `retire-worker.js`: it replaces that worker without a click, deletes its caches and
+  registration, and reloads the open pages. A request the old worker still had in flight can
+  leave a small cache behind, which nothing reads. A visitor sees the old page until their browser has
+  checked for the new worker, about ten seconds in Chrome. Keep this route for as long as such
+  visitors may return; `vite dev` does not serve it. The site's own worker is `/sw.js`.
+- **Settings.** An inline script, the first in the page, copies theme, region, language,
+  translation mode and spoiler settings from the original viewer's `settings` object to where
+  this site and Reborn keep theirs. It skips a value still at its default, and never replaces
+  one already saved here or in the shared cookies. A theme or language chosen here is written
+  back to that object, so an expired cookie does not bring the old one back. Saved teams and
+  the LLM settings need no copy: this site reads the same keys.
+- **Addresses.** `routing.ts` and `legacy-routes.ts` move old addresses to today's pages. The
+  account, announcement and translation pages have ended and lead to the home page, without
+  their query. No move is permanent, so none outlives a change of the host. The first request of a
+  returning visitor carries no region cookie, so an old address opened then shows JP.
+- **`static/ads.txt`** names the AdSense publisher. AdSense reads it from the root domain, for
+  every site below it.
+
 ## Loads that do not call Reborn's
 
 These classic pages have a Reborn page at the same path but their own server load, built on

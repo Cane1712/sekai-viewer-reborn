@@ -36,13 +36,14 @@ import {
   type ContentDisplaySettingsState
 } from "#content/lib/settings/content-display.js";
 import { DEFAULT_CLASSIC_LOCALE, type ClassicLocale } from "#classic/i18n/locales.js";
+import { updateLegacySetting } from "#classic/legacy-viewer/saved-settings.js";
 
 export type { ThemeMode };
 export type ResolvedTheme = "light" | "dark";
 
 export const CONTENT_DISPLAY_STORAGE_KEY = "content_site_content_display_settings";
 // Reborn's older localStorage keys; `loadSharedTheme` migrates them into the shared cookies.
-const LEGACY_THEME_STORAGE_KEYS = {
+export const LEGACY_THEME_STORAGE_KEYS = {
   name: "content_site_theme_name",
   mode: "content_site_theme_mode"
 } as const;
@@ -181,12 +182,14 @@ export class ClassicSettings {
     this.themeMode = mode;
     this.#applyTheme();
     writeSharedSettingCookie(SHARED_THEME_MODE_COOKIE_NAME, mode, this.#cookieDomain);
+    updateLegacySetting("displayMode", mode);
   };
 
   /** Saves the language and shows the page in it; a failure is logged, the page stays usable. */
   setUiLocale = async (locale: ClassicLocale): Promise<void> => {
     if (locale === this.uiLocale) return;
     writeSharedSettingCookie(SHARED_UI_LOCALE_COOKIE_NAME, locale, this.#cookieDomain);
+    updateLegacySetting("lang", locale);
     try {
       await this.#onUiLocaleChange(locale);
     } catch (error: unknown) {
