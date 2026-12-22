@@ -7,6 +7,7 @@ import {
   codeGrant,
   logoutUrl,
   oidcConfig,
+  passkeysUrl,
   pkceChallenge,
   profileOf,
   randomToken,
@@ -82,6 +83,13 @@ describe("URLs", () => {
     expect(url.searchParams.get("id_token_hint")).toBe("id");
     expect(url.searchParams.get("post_logout_redirect_uri")).toBe("https://neo.test/");
     expect(url.searchParams.get("client_id")).toBe("neo");
+  });
+
+  it("opens Keycloak's passkey page with a way back to the page", () => {
+    const url = new URL(passkeysUrl(config, "https://neo.test/songs?layer=settings"));
+    expect(url.pathname).toBe("/realms/r/account/account-security/signing-in");
+    expect(url.searchParams.get("referrer")).toBe("neo");
+    expect(url.searchParams.get("referrer_uri")).toBe("https://neo.test/songs?layer=settings");
   });
 
   it("names the token endpoint", () => {

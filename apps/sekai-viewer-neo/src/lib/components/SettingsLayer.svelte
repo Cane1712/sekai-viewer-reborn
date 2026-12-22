@@ -30,6 +30,7 @@
   import { exportBackup } from "#lib/local/backup.js";
   import { account } from "#lib/account/account.svelte.js";
   import AccountRow from "#lib/views/account/AccountRow.svelte";
+  import PasskeysRow from "#lib/views/account/PasskeysRow.svelte";
   import { local } from "#lib/local/local-store.svelte.js";
   import { formatNumber } from "#lib/format.js";
   import { version } from "../../../package.json";
@@ -271,7 +272,7 @@
         >
           {t("settings.account")}
         </h3>
-        <RowList as="div"><AccountRow /></RowList>
+        <RowList as="div"><AccountRow /><PasskeysRow /></RowList>
       </section>
     {/if}
 

@@ -988,6 +988,9 @@ follows the account (`src/lib/account`). Without them nothing of this shows.
   to register). Signed in: the name, one line for the sync (Syncing…, Synced at 12:34, or
   "Couldn't sync · Retry", which makes the block a retry button) and "Sign out". A sign-in that
   comes back without one says so on the row once. No header entry.
+- Passkeys: Keycloak's sign-in page takes a passkey or the password. While signed in, Settings'
+  Account group has a second row, "My passkeys" (`PasskeysRow.svelte`), to Keycloak's own page
+  for adding and removing them, which links back to the page the visitor left. Not in Me.
 - Sign-in is the Authorization Code flow with PKCE (S256), entirely in the browser: a top-level
   visit to Keycloak that comes back to the same page with the answer in the fragment
   (`response_mode=fragment`), so no request carrying it reaches the server or the edge.

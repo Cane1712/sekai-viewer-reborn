@@ -10,7 +10,7 @@ import {
   writeStorage
 } from "#lib/prefs/prefs.js";
 import { prefs } from "#lib/prefs/prefs.svelte.js";
-import { oidcConfig, type OidcConfig, type Profile } from "./oidc.js";
+import { oidcConfig, passkeysUrl, returnUri, type OidcConfig, type Profile } from "./oidc.js";
 import { AUTH_STORAGE_KEY, Session } from "./session.js";
 import { SETTINGS_KEY, type Entries, type Settings } from "./sync-doc.js";
 import { SyncEngine, accountApi, type SyncSide, type SyncStatus } from "./sync.js";
@@ -161,6 +161,12 @@ class AccountState {
     if (!this.config) return;
     this.signInFailed = false;
     void this.#sessionOf(this.config).signIn(window.location.href);
+  };
+
+  /** Goes to Keycloak's page for adding and removing passkeys. */
+  openPasskeys = (): void => {
+    if (!this.config) return;
+    window.location.assign(passkeysUrl(this.config, returnUri(window.location.href)));
   };
 
   /** Signs out here and at Keycloak; this device's data stays. */

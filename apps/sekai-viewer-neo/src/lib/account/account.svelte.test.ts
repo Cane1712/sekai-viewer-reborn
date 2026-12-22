@@ -142,6 +142,7 @@ describe("account", () => {
     await account.start();
     expect(fetch).not.toHaveBeenCalled();
     account.signIn();
+    account.openPasskeys();
     account.signOut();
     account.forget();
   });

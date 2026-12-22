@@ -78,6 +78,12 @@ export const logoutUrl = (config: OidcConfig, idToken: string, redirectUri: stri
   return `${endpoint(config, "logout")}?${params.toString()}`;
 };
 
+/** Keycloak's page where the visitor adds and removes passkeys; it links back to `backTo`. */
+export const passkeysUrl = (config: OidcConfig, backTo: string): string => {
+  const params = new URLSearchParams({ referrer: config.clientId, referrer_uri: backTo });
+  return `${config.issuer}/account/account-security/signing-in?${params.toString()}`;
+};
+
 export type Callback =
   | { readonly kind: "code"; readonly state: string; readonly code: string }
   | { readonly kind: "error"; readonly state: string; readonly error: string };

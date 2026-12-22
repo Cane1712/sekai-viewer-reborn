@@ -1,4 +1,5 @@
 {
+  "account.passkeys": "My passkeys",
   "account.signIn": "Sign in",
   "account.signInFailed": "Sign-in didn't finish",
   "account.signOut": "Sign out",
