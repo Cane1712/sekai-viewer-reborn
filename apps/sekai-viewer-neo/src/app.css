@@ -750,6 +750,107 @@ main[aria-busy="true"] [data-results] {
   }
 }
 
+/* Notes that land on a live progress bar (src/lib/components/content/StrikeNotes.svelte): they
+   reach it 40 % into their loop, where a flash and a diamond ring take over. */
+.strike-note {
+  position: absolute;
+  top: -1px;
+  left: 0;
+  width: 36px;
+  height: 7px;
+  clip-path: polygon(3px 0, 100% 0, 100% calc(100% - 3px), calc(100% - 3px) 100%, 0 100%, 0 3px);
+  opacity: 0;
+}
+.strike-hit {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 36px;
+  height: 6px;
+}
+.strike-hit::before,
+.strike-hit::after {
+  content: "";
+  position: absolute;
+  opacity: 0;
+}
+.strike-hit::before {
+  inset: 0;
+  background: currentColor;
+}
+.strike-hit::after {
+  top: 50%;
+  left: 50%;
+  width: 18px;
+  height: 18px;
+  margin: -9px;
+  border: 2px solid currentColor;
+}
+:root[data-fx~="notes"] .strike-note {
+  animation: calc(5.2s * var(--motion-scale)) linear calc(var(--delay, 0s) * var(--motion-scale))
+    infinite strike-fall;
+}
+:root[data-fx~="notes"] .strike-hit::before {
+  animation: calc(5.2s * var(--motion-scale)) linear calc(var(--delay, 0s) * var(--motion-scale))
+    infinite strike-flash;
+}
+:root[data-fx~="notes"] .strike-hit::after {
+  animation: calc(5.2s * var(--motion-scale)) linear calc(var(--delay, 0s) * var(--motion-scale))
+    infinite strike-ring;
+}
+[data-paused] .strike-note,
+[data-paused] .strike-hit::before,
+[data-paused] .strike-hit::after {
+  animation-play-state: paused;
+}
+@keyframes strike-fall {
+  from {
+    transform: translateY(calc(-1 * var(--fall-h)));
+    opacity: 1;
+  }
+  40% {
+    transform: none;
+    opacity: 1;
+  }
+  40.01%,
+  to {
+    transform: none;
+    opacity: 0;
+  }
+}
+@keyframes strike-flash {
+  from,
+  40% {
+    transform: none;
+    opacity: 0;
+  }
+  40.01% {
+    transform: scale(1, 2.6);
+    opacity: 1;
+  }
+  47%,
+  to {
+    transform: scale(1.7, 0.4);
+    opacity: 0;
+  }
+}
+@keyframes strike-ring {
+  from,
+  40% {
+    transform: rotate(45deg) scale(0.4);
+    opacity: 0;
+  }
+  40.01% {
+    transform: rotate(45deg) scale(0.4);
+    opacity: 1;
+  }
+  51%,
+  to {
+    transform: rotate(45deg) scale(2.2);
+    opacity: 0;
+  }
+}
+
 /* Wordmark: letters slide in on the first load; a glint crosses "VIEWER" on hover/focus. */
 :root[data-fx~="wordmark"] .wordmark-letter {
   display: inline-block;

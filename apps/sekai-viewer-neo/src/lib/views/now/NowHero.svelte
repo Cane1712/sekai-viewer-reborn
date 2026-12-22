@@ -2,8 +2,8 @@
   // The event hero of Now (spec II.1): the current event with ON AIR, its day, a countdown and
   // its progress; without one, the latest event. Behind it on the right, the event's logo; without
   // one, the playfield: perspective lanes, the judgment line and falling notes, one in the accent
-  // (spec V). While it is on air, faint notes fall down the lanes, ON AIR sends its signal and the
-  // progress bar runs (DESIGN.md › Motion › Live effects).
+  // (spec V). While it is on air, ON AIR sends its signal and faint notes fall down the lanes onto
+  // the running progress bar, its judgment line (DESIGN.md › Motion › Live effects).
   import {
     eventPhase,
     eventProgress,
@@ -42,21 +42,13 @@
     void logo;
     logoFailed = false;
   });
-  // Fixed, so the server and the browser render the same notes. The lanes are 48 px wide; from lg
-  // the notes fall between the text and the logo.
-  const notes = [
-    { lane: 1, wide: 11, fall: 3.6, delay: -0.4 },
-    { lane: 5, wide: 14, fall: 4.4, delay: -3.1 },
-    { lane: 3, wide: 12, fall: 4, delay: -2 },
-    { lane: 6, wide: 16, fall: 3.8, delay: -1.2 }
-  ];
+  // How far the notes fall: a little more than from the hero's top to the bar.
   let height = $state(210);
   const showLogo = $derived(Boolean(logo) && !logoFailed);
 </script>
 
 <section
   use:pauseOffscreen
-  bind:clientHeight={height}
   class="lanes relative overflow-hidden bg-hero text-brand-fg"
   aria-label={text().t(live ? "now.hero.current" : "now.hero.latest")}
 >
@@ -109,25 +101,7 @@
   {#if live && end !== null}
     <UrgencyStripes {end} {now} class="inset-0" />
   {/if}
-  {#if live && urgency < 2}
-    <div
-      class="pointer-events-none absolute inset-0 opacity-25"
-      style:--lane-h="{height + 24}px"
-      aria-hidden="true"
-    >
-      {#each notes as note (note.lane)}
-        <span
-          class="note left-[calc(var(--lane)*48px+6px)] bg-brand-fg lg:left-[calc(var(--wide)*48px+6px)]"
-          style:--lane={note.lane}
-          style:--wide={note.wide}
-          style:--fall="{note.fall}s"
-          style:--delay="{note.delay}s"
-        ></span>
-      {/each}
-    </div>
-  {/if}
-
-  <div class="relative flex flex-col gap-2 p-5 lg:p-6">
+  <div bind:clientHeight={height} class="relative isolate flex flex-col gap-2 p-5 lg:p-6">
     <div class="flex flex-wrap items-center gap-2 text-xs">
       {#if live}
         <OnAir
@@ -176,6 +150,7 @@
           fraction={progress.fraction}
           label={text().t("now.hero.progress")}
           class="h-1.5 max-w-md bg-brand-fg/25"
+          fall={height}
         />
       {/if}
     {:else}
