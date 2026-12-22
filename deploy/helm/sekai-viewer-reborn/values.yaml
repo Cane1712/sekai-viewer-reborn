@@ -327,8 +327,8 @@ apps:
     # ROBOTS_NOINDEX "true" keeps a public non-production host (staging) out
     # of search indexes; leave it empty in production.
     # PUBLIC_COMPOSED_CARD_THUMBNAILS and COMPOSED_IMAGE_ALLOWED_REFERERS work
-    # as on content-site. PATREON_ACCESS_TOKEN and PATREON_CAMPAIGN_ID (the
-    # supporters on /support) are secrets: pass them through envFrom.
+    # as on content-site. PATREON_ACCESS_TOKEN, PATREON_CAMPAIGN_ID,
+    # AFDIAN_USER_ID and AFDIAN_API_TOKEN (the supporters on /support) are secrets: pass them through envFrom.
     enabled: false
     image:
       repository: zot.dna.moe/sekai-viewer-reborn/sekai-viewer-neo
@@ -346,6 +346,7 @@ apps:
       COMPOSED_IMAGE_ALLOWED_REFERERS: ""
       PUBLIC_PATREON_URL: ""
       PUBLIC_KOFI_URL: ""
+      PUBLIC_AFDIAN_URL: ""
     envFrom: []
     extraEnv: []
     ingress:

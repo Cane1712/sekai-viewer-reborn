@@ -21,6 +21,10 @@ export const variables = defineEnvVars({
   // leaves the list out. Server-only: the token can read members' emails.
   PATREON_ACCESS_TOKEN: { schema: (input) => input ?? "" },
   PATREON_CAMPAIGN_ID: { schema: (input) => input ?? "" },
+  // 爱发电 (afdian) creator user id and API token (afdian.com/dashboard/dev) for its supporters on
+  // /support; unset leaves them out. Server-only: the token can read orders with addresses.
+  AFDIAN_USER_ID: { schema: (input) => input ?? "" },
+  AFDIAN_API_TOKEN: { schema: (input) => input ?? "" },
   // The key Neo's push routes send sekai-api (`X-Push-Key`) to keep a browser's reminder
   // subscription; unset answers them 503. Not the ranking-write key.
   PUSH_API_KEY: { schema: (input) => input ?? "" },

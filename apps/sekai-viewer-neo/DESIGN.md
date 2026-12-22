@@ -546,7 +546,7 @@ stopped, at its start. Lock-screen and media keys use the Media Session API.
   `/updates` lists every release newest first (`src/lib/site-updates.ts`, words in `about.json`
   under `updates.<version>.*`) and marks the running version Current: each release adds its
   entry for the version it sets. `/support` shows the donation links the deployment sets
-  (`PUBLIC_PATREON_URL`, `PUBLIC_KOFI_URL`: only the provider's own https link, otherwise the
+  (`PUBLIC_PATREON_URL`, `PUBLIC_KOFI_URL`, `PUBLIC_AFDIAN_URL`: only the provider's own https link, otherwise the
   section is left out), then the supporters, then following on X and contributing on GitHub;
   every link opens a new window. Me ends with a row to `/support`.
 - The supporters come from the Patreon API v2 (`campaigns/{id}/members`, read by the server with
@@ -556,8 +556,11 @@ stopped, at its start. Lock-screen and media keys use the Media Session API.
   supporters follow when Ko-fi is linked: Ko-fi only sends a webhook per payment, so sekai-api
   stores them and serves `GET /supporters/kofi` (`src/lib/server/kofi.ts`): members whose last
   payment is under 35 days old by tier, then "One-off support" (the last 90 days), public ones
-  only; read at most every five minutes. Each site's tiers sit under its name. They stream in
-  after the page (a placeholder keeps their place); with neither set up, or nobody to show, the
+  only; read at most every five minutes. 爱发电 supporters come last, when its API is set up
+  (`query-sponsor` with the creator's token, `src/lib/server/afdian.ts`): people on a tier now, by
+  tier, then "One-off support" (anyone else who paid in the last 90 days; 爱发电 never renews by
+  itself); read at most once an hour. Each site's tiers sit under its name. They stream in
+  after the page (a placeholder keeps their place); with none set up, or nobody to show, the
   section is left out.
 - From lg the layer has three columns: the section list (the section in view is marked; a
   click scrolls to it) with the count of changed settings and "Restore defaults" (confirms,

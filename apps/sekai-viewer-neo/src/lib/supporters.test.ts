@@ -15,7 +15,8 @@ describe("top supporters", () => {
         site: "Patreon",
         tiers: [tier("Happy", 300, ["C"]), tier("Yay", 2000, []), tier("Lucky", 1000, ["A", "B"])]
       },
-      { site: "Ko-fi", tiers: [tier("Gold", 0, ["K"]), tier(null, 0, ["T"], true)] }
+      { site: "Ko-fi", tiers: [tier("Gold", 0, ["K"]), tier(null, 0, ["T"], true)] },
+      { site: "afdian", tiers: [tier("Big", 3000, ["F"])] }
     ];
     expect(topSupporters(sites)).toEqual({ title: "Lucky", names: ["A", "B"] });
   });

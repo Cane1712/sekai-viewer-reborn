@@ -1,16 +1,19 @@
-// The supporters on /support, by site: Patreon (`src/lib/server/patreon.ts`) and Ko-fi
-// (`src/lib/server/kofi.ts`).
+// The supporters on /support, by site: Patreon (`src/lib/server/patreon.ts`), Ko-fi
+// (`src/lib/server/kofi.ts`) and 爱发电 (`src/lib/server/afdian.ts`).
+import type { DonationSite } from "./support-links.js";
+
 export type SupporterTier = {
-  /** The tier's name; null for members paying outside any tier, or for Ko-fi tips. */
+  /** The tier's name; null for members paying outside any tier, or for one-off support. */
   readonly title: string | null;
+  /** The price in the site's own currency (爱发电: fen), to order its tiers; 0 when unknown. */
   readonly amountCents: number;
   readonly names: readonly string[];
-  /** Ko-fi's one-off supporters rather than members. */
+  /** One-off supporters rather than members. */
   readonly tips?: boolean;
 };
 
 export type SupporterSite = {
-  readonly site: "Patreon" | "Ko-fi";
+  readonly site: DonationSite;
   readonly tiers: readonly SupporterTier[];
 };
 

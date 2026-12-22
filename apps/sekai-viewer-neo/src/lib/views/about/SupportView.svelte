@@ -1,7 +1,7 @@
 <script lang="ts">
   import RowList from "#lib/components/content/RowList.svelte";
   // Support (`/support`): the donation links the deployment sets (爱发电 first for mainland
-  // China), what supporting brings, the supporters from Patreon and Ko-fi by site and tier (when
+  // China), what supporting brings, the supporters from Patreon, Ko-fi and 爱发电 by site and tier (when
   // set up), then following and contributing. Every link opens the other
   // site in a new window.
   import {
@@ -29,14 +29,14 @@
   import Icon from "#lib/components/Icon.svelte";
   import Section from "#lib/components/content/Section.svelte";
   import { useText } from "#lib/i18n/context.js";
-  import { donationLinks } from "#lib/support-links.js";
+  import { donationLinks, type DonationSite } from "#lib/support-links.js";
   import type { SupporterSite } from "#lib/supporters.js";
 
   let {
     enabled,
     supporters
   }: {
-    /** Patreon or Ko-fi is set up: the supporters' place is kept while they load. */
+    /** A site with supporters is set up: the supporters' place is kept while they load. */
     enabled: boolean;
     supporters: Promise<readonly SupporterSite[]>;
   } = $props();
@@ -44,6 +44,7 @@
   type Link = { readonly href: string; readonly icon: IconifyIcon; readonly label: string };
 
   const text = useText();
+  const siteName = (site: DonationSite) => (site === "afdian" ? text().t("support.afdian") : site);
   const siteIcons = { Patreon: patreon, "Ko-fi": coffee, afdian: lightning } as const;
   // 爱发电 comes first for visitors from mainland China (`/api/visitor/country`).
   onMount(() => visitorCountry.load());
@@ -52,7 +53,7 @@
       (link) => ({
         href: link.href,
         icon: siteIcons[link.site],
-        label: link.site === "afdian" ? text().t("support.afdian") : link.site
+        label: siteName(link.site)
       })
     )
   );
@@ -134,7 +135,7 @@
           <RowList as="div">
             {#each sites as entry (entry.site)}
               <h4 class="bg-bg px-3 py-1.5 text-[11px] font-black tracking-wider text-muted">
-                {entry.site}
+                {siteName(entry.site)}
               </h4>
               {#each entry.tiers as tier (`${tier.tips}:${tier.amountCents}:${tier.title}`)}
                 <div class="flex flex-col gap-2 bg-surf p-3">
