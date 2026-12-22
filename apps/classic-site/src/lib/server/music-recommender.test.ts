@@ -24,6 +24,10 @@ vi.mock("#classic/server/music-note-counts.js", () => ({
   createMusicNoteCountLoader: () => async () => null
 }));
 
+vi.mock("#classic/server/asset-listing-base.js", () => ({
+  getServerAssetBaseUrl: () => "https://internal-assets.test"
+}));
+
 const NOW = new Date("2026-09-25T00:00:00.000Z");
 
 const makePayload = (count = MUSIC_META_MINIMUM_RECORD_COUNT) =>
@@ -85,6 +89,31 @@ describe("music metadata source selection", () => {
 
     expect(result).toMatchObject({ status: "unavailable", reasonCode: "http-error" });
     expect(requests.map(({ input }) => input)).toEqual([MUSIC_META_SOURCES.moesekai.url]);
+  });
+
+  it("reads the default source from the server's asset base and names only its public URL", async () => {
+    const { fetcher, requests } = makeFetcher(responseFor(JSON.stringify(makePayload())));
+
+    const result = await loadMusicRecommenderPageData(
+      new URLSearchParams(
+        "source=sekai-best&metric=score&mode=jp-solo&deckPower=200000&deckBonus=0&boostMultiplier=1&skillRates=0,0,0,0,0,0&noSkill=false"
+      ),
+      fetcher,
+      () => NOW,
+      undefined,
+      undefined,
+      async () => ({ status: "unavailable" })
+    );
+
+    expect(requests.map(({ input }) => input)).toEqual([
+      "https://internal-assets.test/sekai-best-assets/music_metas.json"
+    ]);
+    expect(result).toMatchObject({
+      status: "available",
+      source: MUSIC_META_SOURCES["sekai-best"],
+      provenance: { sourceUrl: MUSIC_META_SOURCES["sekai-best"].url }
+    });
+    expect(JSON.stringify(result)).not.toContain("internal-assets.test");
   });
 
   it("keeps an invalid source unavailable instead of substituting the default", async () => {

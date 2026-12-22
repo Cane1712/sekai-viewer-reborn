@@ -29,10 +29,14 @@ vi.mock("#tools/lib/server/region-charts.js", () => ({ loadRegionSongs: mocks.lo
 vi.mock("#tools/lib/server/music-recommender.js", () => ({
   loadMusicMetaCatalog: mocks.loadMusicMetaCatalog
 }));
+vi.mock("#classic/server/asset-listing-base.js", () => ({
+  getServerAssetBaseUrl: () => "https://internal-assets.test"
+}));
 vi.mock("#tools/lib/server/region-boosts.js", () => ({
   loadRegionBoosts: mocks.loadRegionBoosts
 }));
 import { defaultEventCalcInputs, type EventCalcInputs } from "#classic/event-calc/query.js";
+import { MUSIC_META_SOURCES } from "#classic/music-recommender/music-recommender.js";
 import type { EventCalcMusicMeta } from "#classic/event-calc/score-calc.js";
 import type { RegionSongs } from "#tools/lib/server/region-charts.js";
 import {
@@ -380,7 +384,18 @@ describe("event planner dependencies", () => {
     expect(await createEventCalcDependencies("jp", fetcher).loadMetas()).toEqual([
       meta(1, "master")
     ]);
-    expect(mocks.loadMusicMetaCatalog).toHaveBeenCalledWith("sekai-best", fetcher);
+    expect(mocks.loadMusicMetaCatalog).toHaveBeenCalledWith("sekai-best", expect.any(Function));
+  });
+
+  it("reads the song data from the server's asset base", async () => {
+    mocks.loadMusicMetaCatalog.mockResolvedValue({ status: "unavailable" });
+    await createEventCalcDependencies("jp", fetcher).loadMetas();
+    const [, songDataFetcher] = mocks.loadMusicMetaCatalog.mock.lastCall ?? [];
+    await songDataFetcher(MUSIC_META_SOURCES["sekai-best"].url);
+    expect(fetcher).toHaveBeenLastCalledWith(
+      "https://internal-assets.test/sekai-best-assets/music_metas.json",
+      undefined
+    );
   });
 
   it("answers no metas when the catalog cannot be read", async () => {

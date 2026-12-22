@@ -13,6 +13,7 @@ import {
   makeRegionChartKey,
   type MusicMeta
 } from "#classic/music-recommender/music-recommender.js";
+import { withServerSongData } from "#classic/server/best-assets.js";
 import {
   createMusicNoteCountLoader,
   type MusicNoteCountLoader
@@ -66,7 +67,7 @@ export const loadMusicRecommenderPageData = (
 ): Promise<MusicRecommenderPageData> =>
   loadRebornPageData<ClassicResultDetails>(
     searchParams,
-    fetcher,
+    withServerSongData(fetcher),
     now,
     loadCharts,
     loadBoosts,

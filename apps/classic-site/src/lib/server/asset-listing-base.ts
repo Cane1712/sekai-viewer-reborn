@@ -4,7 +4,7 @@ import { getInternalRemoteAssetBaseUrl } from "#content/lib/server/config.js";
 import { resolveServerAssetBaseUrl } from "#classic/server/asset-listing.js";
 
 /**
- * The asset base for server-side fetches of the Asset Viewer and Music Meta pages.
+ * The asset base for server-side fetches: the Asset Viewer, Music Meta, and `best-assets.ts`.
  * Production sets `SEKAI_REMOTE_ASSET_BASE_URL` (the loopback asset gateway); local dev, where
  * the public base is the proxied `/storage`, falls back to the dev proxy's target.
  */

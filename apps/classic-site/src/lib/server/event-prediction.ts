@@ -1,8 +1,6 @@
 // Final-score prediction for the JP event tracker. A failed read never throws: the tracker page
 // renders without the prediction column instead.
-
-export const EVENT_PREDICTION_URL =
-  "https://storage.sekai.best/sekai-best-assets/sekai-event-predict.json";
+import { getServerBestAssetUrl } from "#classic/server/best-assets.js";
 
 export const PREDICTION_RANKS = [50, 100, 500, 1000, 5000, 10000, 50000, 100000] as const;
 
@@ -59,7 +57,7 @@ export const parseEventPrediction = (raw: unknown): EventPrediction | null => {
 
 const readUpstream = async (fetcher: Fetcher): Promise<EventPrediction | null> => {
   try {
-    const response = await fetcher(EVENT_PREDICTION_URL, {
+    const response = await fetcher(getServerBestAssetUrl("sekai-event-predict.json"), {
       headers: { accept: "application/json" },
       signal: AbortSignal.timeout(FETCH_TIMEOUT_MS)
     });

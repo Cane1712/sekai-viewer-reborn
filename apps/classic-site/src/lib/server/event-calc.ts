@@ -20,6 +20,7 @@ import {
 } from "#classic/event-calc/planner.js";
 import type { EventCalcMusicMeta } from "#classic/event-calc/score-calc.js";
 import type { EventCalcInputs } from "#classic/event-calc/query.js";
+import { withServerSongData } from "#classic/server/best-assets.js";
 
 export type EventCalcEventOption = { id: number; name: string; eventType: string | null };
 export type EventCalcSongOption = { id: number; title: string };
@@ -258,7 +259,7 @@ export const createEventCalcDependencies = (
   fetcher: MusicMetaFetcher
 ): EventCalcResultDependencies => ({
   loadMetas: async () => {
-    const dataset = await loadMusicMetaCatalog("sekai-best", fetcher);
+    const dataset = await loadMusicMetaCatalog("sekai-best", withServerSongData(fetcher));
     if (dataset.status !== "available") return null;
     // The catalog parses every contract field (see music-metas.ts); its shared type only names
     // the Solo/Auto ones, so read the multi coefficients back with a check.

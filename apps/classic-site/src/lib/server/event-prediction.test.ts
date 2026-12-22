@@ -1,6 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("#classic/server/asset-listing-base.js", () => ({
+  getServerAssetBaseUrl: () => "https://internal-assets.test"
+}));
+
 import {
-  EVENT_PREDICTION_URL,
   FAILURE_RETRY_MS,
   PREDICTION_FRESH_MS,
   PREDICTION_MAX_AGE_MS,
@@ -50,7 +54,10 @@ describe("getEventPrediction", () => {
     expect(await getEventPrediction("en", fetcher)).toBeNull();
     expect(fetcher).not.toHaveBeenCalled();
     expect(await getEventPrediction("jp", fetcher)).toBeNull();
-    expect(fetcher).toHaveBeenCalledWith(EVENT_PREDICTION_URL, expect.anything());
+    expect(fetcher).toHaveBeenCalledWith(
+      "https://internal-assets.test/sekai-best-assets/sekai-event-predict.json",
+      expect.anything()
+    );
   });
 
   it("serves a fresh value from memory and a stale one while refreshing", async () => {
