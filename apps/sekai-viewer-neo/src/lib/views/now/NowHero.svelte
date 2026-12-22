@@ -2,7 +2,8 @@
   // The event hero of Now (spec II.1): the current event with ON AIR, its day, a countdown and
   // its progress; without one, the latest event. Behind it on the right, the event's logo; without
   // one, the playfield: perspective lanes, the judgment line and falling notes, one in the accent
-  // (spec V).
+  // (spec V). While it is on air, faint notes fall down the lanes, ON AIR sends its signal and the
+  // progress bar runs (DESIGN.md › Motion › Live effects).
   import {
     eventPhase,
     eventProgress,
@@ -17,6 +18,8 @@
   import { useText } from "#lib/i18n/context.js";
   import LayerLink from "../LayerLink.svelte";
   import Countdown from "#lib/components/content/Countdown.svelte";
+  import LiveBar from "#lib/components/content/LiveBar.svelte";
+  import { pauseOffscreen } from "#lib/motion/pause-offscreen.js";
   import UrgencyStripes from "#lib/components/content/UrgencyStripes.svelte";
   import { urgencyLevel } from "#lib/components/content/countdown.js";
 
@@ -39,10 +42,21 @@
     void logo;
     logoFailed = false;
   });
+  // Fixed, so the server and the browser render the same notes. The lanes are 48 px wide; from lg
+  // the notes fall between the text and the logo.
+  const notes = [
+    { lane: 1, wide: 11, fall: 3.6, delay: -0.4 },
+    { lane: 5, wide: 14, fall: 4.4, delay: -3.1 },
+    { lane: 3, wide: 12, fall: 4, delay: -2 },
+    { lane: 6, wide: 16, fall: 3.8, delay: -1.2 }
+  ];
+  let height = $state(210);
   const showLogo = $derived(Boolean(logo) && !logoFailed);
 </script>
 
 <section
+  use:pauseOffscreen
+  bind:clientHeight={height}
   class="lanes relative overflow-hidden bg-hero text-brand-fg"
   aria-label={text().t(live ? "now.hero.current" : "now.hero.latest")}
 >
@@ -95,11 +109,29 @@
   {#if live && end !== null}
     <UrgencyStripes {end} {now} class="inset-0" />
   {/if}
+  {#if live && urgency < 2}
+    <div
+      class="pointer-events-none absolute inset-0 opacity-25"
+      style:--lane-h="{height + 24}px"
+      aria-hidden="true"
+    >
+      {#each notes as note (note.lane)}
+        <span
+          class="note left-[calc(var(--lane)*48px+6px)] bg-brand-fg lg:left-[calc(var(--wide)*48px+6px)]"
+          style:--lane={note.lane}
+          style:--wide={note.wide}
+          style:--fall="{note.fall}s"
+          style:--delay="{note.delay}s"
+        ></span>
+      {/each}
+    </div>
+  {/if}
 
   <div class="relative flex flex-col gap-2 p-5 lg:p-6">
     <div class="flex flex-wrap items-center gap-2 text-xs">
       {#if live}
         <OnAir
+          signal
           urgent={urgency > 0}
           label={progress
             ? text().f("now.hero.onAirDay", { day: progress.day })
@@ -140,19 +172,11 @@
       </p>
       <!-- In the last hour the countdown's own bar takes the progress bar's place. -->
       {#if progress && urgency < 2}
-        <div
-          class="relative h-1.5 max-w-md bg-brand-fg/25"
-          role="progressbar"
-          aria-label={text().t("now.hero.progress")}
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={Math.round(progress.fraction * 100)}
-        >
-          <span
-            class="absolute inset-y-0 left-0 bg-brand-fg"
-            style:width="{progress.fraction * 100}%"
-          ></span>
-        </div>
+        <LiveBar
+          fraction={progress.fraction}
+          label={text().t("now.hero.progress")}
+          class="h-1.5 max-w-md bg-brand-fg/25"
+        />
       {/if}
     {:else}
       <p class="font-mono text-sm text-brand-fg/80">

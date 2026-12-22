@@ -3,6 +3,7 @@ import {
   eventBonusAttr,
   eventBonusCharacters,
   eventPhase,
+  musicAssetServer,
   num,
   objs,
   parseBirthday,
@@ -12,6 +13,8 @@ import {
   toEventDeckBonuses,
   toEventSummary,
   toRarityBonuses,
+  toRegions,
+  type AssetServer,
   type EventSummary,
   type MasterApi,
   type Region
@@ -38,6 +41,7 @@ const CARD_PAGE_SIZE = 16;
 export type NowGacha = {
   readonly id: number;
   readonly name: string;
+  readonly assetBundleName: string | null;
   readonly gachaType: string | null;
   readonly startAt: number;
   readonly endAt: number;
@@ -46,6 +50,7 @@ export type NowGacha = {
 export type NowLive = {
   readonly id: number;
   readonly name: string;
+  readonly assetBundleName: string | null;
   readonly startAt: number | null;
   readonly endAt: number | null;
   /** The next show, or the first show in the timeline window. */
@@ -56,6 +61,8 @@ export type NowSong = {
   readonly id: number;
   readonly title: string;
   readonly assetBundleName: string | null;
+  /** Where its jacket is. */
+  readonly assetServer: AssetServer;
   readonly publishedAt: number | null;
 };
 
@@ -167,7 +174,14 @@ export const loadNow = async (api: MasterApi, region: Region, now = Date.now()) 
       const endAt = time(gacha.endAt);
       if (id === null || startAt === null || endAt === null) return null;
       if (endAt - startAt > SHORT_GACHA_MS) return null;
-      return { id, name: str(gacha.name) ?? "", gachaType: str(gacha.gachaType), startAt, endAt };
+      return {
+        id,
+        name: str(gacha.name) ?? "",
+        assetBundleName: str(gacha.assetbundleName),
+        gachaType: str(gacha.gachaType),
+        startAt,
+        endAt
+      };
     })
     .filter((gacha): gacha is NowGacha => gacha !== null);
   const currentGachas = gachas.filter((gacha) => gacha.startAt <= now && now < gacha.endAt);
@@ -179,11 +193,12 @@ export const loadNow = async (api: MasterApi, region: Region, now = Date.now()) 
     .map((live) => ({
       id: num(live.id),
       name: str(live.name) ?? "",
+      assetBundleName: str(live.assetbundleName),
       startAt: time(live.startAt),
       endAt: time(live.endAt)
     }))
     .filter(
-      (live): live is { id: number; name: string; startAt: number | null; endAt: number | null } =>
+      (live): live is Omit<NowLive, "showAt"> =>
         live.id !== null && overlaps(live.startAt, live.endAt, from, to)
     )
     .slice(0, 4);
@@ -217,6 +232,7 @@ export const loadNow = async (api: MasterApi, region: Region, now = Date.now()) 
       id: num(song.id),
       title: str(song.title) ?? "",
       assetBundleName: str(song.assetbundleName),
+      assetServer: musicAssetServer(region, toRegions(song.availableRegions)),
       publishedAt: time(song.publishedAt)
     }))
     .filter((song): song is NowSong => song.id !== null);

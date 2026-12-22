@@ -10,6 +10,8 @@
   // the week timeline.
   import CharacterList from "#lib/components/content/CharacterList.svelte";
   import CardThumb from "#lib/components/content/CardThumb.svelte";
+  import { showsSeconds } from "#lib/components/content/countdown.js";
+  import { assets } from "#lib/data/assets.js";
   import { formatDateTime, formatMonthDay, formatTime, remaining } from "#lib/format.js";
   import { useText } from "#lib/i18n/context.js";
   import { local } from "#lib/local/local-store.svelte.js";
@@ -21,6 +23,7 @@
   import { loadCardIndex } from "../me/me-api.svelte.js";
   import NowHero from "./NowHero.svelte";
   import FavoriteSongs from "./FavoriteSongs.svelte";
+  import RunningCard from "./RunningCard.svelte";
   import OshiPanel from "./OshiPanel.svelte";
   import WantedAlert from "./WantedAlert.svelte";
   import WeekTimeline from "./WeekTimeline.svelte";
@@ -100,9 +103,6 @@
     song: text().t("now.upcoming.kind.song"),
     birthday: text().t("now.upcoming.kind.birthday")
   });
-
-  const cardClass =
-    "flex w-64 shrink-0 snap-start flex-col gap-1 border border-line bg-surf p-3 hover:text-hi lg:w-auto";
 </script>
 
 <svelte:head><title>{text().f("page.title", { page: text().t("nav.now") })}</title></svelte:head>
@@ -162,41 +162,46 @@
     {/snippet}
     <Section data-reveal title={text().t("now.same.title")} action={swipeHint}>
       <ul
-        class="no-scrollbar -mx-4 flex snap-x scroll-px-4 gap-2 overflow-x-auto px-4 lg:mx-0 lg:grid lg:grid-cols-3 lg:overflow-visible lg:scroll-px-0 lg:px-0"
+        class="no-scrollbar -mx-4 -mb-4 flex snap-x scroll-px-4 gap-2 overflow-x-auto px-4 pb-4 lg:mx-0 lg:mb-0 lg:pb-0 lg:grid lg:grid-cols-3 lg:overflow-visible lg:scroll-px-0 lg:px-0"
       >
-        {#each data.currentGachas as gacha (gacha.id)}
+        {#each data.currentGachas as gacha, index (gacha.id)}
           {@const left = remaining(gacha.endAt, now)}
           <li class="contents">
-            <LayerLink href={`/gacha/${region}/${gacha.id}`} class={cardClass}>
-              <span class="text-xs text-muted"
-                >{text().f("now.same.gacha", { days: left.days, clock: left.clock })}</span
-              >
-              <span class="line-clamp-2 font-bold">{gacha.name}</span>
-            </LayerLink>
+            <RunningCard
+              href={`/gacha/${region}/${gacha.id}`}
+              name={gacha.name}
+              meta={text().f("now.same.gacha", { days: left.days, clock: left.clock })}
+              src={assets.gachaBanner(gacha.id, region)}
+              fallback={assets.gachaLogo(gacha.assetBundleName, region)}
+              ending={showsSeconds(gacha.endAt - now)}
+              progress={(now - gacha.startAt) / (gacha.endAt - gacha.startAt)}
+              delay={(index * 0.7) % 2.6}
+            />
           </li>
         {/each}
         {#if data.nextLive}
           <li class="contents">
-            <LayerLink href={`/live/${region}/${data.nextLive.id}`} class={cardClass}>
-              <span class="text-xs text-muted"
-                >{text().f("now.same.live", {
-                  time: formatDateTime(data.nextLive.showAt, text().locale)
-                })}</span
-              >
-              <span class="line-clamp-2 font-bold">{data.nextLive.name}</span>
-            </LayerLink>
+            <RunningCard
+              href={`/live/${region}/${data.nextLive.id}`}
+              name={data.nextLive.name}
+              meta={text().f("now.same.live", {
+                time: formatDateTime(data.nextLive.showAt, text().locale)
+              })}
+              src={assets.virtualLiveBanner(data.nextLive.assetBundleName, region)}
+            />
           </li>
         {/if}
         {#if data.newestSong}
           <li class="contents">
-            <LayerLink href={`/music/${region}/${data.newestSong.id}`} class={cardClass}>
-              <span class="text-xs text-muted"
-                >{text().f("now.same.song", {
-                  date: formatMonthDay(data.newestSong.publishedAt, text().locale)
-                })}</span
-              >
-              <span class="line-clamp-2 font-bold">{data.newestSong.title}</span>
-            </LayerLink>
+            <RunningCard
+              href={`/music/${region}/${data.newestSong.id}`}
+              name={data.newestSong.title}
+              meta={text().f("now.same.song", {
+                date: formatMonthDay(data.newestSong.publishedAt, text().locale)
+              })}
+              src={assets.musicJacket(data.newestSong.assetBundleName, data.newestSong.assetServer)}
+              square
+            />
           </li>
         {/if}
       </ul>

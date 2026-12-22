@@ -59,7 +59,14 @@ const full: Record<string, Json> = {
   },
   "gachas/jp/list": {
     items: [
-      { id: 1, name: "Now", gachaType: "normal", startAt: NOW - DAY, endAt: NOW + DAY },
+      {
+        id: 1,
+        name: "Now",
+        assetbundleName: "ab_1",
+        gachaType: "normal",
+        startAt: NOW - DAY,
+        endAt: NOW + DAY
+      },
       { id: 2, name: "Soon", startAt: NOW + 2 * DAY, endAt: NOW + 9 * DAY },
       { id: 3, name: "Permanent", startAt: NOW - 100 * DAY, endAt: NOW + 100 * DAY },
       { id: 4, name: "No end", startAt: NOW },
@@ -69,7 +76,13 @@ const full: Record<string, Json> = {
   },
   "virtualLives/jp/list": {
     items: [
-      { id: 20, name: "Live A", startAt: NOW - 5 * DAY, endAt: NOW + 30 * DAY },
+      {
+        id: 20,
+        name: "Live A",
+        assetbundleName: "vl_a",
+        startAt: NOW - 5 * DAY,
+        endAt: NOW + 30 * DAY
+      },
       { id: 21, name: "Live B", startAt: NOW - DAY, endAt: NOW + DAY },
       { id: 22, startAt: NOW - 3 * DAY, endAt: NOW + 3 * DAY },
       { id: 23, name: "Past", startAt: NOW - 90 * DAY, endAt: NOW - 60 * DAY },
@@ -225,8 +238,22 @@ describe("loadNow", () => {
     const data = await loadNow(api, "jp", NOW);
 
     expect(data.currentGachas).toEqual([
-      { id: 1, name: "Now", gachaType: "normal", startAt: NOW - DAY, endAt: NOW + DAY },
-      { id: 6, name: "", gachaType: null, startAt: NOW - DAY, endAt: NOW + DAY }
+      {
+        id: 1,
+        name: "Now",
+        assetBundleName: "ab_1",
+        gachaType: "normal",
+        startAt: NOW - DAY,
+        endAt: NOW + DAY
+      },
+      {
+        id: 6,
+        name: "",
+        assetBundleName: null,
+        gachaType: null,
+        startAt: NOW - DAY,
+        endAt: NOW + DAY
+      }
     ]);
     expect(data.upcomingGachas.map((gacha) => gacha.id)).toEqual([2]);
     expect(data.windowGachas.map((gacha) => gacha.id)).toEqual([1, 2, 6]);
@@ -244,6 +271,7 @@ describe("loadNow", () => {
     expect(data.lives[0]).toEqual({
       id: 20,
       name: "Live A",
+      assetBundleName: "vl_a",
       startAt: NOW - 5 * DAY,
       endAt: NOW + 30 * DAY,
       showAt: NOW + DAY
@@ -284,6 +312,7 @@ describe("loadNow", () => {
       id: 1,
       title: "Out",
       assetBundleName: "jk_1",
+      assetServer: "jp",
       publishedAt: NOW - DAY
     });
     expect(data.upcomingSongs.map((song) => song.id)).toEqual([2]);

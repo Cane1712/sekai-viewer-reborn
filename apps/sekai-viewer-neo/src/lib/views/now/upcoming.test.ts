@@ -54,20 +54,43 @@ describe("buildUpcoming", () => {
         current: event(1, now - 48 * HOUR, now + 9 * HOUR),
         upcomingEvents: [event(2, now + 10 * HOUR, now + 200 * HOUR)],
         currentGachas: [
-          { id: 7, name: "Gacha 7", gachaType: null, startAt: now - HOUR, endAt: now + 3 * HOUR }
+          {
+            id: 7,
+            name: "Gacha 7",
+            assetBundleName: null,
+            gachaType: null,
+            startAt: now - HOUR,
+            endAt: now + 3 * HOUR
+          }
         ],
         upcomingGachas: [
           {
             id: 8,
             name: "Gacha 8",
+            assetBundleName: null,
             gachaType: null,
             startAt: now + 4 * HOUR,
             endAt: now + 99 * HOUR
           }
         ],
-        lives: [{ id: 5, name: "Live 5", startAt: null, endAt: null, showAt: now + 2 * HOUR }],
+        lives: [
+          {
+            id: 5,
+            name: "Live 5",
+            assetBundleName: null,
+            startAt: null,
+            endAt: null,
+            showAt: now + 2 * HOUR
+          }
+        ],
         upcomingSongs: [
-          { id: 9, title: "Song 9", assetBundleName: null, publishedAt: now + 5 * HOUR }
+          {
+            id: 9,
+            title: "Song 9",
+            assetBundleName: null,
+            assetServer: "jp",
+            publishedAt: now + 5 * HOUR
+          }
         ],
         upcomingBirthdays: [{ characterId: 21, month: 8, day: 31, at: now + 6 * HOUR, daysLeft: 1 }]
       }),
@@ -102,6 +125,7 @@ describe("buildUpcoming", () => {
     const gacha = (id: number, startAt: number) => ({
       id,
       name: `Gacha ${id}`,
+      assetBundleName: null,
       gachaType: null,
       startAt,
       endAt: now + 99 * HOUR
@@ -120,6 +144,7 @@ describe("buildUpcoming", () => {
           id,
           title: `Song ${id}`,
           assetBundleName: null,
+          assetServer: "jp",
           publishedAt: now + 6 * HOUR
         }))
       }),
@@ -146,6 +171,7 @@ describe("buildUpcoming", () => {
           id,
           title: `Song ${id}`,
           assetBundleName: null,
+          assetServer: "jp",
           publishedAt: now + 6 * HOUR
         }))
       }),
@@ -161,10 +187,18 @@ describe("buildUpcoming", () => {
       source({
         current: event(1, now - 99 * HOUR, now - HOUR),
         lives: [
-          { id: 1, name: "Past", startAt: null, endAt: null, showAt: now - HOUR },
+          {
+            id: 1,
+            name: "Past",
+            assetBundleName: null,
+            startAt: null,
+            endAt: null,
+            showAt: now - HOUR
+          },
           ...[2, 3, 4].map((id) => ({
             id,
             name: `Live ${id}`,
+            assetBundleName: null,
             startAt: null,
             endAt: null,
             showAt: now + id * HOUR
