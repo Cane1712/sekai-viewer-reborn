@@ -104,4 +104,28 @@ describe("MySupportLayer", () => {
     const row = (await level()).parentElement;
     await vi.waitFor(() => expect(document.activeElement).toBe(row));
   });
+
+  it("offers to stay off the public list once an account is linked, and says a failure", async () => {
+    const answer = vi.mocked(fetch).getMockImplementation();
+    vi.mocked(fetch).mockImplementation(async (url, init) => {
+      if (url === "/api/account/links") {
+        const links = [{ provider: "kofi" }];
+        return new Response(JSON.stringify({ available: ["kofi"], links, hidden: false }));
+      }
+      if (url === "/api/account/supporter-list") return new Response("{}", { status: 502 });
+      return (answer as typeof fetch)(url, init);
+    });
+    render(MySupportLayer);
+    const toggle = await screen.findByRole("switch", { name: "support.hideMe" });
+    await fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-checked")).toBe("true");
+    await screen.findByText("support.ticket.problem.other");
+    await vi.waitFor(() => expect(toggle.getAttribute("aria-checked")).toBe("false"));
+
+    // Whether they are on it is not known when that cannot be read.
+    vi.mocked(fetch).mockImplementation(async () => new Response("{}", { status: 502 }));
+    await fireEvent.click(toggle);
+    await button("support.link.retry");
+    expect(screen.queryByRole("switch")).toBeNull();
+  });
 });

@@ -1,9 +1,8 @@
 <script lang="ts">
   import RowList from "#lib/components/content/RowList.svelte";
   // Support (`/support`): the donation links the deployment sets (爱发电 first for mainland
-  // China), what supporting brings, the supporters from Patreon, Ko-fi and 爱发电 by site and tier (when
-  // set up), then following and contributing. Every link opens the other
-  // site in a new window.
+  // China), what supporting brings, the supporters of every site by level (when set up), then
+  // following and contributing. Every link opens the other site in a new window.
   import {
     PUBLIC_ADSENSE_CLIENT,
     PUBLIC_ADSENSE_SLOT_DETAIL,
@@ -30,25 +29,28 @@
   import Section from "#lib/components/content/Section.svelte";
   import { rowClass } from "#lib/components/content/row.js";
   import { useText } from "#lib/i18n/context.js";
-  import { donationLinks, type DonationSite } from "#lib/support-links.js";
-  import { levelOfTier } from "#lib/support/entitlements.js";
+  import { donationLinks } from "#lib/support-links.js";
   import { siteIcons } from "#lib/support/site-icons.js";
+  import { siteName } from "#lib/support/site-name.js";
+  import SpecialThanks from "#lib/support/SpecialThanks.svelte";
+  import SupporterAvatar from "#lib/support/SupporterAvatar.svelte";
   import SupporterBadge from "#lib/support/SupporterBadge.svelte";
-  import type { SupporterSite } from "#lib/supporters.js";
+  import SupporterName from "#lib/support/SupporterName.svelte";
+  import { tiers } from "#lib/support/tiers.js";
+  import { topSupporters, type SupporterList } from "#lib/supporters.js";
 
   let {
     enabled,
     supporters
   }: {
-    /** A site with supporters is set up: the supporters' place is kept while they load. */
+    /** There is a list to read: the supporters' place is kept while it loads. */
     enabled: boolean;
-    supporters: Promise<readonly SupporterSite[]>;
+    supporters: Promise<SupporterList | null>;
   } = $props();
 
   type Link = { readonly href: string; readonly icon: IconifyIcon; readonly label: string };
 
   const text = useText();
-  const siteName = (site: DonationSite) => (site === "afdian" ? text().t("support.afdian") : site);
   // 爱发电 comes first for visitors from mainland China (`/api/visitor/country`).
   onMount(() => visitorCountry.load());
   const donations = $derived<Link[]>(
@@ -56,7 +58,7 @@
       (link) => ({
         href: link.href,
         icon: siteIcons[link.site],
-        label: siteName(link.site)
+        label: siteName(link.site, text())
       })
     )
   );
@@ -141,32 +143,43 @@
       <Section title={text().t("support.supporters")}>
         <div class="lanes h-24 border border-line bg-surf" aria-busy="true"></div>
       </Section>
-    {:then sites}
-      {#if sites.length > 0}
+    {:then list}
+      {@const top = topSupporters(list)}
+      {@const groups = tiers.flatMap(({ level, labelKey }) => {
+        const people = list?.members.filter((person) => person.level === level) ?? [];
+        return people.length > 0 ? [{ level, labelKey, people }] : [];
+      })}
+      {@const tips = list?.tips ?? []}
+      {#if top.length + groups.length + tips.length > 0}
         <Section title={text().t("support.supporters")}>
-          <RowList as="div">
-            {#each sites as entry (entry.site)}
-              <h4 class="bg-bg px-3 py-1.5 text-[11px] font-black tracking-wider text-muted">
-                {siteName(entry.site)}
-              </h4>
-              {#each entry.tiers as tier (`${tier.tips}:${tier.amountCents}:${tier.title}`)}
-                {@const level = levelOfTier(entry.site, tier)}
-                <div class="flex flex-col gap-2 bg-surf p-3">
-                  {#if tier.tips}<h5 class="text-xs font-bold text-hi">
-                      {text().t("support.tips")}
-                    </h5>
-                  {:else if tier.title}<h5
-                      class="flex items-center gap-1.5 text-xs font-bold text-hi"
-                    >
-                      {#if level}<SupporterBadge {level} />{/if}{tier.title}
-                    </h5>{/if}
-                  <ul class="flex flex-wrap gap-x-4 gap-y-1.5 text-sm font-bold">
-                    {#each tier.names as name, index (index)}<li>{name}</li>{/each}
+          <SpecialThanks place="support" people={top} />
+          {#if groups.length + tips.length > 0}
+            <RowList as="div">
+              {#each groups as { level, labelKey, people } (level)}
+                <div class="flex flex-col gap-3 bg-surf px-3 py-3.5">
+                  <h4 class="flex items-center gap-1.5 text-[13px] font-extrabold text-hi">
+                    <SupporterBadge {level} />{text().t(labelKey)}
+                  </h4>
+                  <ul class="flex flex-wrap gap-x-4.5 gap-y-2.5 text-sm font-bold">
+                    {#each people as person, index (index)}
+                      <li class="flex min-w-0 items-center gap-2">
+                        <SupporterAvatar avatar={person.avatar} {level} class="size-7" />
+                        <SupporterName {person} />
+                      </li>
+                    {/each}
                   </ul>
                 </div>
               {/each}
-            {/each}
-          </RowList>
+              {#if tips.length > 0}
+                <div class="flex flex-col gap-3 bg-surf px-3 py-3.5">
+                  <h4 class="text-[13px] font-extrabold text-muted">{text().t("support.tips")}</h4>
+                  <ul class="flex flex-wrap gap-x-4.5 gap-y-2.5 text-sm font-bold">
+                    {#each tips as person, index (index)}<li><SupporterName {person} /></li>{/each}
+                  </ul>
+                </div>
+              {/if}
+            </RowList>
+          {/if}
         </Section>
       {/if}
     {/await}

@@ -23,8 +23,10 @@
   import { hit } from "#lib/motion/hit.js";
   import { visitorCountry } from "#lib/support/country.svelte.js";
   import { siteIcons } from "#lib/support/site-icons.js";
+  import { siteName } from "#lib/support/site-name.js";
   import { pickSlogan, slogansFor } from "#lib/support/slogans.js";
   import SpecialThanks from "#lib/support/SpecialThanks.svelte";
+  import { topSupportersStore } from "#lib/support/top-supporters.svelte.js";
   import {
     donationLinks,
     SUPPORT_HIDDEN_KEY,
@@ -37,8 +39,7 @@
   const links = $derived(
     donationLinks(PUBLIC_PATREON_URL, PUBLIC_KOFI_URL, PUBLIC_AFDIAN_URL, visitorCountry.china)
   );
-  const label = (site: DonationSite): string =>
-    site === "afdian" ? text().t("support.afdian") : site;
+  const label = (site: DonationSite): string => siteName(site, text());
   const buttonClass =
     "chamfer press flex min-h-11 items-center gap-2 bg-bg px-3 text-sm font-black text-fg hover:text-hi";
 
@@ -55,6 +56,7 @@
   let slogan = $state<string | null>(null);
   onMount(() => {
     visitorCountry.load();
+    if (variant === "settings") topSupportersStore.load();
     slogan = pickSlogan(choices, Math.random()).key;
   });
 
@@ -123,6 +125,6 @@
     {/if}
   </div>
   {#if variant === "settings"}
-    <SpecialThanks class="basis-full" />
+    <SpecialThanks place="settings" people={topSupportersStore.people} />
   {/if}
 </aside>

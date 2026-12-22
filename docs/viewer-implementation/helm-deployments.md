@@ -90,22 +90,15 @@ non-content apps (`account-site` declares neither of the last two).
 `sekai-viewer-neo` needs `PUBLIC_REMOTE_ASSET_BASE_URL` (it refuses to start
 without it) and `SEKAI_MASTER_API_BASE_URL` (every content page reads it); the
 optional `SEKAI_API_BASE_URL` serves event ranking borders, shown as unavailable
-when unset. It also declares `PUBLIC_SEKAI_I18N_BASE_URL`, with the same default
+when unset, and the supporters, left out when unset. It also declares `PUBLIC_SEKAI_I18N_BASE_URL`, with the same default
 as `content-site`, and an empty `PUBLIC_SHARED_COOKIE_DOMAIN`, which shares the interface language, theme
 mode and preferred region cookies as on the other apps; keep it empty on a
 staging host so it never writes the cookies the production sites share. Neo
 declares `ROBOTS_NOINDEX` (below) and `PAGE_CACHE` (see "Neo edge caching"). Neo's `/support` page reads
 the optional public `PUBLIC_PATREON_URL`, `PUBLIC_KOFI_URL` and `PUBLIC_AFDIAN_URL` (only an HTTPS link to
-the provider's own site shows; anything else hides that button), and lists supporters
-from the Patreon API v2 when both private `PATREON_ACCESS_TOKEN` (the creator access
-token from Patreon's Clients & API Keys page) and `PATREON_CAMPAIGN_ID` are set;
-either unset leaves the list out. The token can read members' emails, so pass it
-from a Secret through `envFrom`, never as a plain value. Ko-fi supporters are read
-from sekai-api's `GET /supporters/kofi` (under `SEKAI_API_BASE_URL`) whenever
-`PUBLIC_KOFI_URL` shows; sekai-api receives Ko-fi's webhook and stores the payments.
-爱发电 supporters come from its open API when both private `AFDIAN_USER_ID` and
-`AFDIAN_API_TOKEN` (afdian.com/dashboard/dev) are set; the token can also read orders with
-postal addresses, so it goes through `envFrom` from a Secret too.
+the provider's own site shows; anything else hides that button), and lists the supporters of all three
+sites from sekai-api's `GET /supporters` (under `SEKAI_API_BASE_URL`), which reads Patreon and 爱发电
+each hour and receives Ko-fi's webhook. Their pictures pass through Neo's `/api/supporters/avatars/<id>`.
 Neo offers Keycloak sign-in and the account sync when both public
 `PUBLIC_OIDC_ISSUER_URL` (the realm, e.g. `https://auth.sekai.best/realms/sekai-viewer`) and
 `PUBLIC_OIDC_CLIENT_ID` (its public PKCE client, `sekai-viewer-neo`) are set; either empty hides
@@ -113,8 +106,9 @@ them. The client's redirect URIs and post-logout redirect URIs must cover the si
 (`https://<host>/*`) and its web origin the site's origin. The browser forwards the synced data
 through Neo's `/api/account/data` to sekai-api's `/me/data` (under `SEKAI_API_BASE_URL`), which
 checks the token; see the workspace `docs/cross-repository/account-sync.md`.
-My support works the same way: `/api/account/entitlements`, `/api/account/links…` and
-`/api/account/tickets…` reach sekai-api's `/me/entitlements`, `/me/links` and `/me/tickets`.
+My support works the same way: `/api/account/entitlements`, `/api/account/links…`,
+`/api/account/tickets…` and `/api/account/supporter-list` reach sekai-api's `/me/entitlements`, `/me/links`,
+`/me/tickets` and `/me/supporter-list`.
 sekai-api's `SUPPORTER_SITE_URL` is this site's origin: its messages point to `/redeem`. Linking Patreon comes back to
 `https://<host>/link/patreon`, which sekai-api's `PATREON_REDIRECT_URIS` and the Patreon client
 must both list; see the workspace `docs/cross-repository/supporter-ad-free.md`.
@@ -637,11 +631,11 @@ DESIGN.md, Edge caching. Every URL renders the same for every visitor: the serve
 spoiler switch travel as `?region=` and `?spoiler=1` where a route reads them, never as
 cookies.
 
-| Tier        | What                                                                                        | `Cloudflare-CDN-Cache-Control`               |
-| ----------- | ------------------------------------------------------------------------------------------- | -------------------------------------------- |
-| `live`      | Now, Library, event, gacha and virtual live pages; schedule, wanted, Now and pick endpoints | `max-age=60, stale-while-revalidate=3600`    |
-| `catalogue` | every other page, the old site's 301/308 redirects, the other GET endpoints                 | `max-age=300, stale-while-revalidate=604800` |
-| `ranking`   | `/api/ranking/…` (graph, forecast, latest), `/vote`, `/api/polls`                           | `max-age=30, stale-while-revalidate=60`      |
+| Tier        | What                                                                                                    | `Cloudflare-CDN-Cache-Control`               |
+| ----------- | ------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| `live`      | Now, Library, `/support`, event, gacha and virtual live pages; schedule, wanted, Now and pick endpoints | `max-age=60, stale-while-revalidate=3600`    |
+| `catalogue` | every other page, the old site's 301/308 redirects, the other GET endpoints                             | `max-age=300, stale-while-revalidate=604800` |
+| `ranking`   | `/api/ranking/…` (graph, forecast, latest), `/vote`, `/api/polls`                                       | `max-age=30, stale-while-revalidate=60`      |
 
 Pages and the `__data.json` of layers and client navigations are read to their end before the
 headers go out (at most 3 s from the request's start and 4 MB): an answer that completes,
@@ -651,7 +645,8 @@ tier's headers with `Cache-Control: public, max-age=0` and the cache tags `neo-p
 larger one streams on as `private, no-store`. Endpoints mark a shareable answer with their own
 `public` header. Composed pictures (`/img/`) keep their year-long browser lifetime and get
 `max-age=2592000, stale-while-revalidate=31536000` at the edge (five minutes for a picture drawn
-without an optional layer), untagged. Every other answer without a header of its own is
+without an optional layer), untagged. Supporters' pictures get a day in all, in the browser and at
+the edge, untagged too. Every other answer without a header of its own is
 `private, no-store`. Neo renders the same for crawlers, so it needs no crawler bypass.
 
 Cloudflare needs, for the Neo host:

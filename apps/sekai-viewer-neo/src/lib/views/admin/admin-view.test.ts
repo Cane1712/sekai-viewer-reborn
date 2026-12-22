@@ -391,4 +391,52 @@ describe("the admin page", () => {
       expect((await button("admin.poll.new")).hasAttribute("disabled")).toBe(false)
     );
   });
+
+  it("hides a supporter and shows them again, but not one who hid themselves", async () => {
+    const row = (key: string, name: string, hidden: string | null) => ({
+      key,
+      name,
+      level: 4,
+      sites: ["patreon"],
+      avatar: null,
+      hidden
+    });
+    const listed = (hidden: string | null) => ({
+      body: { supporters: [row("k1", "Miku", hidden), row("k2", "Rin", "self")] }
+    });
+    answers["admin/supporters"] = listed(null);
+    answers["admin/supporters/hidden"] = { body: {} };
+    render(AdminView);
+    await fireEvent.click(await screen.findByRole("tab", { name: "admin.supporters" }));
+    const hide = await button("admin.supporters.hide");
+    expect(screen.queryByRole("button", { name: "admin.supporters.show" })).toBeNull();
+    screen.getByText("admin.supporters.hiddenSelf");
+
+    answers["admin/supporters"] = listed("owner");
+    await fireEvent.click(hide);
+    await screen.findByText("admin.supporters.hidden");
+    answers["admin/supporters"] = listed(null);
+    await press("admin.supporters.show");
+    await waitFor(() =>
+      expect(sent("supporters/hidden")).toEqual([
+        { key: "k1", hidden: true },
+        { key: "k1", hidden: false }
+      ])
+    );
+
+    // The change stays on screen when the list cannot be read after it.
+    const again = await button("admin.supporters.hide");
+    await waitFor(() => expect(again.hasAttribute("disabled")).toBe(false));
+    delete answers["admin/supporters"];
+    await fireEvent.click(again);
+    await button("support.link.retry");
+    screen.getByText("admin.supporters.hidden");
+
+    // Changed elsewhere since: the list says how.
+    answers["admin/supporters"] = listed(null);
+    answers["admin/supporters/hidden"] = { status: 404, body: { code: "NOTHING_TO_CHANGE" } };
+    await press("admin.supporters.show");
+    await button("admin.supporters.hide");
+    expect(screen.queryByRole("button", { name: "support.link.retry" })).toBeNull();
+  });
 });

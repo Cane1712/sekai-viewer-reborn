@@ -139,7 +139,8 @@ describe("links", () => {
     await supporter.loadLinks();
     expect(supporter.links).toEqual({
       available: ["patreon", "kofi", "afdian"],
-      linked: ["patreon"]
+      linked: ["patreon"],
+      hidden: false
     });
     answers["GET /api/account/links"] = { status: 502, body: { code: null } };
     supporter.follow(who("u2"));
@@ -167,6 +168,66 @@ describe("links", () => {
     await supporter.finishCode("kofi", "123456");
     expect(supporter.level).toBe(3);
     expect(supporter.links?.linked).toEqual(["patreon", "kofi"]);
+  });
+
+  it("take the visitor off the public supporters, and say so after a link", async () => {
+    answers["PUT /api/account/supporter-list"] = { body: { hidden: true } };
+    answers["POST /api/account/links/kofi"] = { body: running };
+    const { supporter } = await fresh();
+    supporter.follow(who());
+    await supporter.loadLinks();
+    await supporter.setHidden(true);
+    expect(supporter.links?.hidden).toBe(true);
+    const [, init] = calls("PUT /api/account/supporter-list")[0] ?? [];
+    expect(JSON.parse(init.body)).toEqual({ hidden: true });
+
+    // sekai-api knows whether the account just linked was hidden before.
+    supporter.follow(who("u2"));
+    await supporter.loadLinks();
+    answers["GET /api/account/links"] = { body: { ...allLinks, hidden: true } };
+    await supporter.finishCode("kofi", "123456");
+    await vi.waitFor(() => expect(supporter.links?.hidden).toBe(true));
+
+    // Without that answer it is not known.
+    answers["GET /api/account/links"] = { status: 502 };
+    await supporter.finishCode("kofi", "123456");
+    await vi.waitFor(() => expect(supporter.linksFailed).toBe(true));
+
+    answers["DELETE /api/account/links/patreon"] = { status: 204 };
+    answers["DELETE /api/account/links/kofi"] = { status: 204 };
+    await supporter.unlink("patreon");
+    expect(supporter.links?.hidden).toBe(true);
+    await supporter.unlink("kofi");
+    expect(supporter.links?.hidden).toBe(false);
+  });
+
+  it("say whether a hide was done when its answer is lost", async () => {
+    answers["PUT /api/account/supporter-list"] = { status: 502 };
+    const { supporter } = await fresh();
+    supporter.follow(who());
+    await supporter.loadLinks();
+    await expect(supporter.setHidden(true)).rejects.toThrow();
+    expect(supporter.links?.hidden).toBe(false);
+    answers["GET /api/account/links"] = { body: { ...allLinks, hidden: true } };
+    await supporter.setHidden(true);
+    expect(supporter.links?.hidden).toBe(true);
+    answers["GET /api/account/links"] = { status: 502 };
+    await expect(supporter.setHidden(true)).rejects.toThrow();
+  });
+
+  it("keep a hide whose answer was lost when an older read comes late", async () => {
+    answers["PUT /api/account/supporter-list"] = { status: 502 };
+    const { supporter } = await fresh();
+    supporter.follow(who());
+    await supporter.loadLinks();
+    const old = hold("GET /api/account/links");
+    const reading = supporter.loadLinks();
+    await vi.waitFor(() => expect(calls("GET /api/account/links")).toHaveLength(2));
+    answers["GET /api/account/links"] = { body: { ...allLinks, hidden: true } };
+    await supporter.setHidden(true);
+    old({ body: { ...allLinks, hidden: false } });
+    await reading;
+    expect(supporter.links?.hidden).toBe(true);
   });
 
   it("pass on why a code was refused", async () => {

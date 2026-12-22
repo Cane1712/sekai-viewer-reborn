@@ -44,20 +44,21 @@ describe("visitor country", () => {
 describe("top supporters store", () => {
   beforeEach(() => vi.resetModules());
 
-  it("loads the names once", async () => {
+  it("loads the people once", async () => {
     const { topSupportersStore } = await import("./top-supporters.svelte.js");
-    const fetcher = answer({ title: "Yay", names: ["A"] });
+    const people = [{ name: "A", level: 4, sites: ["Patreon"], avatar: null }];
+    const fetcher = answer({ people });
     topSupportersStore.load(fetcher as unknown as typeof fetch);
     topSupportersStore.load(fetcher as unknown as typeof fetch);
     await settle();
     expect(fetcher).toHaveBeenCalledOnce();
-    expect(topSupportersStore.current).toEqual({ title: "Yay", names: ["A"] });
+    expect(topSupportersStore.people).toEqual(people);
   });
 
   it("ignores a failed or malformed answer", async () => {
     const { topSupportersStore } = await import("./top-supporters.svelte.js");
     topSupportersStore.load(answer(null, false) as unknown as typeof fetch);
     await settle();
-    expect(topSupportersStore.current).toBeNull();
+    expect(topSupportersStore.people).toEqual([]);
   });
 });

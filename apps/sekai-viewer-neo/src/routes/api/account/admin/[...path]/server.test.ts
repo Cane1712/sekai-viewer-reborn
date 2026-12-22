@@ -19,12 +19,14 @@ describe("/api/account/admin", () => {
     await ask("GET", "tickets/undelivered");
     await ask("GET", "actions");
     await ask("GET", "polls");
+    await ask("GET", "supporters");
+    await ask("POST", "supporters/hidden");
     await ask("PUT", `polls/${ID}`);
     await ask("DELETE", `polls/${ID}`);
     for (const path of ["support/find", "tickets", "members/end", "polls", `tickets/${ID}/code`]) {
       await ask("POST", path);
     }
-    expect(forwardSupporter).toHaveBeenCalledTimes(10);
+    expect(forwardSupporter).toHaveBeenCalledTimes(12);
     expect(forwardSupporter).toHaveBeenLastCalledWith(
       fetch,
       expect.any(Request),

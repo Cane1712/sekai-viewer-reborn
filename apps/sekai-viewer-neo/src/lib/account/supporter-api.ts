@@ -1,5 +1,5 @@
 // The supporter routes of Neo's server (`/api/account/entitlements`, `/api/account/links`,
-// `/api/account/tickets`), which forwards them to sekai-api with the visitor's token.
+// `/api/account/tickets`, `/api/account/supporter-list`), which forwards them to sekai-api with the visitor's token.
 import { obj } from "@platform/sekai-domain";
 import {
   entitlementsOf,
@@ -93,6 +93,12 @@ export const supporterApi = (fetch: typeof globalThis.fetch) => {
     unlink: async (token: string, provider: LinkProvider): Promise<void> => {
       await send(token, `links/${provider}`, "DELETE");
     },
+    /** Takes the visitor off the public supporters or puts them back; answers whether they are off. */
+    setHidden: async (token: string, hidden: boolean): Promise<boolean> =>
+      read(await send(token, "supporter-list", "PUT", { hidden }), (value) => {
+        const now = obj(value)?.hidden;
+        return typeof now === "boolean" ? now : null;
+      }),
     tickets: async (token: string): Promise<SupporterTicket[]> =>
       read(await send(token, "tickets"), ticketsOf),
     /** Uses a ticket for the visitor. */

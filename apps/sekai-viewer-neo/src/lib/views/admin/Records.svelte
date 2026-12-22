@@ -8,6 +8,8 @@
   import { formatDateTime } from "#lib/format.js";
   import { useText } from "#lib/i18n/context.js";
   import { displayTimeZone } from "#lib/prefs/display-time-zone.svelte.js";
+  import { siteName } from "#lib/support/site-name.js";
+  import { sitesOf } from "#lib/supporters.js";
   import RetryRow from "#lib/views/account/RetryRow.svelte";
 
   const text = useText();
@@ -37,19 +39,22 @@
     "member.end": { labelKey: "admin.action.memberEnd" },
     "poll.create": { labelKey: "admin.poll.new" },
     "poll.edit": { labelKey: "admin.action.pollEdit" },
-    "poll.delete": { labelKey: "admin.action.pollDelete" }
+    "poll.delete": { labelKey: "admin.action.pollDelete" },
+    "supporter.hide": { labelKey: "admin.action.supporterHide" },
+    "supporter.show": { labelKey: "admin.action.supporterShow" }
   };
   const labelOf = (action: string): string => {
     const label = labels[action];
     return label ? text().t(label.labelKey) : action;
   };
-  const factsOf = ({ level, days, note, ticket, title }: AdminAction["details"]): string =>
+  const factsOf = ({ level, days, note, ticket, title, sites }: AdminAction["details"]): string =>
     [
-      typeof level === "number" ? `Lv. ${level}` : "",
+      typeof level === "number" && level > 0 ? `Lv. ${level}` : "",
       typeof days === "number" ? text().f("support.ticket.days", { days }) : "",
       typeof note === "string" ? note : "",
       String(obj(title)?.en ?? ""),
-      typeof ticket === "string" ? ticket : ""
+      typeof ticket === "string" ? ticket : "",
+      ...sitesOf(sites).map((site) => siteName(site, text()))
     ]
       .filter(Boolean)
       .join(" · ");

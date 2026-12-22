@@ -215,8 +215,8 @@ digits or the server refuses to start.
 enable it with an image from an `@apps/sekai-viewer-neo` release tag. It needs
 `PUBLIC_REMOTE_ASSET_BASE_URL` (required at startup) and
 `SEKAI_MASTER_API_BASE_URL` (every content page reads it), and takes an
-optional `SEKAI_API_BASE_URL` for event ranking borders (unset, the ranking
-shows as unavailable). It also declares `PUBLIC_SEKAI_I18N_BASE_URL` (the same
+optional `SEKAI_API_BASE_URL` for event ranking borders and the supporters
+(unset, the ranking shows as unavailable and the supporters are left out). It also declares `PUBLIC_SEKAI_I18N_BASE_URL` (the same
 default as `content-site`) and an empty, optional `PUBLIC_SHARED_COOKIE_DOMAIN`,
 which works as on the other apps; keep it empty on a staging host.
 Its `PAGE_CACHE` defaults to `true`, since Neo is meant to run behind

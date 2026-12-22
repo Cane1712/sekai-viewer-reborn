@@ -315,7 +315,8 @@ apps:
     # PUBLIC_REMOTE_ASSET_BASE_URL is required (Neo refuses to start without
     # it). SEKAI_MASTER_API_BASE_URL is needed for every content page; unset,
     # pages answer with an error. SEKAI_API_BASE_URL is optional: it serves
-    # the event ranking borders, which show as unavailable when it is unset.
+    # the event ranking borders, which show as unavailable when it is unset,
+    # and the Patreon and Ko-fi supporters, which are then left out.
     # PUBLIC_SEKAI_I18N_BASE_URL is usable as-is. PUBLIC_SHARED_COOKIE_DOMAIN
     # shares the interface language, theme mode and preferred region cookies
     # with the other sites on that parent domain; keep it empty on a staging
@@ -327,8 +328,7 @@ apps:
     # ROBOTS_NOINDEX "true" keeps a public non-production host (staging) out
     # of search indexes; leave it empty in production.
     # PUBLIC_COMPOSED_CARD_THUMBNAILS and COMPOSED_IMAGE_ALLOWED_REFERERS work
-    # as on content-site. PATREON_ACCESS_TOKEN, PATREON_CAMPAIGN_ID,
-    # AFDIAN_USER_ID and AFDIAN_API_TOKEN (the supporters on /support) are secrets: pass them through envFrom.
+    # as on content-site.
     enabled: false
     image:
       repository: zot.dna.moe/sekai-viewer-reborn/sekai-viewer-neo

@@ -9,6 +9,7 @@
   import { pageUrl } from "#lib/layers/controller.js";
   import { siteOfProvider, type LinkProvider } from "#lib/support/entitlements.js";
   import { siteIcons } from "#lib/support/site-icons.js";
+  import { siteName } from "#lib/support/site-name.js";
   import { RowSteps } from "./row-steps.svelte.js";
 
   let { provider, linked }: { provider: LinkProvider; linked: boolean } = $props();
@@ -17,7 +18,7 @@
   const id = $props.id();
 
   const site = $derived(siteOfProvider[provider]);
-  const name = $derived(site === "afdian" ? t("support.afdian") : site);
+  const name = $derived(siteName(site, text()));
 
   let input = $state("");
   let code = $state("");

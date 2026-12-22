@@ -1,6 +1,6 @@
 <script lang="ts">
   // Admin (DESIGN.md › Admin): the tickets (codes that never arrived, finding support, one made
-  // by hand), the polls and the record. sekai-api answers the first question only to an admin.
+  // by hand), the polls, the public supporters and the record. sekai-api answers the first question only to an admin.
   import { untrack } from "svelte";
   import { account } from "#lib/account/account.svelte.js";
   import { problemOf } from "#lib/account/supporter.svelte.js";
@@ -12,6 +12,7 @@
   import { useText } from "#lib/i18n/context.js";
   import AccountRow from "#lib/views/account/AccountRow.svelte";
   import AdminPolls from "./AdminPolls.svelte";
+  import AdminSupporters from "./AdminSupporters.svelte";
   import FindSupport from "./FindSupport.svelte";
   import NewTicket from "./NewTicket.svelte";
   import Records from "./Records.svelte";
@@ -28,6 +29,7 @@
   const tabs = [
     { value: "tickets", labelKey: "admin.tickets" },
     { value: "polls", labelKey: "admin.polls" },
+    { value: "supporters", labelKey: "admin.supporters" },
     { value: "records", labelKey: "admin.records" }
   ] as const;
   let tab = $state<(typeof tabs)[number]["value"]>("tickets");
@@ -100,6 +102,11 @@
         class={["min-w-0", tab !== "polls" && "hidden"]}
       >
         <AdminPolls />
+      </div>
+    {/if}
+    {#if tab === "supporters"}
+      <div role="tabpanel" aria-labelledby="admin-tab-supporters" class="min-w-0">
+        <AdminSupporters />
       </div>
     {/if}
     {#if tab === "records"}

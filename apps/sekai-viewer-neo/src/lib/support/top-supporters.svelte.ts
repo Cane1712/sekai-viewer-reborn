@@ -1,9 +1,9 @@
-// The top tier's names (`/api/supporters/top`), asked once per page load for Special thanks.
+// The top level's people (`/api/supporters/top`), asked once per page load for Special thanks.
 
-import type { TopSupporters } from "#lib/supporters.js";
+import type { Supporter } from "#lib/supporters.js";
 
 class TopSupportersStore {
-  current = $state<TopSupporters | null>(null);
+  people = $state.raw<readonly Supporter[]>([]);
   #asked = false;
 
   load(fetcher: typeof fetch = fetch): void {
@@ -11,8 +11,8 @@ class TopSupportersStore {
     this.#asked = true;
     fetcher("/api/supporters/top")
       .then((response) => (response.ok ? response.json() : null))
-      .then((body: TopSupporters | null) => {
-        this.current = body && Array.isArray(body.names) ? body : null;
+      .then((body: { people?: readonly Supporter[] } | null) => {
+        if (Array.isArray(body?.people)) this.people = body.people;
       })
       .catch(() => {});
   }

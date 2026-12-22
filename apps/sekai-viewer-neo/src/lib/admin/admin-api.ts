@@ -6,6 +6,7 @@ import { supporter } from "#lib/account/supporter.svelte.js";
 import { record } from "./record.svelte.js";
 import { pollOf, pollsOf, type Poll, type PollTexts } from "#lib/polls/polls.js";
 import { isSupporterLevel, type SupporterLevel } from "#lib/support/entitlements.js";
+import { avatarUrl, sitesOf, type Supporter } from "#lib/supporters.js";
 
 export const ticketStates = ["unused", "used", "ended", "revoked"] as const;
 export type AdminTicket = {
@@ -43,6 +44,15 @@ export type Found = {
   readonly members: readonly AdminMember[];
 };
 
+/** Someone on the public supporters, or hidden from them. */
+export type AdminSupporter = Omit<Supporter, "level"> & {
+  readonly key: string;
+  /** 0 for one-off support. */
+  readonly level: 0 | SupporterLevel;
+  /** Who hid them. */
+  readonly hidden: "owner" | "self" | null;
+};
+
 /** One change an admin made. */
 export type AdminAction = {
   readonly id: string;
@@ -64,6 +74,26 @@ const membersOf = (value: unknown): AdminMember[] =>
   objs(value).filter(
     (each) => typeof each.key === "string" && isSupporterLevel(each.level)
   ) as unknown as AdminMember[];
+
+const supportersOf = (value: unknown): AdminSupporter[] | null =>
+  Array.isArray(value)
+    ? objs(value).flatMap(({ key, name, level, sites, avatar, hidden }) =>
+        typeof key === "string" &&
+        typeof name === "string" &&
+        (level === 0 || isSupporterLevel(level))
+          ? [
+              {
+                key,
+                name,
+                level,
+                sites: sitesOf(sites),
+                avatar: avatarUrl(avatar),
+                hidden: hidden === "owner" || hidden === "self" ? hidden : null
+              }
+            ]
+          : []
+      )
+    : null;
 
 const send = accountRequest((...args) => globalThis.fetch(...args));
 
@@ -111,6 +141,11 @@ export const adminApi = {
   revoke: (id: string): Promise<void> => recorded(change(`tickets/${id}/revoke`)),
   /** Ends a Ko-fi membership, which Ko-fi never reports as refunded. */
   endMember: (key: string): Promise<void> => recorded(change("members/end", { key })),
+  supporters: (): Promise<AdminSupporter[]> =>
+    ask((root) => supportersOf(root.supporters), "supporters"),
+  /** Takes someone off the public supporters, or puts them back. */
+  hideSupporter: (key: string, hidden: boolean): Promise<void> =>
+    recorded(change("supporters/hidden", { key, hidden })),
   polls: (): Promise<Poll[]> => ask(pollsOf, "polls"),
   /** Creates a poll, or replaces the one with `id`. */
   savePoll: (id: string | null, poll: PollInput): Promise<Poll> =>

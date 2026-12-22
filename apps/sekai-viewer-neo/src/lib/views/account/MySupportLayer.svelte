@@ -16,6 +16,7 @@
   import { linkProviders } from "#lib/support/entitlements.js";
   import SupporterBadge from "#lib/support/SupporterBadge.svelte";
   import AccountRow from "./AccountRow.svelte";
+  import HideRow from "./HideRow.svelte";
   import LinkRow from "./LinkRow.svelte";
   import RetryRow from "./RetryRow.svelte";
   import RedeemRow from "./RedeemRow.svelte";
@@ -107,6 +108,11 @@
           {#each providers as provider (provider)}
             <LinkRow {provider} linked={supporter.links.linked.includes(provider)} />
           {/each}
+          {#if supporter.linksFailed}
+            <li><RetryRow onclick={() => supporter.loadLinks()} /></li>
+          {:else if supporter.links.linked.length > 0}
+            <HideRow hidden={supporter.links.hidden} />
+          {/if}
         </RowList>
       {:else if supporter.linksFailed}
         <RowList as="div">

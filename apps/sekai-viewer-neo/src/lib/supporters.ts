@@ -1,33 +1,68 @@
-// The supporters on /support, by site: Patreon (`src/lib/server/patreon.ts`), Ko-fi
-// (`src/lib/server/kofi.ts`) and 爱发电 (`src/lib/server/afdian.ts`).
+// The public supporters of all donation sites (DESIGN.md › Support), as sekai-api lists them
+// (`GET /supporters`): one entry a person, highest level first.
+import { arr, obj, objs, str } from "@platform/sekai-domain";
 import type { DonationSite } from "./support-links.js";
+import {
+  isLinkProvider,
+  isSupporterLevel,
+  siteOfProvider,
+  type SupporterLevel
+} from "./support/entitlements.js";
 
-export type SupporterTier = {
-  /** The tier's name; null for members paying outside any tier, or for one-off support. */
-  readonly title: string | null;
-  /** The price in the site's own currency (爱发电: fen), to order its tiers; 0 when unknown. */
-  readonly amountCents: number;
-  readonly names: readonly string[];
-  /** One-off supporters rather than members. */
-  readonly tips?: boolean;
+export type OneOffSupporter = {
+  readonly name: string;
+  /** Where they support, the site of their highest level first. */
+  readonly sites: readonly DonationSite[];
 };
 
-export type SupporterSite = {
-  readonly site: DonationSite;
-  readonly tiers: readonly SupporterTier[];
+export type Supporter = OneOffSupporter & {
+  readonly level: SupporterLevel;
+  /** Their picture's address on this site, or null. */
+  readonly avatar: string | null;
 };
 
-/** The top tier (Now and Settings name it): Patreon's best-paying tier with someone in it. */
-export type TopSupporters = { readonly title: string | null; readonly names: readonly string[] };
-
-export const topSupporters = (sites: readonly SupporterSite[]): TopSupporters | null => {
-  const tiers = sites
-    .filter((entry) => entry.site === "Patreon")
-    .flatMap((entry) => entry.tiers)
-    .filter((tier) => !tier.tips && tier.names.length > 0);
-  const best = tiers.reduce<SupporterTier | null>(
-    (top, tier) => (top === null || tier.amountCents > top.amountCents ? tier : top),
-    null
-  );
-  return best ? { title: best.title, names: best.names } : null;
+export type SupporterList = {
+  readonly members: readonly Supporter[];
+  /** One-off support of late. */
+  readonly tips: readonly OneOffSupporter[];
 };
+
+export const TOP_LEVEL = 4;
+
+/** An avatar's id in its address. */
+export const AVATAR_ID = /^[\da-f]{16,64}$/;
+
+/** sekai-api's `/supporters/avatars/<id>` as Neo's server passes it on. */
+export const avatarUrl = (value: unknown): string | null => {
+  const id = str(value)?.match(/^\/supporters\/avatars\/([^/]+)$/)?.[1];
+  return id && AVATAR_ID.test(id) ? `/api/supporters/avatars/${id}` : null;
+};
+
+export const sitesOf = (value: unknown): DonationSite[] =>
+  arr(value)
+    .filter(isLinkProvider)
+    .map((provider) => siteOfProvider[provider]);
+
+const personOf = (item: Record<string, unknown>): OneOffSupporter[] => {
+  const name = str(item.name)?.trim();
+  return name ? [{ name, sites: sitesOf(item.sites) }] : [];
+};
+
+/** sekai-api's list, or null when the answer is not one. */
+export const supporterListOf = (value: unknown): SupporterList | null => {
+  const root = obj(value);
+  if (!Array.isArray(root?.members) || !Array.isArray(root.tips)) return null;
+  return {
+    members: objs(root.members).flatMap((item) => {
+      const { level } = item;
+      return isSupporterLevel(level)
+        ? personOf(item).map((person) => ({ ...person, level, avatar: avatarUrl(item.avatar) }))
+        : [];
+    }),
+    tips: objs(root.tips).flatMap(personOf)
+  };
+};
+
+/** The people Special thanks shows. */
+export const topSupporters = (list: SupporterList | null): Supporter[] =>
+  (list?.members ?? []).filter((person) => person.level === TOP_LEVEL);

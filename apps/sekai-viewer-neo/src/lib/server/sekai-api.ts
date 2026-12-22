@@ -1,4 +1,4 @@
-// sekai-api (SEKAI_API_BASE_URL): event rankings and site data such as Ko-fi supporters.
+// sekai-api (SEKAI_API_BASE_URL): event rankings and site data such as the supporters.
 import { SEKAI_API_BASE_URL } from "$app/env/private";
 import { obj } from "@platform/sekai-domain";
 

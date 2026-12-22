@@ -2,6 +2,7 @@
   import AdSlot from "#lib/ads/AdSlot.svelte";
   import SupportCard from "../about/SupportCard.svelte";
   import SpecialThanks from "#lib/support/SpecialThanks.svelte";
+  import type { Supporter } from "#lib/supporters.js";
   import RowList from "#lib/components/content/RowList.svelte";
   import Section from "#lib/components/content/Section.svelte";
   import Empty from "#lib/components/content/Empty.svelte";
@@ -38,6 +39,7 @@
     data
   }: {
     data: NowData & {
+      thanks: readonly Supporter[];
       news: Promise<readonly NewsItem[] | null>;
       versions: Promise<readonly GameVersion[] | null>;
     };
@@ -208,6 +210,8 @@
     </Section>
   {/if}
 
+  <SpecialThanks place="now" people={data.thanks} />
+
   <AdSlot place="now" />
 
   <div class="flex flex-col gap-6 lg:grid lg:grid-cols-2 lg:items-start">
@@ -298,5 +302,4 @@
     <div data-reveal><NowNews news={data.news} /></div>
     <div data-reveal><GameVersions versions={data.versions} {region} /></div>
   </div>
-  <SpecialThanks class="text-muted" />
 </div>

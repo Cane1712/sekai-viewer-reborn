@@ -148,7 +148,7 @@ class SupporterState {
     const marks = this.#marks;
     try {
       const links = await this.as(api.links);
-      // Asked for before a link was made or ended here: ask again.
+      // Asked for before a link or the hiding changed here: ask again.
       if (marks !== this.#marks) return await this.loadLinks();
       this.links = links;
     } catch {
@@ -163,7 +163,8 @@ class SupporterState {
     if (this.tickets) void this.loadTickets();
     if (!this.links) return;
     const others = this.links.linked.filter((each) => each !== provider);
-    this.links = { ...this.links, linked: linked ? [...others, provider] : others };
+    const now = linked ? [...others, provider] : others;
+    this.links = { ...this.links, linked: now, hidden: now.length > 0 && this.links.hidden };
   }
 
   /** Reads the visitor's unused tickets. */
@@ -282,6 +283,23 @@ class SupporterState {
   async finishCode(provider: CodeSite, code: string): Promise<void> {
     await this.#take("change", (token) => api.finishCode(token, provider, code));
     this.#mark(provider, true);
+    // Whether that account is off the public supporters came with it.
+    void this.loadLinks();
+  }
+
+  /** Takes the visitor off the public supporters, or puts them back. */
+  async setHidden(hidden: boolean): Promise<void> {
+    try {
+      const now = await this.as((token) => api.setHidden(token, hidden));
+      this.#marks += 1;
+      if (this.links) this.links = { ...this.links, hidden: now };
+    } catch (error) {
+      if (problemOf(error) !== "") throw error;
+      // It may have been done with the answer lost; asking again would then undo it.
+      this.#marks += 1;
+      await this.loadLinks();
+      if (this.linksFailed || this.links?.hidden !== hidden) throw error;
+    }
   }
 
   async unlink(provider: LinkProvider): Promise<void> {

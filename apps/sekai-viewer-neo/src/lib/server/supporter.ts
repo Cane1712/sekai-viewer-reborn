@@ -1,6 +1,6 @@
 // The server side of My support (DESIGN.md › My support): Neo forwards the browser's request,
-// with its Keycloak access token, to sekai-api's `/me/entitlements`, `/me/links` and
-// `/me/tickets`, and an admin's to `/admin`. sekai-api checks the token, the admin role and every
+// with its Keycloak access token, to sekai-api's `/me/entitlements`, `/me/links`,
+// `/me/tickets` and `/me/supporter-list`, and an admin's to `/admin`. sekai-api checks the token, the admin role and every
 // value; nothing here is cached or logged.
 import { json } from "@sveltejs/kit";
 import { obj } from "@platform/sekai-domain";

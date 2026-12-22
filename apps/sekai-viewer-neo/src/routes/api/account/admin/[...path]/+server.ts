@@ -3,8 +3,8 @@ import { forwardSupporter } from "#lib/server/supporter.js";
 import type { RequestHandler } from "./$types";
 
 const ALLOWED = [
-  /^GET (tickets\/undelivered|actions|polls)$/,
-  /^POST (support\/find|tickets|members\/end|polls)$/,
+  /^GET (tickets\/undelivered|actions|polls|supporters)$/,
+  /^POST (support\/find|tickets|members\/end|polls|supporters\/hidden)$/,
   /^POST tickets\/[\da-f-]{36}\/(code|revoke)$/,
   /^(PUT|DELETE) polls\/[\da-f-]{36}$/
 ];
