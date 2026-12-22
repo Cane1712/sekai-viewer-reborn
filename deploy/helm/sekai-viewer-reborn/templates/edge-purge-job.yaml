@@ -1,0 +1,76 @@
+{{- $root := . -}}
+{{- range $appName, $app := $root.Values.apps }}
+{{- $purge := default dict $app.edgePurge }}
+{{- if and $app.enabled $purge.enabled }}
+{{- $name := printf "%s-edge-purge" (include "sekai-viewer-reborn.appName" (list $root $appName) | trunc 52 | trimSuffix "-") }}
+---
+# Runs after every full sync (Argo CD maps these Helm hooks to PostSync), once the release's
+# pods are healthy. A failure marks the sync failed and leaves the new version running. The
+# script does its own retries (245 s at most).
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ $name }}
+  annotations:
+    helm.sh/hook: post-install,post-upgrade
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+  # Not the app's selector labels: its Service must never send visitors to this pod.
+  labels: &labels
+    app.kubernetes.io/name: {{ printf "%s-edge-purge" $appName | quote }}
+    app.kubernetes.io/instance: {{ $root.Release.Name | quote }}
+    app.kubernetes.io/component: edge-purge
+    app.kubernetes.io/part-of: {{ include "sekai-viewer-reborn.name" $root | quote }}
+    app.kubernetes.io/managed-by: {{ $root.Release.Service | quote }}
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 300
+  template:
+    metadata:
+      labels: *labels
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      securityContext:
+        {{- toYaml $root.Values.podSecurityContext | nindent 8 }}
+      {{- with $root.Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with $root.Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with $root.Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: purge
+          image: {{ printf "%s:%s" $app.image.repository $app.image.tag | quote }}
+          imagePullPolicy: {{ $app.image.pullPolicy }}
+          securityContext:
+            {{- toYaml $root.Values.containerSecurityContext | nindent 12 }}
+          command: ["node", "--input-type=module", "--eval"]
+          args:
+            - |
+              {{- $root.Files.Get "files/purge-edge-cache.mjs" | nindent 14 }}
+          env:
+            - name: EDGE_PURGE_TAG
+              value: {{ required (printf "apps.%s.edgePurge.tag is required" $appName) $purge.tag | quote }}
+            {{- $secret := required (printf "apps.%s.edgePurge.secretName is required" $appName) $purge.secretName }}
+            {{- range $key := list "CLOUDFLARE_API_TOKEN" "CLOUDFLARE_ZONE_ID" }}
+            - name: {{ $key }}
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $secret | quote }}
+                  key: {{ $key }}
+            {{- end }}
+          resources:
+            requests:
+              cpu: 10m
+              memory: 64Mi
+            limits:
+              cpu: 200m
+              memory: 128Mi
+{{- end }}
+{{- end }}

@@ -39,9 +39,9 @@ const endpointFiles = Object.keys(import.meta.glob("/src/routes/**/+server.ts"))
 
 const event = (
   routeId: string | null,
-  options: { method?: string; data?: boolean; locals?: App.Locals } = {}
+  options: { method?: string; data?: boolean; locals?: App.Locals; url?: string } = {}
 ): EdgeCacheEvent => ({
-  request: new Request("https://neo.test/", { method: options.method ?? "GET" }),
+  request: new Request(options.url ?? "https://neo.test/", { method: options.method ?? "GET" }),
   route: { id: routeId },
   locals: options.locals ?? {},
   isDataRequest: options.data ?? false
@@ -70,7 +70,7 @@ const endpoint = (status = 200, cacheControl?: string) =>
 const edge = (tier: keyof typeof EDGE_CACHE_CONTROL) => ({
   "cache-control": "public, max-age=0",
   [CDN_CACHE_CONTROL_HEADER]: EDGE_CACHE_CONTROL[tier],
-  "cache-tag": EDGE_CACHE_TAG
+  "cache-tag": `${EDGE_CACHE_TAG},${EDGE_CACHE_TAG}-neo.test`
 });
 
 const headersOf = async (response: Promise<Response>) => {
@@ -126,6 +126,8 @@ describe("applyEdgeCache", () => {
     const skipped = event("/", { locals: { edgeCache: "skip" } });
     expect(await headersOf(applyEdgeCache(skipped, html(), Date.now()))).toEqual(noStore);
     expect(await headersOf(applyEdgeCache(event("/"), html(503), Date.now()))).toEqual(noStore);
+    const fresh = event("/", { url: "https://neo.test/?fresh=lfls" });
+    expect(await headersOf(applyEdgeCache(fresh, html(), Date.now()))).toEqual(noStore);
     const cookie = html(200, { "set-cookie": "a=b" });
     expect(await headersOf(applyEdgeCache(event("/"), cookie, Date.now()))).toEqual(noStore);
     expect(await headersOf(applyEdgeCache(event(null), html(404), Date.now()))).toEqual(noStore);

@@ -32,9 +32,18 @@ export const NO_STORE_CONTROL = "private, no-store";
 
 /**
  * The `Cache-Tag` of every page, data and endpoint answer the edge keeps, so a deploy purges them
- * by tag and leaves the composed pictures (`/img/…`, untagged, versioned URLs) cached.
+ * by tag and leaves the composed pictures (`/img/…`, untagged, versioned URLs) cached. Staging and
+ * production share a zone, so each answer also names its host: a deploy purges
+ * `neo-pages-<host>` only (the chart's `edgePurge` job).
  */
 export const EDGE_CACHE_TAG = "neo-pages";
+
+/**
+ * The query parameter a page reloads itself with when its build's files are gone (`src/app.html` ›
+ * `#neo-build-skew`): the edge holds no page with it, so the origin answers, and that answer is
+ * not kept.
+ */
+export const FRESH_PARAM = "fresh";
 
 /** A composed picture's edge lifetime: its URL names its inputs and its composition version. */
 export const IMAGE_EDGE_CACHE_CONTROL = "max-age=2592000, stale-while-revalidate=31536000";
@@ -155,11 +164,11 @@ export const endpointPolicies: Readonly<Record<string, EndpointPolicy>> = {
 
 export const isEdgeCacheEnabled = (): boolean => PAGE_CACHE === "true";
 
-/** The edge headers of an answer of `tier`, tagged `EDGE_CACHE_TAG`. */
-export const edgeCacheHeaders = (tier: EdgeTier): Record<string, string> => ({
+/** The edge headers of an answer of `tier`, tagged `EDGE_CACHE_TAG` and with `host`'s own tag. */
+export const edgeCacheHeaders = (tier: EdgeTier, host: string): Record<string, string> => ({
   "cache-control": EDGE_CACHED_BROWSER_CONTROL,
   [CDN_CACHE_CONTROL_HEADER]: EDGE_CACHE_CONTROL[tier],
-  "cache-tag": EDGE_CACHE_TAG
+  "cache-tag": `${EDGE_CACHE_TAG},${EDGE_CACHE_TAG}-${host}`
 });
 
 /** The extra headers of a composed picture's 200 and 304 answers while edge caching is on. */
@@ -200,6 +209,8 @@ type Plan =
 
 const isRead = (request: Request): boolean => request.method === "GET" || request.method === "HEAD";
 
+const hostOf = (event: EdgeCacheEvent): string => new URL(event.request.url).hostname;
+
 const PAGE_TYPES: ReadonlySet<string> = new Set(["text/html"]);
 const DATA_TYPES: ReadonlySet<string> = new Set(["application/json", "text/sveltekit-data"]);
 
@@ -216,13 +227,16 @@ const endpointPlan = (policy: EndpointPolicy, event: EdgeCacheEvent, response: R
     (response.status === 200 || response.status === 204) &&
     event.locals.edgeCache !== "skip" &&
     !response.headers.has("set-cookie");
-  if (cacheable) return { kind: "headers", headers: edgeCacheHeaders(policy.tier) };
+  if (cacheable) return { kind: "headers", headers: edgeCacheHeaders(policy.tier, hostOf(event)) };
   return response.headers.has("cache-control") && !shareable ? { kind: "keep" } : NO_STORE;
 };
 
 const pagePlan = (routeId: string | null, event: EdgeCacheEvent, response: Response): Plan => {
   const tier = routeId === null ? undefined : pageTiers[routeId];
-  const clean = !response.headers.has("set-cookie") && event.locals.edgeCache !== "skip";
+  const clean =
+    !response.headers.has("set-cookie") &&
+    event.locals.edgeCache !== "skip" &&
+    !new URL(event.request.url).searchParams.has(FRESH_PARAM);
   if (event.isDataRequest) {
     // SvelteKit sends every data answer as `private, no-store`; a complete one may be kept.
     const kept =
@@ -239,11 +253,11 @@ const pagePlan = (routeId: string | null, event: EdgeCacheEvent, response: Respo
     if (!PAGE_TYPES.has(contentType(response))) return NO_STORE;
     return event.request.method === "GET" && response.body !== null
       ? { kind: "hold", tier, data: false }
-      : { kind: "headers", headers: edgeCacheHeaders(tier) };
+      : { kind: "headers", headers: edgeCacheHeaders(tier, hostOf(event)) };
   }
   const redirect = response.status === 301 || response.status === 308;
   if (routeId !== null && redirectPageRoutes.includes(routeId) && redirect && clean) {
-    return { kind: "headers", headers: edgeCacheHeaders("catalogue") };
+    return { kind: "headers", headers: edgeCacheHeaders("catalogue", hostOf(event)) };
   }
   return NO_STORE;
 };
@@ -427,6 +441,6 @@ export const applyEdgeCache = async (
   if (skipped || !complete) return uncached(body);
   return withHeaders(
     new Response(body, { ...init, headers: response.headers }),
-    edgeCacheHeaders(plan.tier)
+    edgeCacheHeaders(plan.tier, hostOf(event))
   );
 };

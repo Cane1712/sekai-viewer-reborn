@@ -641,7 +641,8 @@ cookies.
 Pages and the `__data.json` of layers and client navigations are read to their end before the
 headers go out (at most 3 s from the request's start and 4 MB): an answer that completes,
 whose data payload holds every streamed promise resolved, and that no fallback marked gets the
-tier's headers with `Cache-Control: public, max-age=0` and `Cache-Tag: neo-pages`; a slower or
+tier's headers with `Cache-Control: public, max-age=0` and the cache tags `neo-pages` and
+`neo-pages-<host>`; a slower or
 larger one streams on as `private, no-store`. Endpoints mark a shareable answer with their own
 `public` header. Composed pictures (`/img/`) keep their year-long browser lifetime and get
 `max-age=2592000, stale-while-revalidate=31536000` at the edge (five minutes for a picture drawn
@@ -662,12 +663,27 @@ Cloudflare needs, for the Neo host:
    out of the key ("All query string parameters except") is an Enterprise option, so on the
    current plan each tracked link takes its own cache entry and one origin render; it never
    gets another page's content.
-4. A purge by cache tag `neo-pages` after each deploy (purge by tag is on every plan; Free allows
-   5 purge requests a minute): cached HTML names its build's `/_app/immutable/` files and may be
-   served stale for up to seven days. The purge leaves `/img/` pictures cached.
-   Without the purge, a page whose build files are gone reloads itself once
-   (`src/app.html` › `#neo-build-skew`), which usually brings the current build's page; the purge
-   is still what keeps visitors from loading a stale page at all.
+4. A purge by cache tag `neo-pages-<host>` after each deploy (purge by tag is on every plan; Free
+   allows 5 purge requests a minute): cached HTML names its build's `/_app/immutable/` files and
+   may be served stale for up to seven days. The purge leaves `/img/` pictures and the zone's other
+   Neo hosts cached. The chart's `apps.sekai-viewer-neo.edgePurge` does it: a hook job, which Argo
+   CD runs after every full sync once the release's pods are healthy, purges the tag, then again 35 seconds
+   later, when the last pod of the previous build is gone
+   (`deploy/helm/sekai-viewer-reborn/files/purge-edge-cache.mjs`). It needs a Secret with
+   `CLOUDFLARE_API_TOKEN` (Zone › Cache Purge › Purge, for this zone only) and
+   `CLOUDFLARE_ZONE_ID`. A failed purge leaves the new version running but fails the sync: Argo CD
+   retries it (`syncPolicy.retry`, 5 times by default), then stops syncing and self-healing the
+   whole Application as it is until the Application changes (a new image tag counts) or a manual sync. Create the Secret
+   before turning the job on (without it each try waits 5 minutes) and keep `retry.limit` low.
+   Pages cached by an image older than the host tag carry `neo-pages` only: purge that tag on the
+   first deploy with the job.
+
+Until the purge, or if it fails, a page whose build files are gone reloads itself
+(`src/app.html` › `#neo-build-skew`) with a `fresh` parameter: no cached page has it, so the
+origin answers, and `page-cache.ts` keeps that answer off the edge. The parameter leaves the
+address bar at once. A page that never started tries at most three times (at once, then after 10 and
+20 seconds, since a rollout mixes both builds for a while), counted per path until a minute passes
+without one; a page in use reloads at most once a minute, never after a wait.
 
 `COMPOSED_IMAGE_ALLOWED_REFERERS` is checked only when the origin draws a picture; a cached
 picture is served to any page, so hotlink protection, if wanted, is a Cloudflare rule.

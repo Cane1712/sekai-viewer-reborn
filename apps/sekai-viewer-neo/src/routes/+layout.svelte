@@ -86,6 +86,10 @@
 
   let headerSearch = $state<HTMLInputElement>();
 
+  onMount(() => {
+    window.neoStarted = true;
+  });
+
   // ---- settings and language, in the browser only ----
   onMount(() => {
     // iOS Safari applies :active (the held look of every control, app.css) only once the

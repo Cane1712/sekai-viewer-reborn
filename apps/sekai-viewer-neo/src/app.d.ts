@@ -2,8 +2,11 @@ import type { LayerEntry } from "#lib/layers/layers.js";
 
 declare global {
   interface Window {
-    /** Reloads once when `reason` is a failed build-file load (src/app.html › #neo-build-skew). */
+    /** Reloads past the edge when `reason` is a failed build-file load (src/app.html ›
+     * #neo-build-skew). True when it reloads now or after a wait. */
     neoReloadForNewBuild?: (reason: unknown) => boolean;
+    /** True once the root layout runs in the browser. */
+    neoStarted?: boolean;
   }
   namespace App {
     interface Error {

@@ -11,26 +11,55 @@
       (() => {
         // After a deploy the edge may still hand out a page of the previous build, whose
         // /_app/immutable/ files are gone: loading them fails and the page would stay broken.
-        // Reload it once (per path, per minute) to fetch the current build's page.
+        // Reload it, with a `fresh` parameter no cached page has, so the edge asks the origin
+        // (src/lib/server/page-cache.ts keeps such an answer off the edge). While a rollout still
+        // mixes two builds that can fail again: a page that never started tries twice more, later. One
+        // in use (`neoStarted`, set by the root layout) is never reloaded after a wait.
         // src/hooks.client.ts calls this for a failure SvelteKit catches itself.
         const KEY = "neo_build_reload";
+        const PARAM = "fresh";
+        const DELAYS = [0, 10000, 20000];
         const FAILED =
           /dynamically imported module|Importing a module script failed|error loading dynamically imported module/i;
+        const setParam = (value) => {
+          const url = new URL(location.href);
+          if (value === null) url.searchParams.delete(PARAM);
+          else url.searchParams.set(PARAM, value);
+          history.replaceState(history.state, "", url.href);
+        };
+        // The parameter leaves the address bar before SvelteKit reads the URL.
+        if (new RegExp("[?&]" + PARAM + "=").test(location.search)) setParam(null);
+        let waiting = null;
         window.neoReloadForNewBuild = (reason) => {
           if (!FAILED.test(String((reason && reason.message) || reason))) return false;
+          const path = location.pathname;
+          if (waiting === path) return true;
+          let tries = 0;
           try {
             const last = JSON.parse(sessionStorage.getItem(KEY) || "null");
-            if (last && last.path === location.pathname && Date.now() - last.at < 60000) {
-              return false;
-            }
-            sessionStorage.setItem(
-              KEY,
-              JSON.stringify({ path: location.pathname, at: Date.now() })
-            );
+            if (last && last.path === path && Date.now() - last.at < 60000) tries = last.tries;
           } catch {
             return false;
           }
-          location.reload();
+          if (!(tries < (window.neoStarted ? 1 : DELAYS.length))) return false;
+          const reload = () => {
+            if (waiting === path) waiting = null;
+            if (location.pathname !== path) return;
+            try {
+              // Without storage nothing would stop the reloads.
+              sessionStorage.setItem(
+                KEY,
+                JSON.stringify({ path, tries: tries + 1, at: Date.now() })
+              );
+            } catch {
+              return;
+            }
+            setParam(Date.now().toString(36));
+            location.reload();
+          };
+          waiting = path;
+          if (DELAYS[tries] === 0) reload();
+          else setTimeout(reload, DELAYS[tries]);
           return true;
         };
         addEventListener("unhandledrejection", (event) => {

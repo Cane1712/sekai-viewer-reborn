@@ -1083,5 +1083,7 @@ Neo runs on one origin in Europe behind Cloudflare, so the edge answers almost e
 - A route that starts reading either parameter joins `regionQueryRoutes` or `spoilerQueryRoutes`
   (and the copy in `src/app.html`; a test compares them); in development a route outside the
   lists fails when it reads one.
+- A deploy purges the host's pages by cache tag. A page of the previous build that is still handed
+  out reloads itself past the edge (`#neo-build-skew` in `src/app.html`).
 - Only complete answers are kept: a load or endpoint that renders a fallback for a failed request
   (`optional`, `skipEdgeCache`) or meets an error sends `private, no-store`.

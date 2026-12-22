@@ -237,8 +237,8 @@ jobs:
         with:
           node-version: 26
 
-      - name: Test smoke harness
-        run: node --test scripts/verify-docker-image.test.mjs
+      - name: Test smoke harness and edge purge script
+        run: node --test scripts/verify-docker-image.test.mjs scripts/purge-edge-cache.test.mjs
 
       - name: Build local image and run HTTP smoke test
         env:

@@ -77,7 +77,7 @@ describe("handle", () => {
     expect(answer.headers.get("cloudflare-cdn-cache-control")).toBe(
       "max-age=60, stale-while-revalidate=3600"
     );
-    expect(answer.headers.get("cache-tag")).toBe("neo-pages");
+    expect(answer.headers.get("cache-tag")).toBe("neo-pages,neo-pages-neo.test");
     expect(answer.headers.get("x-robots-tag")).toBeNull();
   });
 
@@ -99,7 +99,7 @@ describe("handle", () => {
     env.ROBOTS_NOINDEX = "true";
     const answer = await run(requestEvent("/library"), html());
     expect(answer.headers.get("x-robots-tag")).toBe("noindex, nofollow");
-    expect(answer.headers.get("cache-tag")).toBe("neo-pages");
+    expect(answer.headers.get("cache-tag")).toBe("neo-pages,neo-pages-neo.test");
   });
 });
 
