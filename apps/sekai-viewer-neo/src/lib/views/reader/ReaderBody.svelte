@@ -692,7 +692,7 @@
           >
         </p>
         <RowList as="ol">
-          {#each data.chapters as chapter (chapter.readingKey)}
+          {#each data.chapters as chapter, index (chapter.readingKey)}
             {@const state = chapterState(chapter)}
             <li>
               <a
@@ -705,7 +705,7 @@
                 onclick={(event) => openChapter(event, chapter)}
               >
                 <span class="flex items-baseline justify-between gap-2 text-xs">
-                  <span class="font-mono font-bold">{chapterNo(chapter.no)}</span>
+                  <span class="font-mono font-bold">{chapterNo(index + 1)}</span>
                   {#if state === "reading"}
                     <span class="font-bold text-hi">{text().t("reader.state.reading")}</span>
                   {:else if state === "read"}

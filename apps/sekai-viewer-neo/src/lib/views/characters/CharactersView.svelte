@@ -344,7 +344,11 @@
               {#each data.unitChapters as chapter (chapter.id)}
                 <li>
                   <ContentRow
-                    href={storyPath(region, { kind: "unit", id: chapter.id, no: 1 })}
+                    href={storyPath(region, {
+                      kind: "unit",
+                      id: chapter.id,
+                      no: chapter.firstEpisode
+                    })}
                     title={chapter.title}
                     meta={text().f("characters.story.episodes", { count: chapter.episodes })}
                     value={`▶ ${text().t("characters.story.read")}`}

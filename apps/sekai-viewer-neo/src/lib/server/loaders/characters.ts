@@ -151,6 +151,8 @@ export type UnitChapter = {
   readonly unit: string | null;
   readonly title: string;
   readonly episodes: number;
+  /** The first episode's number: VIRTUAL SINGER's unit story starts at 4. */
+  readonly firstEpisode: number;
 };
 
 export type CardStory = {
@@ -172,12 +174,17 @@ export const fetchUnitChapters = async (
   return objs(body.items)
     .filter((story) => str(story.unit) === unit)
     .flatMap((story) => objs(story.chapters))
-    .map((chapter) => ({
-      id: num(chapter.id) ?? 0,
-      unit: str(chapter.unit),
-      title: str(chapter.title) ?? "",
-      episodes: objs(chapter.episodes).length
-    }))
+    .map((chapter) => {
+      const episodes = objs(chapter.episodes);
+      const numbers = episodes.flatMap((episode) => num(episode.episodeNo) ?? []);
+      return {
+        id: num(chapter.id) ?? 0,
+        unit: str(chapter.unit),
+        title: str(chapter.title) ?? "",
+        episodes: episodes.length,
+        firstEpisode: numbers.length > 0 ? Math.min(...numbers) : 1
+      };
+    })
     .filter((chapter) => chapter.id > 0 && chapter.episodes > 0);
 };
 

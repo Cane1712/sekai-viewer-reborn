@@ -101,7 +101,12 @@ describe("loadUnit", () => {
         {
           unit: "idol",
           chapters: [
-            { id: 1, unit: "idol", title: "Chapter 1", episodes: [{}, {}] },
+            {
+              id: 1,
+              unit: "idol",
+              title: "Chapter 1",
+              episodes: [{ episodeNo: 5 }, { episodeNo: 4 }]
+            },
             { id: 2, unit: "idol", title: "Empty", episodes: [] }
           ]
         },
@@ -131,7 +136,9 @@ describe("loadUnit", () => {
     expect(data.lives).toHaveLength(UNIT_LIVE_COUNT);
     expect(data.liveTotal).toBe(9);
     expect(data.lives[0]).toMatchObject({ id: 1, name: "Live 1", virtualLiveType: "normal" });
-    expect(data.chapters).toEqual([{ id: 1, unit: "idol", title: "Chapter 1", episodes: 2 }]);
+    expect(data.chapters).toEqual([
+      { id: 1, unit: "idol", title: "Chapter 1", episodes: 2, firstEpisode: 4 }
+    ]);
 
     const query = (path: string) => calls.find(([asked]) => asked === path)?.[1];
     expect(query("musics/jp/list")).toMatchObject({ page_size: UNIT_SONG_COUNT, tag: "idol" });
