@@ -6,8 +6,11 @@ import {
   LOCAL_DB_VERSION,
   openLocalDb,
   readRows,
+  SYNC_BASE_KEY,
   writeRows,
-  type LocalRow
+  writeSynced,
+  type LocalRow,
+  type SyncRow
 } from "./local-db.js";
 
 describe("local database", () => {
@@ -49,6 +52,17 @@ class FakeStore {
   constructor(private rows: Map<string, LocalRow>) {}
   put(row: LocalRow): void {
     this.rows.set(row.key, structuredClone(row));
+  }
+  get(key: string): FakeRequest<LocalRow | undefined> {
+    const request: FakeRequest<LocalRow | undefined> = {
+      result: this.rows.get(key),
+      error: null,
+      onsuccess: null,
+      onerror: null
+    };
+    // Before the transaction completes, as in a real one.
+    queueMicrotask(() => request.onsuccess?.());
+    return request;
   }
   getAll(): FakeRequest<LocalRow[]> {
     const request: FakeRequest<LocalRow[]> = {
@@ -208,6 +222,18 @@ describe("rows", () => {
     await writeRows(db, [row("oshi", [3], 8)]);
     const rows = await readRows(db);
     expect(rows).toEqual([row("oshi", [3], 8), row("compare", [9], 5)]);
+  });
+
+  it("are written with the sync base only while the saved base is the one read", async () => {
+    vi.stubGlobal("indexedDB", fake);
+    const db = (await openLocalDb()) as unknown as IDBDatabase;
+    const base = (mark: string): SyncRow => ({ key: SYNC_BASE_KEY, value: {}, mark });
+    expect(await writeSynced(db, [row("oshi", [1])], base("a"), "other")).toBe(false);
+    expect(await readRows(db)).toEqual([]);
+    expect(await writeSynced(db, [row("oshi", [1])], base("a"), null)).toBe(true);
+    expect(await writeSynced(db, [row("oshi", [2])], base("b"), null)).toBe(false);
+    expect(await writeSynced(db, [row("oshi", [2])], base("b"), "a")).toBe(true);
+    expect(await readRows(db)).toEqual([row("oshi", [2]), base("b")]);
   });
 
   it("report a failed read", async () => {

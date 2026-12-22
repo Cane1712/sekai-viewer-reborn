@@ -9,11 +9,23 @@ export const LOCAL_DB_NAME = "neo_local";
 export const LOCAL_DB_VERSION = 1;
 const STORE = "data";
 
+/** The row that holds what the account sync last agreed on, next to the data it describes. */
+export const SYNC_BASE_KEY = "syncBase";
+
 export type LocalRow = {
   readonly key: keyof LocalData;
   readonly value: unknown;
   readonly updatedAt: number;
 };
+
+/** `mark` is new with every write, so a tab can tell that another one has written it. */
+export type SyncRow = {
+  readonly key: typeof SYNC_BASE_KEY;
+  readonly value: unknown;
+  readonly mark: string;
+};
+
+export type StoredRow = LocalRow | SyncRow;
 
 export const legacyStorageKey = (key: keyof LocalData): string => `neo_local_${key}`;
 
@@ -67,17 +79,39 @@ export const openLocalDb = (): Promise<IDBDatabase | null> =>
     request.onblocked = () => resolve(null);
   });
 
-export const readRows = (db: IDBDatabase): Promise<LocalRow[]> =>
+export const readRows = (db: IDBDatabase): Promise<StoredRow[]> =>
   new Promise((resolve, reject) => {
     const request = db.transaction(STORE, "readonly").objectStore(STORE).getAll();
-    request.onsuccess = () => resolve(request.result as LocalRow[]);
+    request.onsuccess = () => resolve(request.result as StoredRow[]);
     request.onerror = () => reject(request.error ?? new Error("failed"));
   });
 
 /** Writes rows in one transaction; resolves once it is committed. */
-export const writeRows = (db: IDBDatabase, rows: readonly LocalRow[]): Promise<void> => {
+export const writeRows = (db: IDBDatabase, rows: readonly StoredRow[]): Promise<void> => {
   const transaction = db.transaction(STORE, "readwrite");
   const store = transaction.objectStore(STORE);
   for (const row of rows) store.put(row);
   return committed(transaction);
+};
+
+/**
+ * Writes rows and their sync base in one transaction, unless the base saved now is not the one
+ * marked `mark` any more (null: none was saved). False then, with nothing written.
+ */
+export const writeSynced = async (
+  db: IDBDatabase,
+  rows: readonly LocalRow[],
+  base: SyncRow,
+  mark: string | null
+): Promise<boolean> => {
+  const transaction = db.transaction(STORE, "readwrite");
+  const store = transaction.objectStore(STORE);
+  let current = false;
+  const request = store.get(SYNC_BASE_KEY);
+  request.onsuccess = () => {
+    current = ((request.result as SyncRow | undefined)?.mark ?? null) === mark;
+    if (current) for (const row of [...rows, base]) store.put(row);
+  };
+  await committed(transaction);
+  return current;
 };

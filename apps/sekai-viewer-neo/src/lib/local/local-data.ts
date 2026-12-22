@@ -293,6 +293,33 @@ const newest = <T extends { readonly updatedAt: number }>(
   return joined;
 };
 
+/** One episode's progress on two sides: reading only goes on, so the furthest line and "read" stay. */
+export const joinReading = (a: ReadingProgress, b: ReadingProgress): ReadingProgress => {
+  const [later, earlier] = a.at >= b.at ? [a, b] : [b, a];
+  const title = later.title ?? earlier.title;
+  return {
+    ...later,
+    line: later.total === earlier.total ? Math.max(later.line, earlier.line) : later.line,
+    read: later.read || earlier.read,
+    ...(title === undefined ? {} : { title })
+  };
+};
+
+const joinReadings = (
+  current: LocalData["reading"],
+  other: LocalData["reading"]
+): LocalData["reading"] => {
+  const joined = { ...current };
+  for (const [key, there] of Object.entries(other)) {
+    const here = joined[key];
+    joined[key] = here ? joinReading(here, there) : there;
+  }
+  return joined;
+};
+
+const laterFind = (here: LastFind | null, there: LastFind | null): LastFind | null =>
+  here && there && there.at > here.at ? there : (here ?? there);
+
 /** Two accounts joined: lists merged, the newer dated record of a key, the crystals here kept. */
 export const mergeAccount = (current: AccountData, other: AccountData): AccountData => ({
   owned: union(current.owned, other.owned),
@@ -305,8 +332,8 @@ export const mergeAccount = (current: AccountData, other: AccountData): AccountD
 
 /**
  * Restores a backup into `current`: lists are merged and nothing already here is overwritten,
- * except dated records (card details, clears), where the newer of the two stays. Accounts merge
- * server by server.
+ * except dated records (card details, clears, views, the last search), where the newer of the two
+ * stays, and reading progress, which keeps the furthest. Accounts merge server by server.
  */
 export const mergeBackup = (current: LocalData, backup: unknown): LocalData => {
   const source = isRecord(backup) && isRecord(backup.data) ? backup.data : backup;
@@ -325,11 +352,12 @@ export const mergeBackup = (current: LocalData, backup: unknown): LocalData => {
     favoriteStories: union(current.favoriteStories, read("favoriteStories")),
     // The backup's cards fill only the room left: the ones here stay.
     compare: union(current.compare, read("compare")).slice(0, MAX_COMPARE),
-    reading: { ...read("reading"), ...current.reading },
+    reading: joinReadings(current.reading, read("reading")),
     viewed: [...current.viewed, ...read("viewed")]
+      .sort((a, b) => b.at - a.at)
       .filter((item, index, all) => all.findIndex((other) => other.href === item.href) === index)
       .slice(0, MAX_VIEWED),
-    lastFind: current.lastFind ?? read("lastFind"),
+    lastFind: laterFind(current.lastFind, read("lastFind")),
     planner: { ...read("planner"), ...current.planner },
     reminders: union(current.reminders, read("reminders")),
     accounts

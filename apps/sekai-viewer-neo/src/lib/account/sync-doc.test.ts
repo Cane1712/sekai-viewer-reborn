@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { localDataKeys } from "#lib/local/local-data.js";
 import {
+  NewerDocument,
+  SYNC_VERSION,
   SETTINGS_KEY,
   SYNC_FORMAT,
   firstLink,
@@ -27,6 +29,7 @@ describe("parseSyncDoc", () => {
     const doc = {
       format: SYNC_FORMAT,
       version: 1,
+      id: "copy",
       keys: {
         oshi: { value: [1, "x"], updatedAt: 5 },
         favoriteCards: { value: [2], updatedAt: 6 },
@@ -39,54 +42,110 @@ describe("parseSyncDoc", () => {
       }
     };
     expect(parseSyncDoc(doc, allowed)).toEqual({
-      oshi: { value: [], updatedAt: 5 },
-      favoriteCards: { value: [2], updatedAt: 6 },
-      [SETTINGS_KEY]: { value: { neo_clock: "12h" }, updatedAt: 8 }
+      id: "copy",
+      entries: {
+        oshi: { value: [], updatedAt: 5 },
+        favoriteCards: { value: [2], updatedAt: 6 },
+        [SETTINGS_KEY]: { value: { neo_clock: "12h" }, updatedAt: 8 }
+      }
     });
+    expect(parseSyncDoc({ ...doc, id: 7 }, allowed).id).toBeNull();
+    expect(parseSyncDoc({ ...doc, id: "" }, allowed).id).toBeNull();
   });
 
   it("reads nothing from a missing or foreign document", () => {
-    expect(parseSyncDoc(null, allowed)).toEqual({});
+    expect(parseSyncDoc(null, allowed)).toEqual({ id: null, entries: {} });
     expect(
-      parseSyncDoc({ format: "other", keys: { oshi: { value: [1], updatedAt: 1 } } }, allowed)
-    ).toEqual({});
+      parseSyncDoc(
+        { format: "other", id: "x", keys: { oshi: { value: [1], updatedAt: 1 } } },
+        allowed
+      )
+    ).toEqual({ id: null, entries: {} });
+  });
+
+  it("refuses a document of a later version", () => {
+    const later = { ...toSyncDoc("copy", {}), version: SYNC_VERSION + 1 };
+    expect(() => parseSyncDoc(later, allowed)).toThrow(NewerDocument);
   });
 
   it("round-trips what toSyncDoc writes", () => {
     const entries = { oshi: { value: [3], updatedAt: 9 } };
-    expect(parseSyncDoc(toSyncDoc(entries), allowed)).toEqual(entries);
+    expect(parseSyncDoc(toSyncDoc("copy", entries), allowed)).toEqual({ id: "copy", entries });
   });
 });
 
 describe("reconcile", () => {
-  it("takes the newer side per key and pushes when this device is ahead", () => {
+  it("keeps a key the account's document lacks: an older version wrote it", () => {
+    const here = { planner: { value: { a: 1 }, updatedAt: 5 } };
+    const plan = reconcile(here, here, {});
+    expect(plan.apply).toEqual({});
+    expect(plan.entries).toEqual(here);
+    expect(plan.push).toBe(true);
+  });
+
+  it("joins what each side changed and says what to take and whether to write", () => {
+    const base = {
+      oshi: { value: [1], updatedAt: 5 },
+      favoriteCards: { value: [7], updatedAt: 5 },
+      favoriteSongs: { value: [4], updatedAt: 5 }
+    };
     const plan = reconcile(
+      base,
       {
-        oshi: { value: [1], updatedAt: 10 },
-        favoriteCards: { value: [], updatedAt: 30 },
-        compare: { value: [5], updatedAt: 0 }
+        oshi: { value: [1, 2], updatedAt: 30 },
+        favoriteCards: { value: [], updatedAt: 10 },
+        favoriteSongs: { value: [4], updatedAt: 5 },
+        compare: { value: [], updatedAt: 0 }
       },
       {
-        oshi: { value: [2], updatedAt: 20 },
-        favoriteCards: { value: [7], updatedAt: 25 },
+        oshi: { value: [1, 3], updatedAt: 20 },
+        favoriteCards: { value: [7], updatedAt: 5 },
+        favoriteSongs: { value: [4, 9], updatedAt: 25 },
         [SETTINGS_KEY]: { value: { neo_clock: "24h" }, updatedAt: 3 }
       }
     );
     expect(plan.apply).toEqual({
-      oshi: { value: [2], updatedAt: 20 },
+      oshi: { value: [1, 2, 3], updatedAt: 31 },
+      favoriteSongs: { value: [4, 9], updatedAt: 25 },
       [SETTINGS_KEY]: { value: { neo_clock: "24h" }, updatedAt: 3 }
+    });
+    expect(plan.entries).toEqual({
+      ...plan.apply,
+      favoriteCards: { value: [], updatedAt: 10 }
     });
     expect(plan.push).toBe(true);
-    expect(plan.doc.keys).toEqual({
-      oshi: { value: [2], updatedAt: 20 },
-      favoriteCards: { value: [], updatedAt: 30 },
-      [SETTINGS_KEY]: { value: { neo_clock: "24h" }, updatedAt: 3 }
-    });
+  });
+
+  it("only takes what the account has when nothing changed here", () => {
+    const base = { oshi: { value: [1], updatedAt: 50 } };
+    const plan = reconcile(base, base, { oshi: { value: [2], updatedAt: 20 } });
+    // A stamp past this device's own, so other tabs see that the value is another one.
+    expect(plan.apply).toEqual({ oshi: { value: [2], updatedAt: 51 } });
+    expect(plan.push).toBe(false);
   });
 
   it("changes nothing and writes nothing when both sides agree", () => {
     const same = { oshi: { value: [1], updatedAt: 10 } };
-    expect(reconcile(same, same)).toEqual({ apply: {}, doc: toSyncDoc(same), push: false });
+    expect(reconcile(same, same, same)).toEqual({ apply: {}, entries: same, push: false });
+    // Both made the same change, and the stamps differ.
+    const plan = reconcile({}, same, { oshi: { value: [1], updatedAt: 12 } });
+    expect(plan).toMatchObject({ apply: {}, push: false });
+  });
+
+  it("joins settings one by one, the newer change of one winning", () => {
+    const settings = (value: Record<string, string>, updatedAt: number) => ({
+      [SETTINGS_KEY]: { value, updatedAt }
+    });
+    const plan = reconcile(
+      settings({ neo_clock: "24h", neo_date_format: "iso" }, 1),
+      settings({ neo_clock: "12h", neo_date_format: "iso", neo_time_zone: "jst" }, 9),
+      settings({ neo_clock: "auto", neo_played_regions: "jp" }, 8)
+    );
+    expect(plan.entries[SETTINGS_KEY]?.value).toEqual({
+      neo_clock: "12h",
+      neo_time_zone: "jst",
+      neo_played_regions: "jp"
+    });
   });
 });
 
@@ -122,13 +181,13 @@ describe("firstLink", () => {
       neo_clock: "24h",
       neo_played_regions: "jp"
     });
-    expect(plan.doc.keys).toEqual(plan.apply);
+    expect(plan.entries).toEqual(plan.apply);
   });
 
   it("starts an empty account from this device", () => {
     const plan = firstLink({ favoriteSongs: { value: [8], updatedAt: 1 } }, {}, 2);
     expect(plan.apply.favoriteSongs).toEqual({ value: [8], updatedAt: 2 });
     expect(plan.apply[SETTINGS_KEY]).toEqual({ value: {}, updatedAt: 2 });
-    expect(localDataKeys.every((key) => plan.doc.keys[key])).toBe(true);
+    expect(localDataKeys.every((key) => plan.entries[key])).toBe(true);
   });
 });

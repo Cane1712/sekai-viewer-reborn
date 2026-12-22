@@ -1,12 +1,13 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { legacyStorageKey, type LocalRow } from "./local-db.js";
+import { SYNC_BASE_KEY, legacyStorageKey, type LocalRow, type StoredRow } from "./local-db.js";
 
 const env = vi.hoisted(() => ({ browser: true }));
 const db = vi.hoisted(() => ({
   open: vi.fn(),
   read: vi.fn(),
-  write: vi.fn()
+  write: vi.fn(),
+  synced: vi.fn()
 }));
 
 vi.mock("$app/env", () => ({
@@ -19,7 +20,8 @@ vi.mock("./local-db.js", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./local-db.js")>()),
   openLocalDb: db.open,
   readRows: db.read,
-  writeRows: db.write
+  writeRows: db.write,
+  writeSynced: db.synced
 }));
 
 type LocalStore = (typeof import("./local-store.svelte.js"))["local"];
@@ -41,7 +43,7 @@ const fresh = async (): Promise<LocalStore> => {
 };
 
 /** A store that has read `rows` from a working database. */
-const loadedWith = async (rows: LocalRow[] = []): Promise<LocalStore> => {
+const loadedWith = async (rows: StoredRow[] = []): Promise<LocalStore> => {
   db.open.mockResolvedValue(fakeDb);
   db.read.mockResolvedValue(rows);
   const store = await fresh();
@@ -70,6 +72,7 @@ beforeEach(() => {
   db.open.mockReset();
   db.read.mockReset();
   db.write.mockReset().mockResolvedValue(undefined);
+  db.synced.mockReset().mockResolvedValue(true);
   vi.mocked(fakeDb.close).mockReset();
   FakeChannel.instances = [];
   vi.stubGlobal("BroadcastChannel", FakeChannel);
@@ -185,23 +188,28 @@ describe("stamps for the account sync", () => {
       data: { key: "oshi", value: [7], updatedAt: 70 }
     });
     expect(store.stampOf("oshi")).toBe(70);
-    store.applySynced("compare", [9], 80);
+    await store.applySynced({ compare: { value: [9], updatedAt: 80 } }, null, null);
     expect(listener).toHaveBeenCalledTimes(1);
     stop();
     store.toggleFavoriteSong(5);
     expect(listener).toHaveBeenCalledTimes(1);
   });
 
-  it("takes a synced value checked, saved and announced with its own stamp", async () => {
+  it("takes synced values checked, saved with their base and announced with their stamps", async () => {
     const store = await loadedWith();
-    store.applySynced("favoriteCards", [1, "x", 2], 321);
+    const take = (value: unknown, updatedAt: number, base: unknown) =>
+      store.applySynced({ favoriteCards: { value, updatedAt } }, base, "old");
+    expect((await take([1, "x", 2], 321, null)).state).toBe("saved");
     expect(store.data.favoriteCards).toEqual([]);
-    store.applySynced("favoriteCards", [1, 2], 322);
+    const saved = await take([1, 2], 322, { sub: "u1" });
     expect(store.data.favoriteCards).toEqual([1, 2]);
     expect(store.stampOf("favoriteCards")).toBe(322);
-    expect(db.write).toHaveBeenLastCalledWith(fakeDb, [
-      { key: "favoriteCards", value: [1, 2], updatedAt: 322 }
-    ]);
+    expect(db.synced).toHaveBeenLastCalledWith(
+      fakeDb,
+      [{ key: "favoriteCards", value: [1, 2], updatedAt: 322 }],
+      { key: SYNC_BASE_KEY, value: { sub: "u1" }, mark: saved.mark },
+      "old"
+    );
     expect(FakeChannel.instances[0]?.postMessage).toHaveBeenLastCalledWith({
       key: "favoriteCards",
       value: [1, 2],
@@ -213,9 +221,116 @@ describe("stamps for the account sync", () => {
     db.open.mockReturnValue(new Promise(() => {}));
     const store = await fresh();
     store.load();
-    store.applySynced("oshi", [4], 10);
+    const saved = await store.applySynced({ oshi: { value: [4], updatedAt: 10 } }, null, "m");
+    expect(saved).toEqual({ state: "failed", mark: "m" });
     expect(store.data.oshi).toEqual([4]);
     expect(db.write).not.toHaveBeenCalled();
+  });
+
+  it("saves a change it could not save before together with the next base", async () => {
+    const store = await loadedWith();
+    db.write.mockRejectedValueOnce(new Error("quota"));
+    store.toggleFavoriteCard(2);
+    await vi.waitFor(() => expect(db.write).toHaveBeenCalledTimes(1));
+    db.synced.mockRejectedValueOnce(new Error("quota"));
+    expect(await store.applySynced({}, { sub: "u1" }, "m")).toEqual({ state: "failed", mark: "m" });
+    await store.applySynced({}, { sub: "u1" }, "m");
+    expect(db.synced.mock.calls[1]?.[1]).toEqual([
+      expect.objectContaining({ key: "favoriteCards", value: [2] })
+    ]);
+    await store.applySynced({}, { sub: "u1" }, "m");
+    expect(db.synced.mock.calls[2]?.[1]).toEqual([]);
+  });
+
+  it("goes back to what is saved when another tab wrote the base first", async () => {
+    const store = await loadedWith([row("oshi", [1], 5)]);
+    db.synced.mockResolvedValueOnce(false);
+    db.read.mockResolvedValue([row("oshi", [], 9)]);
+    const saved = await store.applySynced({ oshi: { value: [1, 2], updatedAt: 7 } }, {}, "m");
+    expect(saved).toEqual({ state: "stale", mark: "m" });
+    expect(store.data.oshi).toEqual([]);
+  });
+
+  it("clears the data and the base in one write, and forgets a base it could not clear", async () => {
+    const saved = [row("oshi", [1], 5), { key: SYNC_BASE_KEY, value: { sub: "u1" }, mark: "m" }];
+    const store = await loadedWith(saved as StoredRow[]);
+    const listener = vi.fn();
+    store.onChange(listener);
+    db.write.mockRejectedValueOnce(new Error("quota"));
+    store.clear();
+    expect(db.write).toHaveBeenCalledTimes(1);
+    const written = db.write.mock.calls[0]?.[1] as StoredRow[];
+    expect(written.at(-1)).toMatchObject({ key: SYNC_BASE_KEY, value: null });
+    expect(written).toContainEqual(expect.objectContaining({ key: "oshi", value: [] }));
+    expect(listener).toHaveBeenCalledWith("oshi");
+    expect(await store.readSyncBase()).toEqual({ base: null, mark: "m" });
+    expect(store.data.oshi).toEqual([]);
+    await store.applySynced({}, { sub: "u1" }, "m");
+    expect((await store.readSyncBase()).base).toEqual({ sub: "u1" });
+  });
+
+  it("opens the database again when it closed, and does without when it cannot", async () => {
+    const store = await loadedWith([row("oshi", [1], 5)]);
+    db.read.mockRejectedValueOnce(new Error("closed"));
+    db.read.mockResolvedValueOnce([{ key: SYNC_BASE_KEY, value: { sub: "u1" }, mark: "m" }]);
+    expect(await store.readSyncBase()).toEqual({ base: { sub: "u1" }, mark: "m" });
+    expect(db.open).toHaveBeenCalledTimes(2);
+    db.read.mockRejectedValue(new Error("closed"));
+    expect(await store.readSyncBase()).toEqual({ base: null, mark: null });
+    db.open.mockResolvedValue(null);
+    expect(await store.readSyncBase()).toEqual({ base: null, mark: null });
+    expect(store.data.oshi).toEqual([1]);
+  });
+
+  it("takes what other tabs saved when it is shown again", async () => {
+    const store = await loadedWith([row("oshi", [1], 5)]);
+    db.read.mockResolvedValue([row("oshi", [1, 2], 6)]);
+    document.dispatchEvent(new Event("visibilitychange"));
+    await vi.waitFor(() => expect(store.data.oshi).toEqual([1, 2]));
+    db.read.mockResolvedValue([row("oshi", [3], 7)]);
+    window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }));
+    await vi.waitFor(() => expect(store.data.oshi).toEqual([3]));
+  });
+
+  it("reads the base with what other tabs saved, keeping changes not saved yet", async () => {
+    const store = await loadedWith([row("oshi", [1], 5), row("compare", [2], 5)]);
+    const compare = store.data.compare;
+    // Another tab's change this tab was not told about, and one of its own still being saved.
+    db.read.mockResolvedValue([
+      row("oshi", [1, 9], 8),
+      row("compare", [2], 5),
+      row("favoriteSongs", [3], 6),
+      { key: SYNC_BASE_KEY, value: { sub: "u1" }, mark: "m" }
+    ]);
+    let saved = (): void => {};
+    db.write.mockReturnValueOnce(new Promise<void>((resolve) => (saved = resolve)));
+    store.toggleFavoriteSong(4);
+    expect(await store.readSyncBase()).toEqual({ base: { sub: "u1" }, mark: "m" });
+    expect(store.data.oshi).toEqual([1, 9]);
+    expect(store.stampOf("oshi")).toBe(8);
+    expect(store.data.compare).toBe(compare);
+    expect(store.data.favoriteSongs).toEqual([4]);
+    saved();
+    await Promise.resolve();
+    await vi.waitFor(async () => {
+      await store.readSyncBase();
+      expect(store.data.favoriteSongs).toEqual([3]);
+    });
+    db.read.mockResolvedValue([]);
+    expect(await store.readSyncBase()).toEqual({ base: null, mark: null });
+  });
+
+  it("keeps the base for the visit where there is no database", async () => {
+    const store = await loadedWithoutDb();
+    expect((await store.readSyncBase()).base).toBeNull();
+    const saved = await store.applySynced(
+      { oshi: { value: [4], updatedAt: 10 } },
+      { sub: "u1" },
+      null
+    );
+    expect(await store.readSyncBase()).toEqual({ base: { sub: "u1" }, mark: saved.mark });
+    expect(localStorage.getItem(legacyStorageKey("oshi"))).toBe("[4]");
+    expect(localStorage.getItem(`neo_${SYNC_BASE_KEY}`)).toBeNull();
   });
 });
 
@@ -230,11 +345,15 @@ describe("saving to IndexedDB", () => {
     expect(written).not.toBe(store.data.oshi);
     expect(FakeChannel.instances).toHaveLength(1);
     expect(FakeChannel.instances[0]?.name).toBe("neo_local");
-    expect(FakeChannel.instances[0]?.postMessage).toHaveBeenCalledWith({
-      key: "oshi",
-      value: [5],
-      updatedAt: 1234
-    });
+    // Only once it is saved: a tab told earlier could still read the old row.
+    expect(FakeChannel.instances[0]?.postMessage).not.toHaveBeenCalled();
+    await vi.waitFor(() =>
+      expect(FakeChannel.instances[0]?.postMessage).toHaveBeenCalledWith({
+        key: "oshi",
+        value: [5],
+        updatedAt: 1234
+      })
+    );
   });
 
   it("keeps the change for this visit when a write fails or the database has closed", async () => {
@@ -494,6 +613,7 @@ describe("accounts per server", () => {
     const written = (db.write.mock.calls[0]?.[1] as LocalRow[])[0];
     expect(written?.key).toBe("accounts");
     expect(written?.value).toMatchObject({ en: { owned: [5] } });
+    await vi.waitFor(() => expect(FakeChannel.instances[0]?.postMessage).toHaveBeenCalled());
     expect(FakeChannel.instances[0]?.postMessage).toHaveBeenCalledWith({
       key: "accounts",
       value: expect.objectContaining({ en: expect.objectContaining({ owned: [5] }) }),
@@ -552,10 +672,8 @@ describe("history, counts, merge and clear", () => {
     expect(store.data.oshi).toEqual([]);
     expect(store.data.accounts).toEqual({});
     expect(store.account("jp").data.crystals).toBeNull();
-    const cleared = db.write.mock.calls.find(
-      (call) => (call[1] as LocalRow[])[0]?.key === "oshi"
-    )?.[1] as LocalRow[];
-    expect(cleared[0]?.value).toEqual([]);
+    const cleared = db.write.mock.calls[0]?.[1] as StoredRow[];
+    expect(cleared[0]).toMatchObject({ key: "oshi", value: [] });
   });
 });
 

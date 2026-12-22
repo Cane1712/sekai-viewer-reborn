@@ -16,8 +16,9 @@ import { AUTH_STORAGE_KEY, Session } from "./session.js";
 import { SETTINGS_KEY, type Entries, type Settings } from "./sync-doc.js";
 import { SyncEngine, accountApi, type SyncSide, type SyncStatus } from "./sync.js";
 
-/** The account this device last synced with: a different one is joined on its first sync. */
-export const LINKED_STORAGE_KEY = "neo_sync";
+const SYNC_LOCK = "neo_sync";
+/** How long a sync waits for one in another tab, which may be suspended, before it fails. */
+const LOCK_TIMEOUT_MS = 30_000;
 
 const storage = (kind: "localStorage" | "sessionStorage"): Storage | null => {
   try {
@@ -33,6 +34,12 @@ const readStored = (key: string): string | null => {
   } catch {
     return null;
   }
+};
+
+/** One sync at a time across tabs; without Web Locks (no secure context) each tab runs its own. */
+const exclusive = async (run: () => Promise<void>): Promise<void> => {
+  if (!navigator.locks) return run();
+  await navigator.locks.request(SYNC_LOCK, { signal: AbortSignal.timeout(LOCK_TIMEOUT_MS) }, run);
 };
 
 /** This device's side of the sync: the local data store and the synced settings. */
@@ -55,17 +62,16 @@ export const deviceSide: SyncSide = {
     };
     return entries;
   },
-  apply(entries: Entries): void {
-    for (const key of localDataKeys) {
-      const entry = entries[key];
-      if (entry) local.applySynced(key, entry.value, entry.updatedAt);
+  readBase: () => local.readSyncBase(),
+  apply(entries, base, mark) {
+    const { [SETTINGS_KEY]: settings, ...values } = entries;
+    if (settings) {
+      const stored = settings.value as Settings;
+      for (const key of syncedSettingStorageKeys) writeStorage(key, stored[key] ?? null);
+      writeStorage(SETTINGS_STAMP_STORAGE_KEY, String(settings.updatedAt));
+      prefs.load();
     }
-    const settings = entries[SETTINGS_KEY];
-    if (!settings) return;
-    const values = settings.value as Settings;
-    for (const key of syncedSettingStorageKeys) writeStorage(key, values[key] ?? null);
-    writeStorage(SETTINGS_STAMP_STORAGE_KEY, String(settings.updatedAt));
-    prefs.load();
+    return local.applySynced(values, base, mark);
   }
 };
 
@@ -135,17 +141,16 @@ class AccountState {
     const engine = new SyncEngine({
       api: accountApi((...args) => globalThis.fetch(...args)),
       side: deviceSide,
-      linked: {
-        read: () => readStored(LINKED_STORAGE_KEY),
-        write: (sub) => writeStorage(LINKED_STORAGE_KEY, sub)
-      },
       sub: profile.sub,
+      signedIn: () => session.profile()?.sub === profile.sub,
       token: async () => {
         const token = await session.accessToken();
         if (!token) this.#refresh();
         return token;
       },
       now: () => Date.now(),
+      newId: () => crypto.randomUUID(),
+      exclusive,
       onStatus: (status, syncedAt) => {
         if (this.#engine !== engine) return;
         this.status = status;
@@ -191,7 +196,6 @@ class AccountState {
   #stopSync(): void {
     this.#engine?.stop();
     this.#engine = null;
-    writeStorage(LINKED_STORAGE_KEY, null);
     this.profile = null;
     this.status = "idle";
     this.syncedAt = null;

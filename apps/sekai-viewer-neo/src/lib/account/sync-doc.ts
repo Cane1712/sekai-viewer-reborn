@@ -1,5 +1,5 @@
 // What follows the account (DESIGN.md › Account): every local data key and the account-level
-// settings, each with the time it last changed. Pure; the engine is sync.svelte.ts.
+// settings, each with the time it last changed. Pure; the engine is sync.ts.
 import {
   emptyLocalData,
   localDataKeys,
@@ -7,8 +7,14 @@ import {
   parseStored,
   type LocalData
 } from "#lib/local/local-data.js";
+import { mergeKey, mergeRecord, same } from "./sync-merge.js";
 
 export const SYNC_FORMAT = "sekai-viewer-neo-sync";
+/**
+ * Raise it with every new key, setting or accepted value: an older page still open would drop
+ * what it does not know and write the rest back, which reads as a removal elsewhere.
+ */
+export const SYNC_VERSION = 1;
 export const SETTINGS_KEY = "settings";
 
 export type SyncKey = keyof LocalData | typeof SETTINGS_KEY;
@@ -21,9 +27,17 @@ export type Entries = Partial<Record<SyncKey, Stamped>>;
 /** The document the account keeps (sekai-api `PUT /me/data`). */
 export type SyncDoc = {
   readonly format: typeof SYNC_FORMAT;
-  readonly version: 1;
+  readonly version: typeof SYNC_VERSION;
+  /**
+   * Names this copy of the data. One the account starts anew gets another ID, so a device that
+   * synced with the old one joins it instead of taking what is missing for removals.
+   */
+  readonly id: string;
   readonly keys: Entries;
 };
+
+/** A document read back; `id` is null when there is none to compare with. */
+export type AccountCopy = { readonly id: string | null; readonly entries: Entries };
 
 /** Settings as storage key → stored string. */
 export type Settings = Record<string, string>;
@@ -46,9 +60,14 @@ export const parseSettings = (raw: unknown, allowed: readonly string[]): Setting
 const cleanValue = (key: SyncKey, raw: unknown, settingKeys: readonly string[]): unknown =>
   key === SETTINGS_KEY ? parseSettings(raw, settingKeys) : parseStored(key, raw);
 
+/** A document of a later version of Neo, which this one must not read or write. */
+export class NewerDocument extends Error {}
+
 /** The account's document read defensively: unknown keys and bad stamps are dropped. */
-export const parseSyncDoc = (raw: unknown, settingKeys: readonly string[]): Entries => {
-  const keys = isRecord(raw) && raw.format === SYNC_FORMAT && isRecord(raw.keys) ? raw.keys : {};
+export const parseSyncDoc = (raw: unknown, settingKeys: readonly string[]): AccountCopy => {
+  const doc = isRecord(raw) && raw.format === SYNC_FORMAT ? raw : {};
+  if (typeof doc.version === "number" && doc.version > SYNC_VERSION) throw new NewerDocument();
+  const keys = isRecord(doc.keys) ? doc.keys : {};
   const entries: Entries = {};
   for (const key of syncKeys) {
     const entry = keys[key];
@@ -56,46 +75,68 @@ export const parseSyncDoc = (raw: unknown, settingKeys: readonly string[]): Entr
     if (!Number.isFinite(entry.updatedAt) || entry.updatedAt < 0) continue;
     entries[key] = { value: cleanValue(key, entry.value, settingKeys), updatedAt: entry.updatedAt };
   }
-  return entries;
+  return { id: typeof doc.id === "string" && doc.id !== "" ? doc.id : null, entries };
 };
 
-export const toSyncDoc = (entries: Entries): SyncDoc => ({
+export const toSyncDoc = (id: string, entries: Entries): SyncDoc => ({
   format: SYNC_FORMAT,
-  version: 1,
+  version: SYNC_VERSION,
+  id,
   keys: entries
 });
 
 export type Plan = {
   /** What to change on this device, with the stamps to keep. */
   readonly apply: Entries;
-  /** The document the account should hold afterwards. */
-  readonly doc: SyncDoc;
-  /** Whether the account is behind this device. */
+  /** What both sides hold afterwards. */
+  readonly entries: Entries;
+  /** Whether the account is behind. */
   readonly push: boolean;
 };
 
 const stampOf = (entry: Stamped | undefined): number => entry?.updatedAt ?? 0;
 
+const mergeSide = (
+  key: SyncKey,
+  base: unknown,
+  here: Stamped | undefined,
+  there: Stamped | undefined
+): unknown => {
+  const hereNewer = stampOf(here) > stampOf(there);
+  if (key !== SETTINGS_KEY) {
+    return mergeKey(key, { base, here: here?.value, there: there?.value, hereNewer });
+  }
+  return mergeRecord<string>({
+    base: (base ?? {}) as Settings,
+    here: (here?.value ?? {}) as Settings,
+    there: (there?.value ?? {}) as Settings,
+    hereNewer
+  });
+};
+
 /**
- * Two sides after this device has synced with the account before: for each key, the newer
- * change wins, so removals follow too. A tie keeps the account's value.
+ * Two sides that have synced before: what each changed since `base` (what the account held then)
+ * is joined item by item (`sync-merge.ts`), so removals follow too. A value changed here gets a
+ * stamp of its own, which tells other tabs that it is another one.
  */
-export const reconcile = (local: Entries, remote: Entries): Plan => {
+export const reconcile = (base: Entries, local: Entries, remote: Entries): Plan => {
   const apply: Entries = {};
-  const merged: Entries = {};
+  const entries: Entries = {};
   let push = false;
   for (const key of syncKeys) {
     const here = local[key];
     const there = remote[key];
-    if (there && stampOf(there) >= stampOf(here)) {
-      merged[key] = there;
-      if (stampOf(there) > stampOf(here)) apply[key] = there;
-    } else if (here && here.updatedAt > 0) {
-      merged[key] = here;
-      push = true;
-    }
+    // Never set on either side: nothing to keep.
+    if (stampOf(here) === 0 && !there) continue;
+    // Every write holds every key, so one the account lacks was not removed: this side's stays.
+    const value = mergeSide(key, there ? base[key]?.value : undefined, here, there);
+    const changed = !here || !same(value, here.value);
+    const updatedAt = Math.max(stampOf(there), stampOf(here) + (changed ? 1 : 0));
+    entries[key] = { value, updatedAt };
+    if (changed) apply[key] = entries[key];
+    if (!there || !same(value, there.value)) push = true;
   }
-  return { apply, doc: toSyncDoc(merged), push };
+  return { apply, entries, push };
 };
 
 /**
@@ -118,5 +159,5 @@ export const firstLink = (local: Entries, remote: Entries, now: number): Plan =>
   };
   const entries: Entries = { [SETTINGS_KEY]: { value: settings, updatedAt: now } };
   for (const key of localDataKeys) entries[key] = { value: joined[key], updatedAt: now };
-  return { apply: entries, doc: toSyncDoc(entries), push: true };
+  return { apply: entries, entries, push: true };
 };

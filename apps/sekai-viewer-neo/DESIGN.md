@@ -941,8 +941,8 @@ crystals keep what is on the device.
   the visitor just did there (owned, wishlist or clear), and that adding it puts that account on
   Me and in reminders while the mark is kept either way; "Add TW" or Not now. Not now is kept (`neo_declined_regions`) and that server is never
   asked about again; closing the sheet without answering asks again next time.
-- Storage is IndexedDB `neo_local` (store `data`, one row `{key, value, updatedAt}` a key),
-  opened at `LOCAL_DB_VERSION` (`local-db.ts`); a change of the stored shape raises the version
+- Storage is IndexedDB `neo_local` (store `data`, one row `{key, value, updatedAt}` a key, and
+  one, `syncBase`, for the account sync), opened at `LOCAL_DB_VERSION` (`local-db.ts`); a change of the stored shape raises the version
   and migrates in `onupgradeneeded`. On the first visit with it, what localStorage held under
   `neo_local_*` moves in and those keys go. Where IndexedDB cannot open (private modes), the
   data stays in localStorage. Other tabs hear changes over the `neo_local` BroadcastChannel
@@ -1010,15 +1010,27 @@ follows the account (`src/lib/account`). Without them nothing of this shows.
   (time zone, date format, clock, story text size, reminders, My servers and the declined
   servers). Look, animations, speed and shortcuts stay per device. The account keeps one
   document, each key with the time it last changed (IndexedDB rows' `updatedAt`;
-  `neo_settings_at` for the settings).
+  `neo_settings_at` for the settings), and an `id` that names this copy of the data. Raise its
+  `version` (`SYNC_VERSION`) with every new key, setting or accepted value: a page of an older
+  version leaves a newer document alone instead of writing it back without what it does not know.
 - When: on sign-in, on every load while signed in, 2 s after the last change in a row, at once
   when the tab hides with a change waiting, and when the tab comes back after a minute or more.
 - Conflicts: a device's first sync with an account joins both like a restored backup (lists
-  join, the newer dated record wins, a setting keeps the device's value), so nothing is lost;
-  `neo_sync` then names the account. After that the newer change of each key wins, so removals
-  follow too. Every write names the revision it read; a write in between from another device
-  answers 409 and the sync reads again. Clear local data signs this device out first, so the
-  account keeps its copy.
+  join, the newer dated record wins, reading keeps the furthest line, a setting keeps the
+  device's value), so nothing is lost. After that each side is compared with the base, what both
+  held after the last sync (row `syncBase`), and the changes join item by item
+  (`sync-merge.ts`): cards marked on two devices both stay and removals follow. Only an item both
+  sides changed goes by time (the newer one; a change beats a removal; reading only goes on).
+  Without a base of this account and this `id` both sides join as on a first sync, so nothing is
+  taken for removed by mistake.
+- The base is never ahead of the data: one transaction saves it with the values it matches and
+  every change here not saved yet, and only if no other tab has written the base since it was
+  read (`mark`). It also holds a document on its way to the account (`pending`), so a write
+  whose answer was lost is recognized on the next read.
+- One tab syncs at a time (Web Lock `neo_sync`), after taking what the other tabs saved. Every
+  write names the revision it read; a write in between from another device answers 409 and the
+  sync reads again. Clear local data signs this device out first and drops the base in the same
+  write as the data, so the account keeps its copy.
 - The browser sends the document through Neo's `/api/account/data` (never cached) to
   sekai-api's `/me/data`, which checks the token and keeps it (workspace
   `docs/cross-repository/account-sync.md`).

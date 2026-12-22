@@ -76,6 +76,32 @@ describe("local data", () => {
     expect(mergeBackup(current, "nonsense")).toBe(current);
   });
 
+  it("keeps the later views and search, and the furthest reading, of a backup", () => {
+    const page = (id: number, at: number) => ({
+      kind: "card" as const,
+      href: `/card/jp/${id}`,
+      title: String(id),
+      at
+    });
+    const find = (query: string, at: number) => ({ query, label: query, at });
+    const current = {
+      ...emptyLocalData(),
+      viewed: [page(1, 5), page(2, 1)],
+      lastFind: find("old", 1),
+      reading: { a: { line: 2, total: 9, read: false, at: 8 } }
+    };
+    const merged = mergeBackup(current, {
+      viewed: [page(2, 9), page(3, 3)],
+      lastFind: find("new", 2),
+      reading: { a: { line: 9, total: 9, read: true, at: 3 } }
+    });
+    expect(merged.viewed).toEqual([page(2, 9), page(1, 5), page(3, 3)]);
+    expect(merged.lastFind?.query).toBe("new");
+    expect(merged.reading.a).toEqual({ line: 9, total: 9, read: true, at: 8 });
+    expect(mergeBackup(current, { lastFind: find("older", 0) }).lastFind?.query).toBe("old");
+    expect(mergeBackup(current, {}).lastFind?.query).toBe("old");
+  });
+
   it("recognizes backup files and reads their settings", () => {
     const backup = toBackup(emptyLocalData(), { neo_speed: "fast" }, 0);
     expect(isBackup(JSON.parse(JSON.stringify(backup)))).toBe(true);

@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { SYNC_FORMAT, toSyncDoc, type Entries } from "./sync-doc.js";
+import { emptyAccount, type LocalData } from "#lib/local/local-data.js";
+import { SYNC_FORMAT, toSyncDoc, type Entries, type SyncDoc } from "./sync-doc.js";
 import {
   PUSH_DELAY_MS,
   REFRESH_AFTER_MS,
@@ -9,14 +10,18 @@ import {
   type EngineDeps,
   type Remote,
   type SyncApi,
+  type SyncBase,
   type SyncStatus
 } from "./sync.js";
 
-const doc = (entries: Entries): unknown => toSyncDoc(entries);
+const doc = (entries: Entries, id = "copy"): SyncDoc => toSyncDoc(id, entries);
 
 let remote: Remote;
 let local: Entries;
-let linked: string | null;
+let signedIn: boolean;
+let base: SyncBase | null;
+let mark: number;
+let saves: boolean;
 let now: number;
 let statuses: [SyncStatus, number | null][];
 let timers: { run: () => void; ms: number }[];
@@ -31,14 +36,21 @@ const engine = (overrides: Partial<EngineDeps> = {}): SyncEngine =>
     side: {
       settingKeys: [],
       entries: () => local,
-      apply: (entries) => {
+      readBase: async () => ({ base, mark: String(mark) }),
+      apply: async (entries, next, from) => {
+        if (from !== String(mark)) return { state: "stale", mark: from };
         local = { ...local, ...entries };
+        if (!saves) return { state: "failed", mark: from };
+        base = next;
+        return { state: "saved", mark: String(++mark) };
       }
     },
-    linked: { read: () => linked, write: (sub) => void (linked = sub) },
     sub: "u1",
+    signedIn: () => signedIn,
     token: async () => "tok",
     now: () => now,
+    newId: () => "new",
+    exclusive: (run) => run(),
     onStatus: (status, at) => statuses.push([status, at]),
     setTimer: (run, ms) => {
       const timer = { run, ms };
@@ -54,7 +66,10 @@ const engine = (overrides: Partial<EngineDeps> = {}): SyncEngine =>
 beforeEach(() => {
   remote = { doc: null, revision: 0 };
   local = {};
-  linked = null;
+  signedIn = true;
+  base = null;
+  mark = 0;
+  saves = true;
   now = 1000;
   statuses = [];
   timers = [];
@@ -69,7 +84,7 @@ beforeEach(() => {
 });
 
 describe("SyncEngine.run", () => {
-  it("joins a device's first sync with the account, then records the link", async () => {
+  it("joins a device's first sync with the account, then keeps the base", async () => {
     local = { oshi: { value: [1], updatedAt: 5 } };
     remote = { doc: doc({ oshi: { value: [2], updatedAt: 9 } }), revision: 3 };
     await engine().run();
@@ -81,33 +96,165 @@ describe("SyncEngine.run", () => {
       false
     );
     expect(remote.revision).toBe(4);
-    expect(linked).toBe("u1");
+    expect(base).toEqual({ sub: "u1", doc: remote.doc, pending: null });
+    expect((remote.doc as SyncDoc).id).toBe("copy");
     expect(statuses).toEqual([
       ["syncing", null],
       ["synced", 1000]
     ]);
   });
 
-  it("only reads when a linked device is not ahead", async () => {
-    linked = "u1";
+  it("names the copy an account starts with", async () => {
+    await engine().run();
+    expect((remote.doc as SyncDoc).id).toBe("new");
+    expect(base?.doc?.id).toBe("new");
+  });
+
+  it("only reads when a device that has synced has nothing to add", async () => {
     local = { oshi: { value: [1], updatedAt: 5 } };
+    base = { sub: "u1", doc: doc(local), pending: null };
     remote = { doc: doc({ oshi: { value: [3], updatedAt: 8 } }), revision: 2 };
     await engine().run();
     expect(local.oshi).toEqual({ value: [3], updatedAt: 8 });
     expect(api.put).not.toHaveBeenCalled();
+    expect(base).toEqual({ sub: "u1", doc: remote.doc, pending: null });
   });
 
-  it("reads again after a conflict, and gives up after three", async () => {
-    linked = "u1";
-    local = { oshi: { value: [1], updatedAt: 50 } };
-    api.put.mockResolvedValueOnce({ ok: false });
+  it("joins again instead of removing when the base is not of this account's copy", async () => {
+    const stale = { sub: "u1", doc: doc({ oshi: { value: [1], updatedAt: 5 } }), pending: null };
+    const cases: [SyncBase | null, string][] = [
+      // No base, another account's base, a base from before the account had one, a new copy.
+      [null, "copy"],
+      [{ ...stale, sub: "u2" }, "copy"],
+      [{ ...stale, doc: null }, "copy"],
+      [stale, "another"]
+    ];
+    for (const [saved, id] of cases) {
+      base = saved;
+      local = { oshi: { value: [1], updatedAt: 5 } };
+      remote = { doc: doc({ oshi: { value: [], updatedAt: 8 } }, id), revision: 2 };
+      await engine().run();
+      expect(local.oshi?.value).toEqual([1]);
+      expect((remote.doc as SyncDoc).keys.oshi?.value).toEqual([1]);
+    }
+  });
+
+  it("still writes the account when nothing can be saved here", async () => {
+    local = { oshi: { value: [1], updatedAt: 5 } };
+    saves = false;
+    await engine().run();
+    expect((remote.doc as SyncDoc).keys.oshi?.value).toEqual([1]);
+    expect(base).toBeNull();
+    expect(statuses.at(-1)?.[0]).toBe("synced");
+  });
+
+  it("knows its own write again when the answer to it was lost", async () => {
+    const cards = (...ids: number[]): Entries => ({
+      favoriteCards: { value: ids, updatedAt: now }
+    });
+    base = { sub: "u1", doc: doc(cards(1)), pending: null };
+    remote = { doc: doc(cards(1)), revision: 1 };
+    local = cards();
+    api.put.mockImplementationOnce(async (_token, written) => {
+      remote = { doc: written, revision: 2 };
+      throw new Error("lost");
+    });
+    const target = engine();
+    await target.run();
+    expect(statuses.at(-1)?.[0]).toBe("failed");
+    local = cards(1);
+    await target.run();
+    expect(local.favoriteCards?.value).toEqual([1]);
+    expect((remote.doc as SyncDoc).keys.favoriteCards?.value).toEqual([1]);
+  });
+
+  it("starts over when another tab has written the base meanwhile", async () => {
+    local = { oshi: { value: [1], updatedAt: 5 } };
+    api.get.mockImplementationOnce(async () => {
+      mark++;
+      return remote;
+    });
+    await engine().run();
+    expect(api.get).toHaveBeenCalledTimes(2);
+    expect(api.put).toHaveBeenCalledTimes(1);
+    expect(statuses.at(-1)?.[0]).toBe("synced");
+  });
+
+  it("touches nothing once another tab has signed out", async () => {
+    remote = { doc: doc({ oshi: { value: [3], updatedAt: 8 } }), revision: 2 };
+    api.get.mockImplementationOnce(async () => {
+      signedIn = false;
+      return remote;
+    });
+    await engine().run();
+    expect(local).toEqual({});
+    expect(base).toBeNull();
+    expect(api.put).not.toHaveBeenCalled();
+    expect(statuses.at(-1)).toEqual(["idle", null]);
+  });
+
+  it("leaves an account written by a later version alone", async () => {
+    const later = { ...doc({}), version: 2 };
+    remote = { doc: later, revision: 2 };
+    local = { oshi: { value: [1], updatedAt: 5 } };
+    await engine().run();
+    expect(remote.doc).toBe(later);
+    expect(api.put).not.toHaveBeenCalled();
+    expect(statuses.at(-1)?.[0]).toBe("failed");
+  });
+
+  it("reads again after a conflict, on top of what it already took", async () => {
+    const start = { favoriteSongs: { value: [1, 2], updatedAt: 5 } };
+    local = { favoriteSongs: { value: [1, 2, 3], updatedAt: 9 } };
+    base = { sub: "u1", doc: doc(start), pending: null };
+    // Another device took 2 out; while this one writes, it adds 2 back and takes 1 out.
+    remote = { doc: doc({ favoriteSongs: { value: [1], updatedAt: 6 } }), revision: 3 };
+    api.put.mockImplementationOnce(async () => {
+      remote = { doc: doc({ favoriteSongs: { value: [2], updatedAt: 7 } }), revision: 4 };
+      return { ok: false };
+    });
     await engine().run();
     expect(api.get).toHaveBeenCalledTimes(2);
     expect(statuses.at(-1)?.[0]).toBe("synced");
-    api.put.mockResolvedValue({ ok: false });
+    expect(new Set(local.favoriteSongs?.value as number[])).toEqual(new Set([2, 3]));
+    expect((remote.doc as SyncDoc).keys.favoriteSongs?.value).toEqual(local.favoriteSongs?.value);
+  });
+
+  it("gives up after three conflicts", async () => {
     local = { oshi: { value: [1], updatedAt: 60 } };
+    api.put.mockResolvedValue({ ok: false });
     await engine().run();
+    expect(api.put).toHaveBeenCalledTimes(3);
     expect(statuses.at(-1)?.[0]).toBe("failed");
+  });
+
+  it("takes and keeps nothing once stopped, whatever it was waiting for", async () => {
+    remote = { doc: doc({ oshi: { value: [3], updatedAt: 8 } }), revision: 2 };
+    const reading = engine();
+    api.get.mockImplementationOnce(async () => {
+      reading.stop();
+      return remote;
+    });
+    await reading.run();
+    expect(local).toEqual({});
+    const writing = engine();
+    api.put.mockImplementationOnce(async () => {
+      writing.stop();
+      return { ok: true };
+    });
+    local = { oshi: { value: [1], updatedAt: 5 } };
+    await writing.run();
+    expect(base?.pending).not.toBeNull();
+    expect(statuses.at(-1)).toEqual(["syncing", null]);
+    const waiting = engine({
+      exclusive: async (run) => {
+        waiting.stop();
+        await run();
+      }
+    });
+    api.get.mockClear();
+    await waiting.run();
+    expect(api.get).not.toHaveBeenCalled();
   });
 
   it("stays idle without a token and fails on errors", async () => {
@@ -119,7 +266,6 @@ describe("SyncEngine.run", () => {
   });
 
   it("runs once more when asked during a run, and not at all once stopped", async () => {
-    linked = "u1";
     const target = engine();
     const first = target.run();
     const second = target.run();
@@ -129,6 +275,92 @@ describe("SyncEngine.run", () => {
     target.stop();
     await target.run();
     expect(api.get).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("two devices on one account", () => {
+  /** A device with its own data and base, syncing with the shared `remote`. */
+  const device = () => {
+    let data: Entries = {};
+    let saved: SyncBase | null = null;
+    let written = 0;
+    const sync = engine({
+      side: {
+        settingKeys: [],
+        entries: () => data,
+        readBase: async () => ({ base: saved, mark: String(written) }),
+        apply: async (entries, next) => {
+          data = { ...data, ...entries };
+          saved = next;
+          return { state: "saved", mark: String(++written) };
+        }
+      },
+      now: () => ++now
+    });
+    return {
+      sync: () => sync.run(),
+      set: (key: "favoriteCards" | "accounts", value: unknown) => {
+        data = { ...data, [key]: { value, updatedAt: ++now } };
+      },
+      get: (key: "favoriteCards" | "accounts") => data[key]?.value
+    };
+  };
+  const owned = (...ids: number[]) => ({ jp: { ...emptyAccount(), owned: ids } });
+
+  it("keeps the cards each marked while offline, and follows removals", async () => {
+    const phone = device();
+    const desk = device();
+    phone.set("accounts", owned(1, 2));
+    await phone.sync();
+    await desk.sync();
+    phone.set("accounts", owned(1, 2, 3));
+    desk.set("accounts", owned(2, 4));
+    await desk.sync();
+    await phone.sync();
+    await desk.sync();
+    expect(phone.get("accounts")).toEqual(desk.get("accounts"));
+    const cards = (phone.get("accounts") as LocalData["accounts"]).jp?.owned ?? [];
+    expect([...cards].sort()).toEqual([2, 3, 4]);
+    desk.set("accounts", owned());
+    await desk.sync();
+    await phone.sync();
+    expect((phone.get("accounts") as LocalData["accounts"]).jp?.owned).toEqual([]);
+  });
+
+  it("ends with the same data on both after any mix of changes and syncs", async () => {
+    let seed = 7;
+    const random = (limit: number): number => {
+      seed = (seed * 48271) % 2147483647;
+      return seed % limit;
+    };
+    for (let round = 0; round < 40; round++) {
+      remote = { doc: null, revision: 0 };
+      const devices = [device(), device(), device()];
+      for (const item of devices) await item.sync();
+      const present = new Set<number>();
+      for (let step = 0; step < 30; step++) {
+        const item = devices[random(3)];
+        const list = (item?.get("favoriteCards") ?? []) as number[];
+        // Every added card is a new one, so only its own removal may take it away.
+        const added = 1000 * round + step;
+        const victim = list[random(list.length + 1)];
+        if (random(3) === 0 && victim !== undefined) {
+          item?.set(
+            "favoriteCards",
+            list.filter((id) => id !== victim)
+          );
+          present.delete(victim);
+        } else if (random(2) === 0) {
+          item?.set("favoriteCards", [...list, added]);
+          present.add(added);
+        } else await item?.sync();
+      }
+      for (const item of [...devices, ...devices]) await item.sync();
+      for (const item of devices) {
+        expect(item.get("favoriteCards") ?? []).toEqual(devices[0]?.get("favoriteCards") ?? []);
+      }
+      expect(new Set(devices[0]?.get("favoriteCards") as number[])).toEqual(present);
+    }
   });
 });
 
@@ -154,7 +386,6 @@ describe("SyncEngine timing", () => {
   });
 
   it("reads the account when the tab comes back after a while", async () => {
-    linked = "u1";
     const target = engine();
     await target.run();
     now += REFRESH_AFTER_MS - 1;
@@ -204,7 +435,7 @@ describe("accountApi", () => {
 
   it("writes with the revision read, and reports a conflict", async () => {
     fetch.mockResolvedValue(Response.json({ revision: 5 }));
-    const written = toSyncDoc({});
+    const written = doc({});
     expect(await client.put("tok", written, 4, true)).toEqual({ ok: true });
     const init = fetch.mock.calls[0]?.[1] as RequestInit;
     expect(init.method).toBe("PUT");
@@ -220,7 +451,7 @@ describe("accountApi", () => {
 
   it("drops keepalive for a body too large to send with it", async () => {
     fetch.mockResolvedValue(Response.json({ revision: 1 }));
-    const big = toSyncDoc({ favoriteStories: { value: ["x".repeat(70_000)], updatedAt: 1 } });
+    const big = doc({ favoriteStories: { value: ["x".repeat(70_000)], updatedAt: 1 } });
     await client.put("tok", big, 0, true);
     expect((fetch.mock.calls[0]?.[1] as RequestInit).keepalive).toBe(false);
   });
