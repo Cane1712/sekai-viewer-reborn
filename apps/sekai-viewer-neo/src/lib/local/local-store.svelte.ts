@@ -40,6 +40,11 @@ const webStorage = (): Storage | null => {
   }
 };
 
+/** `writeRows`, with a database that closed under us (another tab upgrading it) as a rejection. */
+const writeRowsSafely = async (db: IDBDatabase, rows: readonly LocalRow[]): Promise<void> => {
+  await writeRows(db, rows);
+};
+
 const NO_ACCOUNT: AccountData = Object.freeze(emptyAccount()) as AccountData;
 
 /**
@@ -162,6 +167,23 @@ class LocalStore {
   #early: (() => void)[] = [];
   #accounts = new Map<Region, Account>();
   #addListeners = new Set<(region: Region, kind: AccountAddKind) => void>();
+  #changeListeners = new Set<(key: keyof LocalData) => void>();
+  /** When each key last changed (epoch ms; 0 for never), as its row keeps it. */
+  #stamps: Partial<Record<keyof LocalData, number>> = {};
+
+  /**
+   * Calls `listener` with the key each time this tab changes a value (not when another tab or
+   * the account sync does). Returns the unsubscribe function.
+   */
+  onChange(listener: (key: keyof LocalData) => void): () => void {
+    this.#changeListeners.add(listener);
+    return () => this.#changeListeners.delete(listener);
+  }
+
+  /** When `key` last changed; 0 when it never has. */
+  stampOf(key: keyof LocalData): number {
+    return this.#stamps[key] ?? 0;
+  }
 
   /**
    * Calls `listener` with the server and what happened each time a card is marked owned or
@@ -219,8 +241,9 @@ class LocalStore {
 
     const next = emptyLocalData();
     for (const row of rows) {
-      if (localDataKeys.includes(row.key))
-        (next as Record<string, unknown>)[row.key] = parseStored(row.key, row.value);
+      if (!localDataKeys.includes(row.key)) continue;
+      (next as Record<string, unknown>)[row.key] = parseStored(row.key, row.value);
+      if (Number.isFinite(row.updatedAt)) this.#stamps[row.key] = row.updatedAt;
     }
     this.data = next;
     this.loaded = true;
@@ -229,13 +252,17 @@ class LocalStore {
   }
 
   #listen(): void {
-    const apply = (key: keyof LocalData, value: unknown): void =>
+    const apply = (key: keyof LocalData, value: unknown, updatedAt?: unknown): void => {
       this.set(key, parseStored(key, value), false);
+      if (typeof updatedAt === "number") this.#stamps[key] = updatedAt;
+    };
     if (this.#db && typeof BroadcastChannel !== "undefined") {
       this.#channel = new BroadcastChannel(CHANNEL);
-      this.#channel.onmessage = (event: MessageEvent<{ key?: unknown; value?: unknown }>) => {
+      this.#channel.onmessage = (
+        event: MessageEvent<{ key?: unknown; value?: unknown; updatedAt?: unknown }>
+      ) => {
         const key = localDataKeys.find((name) => name === event.data?.key);
-        if (key) apply(key, event.data.value);
+        if (key) apply(key, event.data.value, event.data.updatedAt);
       };
       return;
     }
@@ -257,15 +284,24 @@ class LocalStore {
       this.#early.push(() => this.set(key, value));
       return;
     }
+    this.#persist(key, value, Date.now());
+    for (const listener of this.#changeListeners) listener(key);
+  }
+
+  /** Takes a value from the account sync, keeping its stamp; change listeners are not told. */
+  applySynced<K extends keyof LocalData>(key: K, value: unknown, updatedAt: number): void {
+    const parsed = parseStored(key, value);
+    this.data[key] = parsed;
+    if (browser && this.loaded) this.#persist(key, parsed, updatedAt);
+  }
+
+  #persist<K extends keyof LocalData>(key: K, value: LocalData[K], updatedAt: number): void {
+    this.#stamps[key] = updatedAt;
     const plain = $state.snapshot(value);
     if (this.#db) {
       // A failed write (storage full, a closed database) leaves the change to this visit.
-      try {
-        writeRows(this.#db, [{ key, value: plain, updatedAt: Date.now() }]).catch(() => {});
-      } catch {
-        // The database closed under us (another tab upgrading it).
-      }
-      this.#channel?.postMessage({ key, value: plain });
+      writeRowsSafely(this.#db, [{ key, value: plain, updatedAt }]).catch(() => {});
+      this.#channel?.postMessage({ key, value: plain, updatedAt });
       return;
     }
     try {

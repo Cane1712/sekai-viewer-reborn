@@ -106,6 +106,13 @@ from sekai-api's `GET /supporters/kofi` (under `SEKAI_API_BASE_URL`) whenever
 爱发电 supporters come from its open API when both private `AFDIAN_USER_ID` and
 `AFDIAN_API_TOKEN` (afdian.com/dashboard/dev) are set; the token can also read orders with
 postal addresses, so it goes through `envFrom` from a Secret too.
+Neo offers Keycloak sign-in and the account sync when both public
+`PUBLIC_OIDC_ISSUER_URL` (the realm, e.g. `https://auth.sekai.best/realms/sekai-viewer`) and
+`PUBLIC_OIDC_CLIENT_ID` (its public PKCE client, `sekai-viewer-neo`) are set; either empty hides
+them. The client's redirect URIs and post-logout redirect URIs must cover the site's pages
+(`https://<host>/*`) and its web origin the site's origin. The browser forwards the synced data
+through Neo's `/api/account/data` to sekai-api's `/me/data` (under `SEKAI_API_BASE_URL`), which
+checks the token; see the workspace `docs/cross-repository/account-sync.md`.
 
 `content-site`, `tools-site`, and `media-lab-site` also declare an empty,
 optional `PUBLIC_CLASSIC_SITE_BASE_URL`: the classic site's origin

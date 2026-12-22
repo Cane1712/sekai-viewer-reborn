@@ -112,6 +112,7 @@ export const redirectPageRoutes: readonly string[] = [
 export type EndpointPolicy = { tier: EdgeTier } | { image: true } | { never: string };
 
 export const endpointPolicies: Readonly<Record<string, EndpointPolicy>> = {
+  "/api/account/data": { never: "account data: one visitor's, sent with their token" },
   "/api/available/[region]/[kind]/[id]": { tier: "catalogue" },
   "/api/card/[region]/[id]/gachas": { tier: "live" },
   "/api/card/[region]/[id]/own": { tier: "catalogue" },

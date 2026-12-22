@@ -378,6 +378,34 @@ export const settingStorageKeys = [
   DECLINED_REGIONS_STORAGE_KEY
 ] as const;
 
+/**
+ * The settings that follow a signed-in account (DESIGN.md › Account): the visitor's answers about
+ * their games and how times and stories read. Look, motion, speed and shortcuts stay per device.
+ */
+export const syncedPrefKeys: readonly (keyof Prefs)[] = [
+  "timeZone",
+  "dateFormat",
+  "clock",
+  "storyFontSize",
+  "reminders",
+  "playedRegions",
+  "declinedRegions"
+];
+
+/** The storage keys of `syncedPrefKeys`. */
+export const syncedSettingStorageKeys: readonly string[] = [
+  TIME_ZONE_STORAGE_KEY,
+  DATE_FORMAT_STORAGE_KEY,
+  CLOCK_STORAGE_KEY,
+  STORY_FONT_STORAGE_KEY,
+  REMINDERS_STORAGE_KEY,
+  PLAYED_REGIONS_STORAGE_KEY,
+  DECLINED_REGIONS_STORAGE_KEY
+];
+
+/** When a synced setting last changed on this device (epoch ms), for the account sync. */
+export const SETTINGS_STAMP_STORAGE_KEY = "neo_settings_at";
+
 /** Whether the page renders dark for `mode` and the system preference. */
 export const resolveDark = (mode: ThemeMode, systemDark: boolean): boolean =>
   mode === "dark" || (mode === "auto" && systemDark);

@@ -34,6 +34,7 @@
   import { changesPage, navDirection } from "#lib/motion/page-transition.js";
   import { findNavEntry, navEntries } from "#lib/nav.js";
   import { local } from "#lib/local/local-store.svelte.js";
+  import { account } from "#lib/account/account.svelte.js";
   import { prefs } from "#lib/prefs/prefs.svelte.js";
   import { notificationAccess } from "#lib/reminders/permission.svelte.js";
   import { readPushOpenMessage } from "#lib/reminders/push-message.js";
@@ -93,6 +94,7 @@
     settleLayersAfterLoad();
     prefs.load();
     local.load();
+    void account.start();
     // The queue of the site's player; songs it reads later are named in the current language.
     player.load({ label: (vocal, all) => vocalName(text, vocal, all) });
     prepareHits();

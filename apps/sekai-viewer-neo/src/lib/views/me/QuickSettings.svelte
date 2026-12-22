@@ -6,6 +6,8 @@
   import Section from "#lib/components/content/Section.svelte";
   import Segmented from "#lib/components/Segmented.svelte";
   import Switch from "#lib/components/Switch.svelte";
+  import { account } from "#lib/account/account.svelte.js";
+  import AccountRow from "#lib/views/account/AccountRow.svelte";
   import { useText } from "#lib/i18n/context.js";
   import { openLayer } from "#lib/layers/controller.js";
   import { hit } from "#lib/motion/hit.js";
@@ -18,6 +20,9 @@
 
 <Section title={text().t("settings.title")}>
   <RowList as="div">
+    {#if account.enabled}
+      <AccountRow />
+    {/if}
     <div class="flex flex-col gap-2 bg-surf px-3 py-2.5">
       <span class="text-sm font-bold">{text().t("settings.server")}</span>
       <Segmented

@@ -26,6 +26,8 @@ import {
   resolveDark,
   samePref,
   savePref,
+  SETTINGS_STAMP_STORAGE_KEY,
+  syncedPrefKeys,
   THEME_CSS_STORAGE_KEY,
   writeStorage,
   type Prefs
@@ -76,6 +78,24 @@ class PrefsState {
     if (this.current[key] === value) return;
     this.current[key] = value;
     savePref(key, value, PUBLIC_SHARED_COOKIE_DOMAIN);
+    if (syncedPrefKeys.includes(key)) this.syncedChanged();
+  }
+
+  readonly #syncedListeners = new Set<() => void>();
+
+  /**
+   * Calls `listener` each time a setting that follows the account changes in this tab. Returns
+   * the unsubscribe function.
+   */
+  onSyncedChange(listener: () => void): () => void {
+    this.#syncedListeners.add(listener);
+    return () => this.#syncedListeners.delete(listener);
+  }
+
+  /** Records that a synced setting changed now (`neo_settings_at`) and tells the listeners. */
+  syncedChanged(now = Date.now()): void {
+    writeStorage(SETTINGS_STAMP_STORAGE_KEY, String(now));
+    for (const listener of this.#syncedListeners) listener();
   }
 
   /** Puts every setting back to its default (not the local data: oshi, favorites, history…). */

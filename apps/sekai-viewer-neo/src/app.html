@@ -38,6 +38,21 @@
         });
       })();
     </script>
+    <script id="neo-sign-in">
+      (() => {
+        // Keycloak answers a sign-in this tab started in the fragment. The answer is kept for
+        // src/lib/account/session.ts and leaves the address bar before SvelteKit reads the URL:
+        // `page.url` would hold on to it, and opening a layer would bring it back.
+        try {
+          if (!/[#&]state=/.test(location.hash)) return;
+          if (!sessionStorage.getItem("neo_auth_pending")) return;
+          sessionStorage.setItem("neo_auth_answer", location.href);
+          history.replaceState(history.state, "", location.pathname + location.search);
+        } catch {
+          // Storage blocked: no sign-in to finish either.
+        }
+      })();
+    </script>
     <script id="neo-view-query">
       (() => {
         // A page that reads the visitor's server or spoiler switch from its URL is replaced,

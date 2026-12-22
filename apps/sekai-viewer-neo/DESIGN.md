@@ -495,7 +495,8 @@ stopped, at its start. Lock-screen and media keys use the Media Session API.
 ### Settings
 
 - One full layer, six groups (server and language, spoilers, appearance, animations, time
-  and reminders, local data) plus keyboard and about. Changes apply at once.
+  and reminders, local data) plus keyboard and about. Changes apply at once. Where the
+  deployment offers sign-in, an Account group follows Support (see Account).
 - Server and language also has My servers: the servers the visitor plays (chips, several at
   once, at least one stays; `neo_played_regions`). It is the visitor's own answer, never the
   server in view: the first visit saves the server in use and opens the welcome sheet, once
@@ -914,7 +915,8 @@ Settings › Animations › Level (`src/lib/motion/fx.ts`):
 
 ## Local data
 
-What the visitor collects stays on the device (`src/lib/local`): oshi, favorites (cards, songs,
+What the visitor collects stays on the device (`src/lib/local`), and follows a signed-in account
+(see Account): oshi, favorites (cards, songs,
 stories), the compare list (3 cards at most), reading progress, recently viewed, the last search
 (`lastFind`, the Library's query), the event planner and live reminders, and for each server
 what its game account holds (`accounts`): owned cards and the visitor's copy of each (level,
@@ -975,6 +977,42 @@ Me › My oshi is edited where it is: "+" opens a sheet with the 26 characters b
 or takes out, saved at once), and each oshi has a remove button that asks once before taking it
 out. Tapping an oshi's avatar still opens the character. The empty oshi box on Now opens the same sheet.
 
+## Account
+
+Where the deployment sets `PUBLIC_OIDC_ISSUER_URL` and `PUBLIC_OIDC_CLIENT_ID`, a visitor can
+sign in with Keycloak (realm `sekai-viewer`, public client `sekai-viewer-neo`) and their data
+follows the account (`src/lib/account`). Without them nothing of this shows.
+
+- Entry points: Settings' Account group, after Support, and the first row of Me › Settings, both the
+  same row (`AccountRow.svelte`, 56 px). Signed out: "Sign in" (Keycloak's own page also offers
+  to register). Signed in: the name, one line for the sync (Syncing…, Synced at 12:34, or
+  "Couldn't sync · Retry", which makes the block a retry button) and "Sign out". A sign-in that
+  comes back without one says so on the row once. No header entry.
+- Sign-in is the Authorization Code flow with PKCE (S256), entirely in the browser: a top-level
+  visit to Keycloak that comes back to the same page with the answer in the fragment
+  (`response_mode=fragment`), so no request carrying it reaches the server or the edge.
+  `src/app.html` takes the fragment out of the address bar before SvelteKit starts. The access token stays in memory; the
+  refresh token, the ID token and the name are kept in localStorage (`neo_auth`), so the
+  visitor stays signed in across tabs and visits until the Keycloak session ends; a sign-in in
+  progress keeps its verifier, state and nonce in sessionStorage. Sign out ends the Keycloak
+  session and comes back; the data on the device stays.
+- What follows the account: every local data key (Local data) and the account-level settings
+  (time zone, date format, clock, story text size, reminders, My servers and the declined
+  servers). Look, animations, speed and shortcuts stay per device. The account keeps one
+  document, each key with the time it last changed (IndexedDB rows' `updatedAt`;
+  `neo_settings_at` for the settings).
+- When: on sign-in, on every load while signed in, 2 s after the last change in a row, at once
+  when the tab hides with a change waiting, and when the tab comes back after a minute or more.
+- Conflicts: a device's first sync with an account joins both like a restored backup (lists
+  join, the newer dated record wins, a setting keeps the device's value), so nothing is lost;
+  `neo_sync` then names the account. After that the newer change of each key wins, so removals
+  follow too. Every write names the revision it read; a write in between from another device
+  answers 409 and the sync reads again. Clear local data signs this device out first, so the
+  account keeps its copy.
+- The browser sends the document through Neo's `/api/account/data` (never cached) to
+  sekai-api's `/me/data`, which checks the token and keeps it (workspace
+  `docs/cross-repository/account-sync.md`).
+
 ## Edge caching
 
 Neo runs on one origin in Europe behind Cloudflare, so the edge answers almost every request
@@ -982,7 +1020,8 @@ Neo runs on one origin in Europe behind Cloudflare, so the edge answers almost e
 `docs/viewer-implementation/helm-deployments.md`, Neo edge caching).
 
 - Every URL renders the same for every visitor: the server reads no cookie and no request
-  header that changes the answer. The interface language, theme and motion apply in the browser.
+  header that changes the answer. The one exception, `/api/account/data`, forwards the
+  visitor's token and is never cached (see Account). The interface language, theme and motion apply in the browser.
 - The server and Settings › Spoilers stay in their cookies, which only the browser reads. A page
   or endpoint whose answer depends on one reads it from its URL instead (`src/lib/view-query.ts`):
   `?region=` where the path names no server (Now, Library, Characters, Me, the model viewer, the

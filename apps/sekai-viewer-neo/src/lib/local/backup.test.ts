@@ -4,7 +4,10 @@ import { ACCENT_STORAGE_KEY, CUSTOM_FX_STORAGE_KEY, SPEED_STORAGE_KEY } from "#l
 import { BACKUP_FORMAT, emptyLocalData } from "./local-data.js";
 
 const prefsLoad = vi.hoisted(() => vi.fn());
-vi.mock("#lib/prefs/prefs.svelte.js", () => ({ prefs: { load: prefsLoad } }));
+const prefsSyncedChanged = vi.hoisted(() => vi.fn());
+vi.mock("#lib/prefs/prefs.svelte.js", () => ({
+  prefs: { load: prefsLoad, syncedChanged: prefsSyncedChanged }
+}));
 
 const modules = async () => {
   vi.resetModules();
@@ -19,6 +22,7 @@ const backupText = (data: object, settings?: object): string =>
 beforeEach(() => {
   localStorage.clear();
   prefsLoad.mockReset();
+  prefsSyncedChanged.mockReset();
 });
 afterEach(() => {
   vi.restoreAllMocks();
@@ -145,6 +149,7 @@ describe("restoreBackup", () => {
     expect(localStorage.getItem(CUSTOM_FX_STORAGE_KEY)).toBeNull();
     expect(localStorage.getItem("notASetting")).toBeNull();
     expect(prefsLoad).toHaveBeenCalledTimes(1);
+    expect(prefsSyncedChanged).toHaveBeenCalledTimes(1);
   });
 
   it("does not reload the settings when every one was already set", async () => {

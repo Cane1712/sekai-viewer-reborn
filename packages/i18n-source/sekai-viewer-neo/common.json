@@ -1,4 +1,10 @@
 {
+  "account.signIn": "Sign in",
+  "account.signInFailed": "Sign-in didn't finish",
+  "account.signOut": "Sign out",
+  "account.syncFailed": "Couldn't sync · Retry",
+  "account.synced": "Synced at {time}",
+  "account.syncing": "Syncing…",
   "ads.label": "Ad",
   "ads.remove": "Remove ads",
   "character.1": "Ichika Hoshino",
@@ -130,6 +136,7 @@
   "settings.accent.coral": "Coral",
   "settings.accent.rose": "Rose",
   "settings.accentClose": "close to your theme color",
+  "settings.account": "Account",
   "settings.appearance": "Appearance",
   "settings.changed": "{count, plural, =0 {All settings are at their defaults} one {# setting changed} other {# settings changed}}",
   "settings.data": "Local data",

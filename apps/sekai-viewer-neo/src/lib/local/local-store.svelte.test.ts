@@ -165,6 +165,60 @@ describe("loading", () => {
   });
 });
 
+describe("stamps for the account sync", () => {
+  it("keeps each row's time and stamps a change with the time it is made", async () => {
+    const store = await loadedWith([row("oshi", [1], 50), row("compare", [2], Number.NaN)]);
+    expect(store.stampOf("oshi")).toBe(50);
+    expect(store.stampOf("compare")).toBe(0);
+    vi.spyOn(Date, "now").mockReturnValue(900);
+    store.toggleOshi(3);
+    expect(store.stampOf("oshi")).toBe(900);
+  });
+
+  it("tells change listeners about this tab's changes only, until they unsubscribe", async () => {
+    const store = await loadedWith();
+    const listener = vi.fn();
+    const stop = store.onChange(listener);
+    store.toggleFavoriteSong(4);
+    expect(listener).toHaveBeenCalledWith("favoriteSongs");
+    FakeChannel.instances[0]?.onmessage?.({
+      data: { key: "oshi", value: [7], updatedAt: 70 }
+    });
+    expect(store.stampOf("oshi")).toBe(70);
+    store.applySynced("compare", [9], 80);
+    expect(listener).toHaveBeenCalledTimes(1);
+    stop();
+    store.toggleFavoriteSong(5);
+    expect(listener).toHaveBeenCalledTimes(1);
+  });
+
+  it("takes a synced value checked, saved and announced with its own stamp", async () => {
+    const store = await loadedWith();
+    store.applySynced("favoriteCards", [1, "x", 2], 321);
+    expect(store.data.favoriteCards).toEqual([]);
+    store.applySynced("favoriteCards", [1, 2], 322);
+    expect(store.data.favoriteCards).toEqual([1, 2]);
+    expect(store.stampOf("favoriteCards")).toBe(322);
+    expect(db.write).toHaveBeenLastCalledWith(fakeDb, [
+      { key: "favoriteCards", value: [1, 2], updatedAt: 322 }
+    ]);
+    expect(FakeChannel.instances[0]?.postMessage).toHaveBeenLastCalledWith({
+      key: "favoriteCards",
+      value: [1, 2],
+      updatedAt: 322
+    });
+  });
+
+  it("only holds a synced value in memory before the data is read", async () => {
+    db.open.mockReturnValue(new Promise(() => {}));
+    const store = await fresh();
+    store.load();
+    store.applySynced("oshi", [4], 10);
+    expect(store.data.oshi).toEqual([4]);
+    expect(db.write).not.toHaveBeenCalled();
+  });
+});
+
 describe("saving to IndexedDB", () => {
   it("writes the changed key as plain data and tells the other tabs", async () => {
     const store = await loadedWith();
@@ -178,7 +232,8 @@ describe("saving to IndexedDB", () => {
     expect(FakeChannel.instances[0]?.name).toBe("neo_local");
     expect(FakeChannel.instances[0]?.postMessage).toHaveBeenCalledWith({
       key: "oshi",
-      value: [5]
+      value: [5],
+      updatedAt: 1234
     });
   });
 
@@ -441,7 +496,8 @@ describe("accounts per server", () => {
     expect(written?.value).toMatchObject({ en: { owned: [5] } });
     expect(FakeChannel.instances[0]?.postMessage).toHaveBeenCalledWith({
       key: "accounts",
-      value: expect.objectContaining({ en: expect.objectContaining({ owned: [5] }) })
+      value: expect.objectContaining({ en: expect.objectContaining({ owned: [5] }) }),
+      updatedAt: expect.any(Number)
     });
   });
 });

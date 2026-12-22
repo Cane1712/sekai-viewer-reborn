@@ -65,6 +65,9 @@ export const restoreBackup = (content: string): boolean => {
     writeStorage(key, value);
     changed = true;
   }
-  if (changed) prefs.load();
+  if (changed) {
+    prefs.load();
+    prefs.syncedChanged();
+  }
   return true;
 };

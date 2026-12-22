@@ -51,6 +51,10 @@ export const variables = defineEnvVars({
   PUBLIC_SEKAI_I18N_BASE_URL: { public: true, schema: envUrl() },
   // parent domain shared by the sites (e.g. sekai.best); unset keeps settings cookies host-only
   PUBLIC_SHARED_COOKIE_DOMAIN: { public: true, schema: envCookieDomain },
+  // Keycloak sign-in (DESIGN.md › Account): the realm's issuer URL and Neo's public client; with
+  // either unset, sign-in and the account sync are hidden.
+  PUBLIC_OIDC_ISSUER_URL: { public: true, schema: envUrl() },
+  PUBLIC_OIDC_CLIENT_ID: { public: true, schema: (input) => input?.trim() ?? "" },
   // donation links on /support; unset (or not the provider's own https link) hides them
   PUBLIC_PATREON_URL: { public: true, schema: (input) => input ?? "" },
   PUBLIC_KOFI_URL: { public: true, schema: (input) => input ?? "" },

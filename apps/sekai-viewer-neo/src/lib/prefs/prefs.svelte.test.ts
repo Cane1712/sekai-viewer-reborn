@@ -5,8 +5,11 @@ import {
   MOTION_STORAGE_KEY,
   THEME_CSS_STORAGE_KEY,
   THEME_STORAGE_KEY,
+  SETTINGS_STAMP_STORAGE_KEY,
   UNRELEASED_COOKIE_NAME,
-  defaultPrefs
+  defaultPrefs,
+  syncedPrefKeys,
+  syncedSettingStorageKeys
 } from "./prefs.js";
 import { levelFx } from "#lib/motion/fx.js";
 import { autoAccent, chromeColor, derivePalette, paletteCss, seedOf } from "#lib/theme/palette.js";
@@ -107,6 +110,30 @@ describe("loading and saving", () => {
     // The defaults are copies, so changing the settings later cannot change them.
     prefs.set("customFx", { ...prefs.current.customFx, hits: false });
     expect(defaultPrefs.customFx.hits).toBe(levelFx.standard.hits);
+  });
+});
+
+describe("settings that follow the account", () => {
+  it("stamps a synced setting's change and tells the listeners; others stay quiet", async () => {
+    const prefs = await fresh();
+    vi.spyOn(Date, "now").mockReturnValue(4321);
+    const listener = vi.fn();
+    const stop = prefs.onSyncedChange(listener);
+    prefs.set("accent", "coral");
+    expect(localStorage.getItem(SETTINGS_STAMP_STORAGE_KEY)).toBeNull();
+    expect(listener).not.toHaveBeenCalled();
+    prefs.set("clock", "24h");
+    expect(localStorage.getItem(SETTINGS_STAMP_STORAGE_KEY)).toBe("4321");
+    expect(listener).toHaveBeenCalledTimes(1);
+    stop();
+    prefs.syncedChanged(99);
+    expect(localStorage.getItem(SETTINGS_STAMP_STORAGE_KEY)).toBe("99");
+    expect(listener).toHaveBeenCalledTimes(1);
+  });
+
+  it("names a storage key for every synced setting", () => {
+    expect(syncedSettingStorageKeys).toHaveLength(syncedPrefKeys.length);
+    expect(new Set(syncedSettingStorageKeys).size).toBe(syncedPrefKeys.length);
   });
 });
 

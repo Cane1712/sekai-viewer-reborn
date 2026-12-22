@@ -1,0 +1,194 @@
+// The visitor's account (DESIGN.md › Account), reactive: who is signed in, the sync's state, and
+// the actions Settings and Me offer. `start()` runs once in the browser from the root layout.
+import { browser } from "$app/env";
+import { PUBLIC_OIDC_CLIENT_ID, PUBLIC_OIDC_ISSUER_URL } from "$app/env/public";
+import { localDataKeys } from "#lib/local/local-data.js";
+import { local } from "#lib/local/local-store.svelte.js";
+import {
+  SETTINGS_STAMP_STORAGE_KEY,
+  syncedSettingStorageKeys,
+  writeStorage
+} from "#lib/prefs/prefs.js";
+import { prefs } from "#lib/prefs/prefs.svelte.js";
+import { oidcConfig, type OidcConfig, type Profile } from "./oidc.js";
+import { AUTH_STORAGE_KEY, Session } from "./session.js";
+import { SETTINGS_KEY, type Entries, type Settings } from "./sync-doc.js";
+import { SyncEngine, accountApi, type SyncSide, type SyncStatus } from "./sync.js";
+
+/** The account this device last synced with: a different one is joined on its first sync. */
+export const LINKED_STORAGE_KEY = "neo_sync";
+
+const storage = (kind: "localStorage" | "sessionStorage"): Storage | null => {
+  try {
+    return window[kind];
+  } catch {
+    return null;
+  }
+};
+
+const readStored = (key: string): string | null => {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+};
+
+/** This device's side of the sync: the local data store and the synced settings. */
+export const deviceSide: SyncSide = {
+  settingKeys: syncedSettingStorageKeys,
+  entries(): Entries {
+    const entries: Entries = {};
+    for (const key of localDataKeys) {
+      entries[key] = { value: $state.snapshot(local.data[key]), updatedAt: local.stampOf(key) };
+    }
+    const settings: Settings = {};
+    for (const key of syncedSettingStorageKeys) {
+      const value = readStored(key);
+      if (value !== null) settings[key] = value;
+    }
+    const stamp = Number(readStored(SETTINGS_STAMP_STORAGE_KEY));
+    entries[SETTINGS_KEY] = {
+      value: settings,
+      updatedAt: Number.isFinite(stamp) && stamp > 0 ? stamp : 0
+    };
+    return entries;
+  },
+  apply(entries: Entries): void {
+    for (const key of localDataKeys) {
+      const entry = entries[key];
+      if (entry) local.applySynced(key, entry.value, entry.updatedAt);
+    }
+    const settings = entries[SETTINGS_KEY];
+    if (!settings) return;
+    const values = settings.value as Settings;
+    for (const key of syncedSettingStorageKeys) writeStorage(key, values[key] ?? null);
+    writeStorage(SETTINGS_STAMP_STORAGE_KEY, String(settings.updatedAt));
+    prefs.load();
+  }
+};
+
+class AccountState {
+  readonly config: OidcConfig | null = oidcConfig(PUBLIC_OIDC_ISSUER_URL, PUBLIC_OIDC_CLIENT_ID);
+  /** Who is signed in; null when nobody is. */
+  profile = $state<Profile | null>(null);
+  status = $state<SyncStatus>("idle");
+  /** When the last sync finished. */
+  syncedAt = $state<number | null>(null);
+  /** The last sign-in came back without one (cancelled or refused). */
+  signInFailed = $state(false);
+  #session: Session | null = null;
+  #engine: SyncEngine | null = null;
+  #started = false;
+
+  /** Whether this deployment offers sign-in (its Keycloak realm and client are set). */
+  get enabled(): boolean {
+    return this.config !== null;
+  }
+
+  #sessionOf(config: OidcConfig): Session {
+    this.#session ??= new Session({
+      config,
+      local: storage("localStorage"),
+      session: storage("sessionStorage"),
+      fetch: (...args) => globalThis.fetch(...args),
+      now: () => Date.now(),
+      go: (url) => window.location.assign(url)
+    });
+    return this.#session;
+  }
+
+  /** Reads the sign-in, finishes one coming back from Keycloak, and starts syncing. */
+  async start(): Promise<void> {
+    if (!browser || this.#started || !this.config) return;
+    this.#started = true;
+    const session = this.#sessionOf(this.config);
+    const result = await session.completeSignIn();
+    if (result !== "none") this.signInFailed = result === "failed";
+    this.#refresh();
+    window.addEventListener("storage", (event) => {
+      if (event.key === AUTH_STORAGE_KEY) this.#refresh();
+    });
+    local.onChange(() => this.#engine?.changed());
+    prefs.onSyncedChange(() => this.#engine?.changed());
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "hidden") this.#engine?.hidden();
+      else this.#engine?.visible();
+    });
+  }
+
+  /** Follows the stored sign-in: starts the sync for a new one, stops it when it is gone. */
+  #refresh(): void {
+    const profile = this.#session?.profile() ?? null;
+    if (profile?.sub === this.profile?.sub && (profile === null) === (this.#engine === null)) {
+      this.profile = profile;
+      return;
+    }
+    this.#engine?.stop();
+    this.#engine = null;
+    this.profile = profile;
+    this.status = "idle";
+    this.syncedAt = null;
+    const session = this.#session;
+    if (!profile || !session) return;
+    const engine = new SyncEngine({
+      api: accountApi((...args) => globalThis.fetch(...args)),
+      side: deviceSide,
+      linked: {
+        read: () => readStored(LINKED_STORAGE_KEY),
+        write: (sub) => writeStorage(LINKED_STORAGE_KEY, sub)
+      },
+      sub: profile.sub,
+      token: async () => {
+        const token = await session.accessToken();
+        if (!token) this.#refresh();
+        return token;
+      },
+      now: () => Date.now(),
+      onStatus: (status, syncedAt) => {
+        if (this.#engine !== engine) return;
+        this.status = status;
+        if (syncedAt !== null) this.syncedAt = syncedAt;
+      },
+      setTimer: (run, ms) => window.setTimeout(run, ms),
+      clearTimer: (timer) => window.clearTimeout(timer as number)
+    });
+    this.#engine = engine;
+    local.whenLoaded(() => void engine.run());
+  }
+
+  signIn = (): void => {
+    if (!this.config) return;
+    this.signInFailed = false;
+    void this.#sessionOf(this.config).signIn(window.location.href);
+  };
+
+  /** Signs out here and at Keycloak; this device's data stays. */
+  signOut = (): void => {
+    if (!this.#session) return;
+    this.#stopSync();
+    this.#session.signOut(window.location.href);
+  };
+
+  /** Signs out on this device only (before its local data is cleared). */
+  forget = (): void => {
+    if (!this.#session) return;
+    this.#stopSync();
+    this.#session.forget();
+  };
+
+  syncNow = (): void => {
+    void this.#engine?.run();
+  };
+
+  #stopSync(): void {
+    this.#engine?.stop();
+    this.#engine = null;
+    writeStorage(LINKED_STORAGE_KEY, null);
+    this.profile = null;
+    this.status = "idle";
+    this.syncedAt = null;
+  }
+}
+
+export const account = new AccountState();

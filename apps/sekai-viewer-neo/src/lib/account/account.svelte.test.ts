@@ -1,0 +1,270 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { jwt } from "#lib/test/jwt.js";
+import { emptyLocalData, type LocalData } from "#lib/local/local-data.js";
+import { SETTINGS_STAMP_STORAGE_KEY } from "#lib/prefs/prefs.js";
+import { ANSWER_STORAGE_KEY, AUTH_STORAGE_KEY, PENDING_STORAGE_KEY } from "./session.js";
+import { SETTINGS_KEY, SYNC_FORMAT } from "./sync-doc.js";
+
+const env = vi.hoisted(() => ({
+  issuer: "https://auth.test/realms/r",
+  client: "neo"
+}));
+const fake = vi.hoisted(() => {
+  const listeners = new Set<() => void>();
+  const store = {
+    data: {} as LocalData,
+    stamps: {} as Record<string, number>,
+    stampOf: (key: string) => store.stamps[key] ?? 0,
+    applySynced: vi.fn((key: string, value: unknown, at: number) => {
+      (store.data as Record<string, unknown>)[key] = value;
+      store.stamps[key] = at;
+    }),
+    onChange: (listener: () => void) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    whenLoaded: (run: () => void) => run(),
+    emit: () => {
+      for (const listener of listeners) listener();
+    }
+  };
+  return { store, prefsLoad: vi.fn(), prefsListeners: new Set<() => void>() };
+});
+
+vi.mock("$app/env", () => ({ browser: true, dev: false }));
+vi.mock("$app/env/public", () => ({
+  get PUBLIC_OIDC_ISSUER_URL() {
+    return env.issuer;
+  },
+  get PUBLIC_OIDC_CLIENT_ID() {
+    return env.client;
+  }
+}));
+vi.mock("#lib/local/local-store.svelte.js", () => ({ local: fake.store }));
+vi.mock("#lib/prefs/prefs.svelte.js", () => ({
+  prefs: {
+    load: fake.prefsLoad,
+    onSyncedChange: (listener: () => void) => {
+      fake.prefsListeners.add(listener);
+      return () => fake.prefsListeners.delete(listener);
+    }
+  }
+}));
+
+const fresh = async () => {
+  vi.resetModules();
+  return import("./account.svelte.js");
+};
+
+const signedIn = (): void =>
+  localStorage.setItem(
+    AUTH_STORAGE_KEY,
+    JSON.stringify({
+      refreshToken: "r",
+      refreshExpiresAt: null,
+      idToken: jwt({ sub: "u1" }),
+      profile: { sub: "u1", name: "miku" }
+    })
+  );
+
+let fetch: ReturnType<typeof vi.fn>;
+let accountDoc: { data: unknown; revision: number };
+
+beforeEach(() => {
+  env.issuer = "https://auth.test/realms/r";
+  env.client = "neo";
+  localStorage.clear();
+  sessionStorage.clear();
+  fake.store.data = emptyLocalData();
+  fake.store.stamps = {};
+  fake.store.applySynced.mockClear();
+  fake.prefsLoad.mockClear();
+  fake.prefsListeners.clear();
+  accountDoc = { data: null, revision: 0 };
+  fetch = vi.fn(async (input: string, init?: RequestInit) => {
+    if (input.endsWith("/token")) {
+      return Response.json({ access_token: "a", expires_in: 300, refresh_token: "r2" });
+    }
+    if (init?.method === "PUT") {
+      const body = JSON.parse(init.body as string) as { data: unknown; revision: number };
+      accountDoc = { data: body.data, revision: body.revision + 1 };
+      return Response.json({ revision: accountDoc.revision });
+    }
+    return Response.json(accountDoc);
+  });
+  vi.stubGlobal("fetch", fetch);
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+});
+
+describe("deviceSide", () => {
+  it("gives the local data with stamps and the synced settings", async () => {
+    const { deviceSide } = await fresh();
+    fake.store.data.oshi = [3];
+    fake.store.stamps.oshi = 40;
+    localStorage.setItem("neo_clock", "24h");
+    localStorage.setItem("neo_theme", "dark");
+    localStorage.setItem(SETTINGS_STAMP_STORAGE_KEY, "55");
+    const entries = deviceSide.entries();
+    expect(entries.oshi).toEqual({ value: [3], updatedAt: 40 });
+    expect(entries.compare).toEqual({ value: [], updatedAt: 0 });
+    expect(entries[SETTINGS_KEY]).toEqual({ value: { neo_clock: "24h" }, updatedAt: 55 });
+    localStorage.setItem(SETTINGS_STAMP_STORAGE_KEY, "x");
+    expect(deviceSide.entries()[SETTINGS_KEY]?.updatedAt).toBe(0);
+  });
+
+  it("takes the account's values and settings, then reloads the settings", async () => {
+    const { deviceSide } = await fresh();
+    localStorage.setItem("neo_date_format", "iso");
+    deviceSide.apply({
+      favoriteSongs: { value: [9], updatedAt: 70 },
+      [SETTINGS_KEY]: { value: { neo_clock: "12h" }, updatedAt: 71 }
+    });
+    expect(fake.store.applySynced).toHaveBeenCalledWith("favoriteSongs", [9], 70);
+    expect(localStorage.getItem("neo_clock")).toBe("12h");
+    expect(localStorage.getItem("neo_date_format")).toBeNull();
+    expect(localStorage.getItem(SETTINGS_STAMP_STORAGE_KEY)).toBe("71");
+    expect(fake.prefsLoad).toHaveBeenCalledTimes(1);
+    deviceSide.apply({});
+    expect(fake.prefsLoad).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("account", () => {
+  it("is off without the realm or the client", async () => {
+    env.client = "";
+    const { account } = await fresh();
+    expect(account.enabled).toBe(false);
+    await account.start();
+    expect(fetch).not.toHaveBeenCalled();
+    account.signIn();
+    account.signOut();
+    account.forget();
+  });
+
+  it("syncs a stored sign-in once the data is read", async () => {
+    signedIn();
+    fake.store.data.oshi = [1];
+    fake.store.stamps.oshi = 10;
+    const { account } = await fresh();
+    await account.start();
+    expect(account.profile).toEqual({ sub: "u1", name: "miku" });
+    await vi.waitFor(() => expect(account.status).toBe("synced"));
+    expect(account.syncedAt).not.toBeNull();
+    expect(accountDoc.revision).toBe(1);
+    expect((accountDoc.data as { format: string }).format).toBe(SYNC_FORMAT);
+    expect(localStorage.getItem("neo_sync")).toBe("u1");
+  });
+
+  it("writes this tab's changes after a pause", async () => {
+    vi.useFakeTimers();
+    signedIn();
+    localStorage.setItem("neo_sync", "u1");
+    const { account } = await fresh();
+    await account.start();
+    await vi.waitFor(() => expect(account.status).toBe("synced"));
+    fetch.mockClear();
+    fake.store.data.oshi = [5];
+    fake.store.stamps.oshi = Date.now() + 1;
+    fake.store.emit();
+    for (const listener of fake.prefsListeners) listener();
+    await vi.advanceTimersByTimeAsync(2000);
+    await vi.waitFor(() =>
+      expect(fetch).toHaveBeenCalledWith(
+        "/api/account/data",
+        expect.objectContaining({ method: "PUT" })
+      )
+    );
+  });
+
+  it("finishes a sign-in Keycloak has answered", async () => {
+    sessionStorage.setItem(
+      PENDING_STORAGE_KEY,
+      JSON.stringify({ state: "s", nonce: "n", verifier: "v" })
+    );
+    sessionStorage.setItem(ANSWER_STORAGE_KEY, "http://localhost:3000/me#state=s&code=c");
+    fetch.mockImplementationOnce(async () =>
+      Response.json({
+        access_token: "a",
+        expires_in: 300,
+        refresh_token: "r",
+        id_token: jwt({ sub: "u2", preferred_username: "rin", nonce: "n" })
+      })
+    );
+    const { account } = await fresh();
+    await account.start();
+    expect(account.profile?.name).toBe("rin");
+    expect(account.signInFailed).toBe(false);
+    expect(sessionStorage.getItem(ANSWER_STORAGE_KEY)).toBeNull();
+  });
+
+  it("notes a sign-in that came back without one", async () => {
+    sessionStorage.setItem(
+      PENDING_STORAGE_KEY,
+      JSON.stringify({ state: "s", nonce: "n", verifier: "v" })
+    );
+    sessionStorage.setItem(
+      ANSWER_STORAGE_KEY,
+      "http://localhost:3000/#error=access_denied&state=s"
+    );
+    const { account } = await fresh();
+    await account.start();
+    expect(account.signInFailed).toBe(true);
+    expect(account.profile).toBeNull();
+  });
+
+  it("follows a sign-out in another tab and forgets on request", async () => {
+    signedIn();
+    const { account } = await fresh();
+    await account.start();
+    await vi.waitFor(() => expect(account.status).toBe("synced"));
+    localStorage.removeItem(AUTH_STORAGE_KEY);
+    window.dispatchEvent(new StorageEvent("storage", { key: AUTH_STORAGE_KEY }));
+    expect(account.profile).toBeNull();
+    expect(account.status).toBe("idle");
+    signedIn();
+    window.dispatchEvent(new StorageEvent("storage", { key: AUTH_STORAGE_KEY }));
+    expect(account.profile?.sub).toBe("u1");
+    account.forget();
+    expect(account.profile).toBeNull();
+    expect(localStorage.getItem(AUTH_STORAGE_KEY)).toBeNull();
+    expect(localStorage.getItem("neo_sync")).toBeNull();
+  });
+
+  it("drops the sign-in when Keycloak refuses its refresh token", async () => {
+    signedIn();
+    fetch.mockImplementationOnce(async () => new Response(null, { status: 400 }));
+    const { account } = await fresh();
+    await account.start();
+    await vi.waitFor(() => expect(account.profile).toBeNull());
+    expect(account.status).toBe("idle");
+  });
+
+  it("syncs again when asked and when the tab comes back", async () => {
+    signedIn();
+    localStorage.setItem("neo_sync", "u1");
+    const { account } = await fresh();
+    await account.start();
+    await vi.waitFor(() => expect(account.status).toBe("synced"));
+    const reads = (): number =>
+      fetch.mock.calls.filter(([url, init]) => url === "/api/account/data" && !init?.method).length;
+    account.syncNow();
+    await vi.waitFor(() => expect(reads()).toBe(2));
+    Object.defineProperty(document, "visibilityState", { value: "hidden", configurable: true });
+    document.dispatchEvent(new Event("visibilitychange"));
+    Object.defineProperty(document, "visibilityState", { value: "visible", configurable: true });
+    document.dispatchEvent(new Event("visibilitychange"));
+    expect(reads()).toBe(2);
+  });
+
+  it("starts only once", async () => {
+    const { account } = await fresh();
+    await account.start();
+    await account.start();
+    expect(account.profile).toBeNull();
+  });
+});

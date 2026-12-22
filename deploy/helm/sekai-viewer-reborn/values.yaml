@@ -347,6 +347,8 @@ apps:
       PUBLIC_PATREON_URL: ""
       PUBLIC_KOFI_URL: ""
       PUBLIC_AFDIAN_URL: ""
+      PUBLIC_OIDC_ISSUER_URL: ""
+      PUBLIC_OIDC_CLIENT_ID: ""
     envFrom: []
     extraEnv: []
     ingress:
