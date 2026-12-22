@@ -61,6 +61,8 @@ color).
   filter chips carry it as a dot. Each reads at 4.5:1 on every theme's `surf` and `bg`
   (`palette.test.ts`). Information slate, Event orange, Gacha purple, Music blue, Campaign
   green, Bug red, Update amber.
+- Supporter badges have a fixed color per level (`--supporter-1` to `-4`: slate, blue, purple,
+  amber), read at 4.5:1 like the news colors (see My support).
 - Unit and character colors appear only as ticks (a 6 px bar or a ring), never as fills
   behind text.
 - Text on `brand` and `hero` is `brand-fg` (dark ink on a light theme color, white on a dark one); text never sits on `now`.
@@ -543,8 +545,10 @@ stopped, at its start. Lock-screen and media keys use the Media Session API.
 - Special thanks (`SpecialThanks.svelte`): the top tier's names, Patreon's best-paying tier with
   members (`/api/supporters/top`, edge-cached like the live pages), as one line at the very end
   of Now and inside Settings' Support card; nothing shows while they load or when there are
-  none. `/support` adds "What you get" after the donation links: no ads while signed in (only
-  while ads run), the name on `/support`, and for the top tier the name on Now and in Settings.
+  none. `/support` adds "What you get" after the donation links: no ads while signed in from
+  $5 / ¥30 a month (only while ads run), the badge, the name on `/support`, and for the top tier
+  the name on Now and in Settings. A tier's heading there carries the badge of its level
+  (`levelOfTier()`: by price on Patreon and 爱发电, by name on Ko-fi); names carry none.
 - Ads (`src/lib/ads/`): manual AdSense units, never Auto ads, in three places only: Now, under
   what runs at the same time; a Library list, after its 8th row on phones and under the table on
   desktops; and the end of a card, event, song or gacha (page or layer). Each is a small "Ad"
@@ -553,8 +557,7 @@ stopped, at its start. Lock-screen and media keys use the Media Session API.
   `PUBLIC_ADSENSE_SLOT_NOW|LIST|DETAIL`; a place without a valid unit renders nothing, and the
   ad script loads only once a box is on screen. A box AdSense leaves unfilled collapses. The
   ad-free perk hides the boxes and keeps the script out: `neo_entitlements`
-  (`{ adFree: { until } }`, written once accounts carry it; workspace
-  `docs/cross-repository/account-sync.md`) is read before first paint by `src/app.html`, which
+  (`{ adFree: { until } }`, see My support) is read before first paint by `src/app.html`, which
   sets `data-ad-free` on <html>. `static/ads.txt` names the publisher.
 - About shows the version and credits, and links to the update log (`/updates`). It and Support
   (`/support`) are plain pages with no dock entry, titled for screen readers only.
@@ -1011,7 +1014,7 @@ follows the account (`src/lib/account`). Without them nothing of this shows.
 - Keycloak's pages wear Sekai Viewer's look (the `sekai-viewer` theme in `sekai-k3s-infra`, which
   copies the default palette above: change both). Sign-in passes Neo's language on (`ui_locales`).
 - Passkeys: Keycloak's sign-in page takes a passkey or the password. While signed in, Settings'
-  Account group has a second row, "My passkeys" (`PasskeysRow.svelte`), to Keycloak's own page
+  Account group has a row "My passkeys" (`PasskeysRow.svelte`), to Keycloak's own page
   for adding and removing them, which links back to the page the visitor left. Not in Me.
 - Sign-in is the Authorization Code flow with PKCE (S256), entirely in the browser: a top-level
   visit to Keycloak that comes back to the same page with the answer in the fragment
@@ -1058,6 +1061,30 @@ follows the account (`src/lib/account`). Without them nothing of this shows.
   sekai-api's `/me/data`, which checks the token and keeps it (workspace
   `docs/cross-repository/account-sync.md`).
 
+### My support
+
+What supporting the site brings a signed-in visitor (`src/lib/account/supporter.svelte.ts`; the
+levels, sources and rules are in the workspace `docs/cross-repository/supporter-ad-free.md`).
+
+- The badge (`SupporterBadge.svelte`): a crystal with a heart, one shape in four fixed colors by
+  level. It stands beside the visitor's name in `AccountRow` and at the tier headings of
+  `/support`; read aloud it is "Supporter Lv. N".
+- Settings' Account group has a "My support" row after the name (`MySupportRow.svelte`), with the
+  end date while support runs. It opens the `supporter` sheet (`MySupportLayer.svelte`): the badge,
+  level and end date (without support, the way to `/support`), then "My supporter accounts", a row
+  for each site the deployment can link.
+- A row (`LinkRow.svelte`) links in place. Patreon asks on its own page and comes back to
+  `/link/patreon`, which finishes the link and returns to the page the visitor left, with the
+  sheet open. Ko-fi asks for the visitor's email there and 爱发电 for an order number; each then
+  gets a code to type in. The line after "Send code" never tells whether that supporter exists.
+  Unlink asks once in place. A failure is said under its row, Patreon's above the list.
+- sekai-api's answer is kept as `neo_entitlements` (`{ sub, level, until, adFree, sources }`): read
+  on sign-in and on every load, with a finished sync once it is five minutes old, and after a
+  link or unlink. It goes on sign-out and with Clear local data, and is only shown to the account
+  it was saved for. It decides what this browser shows; sekai-api checks every perk itself.
+- The browser asks through `/api/account/entitlements` and `/api/account/links…`, which forward
+  its token to sekai-api and are never cached.
+
 ## Edge caching
 
 Neo runs on one origin in Europe behind Cloudflare, so the edge answers almost every request
@@ -1065,8 +1092,9 @@ Neo runs on one origin in Europe behind Cloudflare, so the edge answers almost e
 `docs/viewer-implementation/helm-deployments.md`, Neo edge caching).
 
 - Every URL renders the same for every visitor: the server reads no cookie and no request
-  header that changes the answer. The one exception, `/api/account/data`, forwards the
-  visitor's token and is never cached (see Account). The interface language, theme and motion apply in the browser.
+  header that changes the answer. The one exception, `/api/account/…`, forwards the
+  visitor's token and is never cached (see Account). `/link/patreon` renders the same for all too,
+  but is not kept: its query is one visitor's. The interface language, theme and motion apply in the browser.
 - The server and Settings › Spoilers stay in their cookies, which only the browser reads. A page
   or endpoint whose answer depends on one reads it from its URL instead (`src/lib/view-query.ts`):
   `?region=` where the path names no server (Now, Library, Characters, Me, the model viewer, the

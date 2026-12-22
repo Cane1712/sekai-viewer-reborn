@@ -188,6 +188,46 @@ describe("account", () => {
     expect(fake.store.base).toMatchObject({ sub: "u1", doc: accountDoc.data, pending: null });
   });
 
+  it("reads the support of who signs in and forgets it with the sign-in", async () => {
+    const until = new Date(Date.now() + 60_000).toISOString();
+    const entitlements = { level: 2, until, adFree: { until }, sources: ["kofi"] };
+    const others = fetch as unknown as typeof globalThis.fetch;
+    vi.stubGlobal("fetch", async (input: string, init?: RequestInit) =>
+      input === "/api/account/entitlements" ? Response.json(entitlements) : others(input, init)
+    );
+    signedIn();
+    const { account } = await fresh();
+    await account.start();
+    await vi.waitFor(() =>
+      expect(JSON.parse(localStorage.getItem("neo_entitlements") ?? "null")).toEqual({
+        sub: "u1",
+        ...entitlements
+      })
+    );
+    account.forget();
+    expect(localStorage.getItem("neo_entitlements")).toBeNull();
+  });
+
+  it("asks for the support after a sync while it could not be read", async () => {
+    signedIn();
+    const { account } = await fresh();
+    const asked = () =>
+      fetch.mock.calls.filter(([url]) => String(url).endsWith("/entitlements")).length;
+    await account.start();
+    await vi.waitFor(() => expect(account.status).toBe("synced"));
+    await vi.waitFor(() => expect(asked()).toBeGreaterThan(0));
+    const before = asked();
+    account.syncNow();
+    await vi.waitFor(() => expect(asked()).toBeGreaterThan(before));
+  });
+
+  it("drops the support an ended sign-in left behind", async () => {
+    localStorage.setItem("neo_entitlements", "{}");
+    const { account } = await fresh();
+    await account.start();
+    expect(localStorage.getItem("neo_entitlements")).toBeNull();
+  });
+
   it("waits for a sync in another tab", async () => {
     signedIn();
     const request = vi.fn((_name: string, _options: LockOptions, run: () => Promise<void>) =>
@@ -375,8 +415,9 @@ describe("account", () => {
 
   it("starts only once", async () => {
     const { account } = await fresh();
-    await account.start();
-    await account.start();
+    const started = account.start();
+    expect(account.start()).toBe(started);
+    await started;
     expect(account.profile).toBeNull();
   });
 });

@@ -1,9 +1,8 @@
 // Ads (DESIGN.md › Ads): manual AdSense units in three places, never Auto ads. Each place needs
 // its own unit id; the publisher and the units come from PUBLIC_ADSENSE_* and anything that is
 // not a plain id leaves the place empty. A visitor with the ad-free perk gets no box and no ad
-// script: `neo_entitlements` (written once accounts can hold the perk, see the workspace
-// docs/cross-repository/account-sync.md) is read before first paint by src/app.html, which
-// sets `data-ad-free` on <html>.
+// script: `neo_entitlements` (written by src/lib/account/supporter.svelte.ts) is read before
+// first paint by src/app.html, which sets `data-ad-free` on <html>.
 
 export type AdPlace = "now" | "list" | "detail";
 

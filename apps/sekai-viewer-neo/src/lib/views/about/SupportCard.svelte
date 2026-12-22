@@ -15,27 +15,29 @@
     PUBLIC_PATREON_URL
   } from "$app/env/public";
   import close from "@iconify-icons/mdi/close";
-  import coffee from "@iconify-icons/mdi/coffee";
   import heart from "@iconify-icons/mdi/heart";
-  import lightning from "@iconify-icons/mdi/lightning-bolt";
-  import patreon from "@iconify-icons/mdi/patreon";
   import { onMount } from "svelte";
   import Icon from "#lib/components/Icon.svelte";
   import { adConfig, adsOn } from "#lib/ads/ads.js";
   import { useText } from "#lib/i18n/context.js";
   import { hit } from "#lib/motion/hit.js";
   import { visitorCountry } from "#lib/support/country.svelte.js";
+  import { siteIcons } from "#lib/support/site-icons.js";
   import { pickSlogan, slogansFor } from "#lib/support/slogans.js";
   import SpecialThanks from "#lib/support/SpecialThanks.svelte";
-  import { donationLinks, SUPPORT_HIDDEN_KEY, supportHiddenUntil } from "#lib/support-links.js";
+  import {
+    donationLinks,
+    SUPPORT_HIDDEN_KEY,
+    supportHiddenUntil,
+    type DonationSite
+  } from "#lib/support-links.js";
 
   let { variant }: { variant: "band" | "settings" } = $props();
   const text = useText();
   const links = $derived(
     donationLinks(PUBLIC_PATREON_URL, PUBLIC_KOFI_URL, PUBLIC_AFDIAN_URL, visitorCountry.china)
   );
-  const icons = { Patreon: patreon, "Ko-fi": coffee, afdian: lightning } as const;
-  const label = (site: keyof typeof icons): string =>
+  const label = (site: DonationSite): string =>
     site === "afdian" ? text().t("support.afdian") : site;
   const buttonClass =
     "chamfer press flex min-h-11 items-center gap-2 bg-bg px-3 text-sm font-black text-fg hover:text-hi";
@@ -99,7 +101,7 @@
   <div class="flex flex-wrap items-center gap-2">
     {#each links as link (link.site)}
       <a href={link.href} target="_blank" rel="noopener noreferrer" class={buttonClass} use:hit>
-        <Icon icon={icons[link.site]} size={18} />{label(link.site)}<span class="sr-only">
+        <Icon icon={siteIcons[link.site]} size={18} />{label(link.site)}<span class="sr-only">
           ({text().t("support.newWindow")})</span
         >
       </a>

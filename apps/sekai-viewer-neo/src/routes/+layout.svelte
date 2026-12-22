@@ -70,6 +70,7 @@
     if (entry) return text.t(entry.labelKey);
     if (pathname === "/player") return text.t("player.title");
     if (pathname === "/support") return text.t("support.title");
+    if (pathname === "/link/patreon") return text.t("support.mine");
     if (pathname === "/updates") return text.t("updates.title");
     // A content page (a card, an event…) is named like its layer.
     const content = contentLayerFor(pathname);

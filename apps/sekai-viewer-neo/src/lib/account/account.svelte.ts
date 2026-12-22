@@ -14,6 +14,7 @@ import { prefs } from "#lib/prefs/prefs.svelte.js";
 import { oidcConfig, passkeysUrl, returnUri, type OidcConfig, type Profile } from "./oidc.js";
 import { AUTH_STORAGE_KEY, Session } from "./session.js";
 import { SETTINGS_KEY, type Entries, type Settings } from "./sync-doc.js";
+import { supporter } from "./supporter.svelte.js";
 import { SyncEngine, accountApi, type SyncSide, type SyncStatus } from "./sync.js";
 
 const SYNC_LOCK = "neo_sync";
@@ -90,7 +91,7 @@ class AccountState {
   deletion = $state<"idle" | "busy" | "failed">("idle");
   #session: Session | null = null;
   #engine: SyncEngine | null = null;
-  #started = false;
+  #started: Promise<void> | null = null;
 
   /** Whether this deployment offers sign-in (its Keycloak realm and client are set). */
   get enabled(): boolean {
@@ -109,10 +110,14 @@ class AccountState {
     return this.#session;
   }
 
-  /** Reads the sign-in, finishes one coming back from Keycloak, and starts syncing. */
-  async start(): Promise<void> {
-    if (!browser || this.#started || !this.config) return;
-    this.#started = true;
+  /** Reads the sign-in, finishes one coming back from Keycloak, and starts syncing (once). */
+  start(): Promise<void> {
+    this.#started ??= this.#start();
+    return this.#started;
+  }
+
+  async #start(): Promise<void> {
+    if (!browser || !this.config) return;
     const session = this.#sessionOf(this.config);
     const result = await session.completeSignIn();
     if (result !== "none") this.signInFailed = result === "failed";
@@ -131,6 +136,8 @@ class AccountState {
   /** Follows the stored sign-in: starts the sync for a new one, stops it when it is gone. */
   #refresh(): void {
     const profile = this.#session?.profile() ?? null;
+    // Also when nobody was signed in to begin with: what an ended sign-in left goes.
+    if (!profile) supporter.leave();
     if (profile?.sub === this.profile?.sub && (profile === null) === (this.#engine === null)) {
       this.profile = profile;
       return;
@@ -143,18 +150,20 @@ class AccountState {
     this.syncedAt = null;
     const session = this.#session;
     if (!profile || !session) return;
+    const token = async (): Promise<string | null> => {
+      const current = await session.accessToken();
+      if (!current) this.#refresh();
+      return current;
+    };
+    supporter.follow({ sub: profile.sub, token });
     const engine = new SyncEngine({
       api,
       side: deviceSide,
       sub: profile.sub,
       signedIn: () => session.profile()?.sub === profile.sub,
+      token,
       signInId: () => session.signInId(),
       onDeleted: this.forget,
-      token: async () => {
-        const token = await session.accessToken();
-        if (!token) this.#refresh();
-        return token;
-      },
       now: () => Date.now(),
       newId: () => crypto.randomUUID(),
       exclusive,
@@ -162,6 +171,7 @@ class AccountState {
         if (this.#engine !== engine) return;
         this.status = status;
         if (syncedAt !== null) this.syncedAt = syncedAt;
+        if (status === "synced") void supporter.refresh();
       },
       setTimer: (run, ms) => window.setTimeout(run, ms),
       clearTimer: (timer) => window.clearTimeout(timer as number)
@@ -230,6 +240,7 @@ class AccountState {
   };
 
   #stopSync(): void {
+    supporter.leave();
     this.#engine?.stop();
     this.#engine = null;
     this.profile = null;

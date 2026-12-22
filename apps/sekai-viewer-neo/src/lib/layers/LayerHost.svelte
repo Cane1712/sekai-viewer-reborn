@@ -11,6 +11,7 @@
   import OwnCardLayer from "#lib/views/card/OwnCardLayer.svelte";
   import WelcomeLayer from "#lib/views/welcome/WelcomeLayer.svelte";
   import GalleryViewer from "#lib/views/gallery/GalleryViewer.svelte";
+  import MySupportLayer from "#lib/views/account/MySupportLayer.svelte";
   import ShareLayer from "#lib/share/ShareLayer.svelte";
   import NewsLayer from "#lib/news/NewsLayer.svelte";
   import ContentLayer from "./ContentLayer.svelte";
@@ -132,6 +133,8 @@
         <ImportLayer />
       {:else if entry.id === "oshi"}
         <OshiPickerLayer />
+      {:else if entry.id === "supporter"}
+        <MySupportLayer />
       {:else if entry.id === "welcome"}
         <WelcomeLayer />
       {:else if entry.id === "addServer" && entry.region}

@@ -20,6 +20,7 @@ import {
   NO_STORE_CONTROL,
   pageTiers,
   redirectPageRoutes,
+  uncachedPageRoutes,
   skipEdgeCache,
   withHeaders,
   type EdgeCacheEvent
@@ -97,7 +98,11 @@ afterEach(() => {
 describe("route tables", () => {
   it("classify every page route exactly once", () => {
     const routes = [...new Set(pageFiles.map(routeIdOf))].sort();
-    const classified = [...Object.keys(pageTiers), ...redirectPageRoutes].sort();
+    const classified = [
+      ...Object.keys(pageTiers),
+      ...redirectPageRoutes,
+      ...Object.keys(uncachedPageRoutes)
+    ].sort();
     expect(classified).toEqual(routes);
   });
 

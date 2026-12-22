@@ -24,7 +24,21 @@
   let unit = $state<HTMLElement>();
 
   onMount(() => {
-    if (!config || !slot || !unit || isAdFree() || unit.offsetWidth === 0) return;
+    if (isAdFree()) {
+      // The perk can end while the page is open.
+      const perk = new MutationObserver(() => {
+        if (isAdFree()) return;
+        perk.disconnect();
+        fill();
+      });
+      perk.observe(document.documentElement, { attributeFilter: ["data-ad-free"] });
+      return () => perk.disconnect();
+    }
+    fill();
+  });
+
+  const fill = (): void => {
+    if (!config || !slot || !unit || unit.offsetWidth === 0) return;
     loadAdScript(config.client);
     const queue = ((window as { adsbygoogle?: unknown[] }).adsbygoogle ??= []);
     try {
@@ -32,7 +46,7 @@
     } catch {
       // A unit AdSense refuses stays empty and collapses.
     }
-  });
+  };
 </script>
 
 {#if config && slot}

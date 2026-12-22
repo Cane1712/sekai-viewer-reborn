@@ -40,6 +40,11 @@
   --news-campaign: #15803d;
   --news-bug: #d02020;
   --news-update: #b45309;
+  /* Supporter badges by level (DESIGN.md › Color): fixed, whatever the theme. */
+  --supporter-1: #56677a;
+  --supporter-2: #1d64d8;
+  --supporter-3: #9333ea;
+  --supporter-4: #b45309;
 
   --m-ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
   --m-ease-in: cubic-bezier(0.4, 0, 1, 1);
@@ -100,6 +105,10 @@
   --news-campaign: #4ade80;
   --news-bug: #f87171;
   --news-update: #fbbf24;
+  --supporter-1: #a3b3c4;
+  --supporter-2: #60a5fa;
+  --supporter-3: #c084fc;
+  --supporter-4: #fbbf24;
   color-scheme: dark;
 }
 

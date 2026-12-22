@@ -59,7 +59,7 @@ export const EDGE_HOLD_MAX_BYTES = 4 * 1024 * 1024;
 
 /**
  * The tier of every page route. A route missing here is never cached; `page-cache.test.ts` fails
- * when a page route is in neither this table nor `redirectPageRoutes`.
+ * when a page route is in neither this table, `redirectPageRoutes` nor `uncachedPageRoutes`.
  */
 export const pageTiers: Readonly<Record<string, EdgeTier>> = {
   "/": "live",
@@ -81,6 +81,11 @@ export const pageTiers: Readonly<Record<string, EdgeTier>> = {
   "/support": "catalogue",
   "/unit/[region]/[unit]": "catalogue",
   "/updates": "catalogue"
+};
+
+/** Page routes the edge never keeps, with the reason. */
+export const uncachedPageRoutes: Readonly<Record<string, string>> = {
+  "/link/patreon": "Patreon's answer to one visitor is in its query"
 };
 
 /**
@@ -132,6 +137,10 @@ export type EndpointPolicy = { tier: EdgeTier } | { image: true } | { never: str
 
 export const endpointPolicies: Readonly<Record<string, EndpointPolicy>> = {
   "/api/account/data": { never: "account data: one visitor's, sent with their token" },
+  "/api/account/entitlements": { never: "entitlements: one visitor's, read with their token" },
+  "/api/account/links": { never: "supporter links: one visitor's, read with their token" },
+  "/api/account/links/[provider]": { never: "supporter links: changed with a visitor's token" },
+  "/api/account/links/[provider]/start": { never: "supporter links: asked with a visitor's token" },
   "/api/available/[region]/[kind]/[id]": { tier: "catalogue" },
   "/api/card/[region]/[id]/gachas": { tier: "live" },
   "/api/card/[region]/[id]/own": { tier: "catalogue" },

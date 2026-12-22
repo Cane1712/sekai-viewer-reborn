@@ -15,21 +15,22 @@
   } from "$app/env/public";
   import accountHeart from "@iconify-icons/mdi/account-heart";
   import adsOff from "@iconify-icons/mdi/advertisements-off";
-  import lightning from "@iconify-icons/mdi/lightning-bolt";
+  import badge from "@iconify-icons/mdi/decagram";
   import star from "@iconify-icons/mdi/star-shooting";
   import { onMount } from "svelte";
   import { adConfig, adsOn } from "#lib/ads/ads.js";
   import { visitorCountry } from "#lib/support/country.svelte.js";
   import type { IconifyIcon } from "@iconify/svelte";
-  import coffee from "@iconify-icons/mdi/coffee";
   import github from "@iconify-icons/mdi/github";
   import openInNew from "@iconify-icons/mdi/open-in-new";
-  import patreon from "@iconify-icons/mdi/patreon";
   import twitter from "@iconify-icons/mdi/twitter";
   import Icon from "#lib/components/Icon.svelte";
   import Section from "#lib/components/content/Section.svelte";
   import { useText } from "#lib/i18n/context.js";
   import { donationLinks, type DonationSite } from "#lib/support-links.js";
+  import { levelOfTier } from "#lib/support/entitlements.js";
+  import { siteIcons } from "#lib/support/site-icons.js";
+  import SupporterBadge from "#lib/support/SupporterBadge.svelte";
   import type { SupporterSite } from "#lib/supporters.js";
 
   let {
@@ -45,7 +46,6 @@
 
   const text = useText();
   const siteName = (site: DonationSite) => (site === "afdian" ? text().t("support.afdian") : site);
-  const siteIcons = { Patreon: patreon, "Ko-fi": coffee, afdian: lightning } as const;
   // 爱发电 comes first for visitors from mainland China (`/api/visitor/country`).
   onMount(() => visitorCountry.load());
   const donations = $derived<Link[]>(
@@ -67,7 +67,8 @@
   );
   const perks = $derived(
     [
-      showAdFree && { icon: adsOff, key: "support.perk.adFree" },
+      showAdFree && { icon: adsOff, key: "support.perk.adFreeFrom" },
+      { icon: badge, key: "support.perk.badge" },
       { icon: accountHeart, key: "support.perk.name" },
       { icon: star, key: "support.perk.top" }
     ].filter((perk): perk is { icon: IconifyIcon; key: string } => Boolean(perk))
@@ -138,11 +139,16 @@
                 {siteName(entry.site)}
               </h4>
               {#each entry.tiers as tier (`${tier.tips}:${tier.amountCents}:${tier.title}`)}
+                {@const level = levelOfTier(entry.site, tier)}
                 <div class="flex flex-col gap-2 bg-surf p-3">
                   {#if tier.tips}<h5 class="text-xs font-bold text-hi">
                       {text().t("support.tips")}
                     </h5>
-                  {:else if tier.title}<h5 class="text-xs font-bold text-hi">{tier.title}</h5>{/if}
+                  {:else if tier.title}<h5
+                      class="flex items-center gap-1.5 text-xs font-bold text-hi"
+                    >
+                      {#if level}<SupporterBadge {level} />{/if}{tier.title}
+                    </h5>{/if}
                   <ul class="flex flex-wrap gap-x-4 gap-y-1.5 text-sm font-bold">
                     {#each tier.names as name, index (index)}<li>{name}</li>{/each}
                   </ul>
