@@ -10,7 +10,7 @@
     "check:classic": "pnpm --filter @apps/content-site --filter @apps/tools-site --filter @apps/media-lab-site exec svelte-kit sync && svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
     "lint:classic": "eslint src --ext .ts,.svelte",
     "test:classic": "vitest run --config ./vitest.config.ts",
-    "test:coverage": "pnpm --filter '@apps/*' exec svelte-kit sync && vitest run --config ./vitest.config.ts --coverage && node ../../scripts/lcov/normalize-lcov.mjs coverage/lcov.info apps/classic-site"
+    "test:coverage": "pnpm -w sync:apps && vitest run --config ./vitest.config.ts --coverage && node ../../scripts/lcov/normalize-lcov.mjs coverage/lcov.info apps/classic-site"
   },
   "dependencies": {
     "@esotericsoftware/spine-pixi": "~4.1.56",

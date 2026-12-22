@@ -59,8 +59,10 @@ using the implementation guidance below. The daisyUI guidance below does not app
 
 - Use the repository's targeted workspace checks first.
 - Every Turbo `test` task depends on the root `//#sync:apps` task, which runs
-  `pnpm sync:apps` (`svelte-kit sync` for every SvelteKit app: `account-site`,
-  `content-site`, `media-lab-site`, `tools-site`) once before any Vitest run.
+  `pnpm sync:apps` (`svelte-kit sync` for every SvelteKit app under `apps/`)
+  once before any Vitest run. `classic-site` syncs last, on its own: its sync
+  loads sources of `content-site`, `media-lab-site` and `tools-site`, and fails
+  with `Failed to load tsconfig '$app/tsconfig'` until all three have synced.
   Use `pnpm test` or `pnpm test --filter=<workspace>` in a fresh checkout or
   `.slim/worktrees/*` worktree. App `test` scripts do not sync on their own:
   `svelte-kit sync` deletes and rewrites the root route's generated types on

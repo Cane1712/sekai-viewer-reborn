@@ -30,7 +30,8 @@ RUN rm tsconfig.json \
   && pnpm install --frozen-lockfile --ignore-scripts
 RUN pnpm rebuild esbuild
 # The Reborn apps' generated route types and tsconfigs are read by the classic build.
-RUN pnpm --filter @apps/content-site --filter @apps/tools-site --filter @apps/media-lab-site --filter @apps/classic-site exec svelte-kit sync
+RUN pnpm --filter @apps/content-site --filter @apps/tools-site --filter @apps/media-lab-site exec svelte-kit sync \
+  && pnpm --filter @apps/classic-site exec svelte-kit sync
 RUN pnpm --filter @apps/classic-site build:classic
 # adapter-node keeps taglib-wasm external, and taglib-wasm loads its wasm relative to its own
 # package files, so the locked package and its runtime dependency ship as a plain node_modules.

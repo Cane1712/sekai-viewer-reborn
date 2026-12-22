@@ -8,7 +8,7 @@
     "build": "vite build",
     "preview": "vite preview --host localhost --port 5106",
     "test": "vitest run --config ./vitest.config.ts",
-    "test:coverage": "pnpm --filter '@apps/*' exec svelte-kit sync && vitest run --config ./vitest.config.ts --coverage && node ../../scripts/lcov/normalize-lcov.mjs coverage/lcov.info apps/sekai-viewer-neo",
+    "test:coverage": "pnpm -w sync:apps && vitest run --config ./vitest.config.ts --coverage && node ../../scripts/lcov/normalize-lcov.mjs coverage/lcov.info apps/sekai-viewer-neo",
     "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
     "lint": "eslint src --ext .ts,.svelte"
   },
