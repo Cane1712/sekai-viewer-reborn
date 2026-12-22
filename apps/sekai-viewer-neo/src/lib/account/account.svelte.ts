@@ -75,6 +75,8 @@ export const deviceSide: SyncSide = {
   }
 };
 
+const api = accountApi((...args) => globalThis.fetch(...args));
+
 class AccountState {
   readonly config: OidcConfig | null = oidcConfig(PUBLIC_OIDC_ISSUER_URL, PUBLIC_OIDC_CLIENT_ID);
   /** Who is signed in; null when nobody is. */
@@ -84,6 +86,8 @@ class AccountState {
   syncedAt = $state<number | null>(null);
   /** The last sign-in came back without one (cancelled or refused). */
   signInFailed = $state(false);
+  /** Deleting the account's data: under way, or failed the last time. */
+  deletion = $state<"idle" | "busy" | "failed">("idle");
   #session: Session | null = null;
   #engine: SyncEngine | null = null;
   #started = false;
@@ -134,15 +138,18 @@ class AccountState {
     this.#engine?.stop();
     this.#engine = null;
     this.profile = profile;
+    this.deletion = "idle";
     this.status = "idle";
     this.syncedAt = null;
     const session = this.#session;
     if (!profile || !session) return;
     const engine = new SyncEngine({
-      api: accountApi((...args) => globalThis.fetch(...args)),
+      api,
       side: deviceSide,
       sub: profile.sub,
       signedIn: () => session.profile()?.sub === profile.sub,
+      signInId: () => session.signInId(),
+      onDeleted: this.forget,
       token: async () => {
         const token = await session.accessToken();
         if (!token) this.#refresh();
@@ -189,6 +196,35 @@ class AccountState {
     this.#session.forget();
   };
 
+  /**
+   * Deletes the data kept with the account and signs out; this device's data stays. It takes
+   * its turn with the syncs of every tab, so none writes the data back in between.
+   */
+  deleteSynced = async (): Promise<void> => {
+    const session = this.#session;
+    if (!session || this.deletion === "busy") return;
+    this.deletion = "busy";
+    const sub = this.profile?.sub;
+    const signInId = session.signInId();
+    try {
+      await exclusive(async () => {
+        // Another tab may have signed in as someone else, unseen here or while this one waited.
+        if (session.signInId() !== signInId || session.profile()?.sub !== sub)
+          throw new Error("another sign-in took over");
+        const token = await session.accessToken();
+        if (!token) {
+          this.#refresh();
+          throw new Error("signed out");
+        }
+        await api.remove(token);
+        if (session.signInId() === signInId) this.signOut();
+      });
+      this.deletion = "idle";
+    } catch {
+      this.deletion = "failed";
+    }
+  };
+
   syncNow = (): void => {
     void this.#engine?.run();
   };
@@ -199,6 +235,7 @@ class AccountState {
     this.profile = null;
     this.status = "idle";
     this.syncedAt = null;
+    this.deletion = "idle";
   }
 }
 

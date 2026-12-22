@@ -68,7 +68,7 @@ const read: SyncApi["get"] = async () => structuredClone(remote);
 
 const sync = (store: Store, put = write, get = read): Promise<void> =>
   new SyncEngine({
-    api: { get, put },
+    api: { get, put, remove: async () => {} },
     side: {
       settingKeys: [],
       entries: () =>
@@ -83,6 +83,8 @@ const sync = (store: Store, put = write, get = read): Promise<void> =>
     },
     sub: "u1",
     signedIn: () => signedIn,
+    signInId: () => "in1",
+    onDeleted: () => {},
     token: async () => "tok",
     now: Date.now,
     newId: () => "copy",

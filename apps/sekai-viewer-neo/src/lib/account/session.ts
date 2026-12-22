@@ -28,12 +28,15 @@ export const ANSWER_STORAGE_KEY = "neo_auth_answer";
 
 /** An access token this close to its end is refreshed before use. */
 const EARLY_REFRESH_MS = 30_000;
+const TIMEOUT_MS = 20_000;
 
 type Stored = {
   readonly refreshToken: string;
   readonly refreshExpiresAt: number | null;
   readonly idToken: string;
   readonly profile: Profile;
+  /** Random, new with every sign-in and kept by its refreshes. */
+  readonly signInId: string;
 };
 
 type Pending = { readonly state: string; readonly nonce: string; readonly verifier: string };
@@ -80,6 +83,7 @@ const isStored = (value: unknown): value is Stored => {
   return (
     typeof record.refreshToken === "string" &&
     typeof record.idToken === "string" &&
+    typeof record.signInId === "string" &&
     (record.refreshExpiresAt === null || typeof record.refreshExpiresAt === "number") &&
     typeof profile?.sub === "string" &&
     typeof profile.name === "string"
@@ -88,7 +92,7 @@ const isStored = (value: unknown): value is Stored => {
 
 export class Session {
   readonly #deps: SessionDeps;
-  #access: { token: string; expiresAt: number } | null = null;
+  #access: { token: string; expiresAt: number; signInId: string } | null = null;
   #refreshing: Promise<string | null> | null = null;
 
   constructor(deps: SessionDeps) {
@@ -110,13 +114,19 @@ export class Session {
     return this.#stored()?.profile ?? null;
   }
 
-  #save(tokens: Tokens, profile: Profile): void {
-    this.#access = { token: tokens.accessToken, expiresAt: tokens.accessExpiresAt };
+  /** Names the sign-in on this browser, or null: signing out and in again makes another one. */
+  signInId(): string | null {
+    return this.#stored()?.signInId ?? null;
+  }
+
+  #save(tokens: Tokens, profile: Profile, signInId: string): void {
+    this.#access = { token: tokens.accessToken, expiresAt: tokens.accessExpiresAt, signInId };
     write(this.#deps.local, AUTH_STORAGE_KEY, {
       refreshToken: tokens.refreshToken,
       refreshExpiresAt: tokens.refreshExpiresAt,
       idToken: tokens.idToken,
-      profile
+      profile,
+      signInId
     } satisfies Stored);
   }
 
@@ -155,14 +165,15 @@ export class Session {
       const response = await this.#deps.fetch(tokenEndpoint(this.#deps.config), {
         method: "POST",
         headers: { "content-type": "application/x-www-form-urlencoded" },
-        body: codeGrant(this.#deps.config, callback.code, pending.verifier, returnUri(href))
+        body: codeGrant(this.#deps.config, callback.code, pending.verifier, returnUri(href)),
+        signal: AbortSignal.timeout(TIMEOUT_MS)
       });
       if (!response.ok) return "failed";
       const tokens = tokensOf(await response.json(), this.#deps.now());
       if (!tokens || claimsOf(tokens.idToken)?.nonce !== pending.nonce) return "failed";
       const profile = profileOf(tokens.idToken);
       if (!profile) return "failed";
-      this.#save(tokens, profile);
+      this.#save(tokens, profile, randomToken());
       return "signedIn";
     } catch {
       return "failed";
@@ -175,8 +186,11 @@ export class Session {
    * leaving the sign-in in place.
    */
   async accessToken(): Promise<string | null> {
-    if (this.#access && this.#access.expiresAt - EARLY_REFRESH_MS > this.#deps.now()) {
-      return this.#access.token;
+    const access = this.#access;
+    // Another tab may have signed out, or in as someone else, since this token was fetched.
+    const usable = access?.signInId === this.signInId();
+    if (access && usable && access.expiresAt - EARLY_REFRESH_MS > this.#deps.now()) {
+      return access.token;
     }
     this.#refreshing ??= this.#refresh().finally(() => {
       this.#refreshing = null;
@@ -193,16 +207,21 @@ export class Session {
     const response = await this.#deps.fetch(tokenEndpoint(this.#deps.config), {
       method: "POST",
       headers: { "content-type": "application/x-www-form-urlencoded" },
-      body: refreshGrant(this.#deps.config, stored.refreshToken)
+      body: refreshGrant(this.#deps.config, stored.refreshToken),
+      signal: AbortSignal.timeout(TIMEOUT_MS)
     });
+    const answer: unknown = response.ok ? await response.json() : null;
+    const current = this.signInId();
+    if (current === null) return null;
+    if (current !== stored.signInId) throw new Error("another sign-in took over");
     if (response.status === 400 || response.status === 401) {
       this.forget();
       return null;
     }
     if (!response.ok) throw new Error(`token refresh failed: ${response.status}`);
-    const tokens = tokensOf(await response.json(), this.#deps.now(), stored.idToken);
+    const tokens = tokensOf(answer, this.#deps.now(), stored.idToken);
     if (!tokens) throw new Error("token refresh answer incomplete");
-    this.#save(tokens, profileOf(tokens.idToken) ?? stored.profile);
+    this.#save(tokens, profileOf(tokens.idToken) ?? stored.profile, stored.signInId);
     return tokens.accessToken;
   }
 

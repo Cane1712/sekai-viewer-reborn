@@ -14,10 +14,10 @@ const status = (code: number): Response => new Response(null, { status: code, he
 
 const BEARER = /^Bearer [\w.~+/-]+=*$/;
 
-/** Forwards a GET or PUT of the visitor's account data; answers sekai-api's payload. */
+/** Forwards a request for the visitor's account data; answers sekai-api's payload. */
 export const forwardAccountData = async (
   fetch: typeof globalThis.fetch,
-  method: "GET" | "PUT",
+  method: "GET" | "PUT" | "DELETE",
   request: Request
 ): Promise<Response> => {
   const base = sekaiApiBase();
@@ -46,6 +46,7 @@ export const forwardAccountData = async (
   } catch {
     return status(502);
   }
+  if (response.status === 204) return status(204);
   if (response.status === 200 || response.status === 409) {
     try {
       return json(payloadOf(await response.json()), { status: response.status, headers });

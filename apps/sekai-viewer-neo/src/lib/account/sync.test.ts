@@ -28,7 +28,9 @@ let timers: { run: () => void; ms: number }[];
 let api: {
   get: ReturnType<typeof vi.fn<SyncApi["get"]>>;
   put: ReturnType<typeof vi.fn<SyncApi["put"]>>;
+  remove: SyncApi["remove"];
 };
+const deleted = vi.fn();
 
 const engine = (overrides: Partial<EngineDeps> = {}): SyncEngine =>
   new SyncEngine({
@@ -47,6 +49,8 @@ const engine = (overrides: Partial<EngineDeps> = {}): SyncEngine =>
     },
     sub: "u1",
     signedIn: () => signedIn,
+    signInId: () => "in1",
+    onDeleted: deleted,
     token: async () => "tok",
     now: () => now,
     newId: () => "new",
@@ -67,6 +71,7 @@ beforeEach(() => {
   remote = { doc: null, revision: 0 };
   local = {};
   signedIn = true;
+  deleted.mockClear();
   base = null;
   mark = 0;
   saves = true;
@@ -79,7 +84,8 @@ beforeEach(() => {
       if (revision !== remote.revision) return { ok: false };
       remote = { doc: written, revision: revision + 1 };
       return { ok: true };
-    })
+    }),
+    remove: async () => {}
   };
 });
 
@@ -96,7 +102,7 @@ describe("SyncEngine.run", () => {
       false
     );
     expect(remote.revision).toBe(4);
-    expect(base).toEqual({ sub: "u1", doc: remote.doc, pending: null });
+    expect(base).toEqual({ sub: "u1", doc: remote.doc, pending: null, signInId: "in1" });
     expect((remote.doc as SyncDoc).id).toBe("copy");
     expect(statuses).toEqual([
       ["syncing", null],
@@ -112,22 +118,28 @@ describe("SyncEngine.run", () => {
 
   it("only reads when a device that has synced has nothing to add", async () => {
     local = { oshi: { value: [1], updatedAt: 5 } };
-    base = { sub: "u1", doc: doc(local), pending: null };
+    base = { sub: "u1", doc: doc(local), pending: null, signInId: "in1" };
     remote = { doc: doc({ oshi: { value: [3], updatedAt: 8 } }), revision: 2 };
     await engine().run();
     expect(local.oshi).toEqual({ value: [3], updatedAt: 8 });
     expect(api.put).not.toHaveBeenCalled();
-    expect(base).toEqual({ sub: "u1", doc: remote.doc, pending: null });
+    expect(base).toEqual({ sub: "u1", doc: remote.doc, pending: null, signInId: "in1" });
   });
 
   it("joins again instead of removing when the base is not of this account's copy", async () => {
-    const stale = { sub: "u1", doc: doc({ oshi: { value: [1], updatedAt: 5 } }), pending: null };
+    const stale = {
+      sub: "u1",
+      doc: doc({ oshi: { value: [1], updatedAt: 5 } }),
+      pending: null,
+      signInId: "in1"
+    };
     const cases: [SyncBase | null, string][] = [
-      // No base, another account's base, a base from before the account had one, a new copy.
+      // No base, another account's base, a base from before the account had one, a new copy at a
+      // new sign-in.
       [null, "copy"],
       [{ ...stale, sub: "u2" }, "copy"],
       [{ ...stale, doc: null }, "copy"],
-      [stale, "another"]
+      [{ ...stale, signInId: "in0" }, "another"]
     ];
     for (const [saved, id] of cases) {
       base = saved;
@@ -152,7 +164,7 @@ describe("SyncEngine.run", () => {
     const cards = (...ids: number[]): Entries => ({
       favoriteCards: { value: ids, updatedAt: now }
     });
-    base = { sub: "u1", doc: doc(cards(1)), pending: null };
+    base = { sub: "u1", doc: doc(cards(1)), pending: null, signInId: "in1" };
     remote = { doc: doc(cards(1)), revision: 1 };
     local = cards();
     api.put.mockImplementationOnce(async (_token, written) => {
@@ -193,6 +205,38 @@ describe("SyncEngine.run", () => {
     expect(statuses.at(-1)).toEqual(["idle", null]);
   });
 
+  it("does not send data back that was deleted from the account", async () => {
+    local = { oshi: { value: [1], updatedAt: 5 } };
+    base = { sub: "u1", doc: doc(local), pending: null, signInId: "in1" };
+    await engine().run();
+    expect(deleted).toHaveBeenCalledTimes(1);
+    // Nor when the account has started another copy meanwhile.
+    remote = { doc: doc({}, "another"), revision: 1 };
+    await engine().run();
+    expect(deleted).toHaveBeenCalledTimes(2);
+    expect(api.put).not.toHaveBeenCalled();
+    expect(local.oshi?.value).toEqual([1]);
+  });
+
+  it("starts the account's data anew for a sign-in after the deletion", async () => {
+    const saved = { sub: "u1", doc: doc({}), pending: null, signInId: "in1" };
+    // Signed in again since, never read a document, another account's base.
+    const cases: SyncBase[] = [
+      { ...saved, signInId: "in0" },
+      { ...saved, doc: null },
+      { ...saved, sub: "u2" }
+    ];
+    for (const each of cases) {
+      base = each;
+      remote = { doc: null, revision: 0 };
+      local = { oshi: { value: [1], updatedAt: 5 } };
+      await engine().run();
+      expect((remote.doc as SyncDoc | null)?.id).toBe("new");
+      expect((remote.doc as SyncDoc).keys.oshi?.value).toEqual([1]);
+    }
+    expect(deleted).not.toHaveBeenCalled();
+  });
+
   it("leaves an account written by a later version alone", async () => {
     const later = { ...doc({}), version: 2 };
     remote = { doc: later, revision: 2 };
@@ -206,7 +250,7 @@ describe("SyncEngine.run", () => {
   it("reads again after a conflict, on top of what it already took", async () => {
     const start = { favoriteSongs: { value: [1, 2], updatedAt: 5 } };
     local = { favoriteSongs: { value: [1, 2, 3], updatedAt: 9 } };
-    base = { sub: "u1", doc: doc(start), pending: null };
+    base = { sub: "u1", doc: doc(start), pending: null, signInId: "in1" };
     // Another device took 2 out; while this one writes, it adds 2 back and takes 1 out.
     remote = { doc: doc({ favoriteSongs: { value: [1], updatedAt: 6 } }), revision: 3 };
     api.put.mockImplementationOnce(async () => {
@@ -454,5 +498,15 @@ describe("accountApi", () => {
     const big = doc({ favoriteStories: { value: ["x".repeat(70_000)], updatedAt: 1 } });
     await client.put("tok", big, 0, true);
     expect((fetch.mock.calls[0]?.[1] as RequestInit).keepalive).toBe(false);
+  });
+
+  it("deletes the document with the token", async () => {
+    fetch.mockResolvedValue(new Response(null, { status: 204 }));
+    await client.remove("tok");
+    const [path, init] = fetch.mock.calls[0] as [string, RequestInit];
+    expect([path, init.method]).toEqual(["/api/account/data", "DELETE"]);
+    expect((init.headers as Record<string, string>).authorization).toBe("Bearer tok");
+    fetch.mockResolvedValue(new Response(null, { status: 502 }));
+    await expect(client.remove("tok")).rejects.toThrow("502");
   });
 });

@@ -86,7 +86,9 @@ describe("signing in", () => {
     fetch.mockResolvedValue(
       tokenAnswer({ sub: "u1", preferred_username: "miku", nonce: nonceOf() })
     );
+    expect(target.signInId()).toBeNull();
     expect(await complete(target, href)).toBe("signedIn");
+    expect(target.signInId()).toMatch(/.{16}/);
     const [url, init] = fetch.mock.calls[0] as [string, RequestInit];
     expect(url).toBe("https://auth.test/realms/r/protocol/openid-connect/token");
     const body = new URLSearchParams(init.body as URLSearchParams);
@@ -148,6 +150,7 @@ describe("tokens", () => {
         refreshExpiresAt: now + 60_000,
         idToken: jwt({ sub: "u1" }),
         profile: { sub: "u1", name: "miku" },
+        signInId: "in1",
         ...stored
       })
     );
@@ -165,11 +168,50 @@ describe("tokens", () => {
     const stored = JSON.parse(local.getItem(AUTH_STORAGE_KEY) ?? "{}");
     expect(stored.refreshToken).toBe("r1");
     expect(stored.profile).toEqual({ sub: "u1", name: "u1" });
+    expect(target.signInId()).toBe("in1");
     now += 280_000;
     fetch.mockResolvedValue(
       Response.json({ access_token: "a2", expires_in: 300, refresh_token: "r2" })
     );
     expect(await target.accessToken()).toBe("a2");
+  });
+
+  it("never gives one sign-in the token of another", async () => {
+    store({});
+    fetch.mockResolvedValueOnce(
+      Response.json({ access_token: "a1", expires_in: 300, refresh_token: "r1" })
+    );
+    const target = make();
+    expect(await target.accessToken()).toBe("a1");
+    // Another tab signs out and in as someone else.
+    const other = { idToken: jwt({ sub: "u2" }), profile: { sub: "u2", name: "rin" } };
+    store({ ...other, signInId: "in2" });
+    fetch.mockResolvedValueOnce(
+      Response.json({ access_token: "b1", expires_in: 300, refresh_token: "r2" })
+    );
+    expect(await target.accessToken()).toBe("b1");
+    local.removeItem(AUTH_STORAGE_KEY);
+    expect(await target.accessToken()).toBeNull();
+  });
+
+  it("does not write a refresh over a sign-out or another sign-in made meanwhile", async () => {
+    const answer = () =>
+      Response.json({ access_token: "a1", expires_in: 300, refresh_token: "r1" });
+    store({});
+    fetch.mockImplementationOnce(async () => {
+      local.removeItem(AUTH_STORAGE_KEY);
+      return answer();
+    });
+    const target = make();
+    expect(await target.accessToken()).toBeNull();
+    expect(local.getItem(AUTH_STORAGE_KEY)).toBeNull();
+    store({});
+    fetch.mockImplementationOnce(async () => {
+      store({ signInId: "in2" });
+      return answer();
+    });
+    await expect(target.accessToken()).rejects.toThrow("another sign-in");
+    expect(target.signInId()).toBe("in2");
   });
 
   it("forgets a sign-in Keycloak refuses, or one whose refresh token ran out", async () => {

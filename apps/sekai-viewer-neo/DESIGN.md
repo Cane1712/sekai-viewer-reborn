@@ -1002,7 +1002,7 @@ follows the account (`src/lib/account`). Without them nothing of this shows.
   visit to Keycloak that comes back to the same page with the answer in the fragment
   (`response_mode=fragment`), so no request carrying it reaches the server or the edge.
   `src/app.html` takes the fragment out of the address bar before SvelteKit starts. The access token stays in memory; the
-  refresh token, the ID token and the name are kept in localStorage (`neo_auth`), so the
+  refresh token, the ID token, the name and a random ID of the sign-in are kept in localStorage (`neo_auth`), so the
   visitor stays signed in across tabs and visits until the Keycloak session ends; a sign-in in
   progress keeps its verifier, state and nonce in sessionStorage. Sign out ends the Keycloak
   session and comes back; the data on the device stays.
@@ -1031,6 +1031,14 @@ follows the account (`src/lib/account`). Without them nothing of this shows.
   write names the revision it read; a write in between from another device answers 409 and the
   sync reads again. Clear local data signs this device out first and drops the base in the same
   write as the data, so the account keeps its copy.
+- Settings' Account group ends with "Delete my synced data" while signed in
+  (`DeleteSyncedRow.svelte`): it asks once in place, deletes the account's document and signs
+  out; the device keeps its data. A failure keeps the sign-in and says so, with Retry. Another
+  device that has synced under its sign-in (the base names it, `signInId`) finds its copy gone, or
+  another `id`, signs out on its own and keeps its data instead of sending it back. Signing in
+  again starts a new document or joins the one there, as on a first sync. The Keycloak account
+  itself stays. One case is left: a device that stopped before it saw its very first write
+  answered cannot tell a deletion after that, and sends its data again.
 - The browser sends the document through Neo's `/api/account/data` (never cached) to
   sekai-api's `/me/data`, which checks the token and keeps it (workspace
   `docs/cross-repository/account-sync.md`).

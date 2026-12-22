@@ -8,3 +8,7 @@ export const GET: RequestHandler = ({ fetch, request }) =>
 /** Writes it, if the account has not changed since the revision the browser read (else 409). */
 export const PUT: RequestHandler = ({ fetch, request }) =>
   forwardAccountData(fetch, "PUT", request);
+
+/** Deletes it from the account. */
+export const DELETE: RequestHandler = ({ fetch, request }) =>
+  forwardAccountData(fetch, "DELETE", request);

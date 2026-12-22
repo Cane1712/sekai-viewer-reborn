@@ -62,6 +62,9 @@
       <span class="text-sm font-bold">{t("account.signIn")}</span>
       {#if account.signInFailed}
         <span class="text-xs font-bold text-now" role="status">{t("account.signInFailed")}</span>
+      {:else if account.deletion === "failed"}
+        <!-- The sign-in had run out, so the row that asked is gone with it. -->
+        <span class="text-xs font-bold text-now" role="status">{t("account.deleteFailed")}</span>
       {/if}
     </span>
     <Icon icon={chevronRight} class="text-muted" />

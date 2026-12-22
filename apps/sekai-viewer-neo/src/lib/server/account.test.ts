@@ -11,7 +11,7 @@ import { MAX_ACCOUNT_BODY_BYTES, forwardAccountData } from "./account.js";
 const AUTH = "Bearer eyJ.a-b_c.d~e+f/g=";
 
 const request = (
-  method: "GET" | "PUT",
+  method: "GET" | "PUT" | "DELETE",
   options: { auth?: string; body?: string; type?: string } = {}
 ): Request =>
   new Request("https://neo.test/api/account/data", {
@@ -67,6 +67,17 @@ describe("forwardAccountData", () => {
       },
       body: '{"revision":6}'
     });
+  });
+
+  it("forwards a deletion", async () => {
+    const fetch = vi.fn(async () => new Response(null, { status: 204 }));
+    const response = await forwardAccountData(fetch, "DELETE", request("DELETE"));
+    expect(response.status).toBe(204);
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
+    expect(fetch).toHaveBeenCalledWith(
+      "https://api.test/me/data",
+      expect.objectContaining({ method: "DELETE", body: undefined })
+    );
   });
 
   it("refuses what it cannot forward without asking sekai-api", async () => {

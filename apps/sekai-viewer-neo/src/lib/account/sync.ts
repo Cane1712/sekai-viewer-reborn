@@ -23,6 +23,8 @@ export type PutResult = { readonly ok: boolean };
 export type SyncApi = {
   get(token: string, keepalive: boolean): Promise<Remote>;
   put(token: string, doc: SyncDoc, revision: number, keepalive: boolean): Promise<PutResult>;
+  /** Deletes the account's document. */
+  remove(token: string): Promise<void>;
 };
 
 /** What this device last shared with the account of `sub`. */
@@ -32,6 +34,8 @@ export type SyncBase = {
   readonly doc: SyncDoc | null;
   /** A document being written: the base instead, when the account turns out to hold it. */
   readonly pending: SyncDoc | null;
+  /** The sign-in it was saved under. */
+  readonly signInId: string | null;
 };
 
 /** This device's side: the stamped values, the base, and how to take the account's values. */
@@ -52,6 +56,10 @@ export type EngineDeps = {
   readonly sub: string;
   /** Whether the browser is still signed in as `sub`: another tab may have signed out. */
   readonly signedIn: () => boolean;
+  /** Names the sign-in on this browser. */
+  readonly signInId: () => string | null;
+  /** The account's data was deleted from another device. */
+  readonly onDeleted: () => void;
   readonly token: () => Promise<string | null>;
   readonly now: () => number;
   /** A new document's ID. */
@@ -130,11 +138,16 @@ export class SyncEngine {
   }
 
   async #sync(token: string, keepalive: boolean): Promise<void> {
-    const { api, side, now, onStatus } = this.#deps;
+    const deps = this.#deps;
+    const { api, side, now, onStatus } = deps;
     for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
-      const { mark } = await side.readBase();
+      const { base, mark } = await side.readBase();
       if (this.#over()) return;
       const remote = await api.get(token, keepalive);
+      if (!this.#over() && this.#isDeleted(base, remote)) {
+        deps.onDeleted();
+        return;
+      }
       const written = await this.#exchange(token, remote, mark, keepalive);
       if (this.#over()) return;
       if (written) {
@@ -156,7 +169,7 @@ export class SyncEngine {
     mark: string | null,
     keepalive: boolean
   ): Promise<boolean> {
-    const { api, side, sub, now, newId } = this.#deps;
+    const { api, side, sub, now, newId, signInId } = this.#deps;
     const account = parseSyncDoc(remote.doc, side.settingKeys);
     const saved = await side.readBase();
     if (this.#over() || saved.mark !== mark) return false;
@@ -169,14 +182,25 @@ export class SyncEngine {
     // From here this device holds all of `remote`, so that is the base until the write is through.
     const doc = account.id === null ? null : toSyncDoc(account.id, account.entries);
     const pending = plan.push ? joined : null;
-    const taken = await side.apply(plan.apply, { sub, doc, pending }, mark);
+    const taken = await side.apply(plan.apply, { sub, doc, pending, signInId: signInId() }, mark);
     if (taken.state === "stale" || this.#over()) return false;
     if (!plan.push) return true;
     const written = await api.put(token, joined, remote.revision, keepalive);
     if (written.ok && !this.#over()) {
-      await side.apply({}, { sub, doc: joined, pending: null }, taken.mark);
+      await side.apply({}, { sub, doc: joined, pending: null, signInId: signInId() }, taken.mark);
     }
     return written.ok;
+  }
+
+  /**
+   * Whether the copy this device synced with under this sign-in is gone, even if another one has
+   * been started since. Then nothing here goes back by itself; the next sign-in joins.
+   */
+  #isDeleted(saved: unknown, remote: Remote): boolean {
+    const base = (saved ?? {}) as Partial<SyncBase>;
+    const { sub, signInId, side } = this.#deps;
+    if (base.sub !== sub || !base.doc || base.signInId !== signInId()) return false;
+    return parseSyncDoc(remote.doc, side.settingKeys).id !== base.doc.id;
   }
 
   /** What to compare with, if a base of this account and of the copy it holds now is saved. */
@@ -274,5 +298,13 @@ export const accountApi = (
     if (response.status === 401) throw new Unauthorized();
     if (!response.ok) throw new Error(`account data write failed: ${response.status}`);
     return { ok: true };
+  },
+  async remove(token) {
+    const response = await fetch(path, {
+      method: "DELETE",
+      headers: { authorization: `Bearer ${token}` },
+      signal: AbortSignal.timeout(TIMEOUT_MS)
+    });
+    if (!response.ok) throw new Error(`account data deletion failed: ${response.status}`);
   }
 });

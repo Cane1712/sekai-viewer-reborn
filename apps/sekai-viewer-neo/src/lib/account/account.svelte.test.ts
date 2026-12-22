@@ -72,12 +72,14 @@ const signedIn = (): void =>
       refreshToken: "r",
       refreshExpiresAt: null,
       idToken: jwt({ sub: "u1" }),
-      profile: { sub: "u1", name: "miku" }
+      profile: { sub: "u1", name: "miku" },
+      signInId: "in1"
     })
   );
 
 let fetch: ReturnType<typeof vi.fn>;
 let accountDoc: { data: unknown; revision: number };
+let deleteStatus: number;
 
 beforeEach(() => {
   env.issuer = "https://auth.test/realms/r";
@@ -91,9 +93,14 @@ beforeEach(() => {
   fake.prefsLoad.mockClear();
   fake.prefsListeners.clear();
   accountDoc = { data: null, revision: 0 };
+  deleteStatus = 204;
   fetch = vi.fn(async (input: string, init?: RequestInit) => {
     if (input.endsWith("/token")) {
       return Response.json({ access_token: "a", expires_in: 300, refresh_token: "r2" });
+    }
+    if (init?.method === "DELETE") {
+      accountDoc = { data: null, revision: 0 };
+      return new Response(null, { status: deleteStatus });
     }
     if (init?.method === "PUT") {
       const body = JSON.parse(init.body as string) as { data: unknown; revision: number };
@@ -129,7 +136,7 @@ describe("deviceSide", () => {
   it("takes the account's values and settings, then reloads the settings", async () => {
     const { deviceSide } = await fresh();
     localStorage.setItem("neo_date_format", "iso");
-    const base = { sub: "u1", doc: toSyncDoc("copy", {}), pending: null };
+    const base = { sub: "u1", doc: toSyncDoc("copy", {}), pending: null, signInId: "in1" };
     const saved = await deviceSide.apply(
       {
         favoriteSongs: { value: [9], updatedAt: 70 },
@@ -178,7 +185,7 @@ describe("account", () => {
     expect(account.syncedAt).not.toBeNull();
     expect(accountDoc.revision).toBe(1);
     expect((accountDoc.data as { format: string }).format).toBe(SYNC_FORMAT);
-    expect(fake.store.base).toEqual({ sub: "u1", doc: accountDoc.data, pending: null });
+    expect(fake.store.base).toMatchObject({ sub: "u1", doc: accountDoc.data, pending: null });
   });
 
   it("waits for a sync in another tab", async () => {
@@ -293,6 +300,77 @@ describe("account", () => {
     Object.defineProperty(document, "visibilityState", { value: "visible", configurable: true });
     document.dispatchEvent(new Event("visibilitychange"));
     expect(reads()).toBe(2);
+  });
+
+  it("deletes the account's data and signs out, keeping this device's", async () => {
+    signedIn();
+    fake.store.data.oshi = [1];
+    const { account } = await fresh();
+    await account.start();
+    await vi.waitFor(() => expect(account.status).toBe("synced"));
+    const assign = vi.fn();
+    vi.stubGlobal("location", { href: "https://neo.test/me", assign });
+    deleteStatus = 502;
+    await account.deleteSynced();
+    expect(account.deletion).toBe("failed");
+    expect(account.profile?.sub).toBe("u1");
+    deleteStatus = 204;
+    const deleting = account.deleteSynced();
+    expect(account.deletion).toBe("busy");
+    await account.deleteSynced();
+    await deleting;
+    const deletions = fetch.mock.calls.filter(([, init]) => init?.method === "DELETE");
+    expect(deletions).toHaveLength(2);
+    expect(account.deletion).toBe("idle");
+    expect(account.profile).toBeNull();
+    expect(localStorage.getItem(AUTH_STORAGE_KEY)).toBeNull();
+    expect(assign).toHaveBeenCalledWith(expect.stringContaining("/logout?"));
+    expect(accountDoc.data).toBeNull();
+    expect(fake.store.data.oshi).toEqual([1]);
+    await account.deleteSynced();
+    expect(account.deletion).toBe("failed");
+  });
+
+  it("says that nothing was deleted when the sign-in had run out", async () => {
+    signedIn();
+    accountDoc = { data: null, revision: 0 };
+    const { account } = await fresh();
+    fetch.mockImplementation(async () => new Response(null, { status: 503 }));
+    await account.start();
+    await vi.waitFor(() => expect(account.status).toBe("failed"));
+    fetch.mockImplementation(async () => new Response(null, { status: 400 }));
+    await account.deleteSynced();
+    expect(account.profile).toBeNull();
+    expect(account.deletion).toBe("failed");
+    expect(fetch.mock.calls.some(([, init]) => init?.method === "DELETE")).toBe(false);
+  });
+
+  it("deletes nothing when another tab signed in as someone else meanwhile", async () => {
+    signedIn();
+    const { account } = await fresh();
+    await account.start();
+    await vi.waitFor(() => expect(account.status).toBe("synced"));
+    const request = async (_name: string, _options: unknown, run: () => Promise<void>) => {
+      const stored = JSON.parse(localStorage.getItem(AUTH_STORAGE_KEY) ?? "{}");
+      localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify({ ...stored, signInId: "in2" }));
+      await run();
+    };
+    vi.stubGlobal("navigator", { locks: { request } });
+    await account.deleteSynced();
+    expect(account.deletion).toBe("failed");
+    expect(fetch.mock.calls.some(([, init]) => init?.method === "DELETE")).toBe(false);
+  });
+
+  it("signs out when the data was deleted on another device", async () => {
+    signedIn();
+    const { account } = await fresh();
+    await account.start();
+    await vi.waitFor(() => expect(account.status).toBe("synced"));
+    accountDoc = { data: null, revision: 0 };
+    account.syncNow();
+    await vi.waitFor(() => expect(account.profile).toBeNull());
+    expect(account.status).toBe("idle");
+    expect(accountDoc.data).toBeNull();
   });
 
   it("starts only once", async () => {
