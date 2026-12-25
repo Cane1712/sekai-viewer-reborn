@@ -735,6 +735,10 @@ Settings › Animations › Level (`src/lib/motion/fx.ts`):
 - Until the visitor chooses a level, it follows `prefers-reduced-motion` (Off, else
   Standard); "Follow my device's setting" returns to that. Choosing Custom starts from the
   effects of the level in use.
+- **Loading screens** (a switch under Animation speed): the launch animation and the page-change panel,
+  together with a layer's loading panel. Off sets launch to off and turns the panel into a fade,
+  which moves the level to Custom; the thin bar still shows a load. It is disabled while motion
+  is off.
 - **Animation speed**: 0.75× / 1× / 1.5×. Every duration and delay is multiplied by
   `--motion-scale` (4/3, 1, 2/3), in CSS and in script.
 - The head script in `src/app.html` applies all of it before first paint: `data-motion`,

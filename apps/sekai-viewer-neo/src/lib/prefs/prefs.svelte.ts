@@ -1,6 +1,7 @@
 import { PUBLIC_SHARED_COOKIE_DOMAIN } from "$app/env/public";
 import { MediaQuery } from "svelte/reactivity";
 import {
+  levelFx,
   motionAttributes,
   resolveFx,
   resolveLevel,
@@ -56,6 +57,8 @@ class PrefsState {
   level: MotionLevel = $derived(resolveLevel(this.current.motion, systemReduce.current));
   fx: MotionFx = $derived(resolveFx(this.level, this.current.customFx));
   reducedMotion = $derived(this.level === "off");
+  /** Whether the launch animation or the page-change panel is on (settings › Animations › Loading screens). */
+  loadingScreens = $derived(this.fx.intro !== "off" || this.fx.page === "wipe");
   /** How much longer every animation takes (settings › Animation speed). */
   scale = $derived(speedScale[this.current.speed]);
   seed = $derived(seedOf(this.current.theme));
@@ -119,6 +122,25 @@ class PrefsState {
 
   setFx<K extends keyof MotionFx>(key: K, value: MotionFx[K]): void {
     this.set("customFx", { ...this.current.customFx, [key]: value });
+  }
+
+  /**
+   * Turns the launch animation and the page-change panel on or off together. Off keeps a slide
+   * or no page change as chosen and swaps the panel for a fade. Ends on Standard when the
+   * effects match it, else on Custom.
+   */
+  setLoadingScreens(on: boolean): void {
+    const next: MotionFx = {
+      ...this.fx,
+      intro: on ? "load" : "off",
+      page: on ? "wipe" : this.fx.page === "wipe" ? "fade" : this.fx.page
+    };
+    if (samePref(next, levelFx.standard)) {
+      this.set("motion", "standard");
+      return;
+    }
+    this.set("customFx", next);
+    this.set("motion", "custom");
   }
 
   /**

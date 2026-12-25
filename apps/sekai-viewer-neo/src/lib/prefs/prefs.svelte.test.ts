@@ -180,6 +180,29 @@ describe("what the settings resolve to", () => {
   });
 });
 
+describe("loading screens", () => {
+  it("turns them off from Standard and back on to Standard", async () => {
+    const prefs = await fresh();
+    prefs.setLevel("standard");
+    prefs.setLoadingScreens(false);
+    expect(prefs.level).toBe("custom");
+    expect(prefs.fx).toEqual({ ...levelFx.standard, intro: "off", page: "fade" });
+    expect(prefs.loadingScreens).toBe(false);
+    prefs.setLoadingScreens(true);
+    expect(prefs.level).toBe("standard");
+    expect(prefs.loadingScreens).toBe(true);
+  });
+
+  it("keeps a chosen slide when turned off", async () => {
+    const prefs = await fresh();
+    prefs.setLevel("custom");
+    prefs.setFx("page", "slide");
+    prefs.setLoadingScreens(false);
+    expect(prefs.fx.page).toBe("slide");
+    expect(prefs.fx.intro).toBe("off");
+  });
+});
+
 describe("apply", () => {
   const root = (): HTMLElement => document.documentElement;
 

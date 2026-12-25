@@ -565,6 +565,15 @@
             onchange={(value) => prefs.set("speed", value)}
           />
         </div>
+        <Switch
+          label={t("settings.loadingScreens")}
+          hint={t(
+            prefs.reducedMotion ? "settings.loadingScreens.hintOff" : "settings.loadingScreens.hint"
+          )}
+          checked={prefs.loadingScreens}
+          disabled={prefs.reducedMotion}
+          onchange={(on) => prefs.setLoadingScreens(on)}
+        />
         {#if prefs.level === "custom"}
           <div class="flex flex-col gap-2 bg-surf px-3 py-2.5">
             <span class="text-sm font-bold">{t("settings.fx.intro")}</span>
